@@ -844,3 +844,79 @@ test('00080 AC11: invalid sourceIssue or sourceRepo shapes are rejected with the
     );
   }
 });
+
+test('00082 AC1: index.specs.md round-trip preserves pipe-bearing titles across init, sync, and status', () => {
+  const { tmpDir, specsDir } = setupTestWorkspace();
+  try {
+    const pipeTitle = 'Chatbot subcommands: /help and /memory add|edit|delete|show';
+    fs.writeFileSync(path.join(specsDir, '00001-pipe-title.md'), `---
+id: "100"
+slug: 00001-pipe-title
+title: "${pipeTitle}"
+source: github
+priority: high
+status: draft
+specDate: 2026-11-30
+---
+# Specification — ${pipeTitle}
+## Description
+Pipe-bearing title round-trip regression test.
+### Design Intent
+Preserve escaped pipes in index.specs.md across read/write cycles.
+## Acceptance Criteria
+- AC1: The system shall preserve pipe-bearing spec titles across index.specs.md round-trips.
+## Notes
+None.
+## Out of Scope
+| Feature | Reason |
+|---|---|
+| Extra | Out of scope |
+## Assumptions & Open Questions
+| Assumption | Chosen default | Rationale | Confirmed |
+|---|---|---|---|
+| Default | Value | Sound rationale | y |
+## Definition of Ready (DoR)
+| Readiness Item | Requirement | Verification Method |
+|---|---|---|
+| Ready | Valid | Check |
+## Validation & Observation Notes
+### Telemetry & Observable Signals
+- Signals
+### Negative & Failing Test Scenarios
+- Rejection of invalid input
+`, 'utf8');
+
+    const assertIntactEntry = (entry, expectedStatus) => {
+      assert.equal(entry.prefix, '00001');
+      assert.equal(entry.slug, '00001-pipe-title');
+      assert.equal(entry.title, pipeTitle);
+      assert.equal(entry.status, expectedStatus);
+      assert.equal(entry.priority, 'high');
+      assert.equal(entry.source, 'github');
+      assert.equal(entry.specDate, '2026-11-30');
+      assert.equal(entry.validation, 'PASS');
+      assert.equal(entry.archivalDate, '-');
+    };
+
+    initIndex({ root: tmpDir });
+    const afterInit = readIndex({ root: tmpDir });
+    assert.equal(afterInit.entries.length, 1);
+    assertIntactEntry(afterInit.entries[0], 'pending');
+
+    syncIndex({ root: tmpDir });
+    const afterSync = readIndex({ root: tmpDir });
+    assert.equal(afterSync.entries.length, 1);
+    assertIntactEntry(afterSync.entries[0], 'pending');
+
+    updateSpecStatus('00001-pipe-title', 'completed', { root: tmpDir });
+    const afterStatus = readIndex({ root: tmpDir });
+    assert.equal(afterStatus.entries.length, 1);
+    assertIntactEntry(afterStatus.entries[0], 'completed');
+
+    const listed = listIndex({ root: tmpDir });
+    assert.equal(listed.length, 1);
+    assertIntactEntry(listed[0], 'completed');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
