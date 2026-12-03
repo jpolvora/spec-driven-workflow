@@ -4,7 +4,7 @@ slug: 00082-us-100-sdw-spec-index-specs-md-round-tr
 title: "sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes)"
 source: github
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-11-30
 ---
 # Specification — sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes)
