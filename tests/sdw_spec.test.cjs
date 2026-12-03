@@ -867,6 +867,8 @@ Preserve escaped pipes in index.specs.md across read/write cycles.
 - AC1: The system shall preserve pipe-bearing spec titles across index.specs.md round-trips.
 ## Notes
 None.
+### Prior Work Sweep
+No overlap found.
 ## Out of Scope
 | Feature | Reason |
 |---|---|
