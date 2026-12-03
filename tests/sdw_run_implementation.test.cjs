@@ -607,3 +607,42 @@ test('sdw-run rejects unchanged claimed files even when unrelated dirt exists', 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('AC1 (spec 00083): Evidence Schema documents tests[] entry shape (name/status), allowed statuses, and TDD red note', () => {
+  const tmpDir = setupTestRepo();
+  try {
+    const slug = 'evidence-schema-tests-shape';
+    const specFile = path.join(tmpDir, '.sdw', 'specs', `${slug}.md`);
+    fs.writeFileSync(specFile, '# Spec\n- AC1: Sample\n', 'utf8');
+
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: tmpDir,
+      specSlug: slug,
+      runId: 'run-00083-test',
+      task: {
+        id: 'task-1',
+        role: 'implementation',
+        title: 'Sample task',
+        coveredAcs: ['AC1'],
+        dependencies: [],
+        targetFiles: ['src/app.cjs']
+      },
+      specAcs: [{ id: 'AC1', text: 'Sample requirement' }]
+    });
+
+    const promptContent = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    const schemaIdx = promptContent.indexOf('## Evidence Schema');
+    assert.ok(schemaIdx !== -1, 'Prompt must include ## Evidence Schema section');
+    const reportIdx = promptContent.indexOf('## Report Contract', schemaIdx);
+    const schemaSection = promptContent.slice(schemaIdx, reportIdx !== -1 ? reportIdx : undefined);
+
+    assert.match(schemaSection, /\bname\b/, 'Evidence Schema must document required tests[] entry "name" field');
+    assert.match(schemaSection, /\bpassed\b/, 'Evidence Schema must document "passed" in tests[] allowed statuses');
+    assert.match(schemaSection, /\bfailed\b/, 'Evidence Schema must document "failed" in tests[] allowed statuses');
+    assert.match(schemaSection, /\bskipped\b/, 'Evidence Schema must document "skipped" in tests[] allowed statuses');
+    assert.match(schemaSection, /TDD|red/i, 'Evidence Schema must note that TDD red runs are recorded honestly as failed');
+    assert.ok(!promptContent.includes('"status": "passed"'), 'Evidence template must never pre-fill a passing status (AC22)');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
