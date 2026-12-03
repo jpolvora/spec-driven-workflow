@@ -4,7 +4,7 @@ slug: 00081-us-99-sdw-run-reviewer-prompt-does-not
 title: "sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick"
 source: github
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-11-30
 ---
 # Specification — sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick
