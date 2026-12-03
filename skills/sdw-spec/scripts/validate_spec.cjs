@@ -352,7 +352,7 @@ function validate(text, options) {
     if (fm.sourceIssue !== undefined && fm.sourceIssue !== '' && !/^[1-9][0-9]*$/.test(fm.sourceIssue)) {
       errors.push({ code: 'sourceIssue', message: 'sourceIssue must be a positive integer.' });
     }
-    if (fm.sourceRepo !== undefined && fm.sourceRepo !== '' && !/^[^/\s]+\/[^/\s]+$/.test(fm.sourceRepo)) {
+    if (fm.sourceRepo !== undefined && fm.sourceRepo !== '' && !/^[^\s#/?]+\/[^\s#/?]+$/.test(fm.sourceRepo)) {
       errors.push({ code: 'sourceRepo', message: 'sourceRepo must be the owner/repo form.' });
     }
     // AC3: an unknown priority is rejected; absent is valid and reads as medium.

@@ -832,4 +832,15 @@ test('00080 AC11: invalid sourceIssue or sourceRepo shapes are rejected with the
     badRepo.errors.some((error) => String(error.message).includes('sourceRepo')),
     'the validation error names sourceRepo'
   );
+
+  // The ship formatter interpolates sourceRepo into `Closes <repo>#<issue>`, so a
+  // fragment or query suffix would render a reference GitHub cannot resolve.
+  for (const malformed of ['owner/repo#11', 'owner/repo?x=1', 'owner/repo#']) {
+    const badSuffix = validate(trackerSpecWithCoordinates(['sourceIssue: 11', `sourceRepo: ${malformed}`]), { mode: 'authoring' });
+    assert.equal(badSuffix.ok, false, `a sourceRepo carrying "${malformed}" is rejected`);
+    assert.ok(
+      badSuffix.errors.some((error) => String(error.message).includes('sourceRepo')),
+      `the validation error names sourceRepo for "${malformed}"`
+    );
+  }
 });
