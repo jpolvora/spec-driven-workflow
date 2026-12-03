@@ -77,6 +77,10 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00077 | 00077-sdw-spec-bugfix-type-and-router-intent | Bugfix Specification Type and Router Intent Support | completed | high | local | 2026-11-21 | PASS | - |
 | 00078 | 00078-sdw-harness-adapters-and-agent-agnostic-dispatch | SDW Harness Adapters and Agent-Agnostic Subagent Dispatch | completed | high | local | 2026-11-22 | PASS | - |
 | 00079 | 00079-sdw-retro-autonomous-candidate-generation-and-pipeline-learning | SDW Retro Autonomous Candidate Generation and Pipeline Execution Learning | completed | high | local | 2026-11-22 | PASS | - |
+| 00081 | 00081-us-99-sdw-run-reviewer-prompt-does-not | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick | pending | medium | github | 2026-11-30 | PASS | - |
+| 00082 | 00082-us-100-sdw-spec-index-specs-md-round-tr | sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) | pending | medium | github | 2026-11-30 | PASS | - |
+| 00083 | 00083-us-101-sdw-run-task-prompt-evidence-sch | sdw-run: task prompt Evidence Schema omits required tests[] entry shape (name/status), causing first-pass task finish rejections | pending | medium | github | 2026-11-30 | PASS | - |
+| 00084 | 00084-us-102-sdw-run-dag-target-files-omit-sp | sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs | pending | medium | github | 2026-11-30 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
