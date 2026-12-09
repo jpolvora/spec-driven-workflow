@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-09 09:56] Agent: deepseek-v4.1-flash
+- **Prompt**: Release version 0.5.7 updated with current develop
+- **Done**: Bumped package.json and package-lock.json from 0.5.6 to 0.5.7 and refreshed the README version badge, current-release line, and tagging example; release includes package.json-sourced skill versions, the README landing-page fix, the opencode-v2 reviewer configuration, and the retro suggested-command fix
+- **Result**: Suite 621/621 on Node 22; verify_skills PASS; sdw-rules doctor 0 violations; sdw-doctor PASS 0 warnings; v0.5.7 tagged and published
+
 ### [2026-12-09 09:47] Agent: deepseek-v4.1-flash
 - **Prompt**: Remove hardcoded versions from skill bodies and reference the package.json version for the LLM to read and render
 - **Done**: Removed the version key from all 14 skills/*/SKILL.md frontmatter and added a directive that reads version from package.json and renders v<version>; dropped the version requirement from sdw-doctor, resolved canonical skill versions from package.json in sdw-router, and made verify_skills reject hardcoded versions and require the directive; updated AGENTS.md authoring standard, doctor docs, and packaging/router tests
