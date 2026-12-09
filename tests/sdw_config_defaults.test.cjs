@@ -91,6 +91,16 @@ function absentDefaultedPaths(root) {
   return collectDefaults(schema).map(([keyPath]) => keyPath).filter((keyPath) => !hasPath(config, keyPath));
 }
 
+function assertDefaultedPathsPresent(root, label) {
+  const schema = readJson(schemaPath(root));
+  const config = readJson(configPath(root));
+  const defaults = collectDefaults(schema);
+  assert.ok(defaults.length > 0, 'the schema declares at least one default');
+
+  const missing = defaults.filter(([keyPath]) => !hasPath(config, keyPath)).map(([keyPath]) => keyPath);
+  assert.deepEqual(missing, [], `${label} must contain every schema-defaulted path; absent: ${missing.join(', ')}`);
+}
+
 function assertPopulatedDefaults(root, label) {
   const schema = readJson(schemaPath(root));
   const config = readJson(configPath(root));
@@ -139,7 +149,7 @@ test('AC10: sync adds every absent defaulted property and preserves existing val
   const synced = readJson(file);
   assert.equal(synced.scoreMin, 4, 'sync preserves an existing non-default value');
   assert.equal(synced.changelogFile, config.changelogFile, 'sync preserves an existing nested string value');
-  assertPopulatedDefaults(root, 'sync');
+  assertDefaultedPathsPresent(root, 'sync');
 
   // Idempotent: a second sync changes nothing.
   const afterFirst = fs.readFileSync(file, 'utf8');
