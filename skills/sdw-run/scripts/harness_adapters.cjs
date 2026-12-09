@@ -88,6 +88,16 @@ function resolveDispatchModel(taskContext = {}, options = {}) {
         if (res) {
           resolvedModel = res.model;
           resolvedEffort = res.effort;
+          // Spec 00080 AC8: unavailable configured model falls back to "current".
+          const available = options.availableModels
+            || (options.config && options.config.availableModels);
+          if (llmMod && typeof llmMod.applyModelFallback === 'function' && Array.isArray(available) && available.length > 0) {
+            const fb = llmMod.applyModelFallback(llmRole, { model: resolvedModel, effort: resolvedEffort, source: res.source }, available);
+            if (fb) {
+              resolvedModel = fb.model;
+              resolvedEffort = fb.effort;
+            }
+          }
         }
       }
     } catch (_) {

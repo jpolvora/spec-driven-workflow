@@ -132,6 +132,30 @@ function buildReviewerEnvelope(options = {}) {
   const model = hasExplicit && llmRes ? llmRes.model : (reviewConfig.model || (llmRes && llmRes.model) || null);
   const effort = hasExplicit && llmRes ? (llmRes.effort || reviewConfig.effort || null) : (reviewConfig.effort || (llmRes && llmRes.effort) || null);
 
+  // Spec 00080 AC8: unavailable configured model falls back to "current".
+  let finalModel = model;
+  let finalEffort = effort;
+  try {
+    const available = (options && Array.isArray(options.availableModels) && options.availableModels)
+      || (options && options.config && Array.isArray(options.config.availableModels) && options.config.availableModels)
+      || null;
+    if (available && available.length > 0 && finalModel && finalModel !== 'current' && !available.includes(finalModel)) {
+      const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+      if (llmMod && typeof llmMod.applyModelFallback === 'function') {
+        const fb = llmMod.applyModelFallback('reviewer', { model: finalModel, effort: finalEffort, source: null }, available);
+        finalModel = fb.model;
+        finalEffort = fb.effort;
+      } else {
+        console.warn(
+          `[sdw-llm] Fallback: role "reviewer" requested model "${finalModel}" unavailable in active harness; using fallback source "current".`
+        );
+        finalModel = 'current';
+      }
+    }
+  } catch (_) {
+    // fallback must never fail the run
+  }
+
   return {
     type: 'review',
     role: 'code_reviewer',
@@ -139,8 +163,8 @@ function buildReviewerEnvelope(options = {}) {
     slug,
     runId,
     iteration,
-    model,
-    effort,
+    model: finalModel,
+    effort: finalEffort,
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.promptFileRel,
     reportFile: paths.reportFileRel,
@@ -363,6 +387,28 @@ function buildFixerEnvelope(options = {}) {
     }
   } catch (_) {
     // keep nulls
+  }
+
+  // Spec 00080 AC8: unavailable configured model falls back to "current".
+  try {
+    const available = (options && Array.isArray(options.availableModels) && options.availableModels)
+      || (options && options.config && Array.isArray(options.config.availableModels) && options.config.availableModels)
+      || null;
+    if (available && available.length > 0 && model && model !== 'current' && !available.includes(model)) {
+      const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+      if (llmMod && typeof llmMod.applyModelFallback === 'function') {
+        const fb = llmMod.applyModelFallback('fixer', { model, effort, source: null }, available);
+        model = fb.model;
+        effort = fb.effort;
+      } else {
+        console.warn(
+          `[sdw-llm] Fallback: role "fixer" requested model "${model}" unavailable in active harness; using fallback source "current".`
+        );
+        model = 'current';
+      }
+    }
+  } catch (_) {
+    // fallback must never fail the run
   }
 
   // Derive target files from findings primary files and otherLocations

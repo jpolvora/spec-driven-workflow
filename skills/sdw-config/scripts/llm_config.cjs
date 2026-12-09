@@ -102,8 +102,25 @@ function resolveLlmConfig(a, b) {
   return { model: 'current', effort: legacyEffort || null, source: 'current' };
 }
 
+// Spec 00080 AC8: fall back to "current" when the resolved model is unavailable
+// in the active harness. Logs role, requested model, and fallback source;
+// never throws and never fails the run.
+function applyModelFallback(role, resolved, availableModels) {
+  if (!resolved || typeof resolved.model !== 'string') return resolved;
+  if (!Array.isArray(availableModels) || availableModels.length === 0) return resolved;
+  const requested = resolved.model;
+  if (!requested || requested === 'current') return resolved;
+  if (availableModels.includes(requested)) return resolved;
+  const label = typeof role === 'string' && role.trim() ? role.trim() : 'unknown';
+  console.warn(
+    `[sdw-llm] Fallback: role "${label}" requested model "${requested}" unavailable in active harness; using fallback source "current".`
+  );
+  return { model: 'current', effort: resolved.effort || null, source: 'fallback' };
+}
+
 module.exports = {
   LLM_ROLES,
   VALID_EFFORTS,
-  resolveLlmConfig
+  resolveLlmConfig,
+  applyModelFallback
 };

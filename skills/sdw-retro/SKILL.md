@@ -79,6 +79,10 @@ every improvement judgment to an explicit operator decision.
    Route an accepted candidate to a specification, an `sdw-memory` record, or an operator edit. A retro never applies changes; a direct `skills/` edit is rejected with `skills-requires-spec` and the specification route.
    - Done when: the operator knows the route for each candidate or accepts an empty candidate list.
 
+## LLM Model Selection
+
+Honor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.
+
 ## Reference
 
 - Run selection, inputs, signals, and report contract: [`references/retro_protocol.md`](references/retro_protocol.md)

@@ -89,18 +89,44 @@ function resolveJudgeConfig(config) {
     // fall through to legacy
   }
 
+  const baseModel = llmModel || normOpt(scoring.judgeModel);
+  const baseEffort = llmEffort || normOpt(scoring.judgeEffort);
+  const fb = applyJudgeFallback(baseModel, baseEffort, config);
+
   return {
     mode: command ? 'command' : 'agent',
     judgeMode,
     command,
-    model: llmModel || normOpt(scoring.judgeModel),
+    model: fb.model,
     provider: normOpt(scoring.judgeProvider),
-    effort: llmEffort || normOpt(scoring.judgeEffort),
+    effort: fb.effort,
     apiEndpoint: normOpt(scoring.judgeApiEndpoint),
     criticity,
     timeoutMs,
     llmSource: llmSource || null
   };
+}
+
+function applyJudgeFallback(model, effort, config) {
+  const requested = model || null;
+  const available = config && Array.isArray(config.availableModels) ? config.availableModels : null;
+  if (!requested || requested === 'current' || !available || available.length === 0) {
+    return { model: requested, effort: effort || null };
+  }
+  if (available.includes(requested)) return { model: requested, effort: effort || null };
+  try {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmMod && typeof llmMod.applyModelFallback === 'function') {
+      const fb = llmMod.applyModelFallback('judge', { model: requested, effort: effort || null, source: null }, available);
+      return { model: fb.model, effort: fb.effort };
+    }
+  } catch (_) {
+    // fall through
+  }
+  console.warn(
+    `[sdw-llm] Fallback: role "judge" requested model "${requested}" unavailable in active harness; using fallback source "current".`
+  );
+  return { model: 'current', effort: effort || null };
 }
 
 function normOpt(value) {
@@ -171,6 +197,27 @@ function buildJudgeEnvelope(options) {
     }
   } catch (_) {
     // keep judge-provided values
+  }
+  // Spec 00080 AC8: unavailable configured model falls back to "current".
+  try {
+    const available = (options && Array.isArray(options.availableModels) && options.availableModels)
+      || (options && options.config && Array.isArray(options.config.availableModels) && options.config.availableModels)
+      || null;
+    if (available && available.length > 0 && resolvedModel && resolvedModel !== 'current' && !available.includes(resolvedModel)) {
+      const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+      if (llmMod && typeof llmMod.applyModelFallback === 'function') {
+        const fb = llmMod.applyModelFallback('judge', { model: resolvedModel, effort: resolvedEffort, source: null }, available);
+        resolvedModel = fb.model;
+        resolvedEffort = fb.effort;
+      } else {
+        console.warn(
+          `[sdw-llm] Fallback: role "judge" requested model "${resolvedModel}" unavailable in active harness; using fallback source "current".`
+        );
+        resolvedModel = 'current';
+      }
+    }
+  } catch (_) {
+    // fallback must never fail the run
   }
   return {
     type: 'judge',
