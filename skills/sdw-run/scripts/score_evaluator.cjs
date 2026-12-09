@@ -69,16 +69,37 @@ function resolveJudgeConfig(config) {
 
   const timeoutMs = Number(scoring.judgeTimeoutMs || scoring.timeoutMs) || JUDGE_TIMEOUT_MS;
 
+  // Spec 00080 AC2/AC4: explicit llmConfig.judge > legacy scoring knobs > "current".
+  // Legacy knobs remain supported overrides. Command/host modes record the key
+  // without changing dispatch behaviour.
+  let llmModel = null;
+  let llmEffort = null;
+  let llmSource = null;
+  try {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmMod && typeof llmMod.resolveLlmConfig === 'function') {
+      const resolved = llmMod.resolveLlmConfig(config || {}, 'judge');
+      if (resolved && typeof resolved === 'object') {
+        llmModel = resolved.model;
+        llmEffort = resolved.effort;
+        llmSource = resolved.source;
+      }
+    }
+  } catch (_) {
+    // fall through to legacy
+  }
+
   return {
     mode: command ? 'command' : 'agent',
     judgeMode,
     command,
-    model: normOpt(scoring.judgeModel),
+    model: llmModel || normOpt(scoring.judgeModel),
     provider: normOpt(scoring.judgeProvider),
-    effort: normOpt(scoring.judgeEffort),
+    effort: llmEffort || normOpt(scoring.judgeEffort),
     apiEndpoint: normOpt(scoring.judgeApiEndpoint),
     criticity,
-    timeoutMs
+    timeoutMs,
+    llmSource: llmSource || null
   };
 }
 
@@ -113,19 +134,51 @@ function resolveJudgePaths(options) {
 }
 
 /**
- * Builds the dispatch envelope for a fresh-context judge subagent (Spec 00075 AC2-AC4, AC7).
+ * Builds the dispatch envelope for a fresh-context judge subagent (Spec 00075 AC2-AC7, Spec 00080 AC3).
+ * Carries the resolved llmConfig.judge model and effort.
  */
 function buildJudgeEnvelope(options) {
   const { slug, runId, targetRoot, stateDir, acs, diff, judge, skillsRoot } = options;
   const paths = resolveJudgePaths({ slug, runId, targetRoot, stateDir });
   const resolvedSkillsRoot = skillsRoot || 'skills';
+  let resolvedModel = (judge && judge.model) || null;
+  let resolvedEffort = (judge && judge.effort) || null;
+  try {
+    const effectiveConfig = (options && options.config && typeof options.config === 'object')
+      ? options.config
+      : {};
+    const merged = { ...effectiveConfig };
+    if (options && options.llmConfig && typeof options.llmConfig === 'object') {
+      merged.llmConfig = options.llmConfig;
+    }
+    if (merged.llmConfig || effectiveConfig.scoring || effectiveConfig.harness) {
+      const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+      if (llmMod && typeof llmMod.resolveLlmConfig === 'function') {
+        const res = llmMod.resolveLlmConfig(merged, 'judge');
+        if (res) {
+          if (!resolvedModel && res.model) resolvedModel = res.model;
+          else if (!resolvedModel) resolvedModel = res.model;
+          else if (merged.llmConfig) resolvedModel = res.model;
+          if (!resolvedEffort && res.effort) resolvedEffort = res.effort;
+          else if (merged.llmConfig && res.effort) resolvedEffort = res.effort;
+          // When an explicit llmConfig is present it wins over a stale judge param.
+          if (merged.llmConfig) {
+            resolvedModel = res.model;
+            if (res.effort) resolvedEffort = res.effort;
+          }
+        }
+      }
+    }
+  } catch (_) {
+    // keep judge-provided values
+  }
   return {
     type: 'judge',
     role: 'conformance_judge',
     slug,
     runId,
-    model: (judge && judge.model) || null,
-    effort: (judge && judge.effort) || null,
+    model: resolvedModel,
+    effort: resolvedEffort,
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.promptFileRel,
     verdictFile: paths.verdictFileRel,

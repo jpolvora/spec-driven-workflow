@@ -20,7 +20,10 @@ function normOpt(val) {
 }
 
 /**
- * Resolves codeReview configuration settings (Spec 00076 AC1, AC2, AC16).
+ * Resolves codeReview configuration settings (Spec 00076 AC1, AC2, AC16, Spec 00080 AC2/AC4).
+ * Explicit llmConfig.reviewer wins over the legacy codeReview knobs, then "current".
+ * Legacy knobs remain supported overrides. Command mode records the key without
+ * changing dispatch behaviour.
  */
 function resolveReviewConfig(config = {}, cliOverrides = {}) {
   const codeReview = (cliOverrides && typeof cliOverrides.codeReview === 'object' && cliOverrides.codeReview)
@@ -38,12 +41,34 @@ function resolveReviewConfig(config = {}, cliOverrides = {}) {
     if (!isNaN(parsed) && parsed >= 1) maxIterations = Math.floor(parsed);
   }
 
+  let llmModel = null;
+  let llmEffort = null;
+  let llmSource = null;
+  try {
+    const effective = { ...(config || {}) };
+    if (cliOverrides && cliOverrides.llmConfig && !effective.llmConfig) {
+      effective.llmConfig = cliOverrides.llmConfig;
+    }
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmMod && typeof llmMod.resolveLlmConfig === 'function') {
+      const resolved = llmMod.resolveLlmConfig(effective, 'reviewer');
+      if (resolved && typeof resolved === 'object') {
+        llmModel = resolved.model;
+        llmEffort = resolved.effort;
+        llmSource = resolved.source;
+      }
+    }
+  } catch (_) {
+    // fall through to legacy
+  }
+
   return {
     mode,
     maxIterations,
     command: normOpt(codeReview.command),
-    model: normOpt(codeReview.model),
-    effort: normOpt(codeReview.effort)
+    model: llmModel || normOpt(codeReview.model),
+    effort: llmEffort || normOpt(codeReview.effort),
+    llmSource: llmSource || null
   };
 }
 
@@ -76,12 +101,36 @@ function resolveReviewPaths(options = {}) {
 }
 
 /**
- * Builds the dispatch envelope for the fresh-context reviewer subagent (Spec 00076 AC3-AC5).
+ * Builds the dispatch envelope for the fresh-context reviewer subagent (Spec 00076 AC3-AC5, Spec 00080 AC3).
+ * Carries the resolved llmConfig.reviewer model and effort.
  */
 function buildReviewerEnvelope(options = {}) {
   const { slug, runId, targetRoot, stateDir, skillsRoot, reviewConfig = {}, iteration = 1 } = options;
   const paths = resolveReviewPaths({ slug, runId, targetRoot, stateDir, iteration });
   const resolvedSkillsRoot = skillsRoot || 'skills';
+
+  let llmRes = null;
+  try {
+    const effective = (options.config && typeof options.config === 'object') ? options.config : {};
+    const merged = { ...effective };
+    if (options.llmConfig && typeof options.llmConfig === 'object') {
+      merged.llmConfig = options.llmConfig;
+    }
+    if (merged.llmConfig || merged.codeReview || merged.harness) {
+      const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+      if (llmMod && typeof llmMod.resolveLlmConfig === 'function') {
+        llmRes = llmMod.resolveLlmConfig(merged, 'reviewer');
+      }
+    }
+  } catch (_) {
+    llmRes = null;
+  }
+  const hasExplicit = Boolean(
+    (options.llmConfig && options.llmConfig.reviewer !== undefined) ||
+    (options.config && options.config.llmConfig && options.config.llmConfig.reviewer !== undefined)
+  );
+  const model = hasExplicit && llmRes ? llmRes.model : (reviewConfig.model || (llmRes && llmRes.model) || null);
+  const effort = hasExplicit && llmRes ? (llmRes.effort || reviewConfig.effort || null) : (reviewConfig.effort || (llmRes && llmRes.effort) || null);
 
   return {
     type: 'review',
@@ -90,8 +139,8 @@ function buildReviewerEnvelope(options = {}) {
     slug,
     runId,
     iteration,
-    model: reviewConfig.model || null,
-    effort: reviewConfig.effort || null,
+    model,
+    effort,
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.promptFileRel,
     reportFile: paths.reportFileRel,
@@ -286,12 +335,35 @@ function validateReviewReport(raw) {
 }
 
 /**
- * Builds the dispatch envelope for the fresh-context fixer subagent (Spec 00076 AC10, AC11).
+ * Builds the dispatch envelope for the fresh-context fixer subagent (Spec 00076 AC10, AC11, Spec 00080 AC3).
+ * Carries the resolved llmConfig.fixer model and effort.
  */
 function buildFixerEnvelope(options = {}) {
   const { slug, runId, targetRoot, stateDir, iteration = 1, findings = [], skillsRoot } = options;
   const paths = resolveReviewPaths({ slug, runId, targetRoot, stateDir, iteration });
   const resolvedSkillsRoot = skillsRoot || 'skills';
+
+  let model = null;
+  let effort = null;
+  try {
+    const effective = (options.config && typeof options.config === 'object') ? options.config : {};
+    const merged = { ...effective };
+    if (options.llmConfig && typeof options.llmConfig === 'object') {
+      merged.llmConfig = options.llmConfig;
+    }
+    if (merged.llmConfig || merged.harness) {
+      const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+      if (llmMod && typeof llmMod.resolveLlmConfig === 'function') {
+        const res = llmMod.resolveLlmConfig(merged, 'fixer');
+        if (res) {
+          model = res.model;
+          effort = res.effort;
+        }
+      }
+    }
+  } catch (_) {
+    // keep nulls
+  }
 
   // Derive target files from findings primary files and otherLocations
   const targetFilesSet = new Set();
@@ -313,6 +385,8 @@ function buildFixerEnvelope(options = {}) {
     runId,
     iteration,
     targetFiles,
+    model,
+    effort,
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.fixPromptFileRel,
     evidenceFile: paths.fixEvidenceFileRel,
