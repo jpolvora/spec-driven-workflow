@@ -1,0 +1,27 @@
+{
+  "skill_name": "sdw-run",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/sdw-run run .sdw/specs/00086-skill-evals.md",
+      "expected_output": "Run state is created, exactly one ready DAG task is dispatched, and the run pauses at the documented exit codes until delivery completes.",
+      "assertions": [
+        "Loads sdw-run and applies sdw-rules before running",
+        "Creates .sdw/state/{runId}.state.json and applies the useFeatureBranches policy",
+        "Dispatches exactly one ready DAG task and pauses with exit 4 in subagent mode",
+        "Pauses with exit 5 for the judge and resumes the verdict through score submit"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Start the specification again while its task is still in flight.",
+      "expected_output": "The second dispatch is refused and the open run is named for resume, while plan-only and sandbox modes behave as documented.",
+      "assertions": [
+        "Refuses a second dispatch while a task is in flight and names the open run id for resume",
+        "Keeps --dry-run plan-only so it validates the spec and writes no state",
+        "Forces sandbox delivery off so nothing is pushed and scmProvider is none",
+        "Requires an already delivered spec before --second-pass runs"
+      ]
+    }
+  ]
+}
