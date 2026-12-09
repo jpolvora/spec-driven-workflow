@@ -362,3 +362,30 @@ test('AC5: sdw-config check reports the effective model, effort, and source per 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Convergence: sdw-config check reports merged legacy defaults (implement=test=flash)', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-llm-cfgmerged-'));
+  try {
+    sdwConfig.cmdInit({ root: tmpDir });
+    fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs'
+    }, null, 2), 'utf8');
+
+    const skillsFixture = path.resolve(__dirname, '../skills');
+    const lines = [];
+    const originalLog = console.log;
+    console.log = (...args) => lines.push(args.join(' '));
+    let code;
+    try {
+      code = sdwConfig.cmdCheck({ root: tmpDir, skillsRoot: skillsFixture });
+    } finally {
+      console.log = originalLog;
+    }
+    assert.equal(code, 0, 'A minimal config must pass sdw-config check');
+    const output = lines.join('\n');
+    assert.ok(/implement: model=flash effort=\S+ source=legacy/.test(output), `check must report merged legacy default for implement:\n${output}`);
+    assert.ok(/test: model=flash effort=\S+ source=legacy/.test(output), `check must report merged legacy default for test:\n${output}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

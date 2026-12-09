@@ -1827,9 +1827,16 @@ function cmdCheck(options) {
   // Spec 00080 AC5: report the effective model, effort, and source per llmConfig role.
   // Legacy knobs (scoring.judgeModel, codeReview.model, harness.subagent.defaultModel)
   // remain supported overrides below an explicit llmConfig value.
+  // Resolve the same merged config sdw-run uses (DEFAULT_CONFIG + file) so
+  // legacy defaults are reported; fall back to the raw file if that throws.
   let llmReportLines = [];
   try {
-    const effectiveConfig = parsedConfig || {};
+    let effectiveConfig = parsedConfig || {};
+    try {
+      effectiveConfig = loadConfig(targetRoot, options);
+    } catch (_) {
+      effectiveConfig = parsedConfig || {};
+    }
     for (const role of LLM_ROLES) {
       const resolved = resolveLlmConfig(effectiveConfig, role);
       const effortDisplay = resolved.effort || 'low';
