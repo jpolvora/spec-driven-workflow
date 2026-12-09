@@ -6,6 +6,35 @@ const path = require('path');
 const os = require('os');
 const { execSync } = require('child_process');
 
+let llmConfigHelper = null;
+try {
+  llmConfigHelper = require('./llm_config.cjs');
+} catch (_) {
+  llmConfigHelper = null;
+}
+
+const LLM_ROLES = (llmConfigHelper && llmConfigHelper.LLM_ROLES) || ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+const VALID_LLM_EFFORTS = (llmConfigHelper && llmConfigHelper.VALID_EFFORTS) || ['low', 'medium', 'high'];
+
+function resolveLlmConfig(a, b) {
+  if (llmConfigHelper && typeof llmConfigHelper.resolveLlmConfig === 'function') {
+    return llmConfigHelper.resolveLlmConfig(a, b);
+  }
+  // Minimal fallback when the dedicated helper is unavailable.
+  let config;
+  let role;
+  if (typeof a === 'string' && b && typeof b === 'object') { role = a; config = b; }
+  else if (a && typeof a === 'object' && typeof b === 'string') { config = a; role = b; }
+  else { throw new Error('resolveLlmConfig requires (config, role) or (role, config).'); }
+  const section = (config && config.llmConfig) || {};
+  const explicit = section[role];
+  if (typeof explicit === 'string' && explicit.trim()) return { model: explicit.trim(), effort: null, source: 'llmConfig' };
+  if (explicit && typeof explicit === 'object' && typeof explicit.model === 'string' && explicit.model.trim()) {
+    return { model: explicit.model.trim(), effort: explicit.effort || null, source: 'llmConfig' };
+  }
+  return { model: 'current', effort: null, source: 'current' };
+}
+
 function normalizePath(p) {
   return p.replace(/\\/g, '/');
 }
@@ -833,6 +862,94 @@ const DEFAULT_SCHEMA = {
         }
       },
       "additionalProperties": false
+    },
+    "llmConfig": {
+      "type": "object",
+      "description": "Per-role LLM model configuration. Each role inherits the harness model with \"current\" (or null/absent). Legacy knobs (scoring.judgeModel, codeReview.model, harness.subagent.defaultModel) remain supported overrides below an explicit llmConfig value.",
+      "properties": {
+        "orch": {
+          "description": "Host orchestrator agent model.",
+          "default": "current",
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" },
+            { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high"] } }, "required": ["model"], "additionalProperties": false }
+          ]
+        },
+        "implement": {
+          "description": "Step-4 task implementation subagent model.",
+          "default": "current",
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" },
+            { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high"] } }, "required": ["model"], "additionalProperties": false }
+          ]
+        },
+        "test": {
+          "description": "Test-authoring subagent model (shares implement defaults when unset).",
+          "default": "current",
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" },
+            { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high"] } }, "required": ["model"], "additionalProperties": false }
+          ]
+        },
+        "judge": {
+          "description": "Step-5 conformance judge model.",
+          "default": "current",
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" },
+            { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high"] } }, "required": ["model"], "additionalProperties": false }
+          ]
+        },
+        "reviewer": {
+          "description": "Step-7 code reviewer model.",
+          "default": "current",
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" },
+            { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high"] } }, "required": ["model"], "additionalProperties": false }
+          ]
+        },
+        "fixer": {
+          "description": "Step-7 remediation fixer model.",
+          "default": "current",
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" },
+            { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high"] } }, "required": ["model"], "additionalProperties": false }
+          ]
+        },
+        "ship": {
+          "description": "Step-8 PR preparation and convergence model.",
+          "default": "current",
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" },
+            { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high"] } }, "required": ["model"], "additionalProperties": false }
+          ]
+        },
+        "retro": {
+          "description": "Retrospective analysis model.",
+          "default": "current",
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" },
+            { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high"] } }, "required": ["model"], "additionalProperties": false }
+          ]
+        },
+        "refine": {
+          "description": "Refinement and decomposition model.",
+          "default": "current",
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" },
+            { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high"] } }, "required": ["model"], "additionalProperties": false }
+          ]
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": true
@@ -1236,6 +1353,53 @@ function validateConfigSchema(config) {
             errors.push(`Property "memory.backends.${key}" must be a boolean.`);
           }
         }
+      }
+    }
+  }
+
+  // llmConfig (spec 00080 AC1): per-role model configuration.
+  // Legacy knobs (scoring.judgeModel, codeReview.model, harness.subagent.defaultModel)
+  // remain supported overrides below an explicit llmConfig value.
+  if ('llmConfig' in config) {
+    if (!config.llmConfig || typeof config.llmConfig !== 'object' || Array.isArray(config.llmConfig)) {
+      errors.push('Property "llmConfig" must be an object.');
+    } else {
+      const allowedRoles = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+      for (const key of Object.keys(config.llmConfig)) {
+        if (!allowedRoles.includes(key)) {
+          errors.push(`Property "llmConfig.${key}" is not a recognized role. Expected one of: ${allowedRoles.join(', ')}.`);
+          continue;
+        }
+        const value = config.llmConfig[key];
+        if (value === null || value === undefined) {
+          continue;
+        }
+        if (typeof value === 'string') {
+          if (value.trim().length === 0) {
+            errors.push(`Property "llmConfig.${key}" must be a non-empty string model ID, "current", or { model, effort }.`);
+          }
+          continue;
+        }
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+          const objKeys = Object.keys(value);
+          if (!('model' in value)) {
+            errors.push(`Property "llmConfig.${key}.model" must be a non-empty string.`);
+          } else if (typeof value.model !== 'string' || value.model.trim().length === 0) {
+            errors.push(`Property "llmConfig.${key}.model" must be a non-empty string.`);
+          }
+          if ('effort' in value && value.effort !== null && value.effort !== undefined) {
+            if (typeof value.effort !== 'string' || !VALID_LLM_EFFORTS.includes(value.effort)) {
+              errors.push(`Property "llmConfig.${key}.effort" must be one of: ${VALID_LLM_EFFORTS.join(', ')}.`);
+            }
+          }
+          for (const sub of objKeys) {
+            if (sub !== 'model' && sub !== 'effort') {
+              errors.push(`Property "llmConfig.${key}.${sub}" is not a recognized key. Expected one of: model, effort.`);
+            }
+          }
+          continue;
+        }
+        errors.push(`Property "llmConfig.${key}" must be a non-empty string model ID, "current", null, or { model, effort }.`);
       }
     }
   }
@@ -1660,6 +1824,32 @@ function cmdCheck(options) {
     errors
   };
 
+  // Spec 00080 AC5: report the effective model, effort, and source per llmConfig role.
+  // Legacy knobs (scoring.judgeModel, codeReview.model, harness.subagent.defaultModel)
+  // remain supported overrides below an explicit llmConfig value.
+  // Resolve the same merged config sdw-run uses (DEFAULT_CONFIG + file) so
+  // legacy defaults are reported; fall back to the raw file if that throws.
+  let llmReportLines = [];
+  try {
+    let effectiveConfig = parsedConfig || {};
+    try {
+      effectiveConfig = loadConfig(targetRoot, options);
+    } catch (_) {
+      effectiveConfig = parsedConfig || {};
+    }
+    for (const role of LLM_ROLES) {
+      const resolved = resolveLlmConfig(effectiveConfig, role);
+      const effortDisplay = resolved.effort || 'low';
+      llmReportLines.push(`  - ${role}: model=${resolved.model} effort=${effortDisplay} source=${resolved.source}`);
+    }
+    result.llmConfig = {};
+    for (const role of LLM_ROLES) {
+      result.llmConfig[role] = resolveLlmConfig(effectiveConfig, role);
+    }
+  } catch (_) {
+    llmReportLines = [];
+  }
+
   if (options.json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
@@ -1674,6 +1864,10 @@ function cmdCheck(options) {
       console.log(`  ${mark} ${c.name} (${c.target})`);
       if (c.detail) console.log(`         Detail: ${c.detail}`);
     });
+    if (llmReportLines.length > 0) {
+      console.log('\nEffective LLM configuration (llmConfig > legacy > current):');
+      llmReportLines.forEach(line => console.log(line));
+    }
     if (errors.length > 0) {
       console.log('\nErrors:');
       errors.forEach(e => console.log(`  ! ${e}`));
@@ -1841,6 +2035,9 @@ module.exports = {
   validateConfigSchema,
   resolveBranching,
   resolveSkillsRoot,
+  resolveLlmConfig,
+  LLM_ROLES,
+  VALID_LLM_EFFORTS,
   hasSdwSkills,
   findEnclosingSkillsDir,
   detectSkillsMode,
