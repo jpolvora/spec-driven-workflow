@@ -236,12 +236,25 @@ function main() {
 
   const result = verifySkills({ root });
 
+  if (subcommand === 'verify') {
+    const { validateEvals } = require('./validate_evals.cjs');
+    const evalResult = validateEvals({ root: result.root });
+    result.evals = { files: evalResult.files, skills: evalResult.skills };
+    for (const message of evalResult.errors) {
+      result.errors.push({ skill: 'evals', message });
+    }
+    result.ok = result.errors.length === 0;
+  }
+
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
     console.log('[verify_skills] Audited ' + result.skillsChecked + ' skill(s) under skills/:');
     for (const s of result.skills) {
       console.log('  + ' + s.name + ' (SKILL.md: ' + s.lineCount + ' lines, refs: ' + s.references + ', scripts: ' + s.scripts + ')');
+    }
+    if (result.evals) {
+      console.log('[verify_skills] eval validation: ' + result.evals.files + ' eval files across ' + result.evals.skills + ' skills');
     }
     if (result.ok) {
       console.log('[verify_skills] PASS: all skills adhere to the three-tier architecture with zero external dependencies.');
