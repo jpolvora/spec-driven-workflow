@@ -8,6 +8,12 @@ const DEFAULT_MODE = 'subagent';
 const DEFAULT_MAX_ITERATIONS = 5;
 const ALLOWED_MODES = ['subagent', 'cli', 'command'];
 const SEVERITIES = ['critical', 'warning', 'info'];
+const SEVERITY_ALIASES = { nitpick: 'info' };
+
+function normalizeSeverity(value) {
+  const key = value === undefined || value === null ? '' : String(value).trim().toLowerCase();
+  return SEVERITY_ALIASES[key] || key;
+}
 
 function normalizePath(p) {
   return p ? p.replace(/\\/g, '/') : '';
@@ -248,6 +254,8 @@ function buildReviewerPrompt(options = {}) {
   lines.push('- Aggregate all occurrences of the same underlying defect class into a single finding thread (do not duplicate issues across files).');
   lines.push('- Maximum 6 findings per review round.');
   lines.push('- Each finding must provide: primary file:line coordinate, concrete evidence, minimal suggested fix diff, severity, and otherLocations list.');
+  lines.push('- Allowed severities: critical, warning, info ("nitpick" is accepted and normalized to info).');
+  lines.push('- Blocking semantics: critical and warning are blocking; info is non-blocking (informational only).');
   lines.push('');
   lines.push('## Output Contract');
   lines.push('Write your review verdict JSON to the designated report file. Output JSON only, no surrounding markdown:');
@@ -330,7 +338,7 @@ function validateReviewReport(raw) {
       if (!Array.isArray(finding.otherLocations)) {
         errors.push(`Finding at index ${idx} must contain an "otherLocations" array.`);
       }
-      if (!finding.severity || !SEVERITIES.includes(String(finding.severity).trim().toLowerCase())) {
+      if (!finding.severity || !SEVERITIES.includes(normalizeSeverity(finding.severity))) {
         errors.push(`Finding at index ${idx} severity must be one of: ${SEVERITIES.join(', ')}.`);
       }
     });
@@ -351,7 +359,7 @@ function validateReviewReport(raw) {
         evidence: String(f.evidence).trim(),
         suggestedFix: f.suggestedFix ? String(f.suggestedFix) : null,
         otherLocations: (f.otherLocations || []).map(loc => normalizePath(String(loc).trim())),
-        severity: String(f.severity).trim().toLowerCase()
+        severity: normalizeSeverity(f.severity)
       })),
       summary: raw.summary ? String(raw.summary).trim() : null
     } : null

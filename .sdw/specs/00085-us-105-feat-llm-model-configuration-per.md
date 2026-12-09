@@ -1,6 +1,6 @@
 ---
 id: "105"
-slug: 00080-us-105-feat-llm-model-configuration-per
+slug: 00085-us-105-feat-llm-model-configuration-per
 title: "feat: llm model configuration per agent role (llmConfig)"
 source: github
 type: feature
@@ -129,7 +129,7 @@ Inspected `skills/sdw-run/scripts/harness_adapters.cjs` (envelope `model` defaul
 | Separate `batch` llmConfig key | `batch` is documented as an alias of `orch`; it never implements itself and adds no independent dispatch surface |
 | Legacy knob removal (`scoring.*`, `codeReview.*`, `harness.subagent.*`) | Legacy knobs remain as fallbacks under explicit `llmConfig.<role>`; removal would break existing repos |
 | `sdw-spec` / `sdw-memory` / `sdw-changelog` subagent dispatch | Deterministic scripts + host prompts with no subagent dispatch today; include only if they gain dispatch later |
-| Unrelated architecture refactoring | Scope is strictly bounded to the requirements of 00080-us-105-feat-llm-model-configuration-per |
+| Unrelated architecture refactoring | Scope is strictly bounded to the requirements of 00085-us-105-feat-llm-model-configuration-per |
 
 ## Assumptions & Open Questions
 
