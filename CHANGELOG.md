@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-09 09:08] Agent: deepseek-v4.1-flash
+- **Prompt**: Release version 0.5.6 from current develop: sync version, refresh docs, and make GitHub serve the root README
+- **Done**: Bumped package.json and package-lock.json from 0.5.0 to 0.5.6; moved .github/README.md to .github/AUTOMATION.md so GitHub serves the root README as the landing page, updating spec 00011 and its test; refreshed the README architecture tree, 15-skill install inventory, sdw-retro/sdw-changelog usage, and a Versioning & Releases section; corrected the FEATURES roadmap to the two pending specs
+- **Result**: Suite 621/621 on Node 22; spec validation PASS (20 ACs); sdw-rules doctor 0 violations; packaging verify PASS; v0.5.6 tagged and published
+
 ### [2026-11-21 23:59] Agent: agent
 - **Prompt**: Release version 0.5.0 updated with current develop
 - **Done**: Bumped version to 0.5.0 across package.json and package-lock.json, incorporating configurable testing features toggle (spec 00074, PR #89), enabling test generation/execution suppression when disabled, and zero work loss working tree preservation directives

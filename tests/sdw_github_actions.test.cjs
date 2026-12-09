@@ -13,7 +13,7 @@ const ciYmlPath = path.join(workflowsDir, 'ci.yml');
 const reviewYmlPath = path.join(workflowsDir, 'agentic-code-review.yml');
 const releaseYmlPath = path.join(workflowsDir, 'release.yml');
 const promptMdPath = path.join(githubDir, 'agentic-code-reviewers-prompt.md');
-const readmeMdPath = path.join(githubDir, 'README.md');
+const readmeMdPath = path.join(githubDir, 'AUTOMATION.md');
 
 test('AC1 & AC15: GitHub Actions workflow files exist and use official actions only', () => {
   assert.ok(fs.existsSync(ciYmlPath), 'ci.yml must exist');
@@ -125,8 +125,8 @@ test('AC12, AC13, AC14 & AC18: Release and distribution workflow', () => {
   assert.ok(!content.includes('upload-artifact') || !content.includes('dist/'), 'Must not publish build artifacts for npx skills distribution');
 });
 
-test('AC19: Documentation asset (.github/README.md)', () => {
-  assert.ok(fs.existsSync(readmeMdPath), 'README.md must exist in .github/');
+test('AC19: Documentation asset (.github/AUTOMATION.md)', () => {
+  assert.ok(fs.existsSync(readmeMdPath), 'AUTOMATION.md must exist in .github/');
   const content = fs.readFileSync(readmeMdPath, 'utf8');
 
   assert.ok(content.includes('ci.yml'), 'Must document ci.yml');

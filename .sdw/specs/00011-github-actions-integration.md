@@ -45,7 +45,7 @@ Reuse the battle-tested workflow shapes from `workflow-skills` (validated on a p
 - AC16: The code review workflow shall request minimal permissions consisting of read contents and write pull requests.
 - AC17: When the review workflow is dispatched manually with a pull request number, the system shall resolve the pull request context via the GitHub CLI.
 - AC18: The release workflow shall publish the repository tag without build artifacts, keeping distribution consumable via `npx skills` directly from the repository.
-- AC19: The system shall document required secrets, variables, permissions, and branch protection expectations in the workflow file comments and `.github/README.md`.
+- AC19: The system shall document required secrets, variables, permissions, and branch protection expectations in the workflow file comments and `.github/AUTOMATION.md`.
 - AC20: Where a pull request originates from a fork, the workflow shall skip credentialed steps without failing the check.
 
 ## Original Issue Context
@@ -82,7 +82,7 @@ The specification originated from the user request to automate GitHub-side integ
 - Release Workflow: on tag push, run the same validation chain as CI, then `gh release create <tag>` with generated notes; on manual dispatch, run verification only. Publishing a release is what makes the tag discoverable by the `npx skills` ecosystem; no site or binary build step exists.
 - Ownership Boundary (spec 006): the packaging format, frontmatter conformance, and `scripts/verify_skills.cjs` helper remain defined by spec 006; this specification consumes them and owns only the workflow files.
 - Vendor Neutrality: workflow logic lives in Node.js `.cjs` helpers invoked from YAML; the only external actions are official GitHub actions (checkout, setup-node, upload-artifact). Distribution does not depend on GitHub Actions at all.
-- Documentation Asset (`.github/README.md`): lists required secrets (`OPENCODE_API_KEY` or `CURSOR_API_KEY`), repository Variables, minimal permissions, and the recommended branch protection rule requiring the CI and review checks before merge.
+- Documentation Asset (`.github/AUTOMATION.md`): lists required secrets (`OPENCODE_API_KEY` or `CURSOR_API_KEY`), repository Variables, minimal permissions, and the recommended branch protection rule requiring the CI and review checks before merge. The file is deliberately not named `README.md`: GitHub serves `.github/README.md` as the repository landing page ahead of the root `README.md`.
 
 ## Out of Scope
 
