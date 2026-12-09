@@ -25,6 +25,8 @@ test('AC1: distributable skills organized under skills/ with valid frontmatter',
     assert.ok(fm, `${entry.name}: frontmatter parses`);
     assert.ok(fm.name && String(fm.name).trim(), `${entry.name}: frontmatter has name`);
     assert.ok(fm.description && String(fm.description).trim(), `${entry.name}: frontmatter has description`);
+    assert.equal(fm.version, undefined, `${entry.name}: frontmatter must not hardcode a version`);
+    assert.match(content, /read `version` from `package\.json`/i, `${entry.name}: SKILL.md must reference the package.json version`);
   }
 });
 

@@ -23,10 +23,16 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 120 lin
   // Frontmatter
   const meta = sdwRouter.parseFrontmatter(content);
   assert.equal(meta.name, 'sdw-router');
-  assert.equal(meta.version, '0.1.0');
+  assert.equal(meta.version, undefined, 'Skill frontmatter must not hardcode a version');
   assert.ok(Array.isArray(meta.invocation_names));
   assert.ok(meta.invocation_names.includes('sdw-router'));
   assert.ok(meta.invocation_names.includes('router'));
+
+  // The router resolves the product version from package.json for canonical skills
+  const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8'));
+  const scanned = sdwRouter.scanSkills({ root: path.resolve(__dirname, '..'), homeDir: null });
+  const routerSkill = scanned.find(skill => skill.name === 'sdw-router');
+  assert.equal(routerSkill.version, pkg.version, 'Canonical skill version must resolve from package.json');
 });
 
 test('AC3: Route project configuration & environment verification intents to sdw-config', () => {

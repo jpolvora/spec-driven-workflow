@@ -125,6 +125,12 @@ function verifySkills(options = {}) {
     if (!fm.description || !String(fm.description).trim()) {
       errors.push({ skill: skillName, message: 'Broken frontmatter: missing required "description" in SKILL.md' });
     }
+    if (fm.version) {
+      errors.push({ skill: skillName, message: 'Hardcoded version: remove "version" from SKILL.md frontmatter; the product version is read from package.json' });
+    }
+    if (!/read\s+`version`\s+from\s+`package\.json`/i.test(content)) {
+      errors.push({ skill: skillName, message: 'Missing version directive: SKILL.md must tell the LLM to read `version` from `package.json` and render `v<version>`' });
+    }
 
     if (!/>\s*When this skill is loaded,\s*output/i.test(content)) {
       errors.push({ skill: skillName, message: 'Tier 1 violation: missing announcement header (> When this skill is loaded, output "... loaded.")' });
