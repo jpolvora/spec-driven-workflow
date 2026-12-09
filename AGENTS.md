@@ -50,8 +50,8 @@
 When authoring or modifying skills under `skills/<skill-name>/`, adhere to the 3-Tier layout:
 
 - **Tier 1: `SKILL.md` (context budget ≤ ~120 lines; `sdw-rules` ≤ 80)**
-  - Frontmatter with `name`, single-line `description`, `version`, and `invocation_names`.
-  - Immediately after the `# <skill-name>` title, include `> When this skill is loaded, output "<skill-name> loaded."`.
+  - Frontmatter with `name`, single-line `description`, and `invocation_names`.
+  - Immediately after the `# <skill-name>` title, include `> When this skill is loaded, output "<skill-name> loaded."` and a version directive that reads `version` from `package.json` and renders `v<version>`; never hardcode a version.
   - Compact state-machine steps with checkable `Done when:` gates; no prompt sediment.
 - **Tier 2: `references/*.md`** — schemas, examples, edge cases, and vocabulary, loaded on demand.
 - **Tier 3: `scripts/*.cjs`** — deterministic validators/parsers/scaffolders with pass/fail exit codes.

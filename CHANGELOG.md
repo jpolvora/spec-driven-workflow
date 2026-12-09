@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-09 09:47] Agent: deepseek-v4.1-flash
+- **Prompt**: Remove hardcoded versions from skill bodies and reference the package.json version for the LLM to read and render
+- **Done**: Removed the version key from all 14 skills/*/SKILL.md frontmatter and added a directive that reads version from package.json and renders v<version>; dropped the version requirement from sdw-doctor, resolved canonical skill versions from package.json in sdw-router, and made verify_skills reject hardcoded versions and require the directive; updated AGENTS.md authoring standard, doctor docs, and packaging/router tests
+- **Result**: Suite 621/621 on Node 22; verify_skills PASS; sdw-rules doctor 0 violations; sdw-doctor PASS with 0 warnings
+
 ### [2026-12-09 09:32] Agent: deepseek-v4.1-flash
 - **Prompt**: Reconfigure PR review actions to the latest agentic-code-reviewers with the opencode-v2 engine
 - **Done**: Updated agentic-code-review.yml to default to opencode-v2 / opencode-go/beam-contributor / low through the SDW_CODE_REVIEW_* variables; removed the pinned OpenCode 1.19.1 install and the provider patch so the latest release runner resolves or installs its own CLI; updated AUTOMATION.md, spec 00011, and the workflow test; fixed the retro suggested-command defect reported by the previous review round
