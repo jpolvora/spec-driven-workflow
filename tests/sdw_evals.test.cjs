@@ -273,3 +273,307 @@ test('AC6 (negative): a zero id fails with "invalid id"', () => {
   data.evals[0].id = 0;
   withFixture(data, root => assertRejected(root, 'invalid id'));
 });
+
+// --- AC8: CLI failures exit non-zero and name the file and failing field ---
+
+function runValidatorCli(args) {
+  try {
+    const stdout = execFileSync(process.execPath, [VALIDATOR, ...args], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    return { status: 0, stdout, stderr: '' };
+  } catch (err) {
+    return {
+      status: typeof err.status === 'number' ? err.status : 1,
+      stdout: err.stdout || '',
+      stderr: err.stderr || ''
+    };
+  }
+}
+
+function fixtureSkillOnlyRoot() {
+  const root = fixtureRoot();
+  fs.rmSync(path.join(root, 'skills', FIXTURE_SKILL, 'evals'), { recursive: true, force: true });
+  return root;
+}
+
+test('AC8: a missing eval file exits non-zero and names the file and "file" field', () => {
+  const root = fixtureSkillOnlyRoot();
+  try {
+    const result = runValidatorCli(['--root', root]);
+    assert.notEqual(result.status, 0, 'missing eval file exits non-zero');
+    assert.ok(
+      result.stderr.includes(`skills/${FIXTURE_SKILL}/evals/evals.json`),
+      `names the missing eval file, got: ${result.stderr.trim()}`
+    );
+    assert.match(result.stderr, /evals\.json: file:/, 'names the failing field');
+    assert.match(result.stderr, /missing eval file/, 'reports the reason');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC8: an unreadable eval file exits non-zero and names the file', t => {
+  if (typeof process.getuid === 'function' && process.getuid() === 0) {
+    t.skip('running as root; permission bits cannot make a file unreadable');
+    return;
+  }
+  const root = fixtureRoot();
+  try {
+    const file = path.join(root, 'skills', FIXTURE_SKILL, 'evals', 'evals.json');
+    fs.writeFileSync(file, `${JSON.stringify(baseEvals(), null, 2)}\n`, 'utf8');
+    fs.chmodSync(file, 0o000);
+    const result = runValidatorCli(['--root', root]);
+    assert.notEqual(result.status, 0, 'unreadable eval file exits non-zero');
+    assert.ok(
+      result.stderr.includes(`skills/${FIXTURE_SKILL}/evals/evals.json`),
+      `names the unreadable file, got: ${result.stderr.trim()}`
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC8: a contract violation exits non-zero and names the file, field, and key', () => {
+  const data = baseEvals();
+  data.evals[0].notes = 'extra';
+  withFixture(data, root => {
+    const result = runValidatorCli(['--root', root]);
+    assert.notEqual(result.status, 0, 'contract violation exits non-zero');
+    assert.ok(
+      result.stderr.includes(`skills/${FIXTURE_SKILL}/evals/evals.json`),
+      `names the offending file, got: ${result.stderr.trim()}`
+    );
+    assert.match(result.stderr, /evals\[0\]: notes: unknown key/, 'names the failing field and key');
+  });
+});
+
+test('AC8: violations in every offending file are named in one pass', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-evals-'));
+  try {
+    for (const skill of ['alpha-skill', 'beta-skill']) {
+      const skillDir = path.join(root, 'skills', skill);
+      fs.mkdirSync(path.join(skillDir, 'evals'), { recursive: true });
+      fs.writeFileSync(path.join(skillDir, 'SKILL.md'), `---\nname: ${skill}\ndescription: fixture\n---\n# ${skill}\n`, 'utf8');
+      const data = baseEvals();
+      data.skill_name = skill;
+      data.evals[0].notes = 'extra';
+      fs.writeFileSync(path.join(skillDir, 'evals', 'evals.json'), `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+    }
+    const result = runValidatorCli(['--root', root]);
+    assert.notEqual(result.status, 0, 'both violations make the run fail');
+    assert.match(result.stderr, /alpha-skill\/evals\/evals\.json/, 'names the first offending file');
+    assert.match(result.stderr, /beta-skill\/evals\/evals\.json/, 'names the second offending file');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// --- AC9: verify_skills runs eval validation and fails packaging ---
+
+function runVerifyCli(args) {
+  try {
+    const stdout = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'verify_skills.cjs'), ...args], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    return { status: 0, stdout, stderr: '' };
+  } catch (err) {
+    return {
+      status: typeof err.status === 'number' ? err.status : 1,
+      stdout: err.stdout || '',
+      stderr: err.stderr || ''
+    };
+  }
+}
+
+function verifyFixtureRoot() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-verify-'));
+  const skillDir = path.join(root, 'skills', FIXTURE_SKILL);
+  fs.mkdirSync(path.join(skillDir, 'references'), { recursive: true });
+  fs.mkdirSync(path.join(skillDir, 'scripts'), { recursive: true });
+  fs.writeFileSync(
+    path.join(skillDir, 'SKILL.md'),
+    [
+      '---',
+      `name: ${FIXTURE_SKILL}`,
+      'description: fixture skill',
+      '---',
+      `# ${FIXTURE_SKILL}`,
+      '',
+      `> When this skill is loaded, output "${FIXTURE_SKILL} loaded."`,
+      '> Version: read `version` from `package.json` and render it as `v<version>`.',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  return root;
+}
+
+test('AC9: verify_skills verify reports eval validation before its PASS line', () => {
+  const result = runVerifyCli(['verify']);
+  assert.equal(result.status, 0, `live verify passes, got exit ${result.status}: ${result.stderr.trim()}`);
+  assert.match(result.stdout, /eval/i, 'verify output mentions eval validation');
+  assert.match(result.stdout, /\d+/, 'verify output includes the validated eval count');
+});
+
+test('AC9: verify_skills fails packaging when a skill eval file is missing', () => {
+  const root = verifyFixtureRoot();
+  try {
+    const baseline = runVerifyCli(['--root', root]);
+    assert.equal(baseline.status, 0, `fixture layout is otherwise valid, got: ${baseline.stderr.trim()}`);
+    const result = runVerifyCli(['verify', '--root', root]);
+    assert.notEqual(result.status, 0, 'missing evals fails packaging verification');
+    assert.match(result.stderr, /eval/i, `error names the eval violation, got: ${result.stderr.trim()}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC9: verify_skills fails packaging when a skill eval file is malformed', () => {
+  const root = verifyFixtureRoot();
+  try {
+    const skillDir = path.join(root, 'skills', FIXTURE_SKILL);
+    fs.mkdirSync(path.join(skillDir, 'evals'), { recursive: true });
+    const data = baseEvals();
+    data.evals = data.evals.slice(0, 1);
+    fs.writeFileSync(path.join(skillDir, 'evals', 'evals.json'), `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+    const result = runVerifyCli(['verify', '--root', root]);
+    assert.notEqual(result.status, 0, 'malformed evals fails packaging verification');
+    assert.match(result.stderr, /evals\/evals\.json/, 'error names the eval file');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// --- AC10: --json emits structured results ---
+
+function parseJsonStdout(result) {
+  try {
+    return JSON.parse(result.stdout);
+  } catch (err) {
+    assert.fail(`--json must emit parseable JSON on stdout: ${err.message}; got: ${result.stdout.trim()}`);
+  }
+}
+
+test('AC10: node scripts/validate_evals.cjs --json emits ok, files, skills, and errors', () => {
+  const expectedFiles = productSkills().filter(skill => fs.existsSync(evalFile(skill))).length;
+  const result = runValidatorCli(['--json']);
+  assert.equal(result.status, 0, `live JSON validation exits 0, got: ${result.stderr.trim()}`);
+  const payload = parseJsonStdout(result);
+  assert.equal(payload.ok, true, 'ok is true on the live tree');
+  assert.equal(typeof payload.files, 'number', 'files is a number');
+  assert.equal(payload.files, expectedFiles, 'files counts the validated eval files');
+  assert.equal(typeof payload.skills, 'number', 'skills is a number');
+  assert.equal(payload.skills, productSkills().length, 'skills counts the product skills');
+  assert.ok(Array.isArray(payload.errors), 'errors is an array');
+  assert.equal(payload.errors.length, 0, 'errors is empty when validation passes');
+});
+
+test('AC10: --json reports violating files in errors and exits non-zero', () => {
+  const data = baseEvals();
+  data.skill_name = 'other-skill';
+  withFixture(data, root => {
+    const result = runValidatorCli(['--root', root, '--json']);
+    assert.notEqual(result.status, 0, 'violations exit non-zero in JSON mode');
+    const payload = parseJsonStdout(result);
+    assert.equal(payload.ok, false, 'ok is false');
+    assert.equal(payload.files, 1, 'files counts the inspected eval file');
+    assert.equal(payload.skills, 1, 'skills counts the skill directories');
+    assert.ok(Array.isArray(payload.errors) && payload.errors.length > 0, 'errors is non-empty');
+    const text = payload.errors.map(e => (typeof e === 'string' ? e : JSON.stringify(e))).join('\n');
+    assert.match(text, /skill_name mismatch/, 'errors carry the failing reason');
+  });
+});
+
+// --- AC11: harness-neutral prompts, outputs, and assertions ---
+
+const FORBIDDEN_EVAL_PATTERNS = [
+  { name: 'absolute POSIX consumer path', re: /(^|[\s"'(])\/(?:home|Users|root|tmp|var|opt|mnt|Volumes)\// },
+  { name: 'absolute Windows consumer path', re: /[A-Za-z]:[\\/]/ },
+  { name: 'model or harness name', re: /\b(?:claude|chatgpt|gpt-[0-9]|deepseek|gemini|llama|copilot|windsurf|opencode|cursor)\b/i },
+  { name: 'product version number', re: /\bv?\d+\.\d+\.\d+\b/ }
+];
+
+test('AC11: eval prompts and assertions stay harness-neutral', () => {
+  for (const { skill, data } of liveEvals()) {
+    data.evals.forEach((item, i) => {
+      const text = [item.prompt, item.expected_output, ...item.assertions].join('\n');
+      for (const { name, re } of FORBIDDEN_EVAL_PATTERNS) {
+        assert.ok(!re.test(text), `${skill} case ${i}: contains a forbidden ${name}`);
+      }
+    });
+  }
+});
+
+test('AC11: eval text uses project-relative placeholders rather than host paths', () => {
+  for (const { skill, data } of liveEvals()) {
+    data.evals.forEach((item, i) => {
+      const text = [item.prompt, item.expected_output, ...item.assertions].join('\n');
+      assert.ok(!/(^|\s)~\/|\$HOME/.test(text), `${skill} case ${i}: uses a host home path`);
+    });
+  }
+});
+
+// --- AC12: doctor documentation and link ---
+
+const EVALS_DOC = path.join(ROOT, 'skills', 'sdw-doctor', 'references', 'evals.md');
+
+test('AC12: skills/sdw-doctor/references/evals.md documents location, contract, and authoring rules', () => {
+  assert.ok(fs.existsSync(EVALS_DOC), 'skills/sdw-doctor/references/evals.md exists');
+  const doc = fs.readFileSync(EVALS_DOC, 'utf8');
+  assert.match(doc, /evals\/evals\.json/, 'documents the eval file location');
+  for (const field of ['skill_name', 'evals', 'assertions', 'expected_output', 'id']) {
+    assert.match(doc, new RegExp(field), `documents the ${field} field`);
+  }
+  assert.match(doc, /hand[- ]author|by hand/i, 'documents hand-authoring');
+  assert.match(doc, /no (?:bulk )?generator|never (?:use|run) a (?:bulk )?generator/i, 'documents the generator prohibition');
+});
+
+test('AC12: skills/sdw-doctor/SKILL.md links references/evals.md', () => {
+  const skill = fs.readFileSync(path.join(ROOT, 'skills', 'sdw-doctor', 'SKILL.md'), 'utf8');
+  assert.match(skill, /references\/evals\.md/, 'doctor skill links the eval authoring reference');
+});
+
+// --- AC13: no bulk eval generator ---
+
+const GENERATOR_NAME = /eval[^/]*(?:generate|generator|regen|refresh|scaffold|sync|rewrite|write|update)|(?:generate|generator|regen|refresh|scaffold|rewrite)[^/]*eval/i;
+
+test('AC13: repository scripts expose no bulk eval generator', () => {
+  const scriptDirs = [path.join(ROOT, 'scripts'), path.join(ROOT, 'bin')];
+  for (const dir of scriptDirs) {
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) {
+      assert.ok(!GENERATOR_NAME.test(name), `${path.relative(ROOT, path.join(dir, name))} looks like a bulk eval generator`);
+    }
+  }
+});
+
+test('AC13: skill scripts expose no bulk eval generator', () => {
+  for (const skill of productSkills()) {
+    const dir = path.join(SKILLS_DIR, skill, 'scripts');
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) {
+      assert.ok(!GENERATOR_NAME.test(name), `skills/${skill}/scripts/${name} looks like a bulk eval generator`);
+    }
+  }
+});
+
+test('AC13: package.json defines no eval generation command and the validator exports no generator', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  for (const [name, command] of Object.entries(pkg.scripts || {})) {
+    const text = `${name} ${command}`;
+    const evalGenerator = /eval/i.test(text) && /(generate|regen|refresh|scaffold|rewrite|write)/i.test(text);
+    assert.ok(!evalGenerator, `package.json script "${name}" looks like a bulk eval generator`);
+  }
+  const mod = loadValidator();
+  for (const exportName of Object.keys(mod)) {
+    assert.ok(
+      !/(generate|regen|refresh|scaffold|rewrite|write)/i.test(exportName),
+      `validate_evals.cjs export "${exportName}" looks like a bulk eval generator`
+    );
+  }
+});
