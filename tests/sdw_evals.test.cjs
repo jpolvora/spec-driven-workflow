@@ -423,8 +423,9 @@ test('AC9: verify_skills verify reports eval validation before its PASS line', (
 test('AC9: verify_skills fails packaging when a skill eval file is missing', () => {
   const root = verifyFixtureRoot();
   try {
-    const baseline = runVerifyCli(['--root', root]);
-    assert.equal(baseline.status, 0, `fixture layout is otherwise valid, got: ${baseline.stderr.trim()}`);
+    const plain = runVerifyCli(['--root', root]);
+    assert.notEqual(plain.status, 0, 'plain packaging invocation fails on missing evals');
+    assert.match(plain.stderr, /eval/i, `error names the eval violation, got: ${plain.stderr.trim()}`);
     const result = runVerifyCli(['verify', '--root', root]);
     assert.notEqual(result.status, 0, 'missing evals fails packaging verification');
     assert.match(result.stderr, /eval/i, `error names the eval violation, got: ${result.stderr.trim()}`);

@@ -236,15 +236,15 @@ function main() {
 
   const result = verifySkills({ root });
 
-  if (subcommand === 'verify') {
-    const { validateEvals } = require('./validate_evals.cjs');
-    const evalResult = validateEvals({ root: result.root });
-    result.evals = { files: evalResult.files, skills: evalResult.skills };
-    for (const message of evalResult.errors) {
-      result.errors.push({ skill: 'evals', message });
-    }
-    result.ok = result.errors.length === 0;
+  // Eval validation is part of packaging verification: CI and release run this
+  // script without a subcommand, so the gate must not depend on "verify".
+  const { validateEvals } = require('./validate_evals.cjs');
+  const evalResult = validateEvals({ root: result.root });
+  result.evals = { files: evalResult.files, skills: evalResult.skills };
+  for (const message of evalResult.errors) {
+    result.errors.push({ skill: 'evals', message });
   }
+  result.ok = result.errors.length === 0;
 
   if (json) {
     console.log(JSON.stringify(result, null, 2));

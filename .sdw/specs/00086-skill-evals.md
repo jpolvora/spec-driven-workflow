@@ -4,7 +4,7 @@ slug: 00086-skill-evals
 title: "Skill Evals — Per-Skill Evaluation Cases and Validation Gate"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-09
 ---
 # Specification — Skill Evals — Per-Skill Evaluation Cases and Validation Gate
