@@ -13,6 +13,8 @@ try {
   llmConfigHelper = null;
 }
 
+const configDefaults = require('./config_defaults.cjs');
+
 const LLM_ROLES = (llmConfigHelper && llmConfigHelper.LLM_ROLES) || ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 const VALID_LLM_EFFORTS = (llmConfigHelper && llmConfigHelper.VALID_EFFORTS) || ['low', 'medium', 'high'];
 
@@ -37,6 +39,36 @@ function resolveLlmConfig(a, b) {
 
 function normalizePath(p) {
   return p.replace(/\\/g, '/');
+}
+
+function hasConfigPath(object, dotted) {
+  return dotted.split('.').every((key) => {
+    if (!object || typeof object !== 'object' || !Object.prototype.hasOwnProperty.call(object, key)) {
+      return false;
+    }
+    object = object[key];
+    return true;
+  });
+}
+
+// Returns a deep copy with every schema-defaulted property removed so
+// fillDefaults materializes the schema value instead of a drifted table value.
+function withoutSchemaDefaults(config, schema) {
+  const clone = JSON.parse(JSON.stringify(config));
+  for (const [keyPath] of configDefaults.collectDefaults(schema)) {
+    const keys = keyPath.split('.');
+    const leaf = keys.pop();
+    let node = clone;
+    for (const key of keys) {
+      if (!node || typeof node !== 'object' || !Object.prototype.hasOwnProperty.call(node, key)) {
+        node = null;
+        break;
+      }
+      node = node[key];
+    }
+    if (node && typeof node === 'object') delete node[leaf];
+  }
+  return clone;
 }
 
 function isPathInside(childPath, parentPath) {
@@ -707,13 +739,13 @@ const DEFAULT_SCHEMA = {
       "properties": {
         "buildCommand": {
           "type": ["string", "null"],
-          "default": "npm run build",
-          "description": "Command executed for build verification gate."
+          "default": null,
+          "description": "Command executed for build verification gate. null keeps the gate disabled until requiredBuild or an explicit command is configured."
         },
         "testCommand": {
           "type": ["string", "null"],
-          "default": "npm test",
-          "description": "Command executed for test verification gate."
+          "default": null,
+          "description": "Command executed for test verification gate. null keeps the gate disabled until runAllTests or an explicit command is configured."
         },
         "timeoutMs": {
           "type": "integer",
@@ -1526,7 +1558,14 @@ function cmdInit(options) {
   }
 
   if (!fs.existsSync(configFile) || options.force) {
-    fs.writeFileSync(configFile, JSON.stringify(DEFAULT_CONFIG, null, 2) + '\n', 'utf8');
+    // Spec 00088 AC9/AC12: defaults come from DEFAULT_SCHEMA. DEFAULT_CONFIG still
+    // supplies non-schema keys (such as skillsRoot) and runtime fallbacks, but every
+    // property that declares a schema default takes the schema value.
+    const scaffold = configDefaults.fillDefaults(
+      withoutSchemaDefaults(DEFAULT_CONFIG, DEFAULT_SCHEMA),
+      DEFAULT_SCHEMA
+    );
+    fs.writeFileSync(configFile, JSON.stringify(scaffold, null, 2) + '\n', 'utf8');
     created.push('.sdw/config.json');
   } else {
     skipped.push('.sdw/config.json (already exists)');
@@ -1563,6 +1602,68 @@ function cmdInit(options) {
     if (skipped.length > 0) {
       console.log('Skipped (use --force to overwrite):');
       skipped.forEach(f => console.log(`  = ${f}`));
+    }
+  }
+
+  return 0;
+}
+
+// Spec 00088 AC10: add every absent schema-defaulted property and preserve every
+// existing value; only write when something was added so repeat runs are no-ops.
+function cmdSync(options) {
+  const targetRoot = options.root ? path.resolve(options.root) : findProjectRoot(process.cwd());
+  const sdwDir = path.join(targetRoot, '.sdw');
+  const configFile = path.join(sdwDir, 'config.json');
+  const schemaFile = path.join(sdwDir, 'config.schema.json');
+
+  const required = [
+    [configFile, '.sdw/config.json'],
+    [schemaFile, '.sdw/config.schema.json']
+  ];
+  for (const [file, label] of required) {
+    if (!fs.existsSync(file)) {
+      console.error(`[sdw-config sync] Missing ${label}. Run "sdw-config init" first.`);
+      return 1;
+    }
+  }
+
+  let config;
+  let schema;
+  try {
+    config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  } catch (err) {
+    console.error(`[sdw-config sync] Invalid JSON in ${normalizePath(configFile)}: ${err.message}`);
+    return 1;
+  }
+  try {
+    schema = JSON.parse(fs.readFileSync(schemaFile, 'utf8'));
+  } catch (err) {
+    console.error(`[sdw-config sync] Invalid JSON in ${normalizePath(schemaFile)}: ${err.message}`);
+    return 1;
+  }
+
+  const filled = configDefaults.fillDefaults(config, schema);
+  const added = configDefaults.collectDefaults(schema)
+    .map(([keyPath]) => keyPath)
+    .filter((keyPath) => !hasConfigPath(config, keyPath) && hasConfigPath(filled, keyPath));
+
+  if (added.length > 0) {
+    fs.writeFileSync(configFile, JSON.stringify(filled, null, 2) + '\n', 'utf8');
+  }
+
+  if (options.json) {
+    console.log(JSON.stringify({
+      success: true,
+      root: normalizePath(targetRoot),
+      added
+    }, null, 2));
+  } else {
+    console.log(`[sdw-config sync] Target root: ${normalizePath(targetRoot)}`);
+    if (added.length > 0) {
+      console.log(`Added ${added.length} absent defaulted key(s):`);
+      added.forEach((keyPath) => console.log(`  + ${keyPath}`));
+    } else {
+      console.log('No absent defaulted keys; configuration unchanged.');
     }
   }
 
@@ -1721,6 +1822,23 @@ function cmdCheck(options) {
     if (!schemaValidation.valid) {
       valid = false;
       errors.push(...schemaValidation.errors);
+    }
+  }
+
+  // 3.65 Warn about absent schema-defaulted properties without writing the file (Spec 00088 AC11).
+  if (parsedConfig && schemaExists) {
+    try {
+      const schema = JSON.parse(fs.readFileSync(schemaFile, 'utf8'));
+      const absent = configDefaults.collectDefaults(schema)
+        .map(([keyPath]) => keyPath)
+        .filter((keyPath) => !hasConfigPath(parsedConfig, keyPath));
+      if (absent.length > 0) {
+        const warning = `config_defaults: ${absent.length} absent key(s) with defaults (run "sdw-config sync" to add: ${absent.join(', ')})`;
+        warnings.push(warning);
+        if (!options.json) console.log(`[sdw-config] ${warning}`);
+      }
+    } catch (_) {
+      // An unreadable schema is already reported by the schema file and validation checks.
     }
   }
 
@@ -2096,6 +2214,7 @@ function showHelp() {
 
 Subcommands:
   init     Scaffold .sdw directory and default files in project root
+  sync     Add absent schema-defaulted configuration keys without overwriting values
   check    Verify .sdw directory structure, config syntax, and paths
   parse    Parse and resolve .sdw/config.json with {projectRoot} and {skillsRoot} tokens
 
@@ -2123,6 +2242,9 @@ function main() {
     case 'init':
       exitCode = cmdInit(options);
       break;
+    case 'sync':
+      exitCode = cmdSync(options);
+      break;
     case 'check':
       exitCode = cmdCheck(options);
       break;
@@ -2130,7 +2252,7 @@ function main() {
       exitCode = cmdParse(options);
       break;
     default:
-      console.error(`Unknown subcommand: "${options.subcommand}". Available: init, check, parse`);
+      console.error(`Unknown subcommand: "${options.subcommand}". Available: init, sync, check, parse`);
       showHelp();
       exitCode = 1;
       break;
@@ -2145,6 +2267,7 @@ if (require.main === module) {
 
 module.exports = {
   cmdInit,
+  cmdSync,
   cmdCheck,
   cmdParse,
   loadConfig,

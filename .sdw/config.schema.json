@@ -374,16 +374,16 @@
             "string",
             "null"
           ],
-          "default": "npm run build",
-          "description": "Command executed for build verification gate."
+          "default": null,
+          "description": "Command executed for build verification gate. null keeps the gate disabled until requiredBuild or an explicit command is configured."
         },
         "testCommand": {
           "type": [
             "string",
             "null"
           ],
-          "default": "npm test",
-          "description": "Command executed for test verification gate."
+          "default": null,
+          "description": "Command executed for test verification gate. null keeps the gate disabled until runAllTests or an explicit command is configured."
         },
         "timeoutMs": {
           "type": "integer",
