@@ -1651,6 +1651,14 @@ function cmdSync(options) {
     return 1;
   }
 
+  // AC10 zero-work-loss guard: a non-object config.json (array, string, number,
+  // null) has no values to preserve, so materializing defaults would replace it.
+  if (config === null || typeof config !== 'object' || Array.isArray(config)) {
+    const shape = config === null ? 'null' : Array.isArray(config) ? 'array' : typeof config;
+    console.error(`[sdw-config sync] ${normalizePath(configFile)} must contain a JSON object (found ${shape}). Refusing to overwrite it with defaults.`);
+    return 1;
+  }
+
   const filled = configDefaults.fillDefaults(config, schema);
   const added = configDefaults.collectDefaults(schema)
     .map(([keyPath]) => keyPath)
@@ -1688,15 +1696,21 @@ function parseModelCatalog(text) {
     .filter(line => line.length > 0 && !line.startsWith('#'));
 }
 
-function resolveModelCatalog(options, config) {
-  if (options && typeof options.models === 'string' && options.models.trim()) {
-    const catalogFile = path.resolve(options.models.trim());
-    try {
-      return { source: normalizePath(catalogFile), models: parseModelCatalog(fs.readFileSync(catalogFile, 'utf8')) };
-    } catch (_) {
-      return null;
-    }
+function readExplicitCatalog(options) {
+  if (!(options && typeof options.models === 'string' && options.models.trim())) return undefined;
+  const catalogFile = path.resolve(options.models.trim());
+  try {
+    return { source: normalizePath(catalogFile), models: parseModelCatalog(fs.readFileSync(catalogFile, 'utf8')) };
+  } catch (err) {
+    // An explicit --models file is operator intent: surface the failure instead
+    // of downgrading it to the "no catalog" skip path.
+    return { source: normalizePath(catalogFile), models: null, error: err.message };
   }
+}
+
+function resolveModelCatalog(options, config) {
+  const explicit = readExplicitCatalog(options);
+  if (explicit) return explicit;
   if (config && Array.isArray(config.availableModels)) {
     const models = config.availableModels
       .filter(model => typeof model === 'string' && model.trim())
@@ -1853,9 +1867,39 @@ function cmdCheck(options) {
 
   // 3.7 Validate configured model IDs against the resolved catalog (Spec 00088).
   if (parsedConfig) {
-    const catalog = resolveModelCatalog(options, parsedConfig);
     const configuredModels = collectConfiguredModels(parsedConfig);
-    if (!catalog) {
+    // AC2/CR-003: `current` needs no catalog, so never resolve an automatic
+    // catalog (and never shell out) when every configured value inherits the
+    // host model. An explicit --models file is still validated for readability.
+    const catalog = configuredModels.length === 0
+      ? readExplicitCatalog(options)
+      : resolveModelCatalog(options, parsedConfig);
+    if (catalog && catalog.error) {
+      const message = `--models catalog ${catalog.source} is unreadable: ${catalog.error}`;
+      valid = false;
+      errors.push(message);
+      checks.push({
+        id: 'llm_models_canonical',
+        name: 'llm_models_canonical',
+        target: catalog.source,
+        passed: false,
+        status: 'fail',
+        source: catalog.source,
+        roles: LLM_ROLES.length,
+        errors: [message]
+      });
+    } else if (configuredModels.length === 0) {
+      checks.push({
+        id: 'llm_models_canonical',
+        name: 'llm_models_canonical',
+        target: 'no non-current models',
+        passed: true,
+        status: 'pass',
+        source: catalog ? catalog.source : null,
+        roles: LLM_ROLES.length,
+        errors: []
+      });
+    } else if (!catalog) {
       const warning = '[sdw-config] catalog check skipped: no model catalog (pass --models or set availableModels)';
       warnings.push(warning);
       if (!options.json) console.log(warning);
@@ -2231,6 +2275,7 @@ Options:
   --root <path>        Explicit project root directory (default: auto-detected)
   --skills-root <path> Explicit skills root directory (default: auto-detected)
   --force              Overwrite existing files on init
+  --models <path>      (check only) Canonical model catalog file, one model ID per line
   --json               Output results in JSON format
   --key <name>         (parse only) Extract a single resolved config key
   -h, --help           Show this help message
