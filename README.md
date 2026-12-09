@@ -170,7 +170,7 @@ Expected: `15` discoverable skills — the 14 `sdw-*` skills plus `ws-memo`:
 | Skill | Purpose |
 |---|---|
 | `sdw-router` | Always-autoloaded router, dispatches prompts to the right SDW skill |
-| `sdw-config` | Initializes and verifies the `.sdw/` workspace (`init`, `check`, `parse`) |
+| `sdw-config` | Initializes, syncs, and verifies the `.sdw/` workspace (`init`, `sync`, `check`, `parse`) |
 | `sdw-doctor` | Installation and workspace health checker (upstream, local, global, hybrid) |
 | `sdw-spec` | Spec authoring, grilling, EARS validation, index sync |
 | `sdw-run` | End-to-end 8-step delivery workflow for one specification (spec → DAG → implement → review → PR) |
@@ -293,8 +293,11 @@ The `sdw-config` skill manages the `.sdw/` workspace infrastructure:
 # Initialize .sdw/ structure in current or target repository
 node skills/sdw-config/scripts/sdw_config.cjs init [--root <path>] [--force]
 
-# Verify integrity, syntax, and directory conformance
-node skills/sdw-config/scripts/sdw_config.cjs check [--root <path>] [--json]
+# Add absent schema-defaulted keys without overwriting existing values
+node skills/sdw-config/scripts/sdw_config.cjs sync [--root <path>] [--json]
+
+# Verify integrity, syntax, directory conformance, and canonical model names
+node skills/sdw-config/scripts/sdw_config.cjs check [--root <path>] [--models <catalogFile>] [--json]
 
 # Parse configuration and resolve path tokens (e.g. {projectRoot})
 node skills/sdw-config/scripts/sdw_config.cjs parse [--root <path>] [--json]

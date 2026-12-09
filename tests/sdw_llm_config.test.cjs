@@ -334,6 +334,7 @@ test('AC5: sdw-config check reports the effective model, effort, and source per 
     sdwConfig.cmdInit({ root: tmpDir });
     fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify({
       specsDir: '{projectRoot}/.sdw/specs',
+      availableModels: ['judge-model-xyz', 'reviewer-model-xyz', 'legacy-judge-should-lose', 'legacy-reviewer-should-lose'],
       llmConfig: { judge: { model: 'judge-model-xyz', effort: 'low' }, reviewer: 'reviewer-model-xyz' },
       scoring: { judgeModel: 'legacy-judge-should-lose' },
       codeReview: { model: 'legacy-reviewer-should-lose' }
