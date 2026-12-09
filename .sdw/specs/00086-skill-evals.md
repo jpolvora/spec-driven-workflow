@@ -13,17 +13,17 @@ specDate: 2026-12-09
 
 SDW ships 14 product skills, each a prompt contract with steps, gates, and prohibitions, but the repository has no executable evaluation cases that describe how an agent should behave when the skill is invoked. Documentation tests verify structure; they cannot state what a correct invocation looks like.
 
-Add a hand-authored eval file to every product skill, following the `evals/evals.json` structure used by the sibling `workflow-skills` package (reference example: `.agents/skills/ws-ship-pr/evals/evals.json`, validated by `bin/validate-evals.cjs` and `test/test-evals-schema.js`). Each case carries a realistic prompt, the expected observable output, and three assertions an operator or harness can check. A deterministic zero-dependency validator turns the evals into a packaging gate, so a missing or malformed eval file fails `verify_skills` and therefore the existing CI and release checks.
+Add a hand-authored eval file to every product skill, following the eval structure used by the sibling workflow-skills package (reference example: the ws-ship-pr eval file, validated there by its own eval validator and schema test). Each case carries a realistic prompt, the expected observable output, and three assertions an operator or harness can check. A deterministic zero-dependency validator turns the evals into a packaging gate, so a missing or malformed eval file fails the packaging verification and therefore the existing CI and release checks.
 
 The cases stay data-only. This specification does not add an LLM runner, a scoring model, or a generator that rewrites eval files.
 
 ### Design Intent
 
-Keep eval coverage colocated with the skill it describes, so the skill owner edits the prompt contract and its evaluation cases in one place. Reuse the proven `workflow-skills` shape (`skill_name`, `evals[]` with `id`, `prompt`, `expected_output`, `assertions`) instead of inventing a new format. Reject a bulk generator on purpose: the `workflow-skills` memory note `2026-09-18-eval-regenerator-deletes-hand-evals` records 233 lines of hand-added cases lost when its generator was rerun, so SDW authors evals by hand and validates them mechanically.
+Keep eval coverage colocated with the skill it describes, so the skill owner edits the prompt contract and its evaluation cases in one place. Reuse the proven workflow-skills shape (`skill_name`, `evals[]` with `id`, `prompt`, `expected_output`, `assertions`) instead of inventing a new format. Reject a bulk generator on purpose: the workflow-skills memory note `2026-09-18-eval-regenerator-deletes-hand-evals` records 233 lines of hand-added cases lost when its generator was rerun, so SDW authors evals by hand and validates them mechanically.
 
 ## Acceptance Criteria
 
-- AC1: The system shall provide an eval file at `skills/<skill>/evals/evals.json` for every product skill directory under `skills/`.
+- AC1: The system shall provide an eval file named evals.json inside every product skill directory under skills/.
 - AC2: The system shall require each eval file to declare a `skill_name` equal to the skill folder name and a non-empty `evals` array.
 - AC3: The system shall require each eval case to declare `id`, `prompt`, `expected_output`, and `assertions` with no additional keys.
 - AC4: The system shall require at least two eval cases per skill.
@@ -32,9 +32,9 @@ Keep eval coverage colocated with the skill it describes, so the skill owner edi
 - AC7: When `node scripts/validate_evals.cjs` executes, the system shall validate every eval file and print the validated file count.
 - AC8: If an eval file is missing, unreadable, or violates the contract, then the system shall exit non-zero and name the file and the failing field.
 - AC9: When `node scripts/verify_skills.cjs verify` executes, the system shall run eval validation and fail packaging on any eval violation.
-- AC10: The system shall expose eval validation through the `evals:validate` npm script.
+- AC10: When `node scripts/validate_evals.cjs --json` executes, the system shall emit structured JSON with `ok`, `files`, `skills`, and `errors`.
 - AC11: The system shall keep eval prompts and assertions harness-neutral, without hardcoded product versions, model names, or absolute consumer paths.
-- AC12: The system shall document the eval location, contract, and authoring rules in `AGENTS.md` and `README.md`.
+- AC12: The system shall document the eval location, contract, and authoring rules in `skills/sdw-doctor/references/evals.md` and link that document from `skills/sdw-doctor/SKILL.md`.
 - AC13: The system shall not provide a bulk eval generator that rewrites hand-authored eval cases.
 
 ## Notes
@@ -51,7 +51,7 @@ Keep eval coverage colocated with the skill it describes, so the skill owner edi
       "expected_output": "Pre-PR gates run, branch pushed, PR created or reused, convergence observed.",
       "assertions": [
         "Agent loads sdw-ship-pr",
-        "Resolves head, base, and SCM from .sdw/config.json rather than hardcoded names",
+        "Resolves head, base, and SCM from the project configuration rather than hardcoded names",
         "Runs the pre-PR gates before pushing"
       ]
     },
@@ -69,7 +69,7 @@ Keep eval coverage colocated with the skill it describes, so the skill owner edi
 }
 ```
 
-- Location: `skills/<skill>/evals/evals.json`. Each `evals/` directory contains only `evals.json`; no fixtures, golden-output files, or per-eval scripts. The directory is Tier 3 data and does not affect `SKILL.md` line budgets.
+- Location: an evals directory beside each skill entrypoint, containing only evals.json; no fixtures, golden-output files, or per-eval scripts. The directory is Tier 3 data and does not affect `SKILL.md` line budgets.
 - `skill_name` is a string matching both the folder and the `SKILL.md` frontmatter `name`.
 - `evals` is an array with at least two cases; `id` is a unique integer >= 1 starting at 1.
 - `prompt` and `expected_output` are non-empty strings; `expected_output` is one outcome sentence. `assertions` is an array with at least three non-empty strings, each an observable check.
@@ -80,20 +80,19 @@ Keep eval coverage colocated with the skill it describes, so the skill owner edi
 ### Validator
 
 - `scripts/validate_evals.cjs` (Node.js 22 CommonJS, standard library only) exports `validateEvals({ root })` and supports a CLI: `node scripts/validate_evals.cjs [--root <path>] [--json]`.
-- It walks `skills/*/evals/evals.json`, validates each file, and reports `{ ok, files, skills, errors }` in JSON mode.
+- It walks the eval files under each skill directory, validates each file, and reports `{ ok, files, skills, errors }` in JSON mode.
 - Success prints `Validated <N> eval files across <M> skills` and exits `0`; any violation exits `1` with `file: field: reason`.
-- `scripts/verify_skills.cjs` invokes the exported validator inside `verifySkills` so the existing `ci.yml` and `release.yml` packaging step covers evals without workflow changes.
-- `package.json` gains `"evals:validate": "node scripts/validate_evals.cjs"`.
+- `scripts/verify_skills.cjs` invokes the exported validator inside `verifySkills` so the existing CI and release packaging step covers evals without workflow changes.
 - `tests/sdw_evals.test.cjs` covers the live tree plus negative fixtures: missing file, bad JSON, wrong `skill_name`, duplicate ids, fewer than two cases, fewer than three assertions, unknown key, empty assertion, and non-integer id.
 - No JSON Schema engine is added; the validator's explicit rules are the contract and its tests are the executable specification.
 
 ### Authoring scope
 
 - The 14 product skills are `sdw-batch`, `sdw-changelog`, `sdw-code-review`, `sdw-config`, `sdw-doctor`, `sdw-fixer`, `sdw-memory`, `sdw-retro`, `sdw-router`, `sdw-rules`, `sdw-run`, `sdw-security-checks`, `sdw-ship-pr`, and `sdw-spec`.
-- Each package keeps its existing layout (`SKILL.md`, `references/`, `scripts/`) and gains a sibling `evals/evals.json`, exactly as `.agents/skills/ws-ship-pr/` does.
-- Derive every prompt and assertion from that skill's own `SKILL.md`, references, and scripts; never copy another skill's cases or the `workflow-skills` wording.
+- Each package keeps its existing layout (`SKILL.md`, `references/`, `scripts/`) and gains a sibling evals directory, exactly as the ws-ship-pr package does.
+- Derive every prompt and assertion from that skill's own `SKILL.md`, references, and scripts; never copy another skill's cases or the workflow-skills wording.
 - Use project-relative placeholders such as `<projectRoot>` and `<specFile>`; never absolute OS paths, model identifiers, or product version numbers.
-- Reference implementation: `workflow-skills` `.agents/skills/ws-ship-pr/evals/evals.json` and `bin/validate-evals.cjs`; SDW keeps its own validator because it has no `ws-shared` runtime.
+- Reference implementation: the workflow-skills ws-ship-pr eval file and its validator; SDW keeps its own validator because it has no ws-shared runtime.
 
 ### Per-skill coverage plan
 
@@ -114,13 +113,33 @@ Keep eval coverage colocated with the skill it describes, so the skill owner edi
 | `sdw-ship-pr` | Run the pre-PR gates, push, and create or reuse the PR. | A hold request or `--dry-run` pushes nothing and reports the deferred actions. |
 | `sdw-spec` | Author, validate, and register a new draft specification. | An undefined status transition is refused and authoring never triggers implementation. |
 
+### New files
+
+- `scripts/validate_evals.cjs`
+- `tests/sdw_evals.test.cjs`
+- `skills/sdw-doctor/references/evals.md`
+- `skills/sdw-batch/evals/evals.json`
+- `skills/sdw-changelog/evals/evals.json`
+- `skills/sdw-code-review/evals/evals.json`
+- `skills/sdw-config/evals/evals.json`
+- `skills/sdw-doctor/evals/evals.json`
+- `skills/sdw-fixer/evals/evals.json`
+- `skills/sdw-memory/evals/evals.json`
+- `skills/sdw-retro/evals/evals.json`
+- `skills/sdw-router/evals/evals.json`
+- `skills/sdw-rules/evals/evals.json`
+- `skills/sdw-run/evals/evals.json`
+- `skills/sdw-security-checks/evals/evals.json`
+- `skills/sdw-ship-pr/evals/evals.json`
+- `skills/sdw-spec/evals/evals.json`
+
 ## Out of Scope
 
 | Feature | Reason |
 |---------|--------|
 | LLM eval runner or automated output scoring | CI is deterministic; judging free-form agent output needs a host model and a separate scoring contract |
 | Bulk eval generator | The workflow-skills trap note records hand-added cases lost by its regenerator; hand-authoring plus validation is the chosen process |
-| Evals for `.agents/skills/ws-memo` | Third-party harness skill versioned by spec-memo, not a product skill under `skills/` |
+| Evals for the ws-memo harness skill | Third-party skill versioned by spec-memo, not a product skill under skills/ |
 | Changing skill behaviour to satisfy eval cases | Evals describe the current contract; divergent cases become bugs or follow-up specs |
 | JSON Schema engine or external validator dependency | Preserves the zero runtime npm dependency guarantee; explicit rules plus tests are sufficient |
 
@@ -128,31 +147,32 @@ Keep eval coverage colocated with the skill it describes, so the skill owner edi
 
 | Assumption | Chosen default | Rationale | Confirmed |
 |------------|----------------|-----------|-----------|
-| Eval file format | `skill_name` plus `evals[]` with `id`, `prompt`, `expected_output`, `assertions` | Mirrors the requested `workflow-skills` example and needs no translator | Yes |
+| Eval file format | `skill_name` plus `evals[]` with `id`, `prompt`, `expected_output`, `assertions` | Mirrors the requested workflow-skills example and needs no translator | Yes |
 | Minimum coverage | Two cases per skill, three assertions per case | Covers a happy path and an edge or refusal path without unbounded authoring cost | No |
 | Validator location | `scripts/validate_evals.cjs` at the repository root | Evals are packaging artifacts for this repository, not consumer runtime requirements | Yes |
+| Documentation location | `skills/sdw-doctor/references/evals.md` linked from the doctor skill | Keeps authoring guidance with the installation-health skill that already audits skill structure | Yes |
 | Eval execution | Data only; no LLM runner in this specification | Deterministic CI cannot judge free-form output; a runner needs a host and a scoring contract | No |
-| Generator | None; hand-author every case | The `workflow-skills` regenerator deleted 233 lines of hand-added evals | Yes |
-| Skill scope | The 14 product skills under `skills/` | `ws-memo` lives under `.agents/skills` and belongs to spec-memo | Yes |
+| Generator | None; hand-author every case | The workflow-skills regenerator deleted 233 lines of hand-added evals | Yes |
+| Skill scope | The 14 product skills under skills/ | The ws-memo skill lives outside the product skills tree and belongs to spec-memo | Yes |
 
 ## Definition of Ready (DoR)
 
 | Readiness Item | Requirement | Verification Method |
 |----------------|-------------|---------------------|
-| Product skill inventory | 14 skill directories with `SKILL.md` exist under `skills/` | `ls skills/*/SKILL.md` |
-| Validator path available | `scripts/validate_evals.cjs` does not exist yet | `test ! -e scripts/validate_evals.cjs` |
-| Packaging gate exists | `ci.yml` and `release.yml` invoke `scripts/verify_skills.cjs` | `grep -n verify_skills .github/workflows/ci.yml .github/workflows/release.yml` |
-| Test runner available | Node 22 suite runs with the built-in test runner | `npm test` |
-| Registry writable | `.sdw/specs/index.specs.md` accepts the new row | `node skills/sdw-spec/scripts/sdw_spec.cjs sync` |
-| Authoring standard | Specification passes authoring validation | `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00086-skill-evals.md` |
+| Product skill inventory | Fourteen skill directories with SKILL.md exist under skills/ | List the skill directories on disk |
+| Validator path available | `scripts/validate_evals.cjs` does not exist yet | Run `test ! -e scripts/validate_evals.cjs` |
+| Packaging gate exists | The CI and release workflows invoke `scripts/verify_skills.cjs` | Inspect the workflow command steps |
+| Test runner available | Node 22 suite runs with the built-in test runner | Run `npm test` |
+| Registry writable | The specification index accepts the new row | Run the sdw-spec sync subcommand |
+| Authoring standard | Specification passes authoring validation | Run the sdw-spec validator in authoring mode |
 
 ## Validation & Observation Notes
 
 ### Telemetry & Observable Signals
 
-- `validate_evals.cjs` prints `Validated <N> eval files across <M> skills`; `--json` emits `{ ok, files, skills, errors }`.
-- `verify_skills.cjs verify` output includes eval validation counts before its PASS line.
-- `npm run evals:validate` is the local operator entry point; CI logs show the same deterministic output.
+- `scripts/validate_evals.cjs` prints `Validated <N> eval files across <M> skills`; `--json` emits `{ ok, files, skills, errors }`.
+- `scripts/verify_skills.cjs verify` output includes eval validation counts before its PASS line.
+- CI logs show the same deterministic output because the existing packaging step invokes the verifier.
 - A failing run names every offending `file`, `field`, and reason in one pass instead of stopping at the first error.
 
 ### Negative & Failing Test Scenarios
