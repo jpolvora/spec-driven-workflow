@@ -209,6 +209,7 @@ function parseArgs(args) {
     subcommand: null,
     root: null,
     skillsRoot: null,
+    models: null,
     force: false,
     json: false,
     key: null,
@@ -226,6 +227,8 @@ function parseArgs(args) {
       result.root = args[++i];
     } else if (arg === '--skills-root') {
       result.skillsRoot = args[++i];
+    } else if (arg === '--models') {
+      result.models = args[++i];
     } else if (arg === '--key') {
       result.key = args[++i];
     } else if (arg === '--executor') {
@@ -234,6 +237,8 @@ function parseArgs(args) {
       result.root = arg.slice(7);
     } else if (arg.startsWith('--skills-root=')) {
       result.skillsRoot = arg.slice(14);
+    } else if (arg.startsWith('--models=')) {
+      result.models = arg.slice(9);
     } else if (arg.startsWith('--key=')) {
       result.key = arg.slice(6);
     } else if (arg.startsWith('--executor=')) {
@@ -1564,6 +1569,75 @@ function cmdInit(options) {
   return 0;
 }
 
+// Spec 00088 AC4-AC6: catalog resolution order is --models file, then
+// config.availableModels, then the host `opencode models` command, then none.
+function parseModelCatalog(text) {
+  return String(text)
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line.length > 0 && !line.startsWith('#'));
+}
+
+function resolveModelCatalog(options, config) {
+  if (options && typeof options.models === 'string' && options.models.trim()) {
+    const catalogFile = path.resolve(options.models.trim());
+    try {
+      return { source: normalizePath(catalogFile), models: parseModelCatalog(fs.readFileSync(catalogFile, 'utf8')) };
+    } catch (_) {
+      return null;
+    }
+  }
+  if (config && Array.isArray(config.availableModels)) {
+    const models = config.availableModels
+      .filter(model => typeof model === 'string' && model.trim())
+      .map(model => model.trim());
+    if (models.length > 0) return { source: 'availableModels', models };
+  }
+  try {
+    const stdout = execSync('opencode models', {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 15000,
+      windowsHide: true
+    });
+    const models = parseModelCatalog(stdout).filter(line => /^[^\s/]+\/[^\s]+$/.test(line));
+    if (models.length > 0) return { source: 'opencode models', models };
+  } catch (_) {
+    // No host catalog: the caller downgrades this to a warning (AC6).
+  }
+  return null;
+}
+
+// Spec 00088 AC1/AC3: every configured non-current model key is validated
+// against the catalog, including the legacy model knobs.
+function collectConfiguredModels(config) {
+  const entries = [];
+  const llmSection = (config && config.llmConfig && typeof config.llmConfig === 'object' && !Array.isArray(config.llmConfig))
+    ? config.llmConfig
+    : {};
+  for (const role of LLM_ROLES) {
+    if (!Object.prototype.hasOwnProperty.call(llmSection, role)) continue;
+    const value = llmSection[role];
+    let model = null;
+    if (typeof value === 'string') {
+      model = value.trim();
+    } else if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.model === 'string') {
+      model = value.model.trim();
+    }
+    if (model && model !== 'current') entries.push({ key: `llmConfig.${role}`, model });
+  }
+  const legacy = [
+    ['scoring.judgeModel', config && config.scoring && config.scoring.judgeModel],
+    ['codeReview.model', config && config.codeReview && config.codeReview.model]
+  ];
+  for (const [key, value] of legacy) {
+    if (typeof value === 'string' && value.trim() && value.trim() !== 'current') {
+      entries.push({ key, model: value.trim() });
+    }
+  }
+  return entries;
+}
+
 function cmdCheck(options) {
   const targetRoot = options.root ? path.resolve(options.root) : findProjectRoot(process.cwd());
   const sdwDir = path.join(targetRoot, '.sdw');
@@ -1572,6 +1646,7 @@ function cmdCheck(options) {
 
   const checks = [];
   const errors = [];
+  const warnings = [];
   let valid = true;
 
   // 1. Check .sdw directory
@@ -1646,6 +1721,46 @@ function cmdCheck(options) {
     if (!schemaValidation.valid) {
       valid = false;
       errors.push(...schemaValidation.errors);
+    }
+  }
+
+  // 3.7 Validate configured model IDs against the resolved catalog (Spec 00088).
+  if (parsedConfig) {
+    const catalog = resolveModelCatalog(options, parsedConfig);
+    const configuredModels = collectConfiguredModels(parsedConfig);
+    if (!catalog) {
+      const warning = '[sdw-config] catalog check skipped: no model catalog (pass --models or set availableModels)';
+      warnings.push(warning);
+      if (!options.json) console.log(warning);
+      checks.push({
+        id: 'llm_models_canonical',
+        name: 'llm_models_canonical',
+        target: 'no catalog',
+        passed: true,
+        status: 'skipped',
+        source: null,
+        roles: LLM_ROLES.length,
+        errors: []
+      });
+    } else {
+      const knownModels = new Set(catalog.models);
+      const modelErrors = configuredModels
+        .filter(entry => !knownModels.has(entry.model))
+        .map(entry => `${entry.key}: model "${entry.model}" is not in the catalog (source: ${catalog.source}).`);
+      checks.push({
+        id: 'llm_models_canonical',
+        name: 'llm_models_canonical',
+        target: `${LLM_ROLES.length} role(s), catalog ${catalog.source}`,
+        passed: modelErrors.length === 0,
+        status: modelErrors.length === 0 ? 'pass' : 'fail',
+        source: catalog.source,
+        roles: LLM_ROLES.length,
+        errors: modelErrors
+      });
+      if (modelErrors.length > 0) {
+        valid = false;
+        errors.push(...modelErrors);
+      }
     }
   }
 
@@ -1821,6 +1936,7 @@ function cmdCheck(options) {
     skillsRoot: skillsInfo ? skillsInfo.skillsRoot : null,
     skillsMode: skillsInfo ? skillsInfo.mode : null,
     checks,
+    warnings,
     errors
   };
 
