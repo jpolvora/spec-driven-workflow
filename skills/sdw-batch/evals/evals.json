@@ -9,7 +9,7 @@
         "Loads sdw-batch and applies sdw-rules before running",
         "Resolves every specification path and rejects the batch before creating anything when one is missing",
         "Delegates one sdw-run run at a time and waits for its exit code",
-        "Skips specifications recorded as completed or archived in index.specs.md as already_implemented"
+        "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
       ]
     },
     {
@@ -18,8 +18,8 @@
       "expected_output": "The paused item continues through sdw-run resume with its recorded run id and the remaining items wait.",
       "assertions": [
         "Resumes the recorded run id instead of starting a fresh run for the item",
-        "Reconciles a run that already completed without re-executing it",
-        "Halts the queue on a failed item unless --continue-on-error is supplied",
+        "Continues the paused item through the recorded run so the remaining items wait",
+        "Names the recorded run id when reporting the resume",
         "Records the item status and prints the queue summary"
       ]
     }

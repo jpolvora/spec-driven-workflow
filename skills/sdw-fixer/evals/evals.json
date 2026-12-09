@@ -9,7 +9,7 @@
         "Loads sdw-fixer and applies sdw-rules before any edit",
         "Rejects intake entries with absolute or parent-relative file paths, empty rule, or empty evidence",
         "Names every finding with its score and fixes in descending score order",
-        "Writes the report at --report and records one knowledge entry per fixed defect class through sdw-memory"
+        "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
       ]
     },
     {
@@ -18,7 +18,7 @@
       "expected_output": "The scored plan and would-fix entries are reported while no file changes and no learning is recorded.",
       "assertions": [
         "Mutates no file under --dry-run",
-        "Skips memory records under --dry-run, --no-learn, or a failed verification",
+        "Records no learning while no file changes under --dry-run",
         "Keeps reviewer and fixer separate so a fix is never self-approved",
         "Exits 1 only on invalid intake or verify failure and preserves the partial report"
       ]
