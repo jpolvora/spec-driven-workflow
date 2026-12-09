@@ -77,6 +77,17 @@
   "prePrDiscovery": "block",
   "reviewFixCommand": "",
   "maxPreemptions": 10,
+  "llmConfig": {
+    "orch": "opencode-go/muse-spark-1.3-contributor",
+    "implement": "opencode-go/deepseek-v4.1-flash",
+    "test": "current",
+    "judge": "current",
+    "reviewer": "current",
+    "fixer": "current",
+    "ship": "current",
+    "retro": "current",
+    "refine": "current"
+  },
   "retro": {
     "enabled": true,
     "followUp": "none",
@@ -84,7 +95,9 @@
   },
   "memory": {
     "backends": {
-      "wsMemo": true
+      "wsMemo": true,
+      "traps": true,
+      "files": true
     }
   },
   "harness": {
