@@ -4,7 +4,7 @@ slug: 00087-repair-skill-eval-gate
 title: "Repair Skill-Eval Gate and Eval Content Defects"
 source: local
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-09
 ---
 # Specification — Repair Skill-Eval Gate and Eval Content Defects

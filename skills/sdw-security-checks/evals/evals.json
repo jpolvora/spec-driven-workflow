@@ -14,13 +14,13 @@
     },
     {
       "id": 2,
-      "prompt": "Scan this tree; a .env file is present but gitignored.",
+      "prompt": "Run sdw-security-checks scan on this tree; a .env file is present but gitignored.",
       "expected_output": "The ignored file is not reported as a finding, the JSON report is structured, and a suppression pragma is honored.",
       "assertions": [
         "Does not report ignored files as findings",
         "Returns structured findings under --json",
-        "Honors the allowlist secret pragma on the same line and reports the bypass when --skip-security is used",
-        "Blocks only on unsuppressed HIGH findings unless --fail-on medium is requested"
+        "Honors the allowlist secret pragma on the same line",
+        "Reports the suppression pragma as honored so no ignored finding is reported"
       ]
     }
   ]

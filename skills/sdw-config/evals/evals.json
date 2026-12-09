@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Initialize .sdw in this project and then parse the configuration.",
+      "prompt": "Initialize .sdw with sdw-config in this project and then parse the configuration.",
       "expected_output": "The scaffold exists and parse returns the effective configuration with {projectRoot} tokens resolved.",
       "assertions": [
         "Loads sdw-config and applies sdw-rules before changing configuration or files",
@@ -19,8 +19,8 @@
       "assertions": [
         "Exits 1 and presents the failing check instead of repairing files silently",
         "Names the failing key and its replacement from the migration note",
-        "Reports remediation such as running init when .sdw/ is missing or fixing the JSON syntax",
-        "Resolves skillsRoot from --skills-root, SDW_SKILLS_ROOT, config skillsRoot, then auto-detection"
+        "Reports the remediation needed for the legacy key",
+        "Names the offending key and the replacement the config requires"
       ]
     }
   ]

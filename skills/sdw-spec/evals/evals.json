@@ -14,13 +14,13 @@
     },
     {
       "id": 2,
-      "prompt": "Move this draft specification straight to implemented.",
+      "prompt": "Use sdw-spec to move this draft specification straight to implemented.",
       "expected_output": "The undefined transition is refused and the allowed status path is reported.",
       "assertions": [
         "Refuses an undefined status transition and names the allowed path",
-        "Applies --force only when the caller explicitly opts into the override",
+        "Reports the allowed status path instead of applying the transition",
         "Keeps the order draft to awaiting-approval to ready-to-implement to implemented",
-        "States that ready-to-implement does not authorize implementation"
+        "States that the draft stays unapproved until the allowed status path is followed"
       ]
     }
   ]

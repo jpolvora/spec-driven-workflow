@@ -7,6 +7,67 @@ const path = require('path');
 const FILE_KEYS = ['evals', 'skill_name'];
 const CASE_KEYS = ['assertions', 'expected_output', 'id', 'prompt'];
 
+const DISPATCHING_SKILLS = ['sdw-batch', 'sdw-code-review', 'sdw-fixer', 'sdw-retro', 'sdw-run', 'sdw-ship-pr'];
+const ENVELOPE_RE = /model|effort|current/i;
+
+const ASSERTABLE_STOPWORDS = new Set([
+  'the', 'and', 'with', 'that', 'this', 'from', 'when', 'then', 'than', 'into',
+  'only', 'also', 'must', 'have', 'will', 'shall', 'your', 'their', 'they',
+  'them', 'over', 'each', 'such', 'more', 'most', 'some', 'any', 'all', 'for',
+  'are', 'was', 'were', 'been', 'being', 'has', 'had', 'its', 'can', 'may',
+  'should', 'would', 'could', 'while', 'where', 'which', 'what', 'who', 'whom',
+  'whose', 'after', 'before', 'under', 'about', 'above', 'below', 'between',
+  'other', 'same', 'very', 'just', 'does', 'done', 'not', 'but', 'you', 'our',
+  'out', 'per', 'via'
+]);
+
+function significantTokens(text) {
+  return new Set(
+    String(text)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(word => word.length >= 4 && !ASSERTABLE_STOPWORDS.has(word))
+  );
+}
+
+function ungroundedAssertions(item) {
+  const context = significantTokens(`${item.prompt} ${item.expected_output}`);
+  return item.assertions.filter(assertion => {
+    const words = significantTokens(assertion);
+    return ![...words].some(word => context.has(word));
+  });
+}
+
+function invocationEntries(root, skillName) {
+  const file = path.join(root, 'skills', skillName, 'SKILL.md');
+  let content = '';
+  try {
+    content = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    return [skillName];
+  }
+  const frontmatter = content.match(/^---\s*\n([\s\S]*?)\n---/);
+  const names = [];
+  if (frontmatter) {
+    const lines = frontmatter[1].split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const inline = lines[i].match(/^invocation_names:\s*\[(.*)\]\s*$/);
+      if (inline) {
+        names.push(...inline[1].split(',').map(v => v.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean));
+        continue;
+      }
+      if (/^invocation_names:\s*$/.test(lines[i])) {
+        for (let j = i + 1; j < lines.length; j++) {
+          const item = lines[j].match(/^\s+-\s*(.+?)\s*$/);
+          if (!item) break;
+          names.push(item[1].replace(/^['"]|['"]$/g, ''));
+        }
+      }
+    }
+  }
+  return names.length > 0 ? names : [skillName];
+}
+
 function findProjectRoot(startDir) {
   let curr = path.resolve(startDir || process.cwd());
   while (true) {
@@ -36,7 +97,7 @@ function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function validateFile(rel, data, skillName, errors) {
+function validateFile(rel, data, skillName, errors, entries, dispatching) {
   if (!isPlainObject(data)) {
     errors.push(rel + ': document: must be a JSON object');
     return;
@@ -79,6 +140,8 @@ function validateFile(rel, data, skillName, errors) {
     }
     if (typeof item.prompt !== 'string' || !item.prompt.trim()) {
       errors.push(where + ': prompt: must be a non-empty string');
+    } else if (!entries.some(entry => item.prompt.includes(entry))) {
+      errors.push(where + ': prompt: missing invocation entry (expected one of: ' + entries.join(', ') + ')');
     }
     if (typeof item.expected_output !== 'string' || !item.expected_output.trim()) {
       errors.push(where + ': expected_output: must be a non-empty string');
@@ -94,6 +157,11 @@ function validateFile(rel, data, skillName, errors) {
           errors.push(where + ': assertions[' + j + ']: empty assertion');
         }
       });
+      if (item.id === 2) {
+        for (const assertion of ungroundedAssertions(item)) {
+          errors.push(where + ': assertions: not assertable from this case prompt or expected_output: "' + assertion + '"');
+        }
+      }
     }
     if (!Number.isInteger(item.id) || item.id < 1) {
       errors.push(where + ': id: invalid id ' + JSON.stringify(item.id) + ' (must be an integer starting at 1)');
@@ -102,14 +170,22 @@ function validateFile(rel, data, skillName, errors) {
     }
   });
 
+  if (dispatching) {
+    const allAssertions = data.evals.flatMap(item =>
+      isPlainObject(item) && Array.isArray(item.assertions) ? item.assertions : []
+    );
+    if (!allAssertions.some(assertion => typeof assertion === 'string' && ENVELOPE_RE.test(assertion))) {
+      errors.push(rel + ': evals: missing envelope assertion (must name model, effort, or current)');
+    }
+  }
+
   if (ids.length !== data.evals.length) return;
   if (new Set(ids).size !== ids.length) {
     errors.push(rel + ': id: invalid id, values must be unique (got ' + ids.join(', ') + ')');
     return;
   }
-  const sorted = [...ids].sort((a, b) => a - b);
-  const expected = ids.map((_, i) => i + 1);
-  if (sorted.some((id, i) => id !== expected[i])) {
+  const misordered = ids.some((id, i) => id !== i + 1);
+  if (misordered) {
     errors.push(rel + ': id: invalid id, values must run consecutively from 1 (got ' + ids.join(', ') + ')');
   }
 }
@@ -138,7 +214,8 @@ function validateEvals(options = {}) {
       errors.push(rel + ': json: ' + err.message);
       continue;
     }
-    validateFile(rel, data, skillName, errors);
+    const entries = invocationEntries(root, skillName);
+    validateFile(rel, data, skillName, errors, entries, DISPATCHING_SKILLS.includes(skillName));
   }
 
   return {

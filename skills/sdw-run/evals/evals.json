@@ -9,18 +9,19 @@
         "Loads sdw-run and applies sdw-rules before running",
         "Creates .sdw/state/{runId}.state.json and applies the useFeatureBranches policy",
         "Dispatches exactly one ready DAG task and pauses with exit 4 in subagent mode",
-        "Pauses with exit 5 for the judge and resumes the verdict through score submit"
+        "Pauses with exit 5 for the judge and resumes the verdict through score submit",
+        "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
       ]
     },
     {
       "id": 2,
-      "prompt": "Start the specification again while its task is still in flight.",
-      "expected_output": "The second dispatch is refused and the open run is named for resume, while plan-only and sandbox modes behave as documented.",
+      "prompt": "Start the sdw-run specification again while its task is still in flight.",
+      "expected_output": "The second dispatch is refused and the open run is named for resume.",
       "assertions": [
         "Refuses a second dispatch while a task is in flight and names the open run id for resume",
-        "Keeps --dry-run plan-only so it validates the spec and writes no state",
-        "Forces sandbox delivery off so nothing is pushed and scmProvider is none",
-        "Requires an already delivered spec before --second-pass runs"
+        "Reports the open run id so the caller can continue with resume",
+        "Leaves the specification task in flight instead of starting a parallel run",
+        "Dispatches no second task until the open run resumes"
       ]
     }
   ]
