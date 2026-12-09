@@ -1,0 +1,37 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+const { createScmProvider } = require('../skills/sdw-spec/scripts/scm_provider_contract.cjs');
+
+test('GitHub checkPrStatus falls back to statusCheckRollup when gh lacks pr checks --json', async () => {
+  const commands = [];
+  const provider = createScmProvider('github', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      if (cmd.includes('gh pr checks')) {
+        const err = new Error('unknown flag: --json');
+        err.stderr = 'unknown flag: --json';
+        throw err;
+      }
+      if (cmd.includes('gh pr view')) {
+        return JSON.stringify({
+          statusCheckRollup: [
+            { __typename: 'CheckRun', name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS', detailsUrl: 'https://example.test/1' },
+            { __typename: 'StatusContext', context: 'review', state: 'PENDING', targetUrl: 'https://example.test/2' }
+          ]
+        });
+      }
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+
+  const status = await provider.checkPrStatus(42);
+  assert.ok(commands.some(c => c.includes('gh pr view 42 --json statusCheckRollup')), 'falls back to statusCheckRollup');
+  assert.equal(status.checks.length, 2);
+  assert.equal(status.pendingCount, 1);
+  assert.equal(status.failedCount, 0);
+  assert.equal(status.allPassed, false);
+  assert.equal(status.completed, false);
+});

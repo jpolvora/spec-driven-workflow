@@ -1,0 +1,27 @@
+{
+  "skill_name": "sdw-router",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/sdw-run run .sdw/specs/00010-example.md",
+      "expected_output": "The explicit invocation is honored and sdw-run is loaded with the implementation intent.",
+      "assertions": [
+        "Loads sdw-router and applies sdw-rules before routing or dispatching",
+        "Recognizes an explicit /sdw- invocation and dispatches it immediately",
+        "Scans canonical, consumer, and global skill locations before resolving the target",
+        "Dispatches sdw-run with the user intent instead of re-implementing the step flow"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Can you tighten up the login form validation?",
+      "expected_output": "The prompt passes through without interception because it carries no SDW skill intent.",
+      "assertions": [
+        "Passes a general coding prompt through cleanly without hijacking it",
+        "Asks the user through ask_question with candidates and a recommended default when confidence is tied",
+        "Reports an actionable error naming the missing directory when the target skill is not installed",
+        "Routes a request to author a bug or defect specification to sdw-spec with type bugfix"
+      ]
+    }
+  ]
+}
