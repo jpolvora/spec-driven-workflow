@@ -198,6 +198,27 @@ test('AC3: codeReview.model is catalog-checked while harness.subagent.defaultMod
   assert.match(output(badShape), /must be a string/, 'reports the shape violation');
 });
 
+test('AC7: sdw-config SKILL.md documents catalog sources, --models, and the current default', () => {
+  const skill = fs.readFileSync(path.resolve(SKILLS_ROOT, 'sdw-config', 'SKILL.md'), 'utf8');
+
+  assert.match(skill, /--models/, 'documents the --models option');
+  assert.match(skill, /availableModels/, 'documents the config.availableModels catalog source');
+  assert.match(skill, /opencode models/, 'documents the host catalog command');
+  assert.match(skill, /\bcurrent\b/, 'documents current as the default');
+});
+
+test('AC8: sdw-rules SKILL.md requires canonical validation through sdw-config and names current as the default', () => {
+  const skill = fs.readFileSync(path.resolve(SKILLS_ROOT, 'sdw-rules', 'SKILL.md'), 'utf8');
+  const directive = skill
+    .split(/\n\s*\n/)
+    .find((block) => /sdw-config/.test(block) && /llmConfig/.test(block));
+
+  assert.ok(directive, 'sdw-rules carries a directive that routes model changes through sdw-config');
+  assert.match(directive, /validat/i, 'states that canonical model names are validated');
+  assert.match(directive, /before/i, 'validates before applying the change');
+  assert.match(directive, /\bcurrent\b/, 'names current as the valid default');
+});
+
 test('AC6: a missing catalog warns and does not change the exit code', (t) => {
   const root = makeProject(t);
   writeConfig(root, { llmConfig: { test: 'deepseek 41' } });
