@@ -85,6 +85,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00085 | 00085-us-105-feat-llm-model-configuration-per | feat: llm model configuration per agent role (llmConfig) | completed | medium | github | 2026-12-09 | PASS | - |
 | 00086 | 00086-skill-evals | Skill Evals — Per-Skill Evaluation Cases and Validation Gate | completed | medium | local | 2026-12-09 | PASS | - |
 | 00087 | 00087-repair-skill-eval-gate | Repair Skill-Eval Gate and Eval Content Defects | pending | medium | local | 2026-12-09 | PASS | - |
+| 00088 | 00088-llm-model-canonical-validation | LLM Model Canonical-Name Validation | pending | medium | local | 2026-12-09 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
