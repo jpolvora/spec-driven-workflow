@@ -13,6 +13,67 @@ const ROOT = path.resolve(__dirname, '..');
 const SKILLS_DIR = path.join(ROOT, 'skills');
 const VERIFY_SCRIPT = path.join(ROOT, 'scripts', 'verify_skills.cjs');
 
+// --- 00087 AC1-AC2 fixtures: a packaging gate that includes eval validation ---
+
+function compliantEvals(skillName) {
+  return {
+    skill_name: skillName,
+    evals: [
+      {
+        id: 1,
+        prompt: `Run ${skillName} through its primary flow.`,
+        expected_output: 'The primary flow completes and reports its gate.',
+        assertions: ['Loads the skill', 'Runs the gate', 'Reports the outcome']
+      },
+      {
+        id: 2,
+        prompt: `Ask ${skillName} to hold the request and report the deferral.`,
+        expected_output: 'The request is held and the deferral is reported.',
+        assertions: ['Holds the request', 'Reports the deferral', 'Leaves the request unprocessed']
+      }
+    ]
+  };
+}
+
+function addSkill(root, name, options = {}) {
+  const dir = path.join(root, 'skills', name);
+  fs.mkdirSync(path.join(dir, 'references'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
+  const lines = [
+    '---',
+    `name: ${name}`,
+    'description: fixture skill',
+    '---',
+    `# ${name}`,
+    '',
+    `> When this skill is loaded, output "${name} loaded."`,
+    '> Version: read `version` from `package.json` and render it as `v<version>`.',
+    ''
+  ];
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), lines.join('\n'), 'utf8');
+  if (options.writeEvals) {
+    fs.mkdirSync(path.join(dir, 'evals'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'evals', 'evals.json'),
+      `${JSON.stringify(compliantEvals(name), null, 2)}\n`,
+      'utf8'
+    );
+  }
+  return dir;
+}
+
+function verifyFixture(skills) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-pack-evals-'));
+  for (const spec of skills) addSkill(root, spec.name, spec);
+  return root;
+}
+
+function errorText(result) {
+  return (result.errors || [])
+    .map(e => (typeof e === 'string' ? e : `${e.skill}: ${e.message}`))
+    .join('\n');
+}
+
 test('AC1: distributable skills organized under skills/ with valid frontmatter', () => {
   assert.ok(fs.existsSync(SKILLS_DIR), 'skills/ directory exists');
   const entries = fs.readdirSync(SKILLS_DIR, { withFileTypes: true }).filter(e => e.isDirectory());
@@ -122,4 +183,80 @@ test('AC7: workflow definitions deferred to spec 011 (no workflow ownership in 0
   assert.ok(!code.includes('actions/checkout'), 'verify script contains no GitHub Actions logic');
   assert.ok(fs.existsSync(path.join(ROOT, '.github', 'workflows', 'ci.yml')), 'ci.yml owned by spec 011 exists');
   assert.ok(fs.existsSync(path.join(ROOT, '.github', 'workflows', 'release.yml')), 'release.yml owned by spec 011 exists');
+});
+
+// --- 00087 AC1: the exported verifySkills() gates on eval validation ---
+
+test('00087-AC1: verifySkills fails a tree whose skill has no eval file', () => {
+  const root = verifyFixture([{ name: 'alpha-skill' }]);
+  try {
+    const result = verifyModule.verifySkills({ root });
+    assert.equal(result.ok, false, 'exported API fails closed on a missing eval file');
+    const text = errorText(result);
+    assert.match(text, /missing eval file/, `error names the missing eval file, got: ${text}`);
+    assert.ok(text.includes('skills/alpha-skill/evals/evals.json'), `error names the eval file path, got: ${text}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00087-AC1: verifySkills appends every eval violation before returning', () => {
+  const root = verifyFixture([{ name: 'alpha-skill' }, { name: 'beta-skill', writeEvals: true }]);
+  try {
+    const betaEvals = path.join(root, 'skills', 'beta-skill', 'evals', 'evals.json');
+    const data = compliantEvals('beta-skill');
+    data.skill_name = 'other-skill';
+    fs.writeFileSync(betaEvals, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+
+    const result = verifyModule.verifySkills({ root });
+    assert.equal(result.ok, false, 'both eval violations fail the tree');
+    const text = errorText(result);
+    assert.match(text, /skills\/alpha-skill\/evals\/evals\.json/, 'first violation is appended');
+    assert.match(text, /skills\/beta-skill\/evals\/evals\.json/, 'second violation is appended');
+    assert.match(text, /missing eval file/, 'missing-file reason is appended');
+    assert.match(text, /skill_name mismatch/, 'content reason is appended');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00087-AC1: verifySkills accepts a tree whose eval files satisfy the contract', () => {
+  const root = verifyFixture([
+    { name: 'alpha-skill', writeEvals: true },
+    { name: 'beta-skill', writeEvals: true }
+  ]);
+  try {
+    const result = verifyModule.verifySkills({ root });
+    assert.equal(result.ok, true, `compliant eval files accepted, got: ${errorText(result)}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// --- 00087 AC2: verifySkills reports the validated eval and skill counts ---
+
+test('00087-AC2: verifySkills reports the validated eval file count and skill count', () => {
+  const root = verifyFixture([{ name: 'alpha-skill', writeEvals: true }, { name: 'beta-skill' }]);
+  try {
+    const result = verifyModule.verifySkills({ root });
+    assert.ok(result.evals, 'result carries an evals summary');
+    assert.equal(typeof result.evals.files, 'number', 'evals.files is a number');
+    assert.equal(typeof result.evals.skills, 'number', 'evals.skills is a number');
+    assert.equal(result.evals.files, 1, 'counts the eval file that was validated');
+    assert.equal(result.evals.skills, 2, 'counts the skills that were inspected');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00087-AC2 (live): verifySkills reports the live eval file and skill counts', () => {
+  const result = verifyModule.verifySkills({ root: ROOT });
+  const skillNames = fs.readdirSync(SKILLS_DIR, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && fs.existsSync(path.join(SKILLS_DIR, entry.name, 'SKILL.md')))
+    .map(entry => entry.name);
+  const evalFiles = skillNames.filter(name => fs.existsSync(path.join(SKILLS_DIR, name, 'evals', 'evals.json'))).length;
+
+  assert.equal(result.ok, true, `live tree passes packaging, got: ${errorText(result)}`);
+  assert.equal(result.evals.files, evalFiles, 'evals.files matches the eval files on disk');
+  assert.equal(result.evals.skills, skillNames.length, 'evals.skills matches the product skills on disk');
 });

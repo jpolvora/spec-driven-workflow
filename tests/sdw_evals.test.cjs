@@ -61,23 +61,25 @@ function assertRejected(root, phrase) {
   assert.ok(errorsText(result).includes(phrase), `errors mention "${phrase}", got: ${errorsText(result)}`);
 }
 
-function fixtureRoot() {
+function fixtureRoot(options = {}) {
+  const skillName = options.skillName || FIXTURE_SKILL;
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-evals-'));
-  const skillDir = path.join(root, 'skills', FIXTURE_SKILL);
+  const skillDir = path.join(root, 'skills', skillName);
   fs.mkdirSync(path.join(skillDir, 'evals'), { recursive: true });
+  const extraFrontmatter = options.frontmatter ? `${options.frontmatter}\n` : '';
   fs.writeFileSync(
     path.join(skillDir, 'SKILL.md'),
-    `---\nname: ${FIXTURE_SKILL}\ndescription: fixture\n---\n# ${FIXTURE_SKILL}\n`,
+    `---\nname: ${skillName}\ndescription: fixture\n${extraFrontmatter}---\n# ${skillName}\n`,
     'utf8'
   );
   return root;
 }
 
-function withFixture(content, fn) {
-  const root = fixtureRoot();
+function withFixture(content, fn, options = {}) {
+  const root = fixtureRoot(options);
   try {
     if (content !== undefined) {
-      const file = path.join(root, 'skills', FIXTURE_SKILL, 'evals', 'evals.json');
+      const file = path.join(root, 'skills', options.skillName || FIXTURE_SKILL, 'evals', 'evals.json');
       const body = typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`;
       fs.writeFileSync(file, body, 'utf8');
     }
@@ -87,25 +89,94 @@ function withFixture(content, fn) {
   }
 }
 
-function baseEvals() {
+function baseEvals(skillName = FIXTURE_SKILL) {
   return {
-    skill_name: FIXTURE_SKILL,
+    skill_name: skillName,
     evals: [
       {
         id: 1,
-        prompt: 'Invoke the skill with its primary flow.',
+        prompt: `Run ${skillName} through its primary flow.`,
         expected_output: 'The primary flow completes and reports its gate.',
         assertions: ['Loads the skill', 'Runs the gate', 'Reports the outcome']
       },
       {
         id: 2,
-        prompt: 'Hold the request and report the deferral.',
-        expected_output: 'The request is refused and the deferral is reported.',
-        assertions: ['Refuses the hold', 'Reports deferred actions', 'Changes no files']
+        prompt: `Ask ${skillName} to hold the request and report the deferral.`,
+        expected_output: 'The request is held and the deferral is reported.',
+        assertions: ['Holds the request', 'Reports the deferral', 'Leaves the request unprocessed']
       }
     ]
   };
 }
+
+// --- 00087 AC3-AC5 helpers: invocation, envelope, and assertable-case rules ---
+
+// The assertable-case rule: every assertion of the second eval case must share
+// at least one significant word (>= 4 chars, stopwords excluded) with that
+// case's own prompt or expected_output.
+const ASSERTABLE_STOPWORDS = new Set([
+  'the', 'and', 'with', 'that', 'this', 'from', 'when', 'then', 'than', 'into',
+  'only', 'also', 'must', 'have', 'will', 'shall', 'your', 'their', 'they',
+  'them', 'over', 'each', 'such', 'more', 'most', 'some', 'any', 'all', 'for',
+  'are', 'was', 'were', 'been', 'being', 'has', 'had', 'its', 'can', 'may',
+  'should', 'would', 'could', 'while', 'where', 'which', 'what', 'who', 'whom',
+  'whose', 'after', 'before', 'under', 'about', 'above', 'below', 'between',
+  'other', 'same', 'very', 'just', 'does', 'done', 'not', 'but', 'you', 'our',
+  'out', 'per', 'via'
+]);
+
+function significantTokens(text) {
+  return new Set(
+    String(text)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(word => word.length >= 4 && !ASSERTABLE_STOPWORDS.has(word))
+  );
+}
+
+function ungroundedAssertions(item) {
+  const context = significantTokens(`${item.prompt} ${item.expected_output}`);
+  return item.assertions.filter(assertion => {
+    const words = significantTokens(assertion);
+    return ![...words].some(word => context.has(word));
+  });
+}
+
+function readInvocationNames(skill) {
+  const skillMd = path.join(SKILLS_DIR, skill, 'SKILL.md');
+  const content = fs.readFileSync(skillMd, 'utf8');
+  const frontmatter = content.match(/^---\s*\n([\s\S]*?)\n---/);
+  const names = [];
+  if (frontmatter) {
+    const lines = frontmatter[1].split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const inline = lines[i].match(/^invocation_names:\s*\[(.*)\]\s*$/);
+      if (inline) {
+        names.push(...inline[1].split(',').map(v => v.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean));
+        continue;
+      }
+      if (/^invocation_names:\s*$/.test(lines[i])) {
+        for (let j = i + 1; j < lines.length; j++) {
+          const item = lines[j].match(/^\s+-\s*(.+?)\s*$/);
+          if (!item) break;
+          names.push(item[1].replace(/^['"]|['"]$/g, ''));
+        }
+      }
+    }
+  }
+  return names.length > 0 ? names : [skill];
+}
+
+const SUBAGENT_DISPATCHING_SKILLS = [
+  'sdw-batch',
+  'sdw-code-review',
+  'sdw-fixer',
+  'sdw-retro',
+  'sdw-run',
+  'sdw-ship-pr'
+];
+
+const ENVELOPE_ASSERTION = /model|effort|current/i;
 
 // --- Live tree: AC1 - AC6 ---
 
@@ -577,4 +648,123 @@ test('AC13: package.json defines no eval generation command and the validator ex
       `validate_evals.cjs export "${exportName}" looks like a bulk eval generator`
     );
   }
+});
+
+// --- 00087 AC3: eval case prompts must name an invocation entry ---
+
+test('00087-AC3: a case prompt that names no invocation entry fails with "missing invocation"', () => {
+  const data = baseEvals();
+  data.evals[0].prompt = 'Handle the primary flow without naming the skill.';
+  withFixture(data, root => assertRejected(root, 'missing invocation'));
+});
+
+test('00087-AC3: the second case is checked as well as the first', () => {
+  const data = baseEvals();
+  data.evals[1].prompt = 'Hold the request and report the deferral.';
+  withFixture(data, root => assertRejected(root, 'missing invocation'));
+});
+
+test('00087-AC3: a prompt naming any declared invocation entry is accepted', () => {
+  const data = baseEvals();
+  data.evals[0].prompt = 'Ask fixture-run to run its primary flow.';
+  withFixture(
+    data,
+    root => {
+      const result = runValidator(root);
+      assert.equal(result.ok, true, `invocation entry accepted, got: ${errorsText(result)}`);
+    },
+    { frontmatter: 'invocation_names:\n  - fixture-skill\n  - fixture-run' }
+  );
+});
+
+test('00087-AC3: the folder name is the invocation fallback when none is declared', () => {
+  withFixture(baseEvals('plain-skill'), root => {
+    const result = runValidator(root);
+    assert.equal(result.ok, true, `folder-name fallback accepted, got: ${errorsText(result)}`);
+  }, { skillName: 'plain-skill' });
+});
+
+test('00087-AC3 (live): every eval case prompt names one of its skill invocation entries', () => {
+  const offenders = [];
+  for (const { skill, data } of liveEvals()) {
+    const entries = readInvocationNames(skill);
+    for (const item of data.evals) {
+      if (!entries.some(entry => item.prompt.includes(entry))) {
+        offenders.push(`${skill} case ${item.id}: ${item.prompt}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], 'every eval prompt must name an invocation entry');
+});
+
+// --- 00087 AC4: subagent-dispatching skills assert their dispatch envelope ---
+
+test('00087-AC4: a dispatching skill without an envelope assertion fails with "missing envelope assertion"', () => {
+  const data = baseEvals('sdw-run');
+  withFixture(data, root => assertRejected(root, 'missing envelope assertion'), { skillName: 'sdw-run' });
+});
+
+test('00087-AC4: an assertion naming the envelope model satisfies the rule', () => {
+  const data = baseEvals('sdw-run');
+  data.evals[0].assertions.push('Honors the model and effort resolved in the dispatch envelope');
+  withFixture(data, root => {
+    const result = runValidator(root);
+    assert.equal(result.ok, true, `envelope assertion accepted, got: ${errorsText(result)}`);
+  }, { skillName: 'sdw-run' });
+});
+
+test('00087-AC4: an assertion naming "current" satisfies the rule', () => {
+  const data = baseEvals('sdw-fixer');
+  data.evals[0].assertions.push('Uses the current model and effort when the dispatch envelope omits them');
+  withFixture(data, root => {
+    const result = runValidator(root);
+    assert.equal(result.ok, true, `current envelope accepted, got: ${errorsText(result)}`);
+  }, { skillName: 'sdw-fixer' });
+});
+
+test('00087-AC4 (live): every subagent-dispatching skill asserts its dispatch envelope', () => {
+  const offenders = [];
+  for (const skill of SUBAGENT_DISPATCHING_SKILLS) {
+    const file = evalFile(skill);
+    assert.ok(fs.existsSync(file), `${skill}: eval file exists`);
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const assertions = data.evals.flatMap(item => item.assertions);
+    if (!assertions.some(assertion => ENVELOPE_ASSERTION.test(assertion))) offenders.push(skill);
+  }
+  assert.deepEqual(offenders, [], 'dispatching skills must assert model, effort, or current');
+});
+
+// --- 00087 AC5: second cases only assert what their own prompt can trigger ---
+
+test('00087-AC5: an ungrounded assertion in the second case fails as not assertable', () => {
+  const data = baseEvals();
+  data.evals[1].assertions.push('Changes no files');
+  withFixture(data, root => {
+    const result = runValidator(root);
+    assert.equal(result.ok, false, 'ungrounded second-case assertion is rejected');
+    const text = errorsText(result);
+    assert.match(text, /evals\[1\]/, `error names the second case, got: ${text}`);
+    assert.match(text, /assertable/i, `error names the assertable rule, got: ${text}`);
+  });
+});
+
+test('00087-AC5: the rule applies to the second case only', () => {
+  const data = baseEvals();
+  data.evals[0].assertions.push('Changes no files');
+  withFixture(data, root => {
+    const result = runValidator(root);
+    assert.equal(result.ok, true, `first case is out of scope, got: ${errorsText(result)}`);
+  });
+});
+
+test('00087-AC5 (live): every second eval case only asserts what its prompt or expected output triggers', () => {
+  const offenders = [];
+  for (const { skill, data } of liveEvals()) {
+    const second = data.evals.find(item => item.id === 2);
+    assert.ok(second, `${skill}: has a second eval case`);
+    for (const assertion of ungroundedAssertions(second)) {
+      offenders.push(`${skill} case 2: ${assertion}`);
+    }
+  }
+  assert.deepEqual(offenders, [], 'second-case assertions must share a word with their own prompt or expected output');
 });
