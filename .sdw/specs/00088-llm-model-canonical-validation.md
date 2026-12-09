@@ -4,7 +4,7 @@ slug: 00088-llm-model-canonical-validation
 title: "LLM Model Canonical-Name Validation"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-09
 ---
 # Specification — LLM Model Canonical-Name Validation
@@ -29,7 +29,7 @@ Keep defaults in one place. A hand-maintained `DEFAULT_CONFIG` table drifts from
 
 - AC1: When `sdw-config check` validates an `llmConfig` role whose model is neither `current` nor present in the resolved model catalog, the system shall exit non-zero and name the role, the offending model, and the catalog source.
 - AC2: The system shall accept `current` as a valid model for every `llmConfig` role without a catalog lookup.
-- AC3: When `sdw-config check` validates a legacy model key, the system shall apply the same canonical-name check that it applies to `llmConfig` roles.
+- AC3: When `sdw-config check` validates a legacy model-ID key (`scoring.judgeModel` or `codeReview.model`), the system shall apply the same canonical-name check that it applies to `llmConfig` roles.
 - AC4: Where `--models <path>` is passed to `sdw-config check`, the system shall read the catalog from that file instead of invoking the host command.
 - AC5: Where `.sdw/config.json` declares `availableModels`, the system shall use that array as the model catalog when `--models` is absent.
 - AC6: When no catalog is available, the system shall report a skipped catalog check as a warning and shall not change the command's exit code because of that skip.
@@ -58,7 +58,8 @@ Catalog entries are matched exactly, after trimming. No alias expansion, fuzzy m
 - `llmConfig.<role>` as a string or as `{ model, effort }`.
 - `scoring.judgeModel`
 - `codeReview.model`
-- `harness.subagent.defaultModel`
+
+`harness.subagent.defaultModel` is a harness tier alias, not a provider/model ID: its scaffold default is `flash`. It stays shape-checked (a non-empty string) and is never looked up in the catalog, so the default configuration passes its own `check`.
 
 `null`, absent, empty-string-invalid, and `current` values keep their current rules; only non-`current` non-empty values are looked up.
 
@@ -121,6 +122,7 @@ Put the longer rationale and the catalog sources in `skills/sdw-rules/references
 | Missing catalog | Warn and keep the exit code | CI hosts may lack `opencode`; a hard failure would block unrelated checks | Yes |
 | `availableModels` | Reuse the existing runtime array | One source of truth; `sdw-run` already reads it | Yes |
 | Legacy keys | Same check as `llmConfig` | A typo in `scoring.judgeModel` is the same defect | Yes |
+| Harness tier key | `harness.subagent.defaultModel` stays shape-only | `flash` is a tier alias, not a catalog ID; checking it would fail the scaffolded default | Yes |
 | Alias handling | None | Deterministic and teaches the canonical ID | Yes |
 | Defaults source | `.sdw/config.schema.json` walked at runtime | One source of truth; the hand-kept table drifted from the schema | Yes |
 | `sync` write policy | Add absent keys only, never overwrite | Idempotent and cannot clobber deliberate operator values | Yes |
