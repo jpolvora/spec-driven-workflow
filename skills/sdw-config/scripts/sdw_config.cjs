@@ -900,6 +900,15 @@ const DEFAULT_SCHEMA = {
       },
       "additionalProperties": false
     },
+    "availableModels": {
+      "type": "array",
+      "description": "Canonical model IDs used as the catalog for sdw-config check when --models is absent. Entries are matched exactly against llmConfig roles and the ID-valued legacy keys.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": []
+    },
     "llmConfig": {
       "type": "object",
       "description": "Per-role LLM model configuration. Each role inherits the harness model with \"current\" (or null/absent). Legacy knobs (scoring.judgeModel, codeReview.model, harness.subagent.defaultModel) remain supported overrides below an explicit llmConfig value.",
