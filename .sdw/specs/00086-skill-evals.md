@@ -113,6 +113,23 @@ Keep eval coverage colocated with the skill it describes, so the skill owner edi
 | `sdw-ship-pr` | Run the pre-PR gates, push, and create or reuse the PR. | A hold request or `--dry-run` pushes nothing and reports the deferred actions. |
 | `sdw-spec` | Author, validate, and register a new draft specification. | An undefined status transition is refused and authoring never triggers implementation. |
 
+### Adaptation from workflow-skills
+
+| workflow-skills reference | SDW adaptation |
+|---------------------------|----------------|
+| .agents/skills/ws-<skill>/evals/evals.json | skills/sdw-<skill>/evals/evals.json |
+| bin/validate-evals.cjs plus the ws-shared JSON schema | scripts/validate_evals.cjs with explicit rules, no shared runtime, zero dependencies |
+| test/test-evals-schema.js | tests/sdw_evals.test.cjs |
+| Assertions use {skillsRoot}, {sharedDir}, {plansDir} | Assertions use {projectRoot}, {skillsRoot}, .sdw/config.json, index.specs.md, and SDW `Done when:` gates |
+| Prompts use ws-* slash and @ invocations | Prompts use the skill's real `invocation_names` (`sdw-*`, `/sdw-*`, `@sdw-*`, bare) |
+| Bulk generator refreshes every evals file | No generator; hand-author every case and validate it |
+
+- Every case names at least one real `invocation_names` entry for that skill.
+- Deterministic skills assert the exact subcommand and exit code; host-driven skills assert the `Done when:` gate, refusal, or path token.
+- Skills that dispatch subagents assert that the resolved model from the dispatch envelope is honored, or `current` when absent.
+- Evals describe skill behaviour, not unit tests; validator and verifier internals belong in `tests/sdw_evals.test.cjs`.
+- SDW has no ws-shared runtime, so the validator is self-contained and its explicit rules plus tests are the schema.
+
 ### New files
 
 - `scripts/validate_evals.cjs`
