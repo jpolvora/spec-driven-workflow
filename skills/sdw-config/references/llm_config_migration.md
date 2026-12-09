@@ -26,6 +26,27 @@ Resolution precedence per role: explicit `llmConfig.<role>` > legacy
 per-section knob (`scoring.judgeModel`, `codeReview.model`,
 `harness.subagent.defaultModel`) > `"current"`.
 
+## Unavailable-model fallback (`availableModels`)
+
+Harness-native model ids are opaque to SDW, so no adapter can enumerate
+them. The fallback producer is an optional operator-supplied inventory:
+a top-level `availableModels` array in `.sdw/config.json`.
+
+```json
+{
+  "llmConfig": { "implement": "my-custom-model" },
+  "availableModels": ["my-custom-model", "other-model"]
+}
+```
+
+When `availableModels` is absent or empty, the resolved model dispatches
+literally (today's behavior, zero breaking change). When present and the
+resolved model for a role is not listed, dispatch falls back to `"current"`
+and logs the role, the requested model, and the fallback source; the run
+continues instead of failing. The `"current"` sentinel itself is never
+treated as unavailable and is never exported as a concrete model id
+(command-mode judge/review commands omit the model variable for it).
+
 ## Recipes
 
 Strong implement model with default everything else:

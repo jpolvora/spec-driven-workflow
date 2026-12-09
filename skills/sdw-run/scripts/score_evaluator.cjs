@@ -566,7 +566,11 @@ function runJudgeCommand(options) {
   filteredEnv.SDW_JUDGE_CRITERIA = options.criteriaFileAbs;
   filteredEnv.SDW_SPEC_SLUG = options.slug;
   filteredEnv.SDW_TARGET_ROOT = options.targetRoot;
-  if (judge.model) filteredEnv.SDW_JUDGE_MODEL = judge.model;
+  // AC4: command mode records the model key without changing dispatch. The
+  // "current" sentinel is not a concrete harness model id, so it must never
+  // leak into the external command environment (before llmConfig, model was
+  // null here and the variable stayed unset).
+  if (judge.model && judge.model !== 'current') filteredEnv.SDW_JUDGE_MODEL = judge.model;
   if (judge.provider) filteredEnv.SDW_JUDGE_PROVIDER = judge.provider;
   if (judge.effort) filteredEnv.SDW_JUDGE_EFFORT = judge.effort;
   if (judge.apiEndpoint) filteredEnv.SDW_JUDGE_API_ENDPOINT = judge.apiEndpoint;

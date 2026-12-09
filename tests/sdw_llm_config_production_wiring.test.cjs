@@ -189,3 +189,78 @@ test('CR-001/CR-002: sdw_run production call sites thread config and availableMo
     'sdw_run implement dispatch call site must thread availableModels into formatDispatch'
   );
 });
+
+// Convergence: config-file availableModels is the production producer.
+// The operator inventory lives in top-level config.availableModels (no schema
+// change needed: top-level additionalProperties stay open and the validator
+// only checks known keys). This drives the REAL dispatchNextTask path with the
+// producer in the config file only (no options injection).
+test('Convergence: config-file availableModels drives fallback through real dispatch', () => {
+  const requested = 'unavailable-implement-model-xyz';
+  const ws = setupWorkspace({
+    harness: { adapter: 'generic' },
+    llmConfig: { implement: requested },
+    availableModels: ['some-other-model']
+  });
+  const state = {
+    runId: 'run-prod-cfg-1',
+    specSlug: 'test-spec',
+    specPath: path.join(ws.tmpDir, '.sdw', 'specs', '00001-test.md'),
+    steps: { 4: { status: 'pending', tasks: {} } }
+  };
+  const dagPlan = {
+    tasks: [{ id: 'task-1-impl', role: 'implementation', title: 'Impl', coveredAcs: ['AC1'], dependencies: [] }]
+  };
+  let result;
+  const { output } = captureConsole(() => {
+    result = sdwRun.dispatchNextTask({
+      targetRoot: ws.tmpDir,
+      state,
+      dagPlan,
+      specAcs: [{ id: 'AC1', text: 'Test AC' }],
+      specSlug: 'test-spec',
+      specPath: state.specPath,
+      options: {}
+    });
+  });
+  try {
+    assert.ok(result.ok, `Dispatch must succeed: ${result.reason || ''}`);
+    assert.equal(result.envelope.harness.model, 'current', 'Config-file inventory must fall back to "current"');
+    assert.ok(output.includes('implement') && output.includes(requested) && /fallback/i.test(output));
+  } finally {
+    fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Convergence: SDW_JUDGE_MODEL must never export the "current" sentinel (AC4).
+// Before llmConfig the default judge model was null and the variable stayed
+// unset; exporting "current" would break judge commands that forward it.
+test('Convergence: runJudgeCommand omits SDW_JUDGE_MODEL for the current sentinel', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-llm-judge-env-'));
+  try {
+    const outFile = path.join(tmpDir, 'env.txt');
+    const dumper = path.join(tmpDir, 'dump_env.cjs');
+    fs.writeFileSync(dumper, `require('fs').writeFileSync(${JSON.stringify(outFile)}, process.env.SDW_JUDGE_MODEL || 'UNSET');\n`, 'utf8');
+    const dump = `node ${dumper}`;
+    for (const f of ['prompt.md', 'diff.txt', 'criteria.txt']) fs.writeFileSync(path.join(tmpDir, f), 'x', 'utf8');
+    const base = {
+      targetRoot: tmpDir,
+      promptFileAbs: path.join(tmpDir, 'prompt.md'),
+      verdictFileAbs: path.join(tmpDir, 'verdict.json'),
+      diffFileAbs: path.join(tmpDir, 'diff.txt'),
+      criteriaFileAbs: path.join(tmpDir, 'criteria.txt'),
+      slug: 'sentinel-spec'
+    };
+    const def = scoreEvaluator.runJudgeCommand({ config: { scoring: { judgeCommand: dump } }, ...base });
+    assert.equal(def.success, true, `Default judge command must run: ${def.error || ''}`);
+    assert.equal(fs.readFileSync(outFile, 'utf8'), 'UNSET', 'Sentinel "current" must not leak into SDW_JUDGE_MODEL');
+    const concrete = scoreEvaluator.runJudgeCommand({
+      config: { scoring: { judgeCommand: dump }, llmConfig: { judge: 'judge-model-9' } },
+      ...base
+    });
+    assert.equal(concrete.success, true, `Concrete judge command must run: ${concrete.error || ''}`);
+    assert.equal(fs.readFileSync(outFile, 'utf8'), 'judge-model-9', 'Concrete model ids must still export');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
