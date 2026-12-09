@@ -264,3 +264,15 @@ test('Convergence: runJudgeCommand omits SDW_JUDGE_MODEL for the current sentine
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// Convergence: Antigravity envelope must omit the "current" sentinel (AC3/AC4).
+test('Convergence: antigravity envelope omits Model for the current sentinel', () => {
+  const adapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+  const base = { taskId: 't-1', role: 'implementation', promptFile: 'p.md', promptContent: '' };
+  const current = adapters.formatDispatch('antigravity', base, { config: {}, env: {} });
+  assert.ok(!('Model' in current.envelope), `Sentinel must be omitted: ${JSON.stringify(current.envelope)}`);
+  const concrete = adapters.formatDispatch('antigravity', base, {
+    config: { llmConfig: { implement: 'impl-model-7' } }, env: {}
+  });
+  assert.equal(concrete.envelope.Model, 'impl-model-7', 'Concrete model ids must still dispatch');
+});

@@ -146,7 +146,9 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
           TypeName: taskContext.typeName || 'self',
           Role: roleName,
           Prompt: promptText,
-          Model: model,
+          // "current" is an inherit marker, not a harness model id: omit it
+          // so the harness keeps its own model (mirrors the opencode branch).
+          ...(model && model !== 'current' ? { Model: model } : {}),
           Effort: effort
         }
       };
