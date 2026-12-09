@@ -491,6 +491,32 @@ const DEFAULT_SCHEMA = {
       },
       "additionalProperties": false
     },
+    "retro": {
+      "type": "object",
+      "description": "Automatic retrospective after a run reaches completed (spec 00045).",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, sdw-run runs sdw-retro for the completed run and records the outcome in state.retro. When false or absent, it prints the advisory retro command only."
+        },
+        "followUp": {
+          "type": "string",
+          "enum": ["queue", "record", "none"],
+          "default": "queue",
+          "description": "sdw-batch policy for the retrospective candidates of a completed item: queue (create draft specs for critical/high candidates and append them to the batch queue), record (write .sdw/state/batch-{batchId}.followups.md and create nothing), or none (read no report). Follow-up items (followUpDepth 1) still record their candidate summary but never queue more specifications."
+        },
+        "transcripts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Explicit transcript files the retrospective scans line by line for sdw-run command signatures. Supports the {projectRoot} token; project-relative paths stay inside the project root. Empty by default: transcripts are never discovered."
+        }
+      },
+      "additionalProperties": false
+    },
     "codeReview": {
       "type": "object",
       "properties": {
@@ -708,6 +734,12 @@ const DEFAULT_SCHEMA = {
       "type": "string",
       "description": "Optional project-specific instructions or checklist for agents to verify prior to PR submission.",
       "default": ""
+    },
+    "prePrDiscovery": {
+      "type": "string",
+      "enum": ["block", "warn", "off"],
+      "default": "block",
+      "description": "Controls the pre-PR discovery scan of repo-root AGENTS.md, CONTRIBUTING.md, RELEASE.md, and PUBLISH.md plus prePrInstructions: block refuses the push and pull request until --ack-prepare is supplied, warn prints the discovered obligations and continues, off skips the scan. Absent resolves to block."
     },
     "reviewFixCommand": {
       "type": "string",
