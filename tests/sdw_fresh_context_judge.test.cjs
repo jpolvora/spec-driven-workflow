@@ -353,7 +353,7 @@ test('AC13: host mode preserves legacy indefinite pause on resume even past judg
   }
 });
 
-test('AC14: cmdScoreSubmit fails closed with score 0 when verdict submitted past timeout', () => {
+test('AC14: cmdScoreSubmit accepts a valid verdict newer than the dispatch despite wall-clock elapsed past the timeout', () => {
   const tmpDir = setupRepo();
   try {
     const implScript = [
@@ -386,11 +386,17 @@ test('AC14: cmdScoreSubmit fails closed with score 0 when verdict submitted past
     const state = stateManager.findLatestRunState(tmpDir);
     assert.equal(state.steps[5].output.judgeResolution, 'subagent');
 
-    // Artificially age the dispatchedAt timestamp past the timeout
+    // Artificially age the dispatchedAt timestamp past the timeout: wall-clock
+    // elapsed time exceeds judgeTimeoutMs, but the verdict below is written after
+    // the dispatch, so it is fresh for this dispatch and must be accepted.
     state.steps[5].output.dispatchedAt = new Date(Date.now() - 5000).toISOString();
     stateManager.saveRunState(tmpDir, state);
+    assert.ok(
+      Date.now() - new Date(state.steps[5].output.dispatchedAt).getTime() > 1000,
+      'wall-clock elapsed time must exceed the configured judge timeout'
+    );
 
-    // Create valid verdict file
+    // Create valid verdict file; written after the dispatch so its mtime is newer
     const verdictPath = path.join(tmpDir, 'verdict.json');
     fs.writeFileSync(verdictPath, JSON.stringify({
       score: 10,
@@ -400,25 +406,27 @@ test('AC14: cmdScoreSubmit fails closed with score 0 when verdict submitted past
       ]
     }));
 
-    // Submitting verdict past timeout must fail closed with 2
+    // Submitting a verdict newer than the dispatch must be accepted even though
+    // wall-clock elapsed time exceeds the timeout
     const submitExit = sdwRun.cmdScoreSubmit({
       root: tmpDir,
       runId: state.runId,
       verdictPath: 'verdict.json',
       scoring: { judgeTimeoutMs: 1000 }
     });
-    assert.equal(submitExit, 2);
+    assert.equal(submitExit, 0);
 
     const finalState = stateManager.findLatestRunState(tmpDir);
-    assert.equal(finalState.score, 0);
-    assert.equal(finalState.status, 'failed');
-    assert.ok(finalState.errors.some(e => e.error.includes('timed out')));
+    assert.equal(finalState.score, 10);
+    assert.notEqual(finalState.status, 'failed');
+    assert.equal(finalState.steps[5].status, 'judged');
+    assert.notEqual(finalState.steps[5].output.judgeTimedOut, true);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
-test('AC14: cmdScoreSubmit fails closed with score 0 even when submitted verdict is malformed past timeout', () => {
+test('AC14: cmdScoreSubmit rejects a malformed verdict newer than the dispatch as invalid with exit 1', () => {
   const tmpDir = setupRepo();
   try {
     const implScript = [
@@ -451,27 +459,38 @@ test('AC14: cmdScoreSubmit fails closed with score 0 even when submitted verdict
     const state = stateManager.findLatestRunState(tmpDir);
     assert.equal(state.steps[5].output.judgeResolution, 'subagent');
 
-    // Artificially age the dispatchedAt timestamp past the timeout
+    // Artificially age the dispatchedAt timestamp past the timeout: wall-clock
+    // elapsed time exceeds judgeTimeoutMs, but the malformed verdict below is
+    // written after the dispatch, so it reaches validation rather than the
+    // timeout branch.
     state.steps[5].output.dispatchedAt = new Date(Date.now() - 5000).toISOString();
     stateManager.saveRunState(tmpDir, state);
+    assert.ok(
+      Date.now() - new Date(state.steps[5].output.dispatchedAt).getTime() > 1000,
+      'wall-clock elapsed time must exceed the configured judge timeout'
+    );
 
-    // Create MALFORMED verdict file (missing ACs, invalid schema)
+    // Create MALFORMED verdict file (missing ACs, invalid schema); written after
+    // the dispatch so its mtime is newer
     const verdictPath = path.join(tmpDir, 'bad_verdict.json');
     fs.writeFileSync(verdictPath, JSON.stringify({ score: 'invalid', verdicts: [] }));
 
-    // Submitting malformed verdict past timeout must still fail closed with 2 and score 0
+    // A malformed verdict newer than the dispatch is rejected as invalid with
+    // exit 1, not folded into the timeout fail-closed path (exit 2, score 0)
     const submitExit = sdwRun.cmdScoreSubmit({
       root: tmpDir,
       runId: state.runId,
       verdictPath: 'bad_verdict.json',
       scoring: { judgeTimeoutMs: 1000 }
     });
-    assert.equal(submitExit, 2);
+    assert.equal(submitExit, 1);
 
     const finalState = stateManager.findLatestRunState(tmpDir);
-    assert.equal(finalState.score, 0);
-    assert.equal(finalState.status, 'failed');
-    assert.ok(finalState.errors.some(e => e.error.includes('timed out')));
+    assert.notEqual(finalState.status, 'failed');
+    assert.notEqual(finalState.score, 0);
+    assert.equal(finalState.steps[5].status, 'awaiting_judgment');
+    assert.notEqual(finalState.steps[5].output.judgeTimedOut, true);
+    assert.ok(!(finalState.errors || []).some(e => String(e.error).includes('timed out')));
   } finally {
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
