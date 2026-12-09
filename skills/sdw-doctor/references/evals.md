@@ -31,9 +31,12 @@ No other keys are allowed at the file or case level. Run `node scripts/validate_
 ## Authoring Rules
 
 1. **Hand-author every case.** Write each `prompt`, `expected_output`, and `assertions` entry by hand so it reflects a real workflow the skill owns.
-2. **Keep eval text harness-neutral.** Use project-relative placeholders, never absolute host paths, model or harness names, or product version numbers.
-3. **No bulk generator.** There is no bulk generator and no command that rewrites hand-authored eval cases; edit the JSON directly and re-run the validator.
-4. **Mirror the skill's gates.** Assert the observable gates the skill already documents, not internal implementation details.
+2. **Name the skill in every prompt.** Each case `prompt` must contain at least one literal entry from the skill's `invocation_names` frontmatter. The bare skill name is always an entry; when a skill declares no `invocation_names`, the folder name is the fallback entry.
+3. **Keep ids consecutive.** Each case `id` must be a unique integer; ids start at 1 and run consecutively with no gaps.
+4. **Keep the second case assertable.** Every assertion in the second case must be triggerable by that case's own `prompt` or `expected_output`; an assertion whose scenario the prompt cannot reach fails validation as not assertable.
+5. **Keep eval text harness-neutral.** Use project-relative placeholders, never absolute host paths, model or harness names, or product version numbers.
+6. **No bulk generator.** There is no bulk generator and no command that rewrites hand-authored eval cases; edit the JSON directly and re-run the validator.
+7. **Mirror the skill's gates.** Assert the observable gates the skill already documents, not internal implementation details.
 
 ## Failure Signals
 
