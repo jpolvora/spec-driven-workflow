@@ -2030,27 +2030,41 @@ function cmdRun(options) {
       // AC14: If judge subagent was already awaiting judgment, check if timeout elapsed without a valid verdict
       const isSubagentDispatch = priorScoring && priorScoring.judgeResolution === 'subagent';
       if (isSubagentDispatch && priorScoring.status === 'awaiting_judgment' && priorScoring.dispatchedAt) {
-        const elapsedMs = Date.now() - new Date(priorScoring.dispatchedAt).getTime();
+        const dispatchedAtMs = new Date(priorScoring.dispatchedAt).getTime();
+        const elapsedMs = Date.now() - dispatchedAtMs;
         const timeoutMs = judgeConfig.timeoutMs || scoreEvaluator.JUDGE_TIMEOUT_MS || 600000;
         if (elapsedMs > timeoutMs) {
-          if (priorScoring) {
-            priorScoring.status = 'timed_out';
-            priorScoring.dispatchedAt = null;
+          // Freshness is a property of the verdict artifact, not of elapsed time:
+          // a quota-delayed judge that already wrote a newer verdict must not be zeroed.
+          let verdictMtimeMs = null;
+          if (priorScoring.judgeVerdictPath) {
+            try {
+              verdictMtimeMs = fs.statSync(path.resolve(targetRoot, priorScoring.judgeVerdictPath)).mtimeMs;
+            } catch (err) {
+              verdictMtimeMs = null;
+            }
           }
-          const timeoutJudgeMeta = {
-            mode: judgeConfig.judgeMode || judgeConfig.mode,
-            criticity: judgeConfig.criticity,
-            model: judgeConfig.model,
-            provider: judgeConfig.provider,
-            effort: judgeConfig.effort,
-            apiEndpoint: judgeConfig.apiEndpoint,
-            diffBytes: null,
-            diffTruncated: false
-          };
-          return failClosedScoring(`Judge subagent timed out after ${elapsedMs}ms (timeout: ${timeoutMs}ms) without producing a valid verdict.`, timeoutJudgeMeta, {
-            status: 'timed_out',
-            judgeTimedOut: true
-          });
+          const verdictFresh = verdictMtimeMs !== null && verdictMtimeMs > dispatchedAtMs;
+          if (!verdictFresh) {
+            if (priorScoring) {
+              priorScoring.status = 'timed_out';
+              priorScoring.dispatchedAt = null;
+            }
+            const timeoutJudgeMeta = {
+              mode: judgeConfig.judgeMode || judgeConfig.mode,
+              criticity: judgeConfig.criticity,
+              model: judgeConfig.model,
+              provider: judgeConfig.provider,
+              effort: judgeConfig.effort,
+              apiEndpoint: judgeConfig.apiEndpoint,
+              diffBytes: null,
+              diffTruncated: false
+            };
+            return failClosedScoring(`Judge subagent timed out after ${elapsedMs}ms (timeout: ${timeoutMs}ms) without producing a valid verdict.`, timeoutJudgeMeta, {
+              status: 'timed_out',
+              judgeTimedOut: true
+            });
+          }
         }
       }
 

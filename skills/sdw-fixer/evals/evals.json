@@ -9,6 +9,7 @@
         "Loads sdw-fixer and applies sdw-rules before any edit",
         "Rejects intake entries with absolute or parent-relative file paths, empty rule, or empty evidence",
         "Names every finding with its score and fixes in descending score order",
+        "Writes the report at --report and records one knowledge entry per fixed defect class through sdw-memory",
         "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
       ]
     },

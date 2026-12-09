@@ -9,6 +9,7 @@
         "Loads sdw-code-review and applies sdw-rules before reviewing",
         "Resolves the base from --base, config baseBranch, tracking remote, local main or master, or merge-base fallback",
         "Collects committed and uncommitted changed files before scanning",
+        "Reports findings with stable CR identifiers, severity, file:line, and rule citation",
         "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
       ]
     },

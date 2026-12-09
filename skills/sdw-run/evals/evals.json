@@ -9,6 +9,7 @@
         "Loads sdw-run and applies sdw-rules before running",
         "Creates .sdw/state/{runId}.state.json and applies the useFeatureBranches policy",
         "Dispatches exactly one ready DAG task and pauses with exit 4 in subagent mode",
+        "Pauses with exit 5 for the judge and resumes the verdict through score submit",
         "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
       ]
     },

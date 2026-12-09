@@ -200,7 +200,7 @@ function verifySkills(options = {}) {
   return {
     ok: errors.length === 0,
     root: root.replace(/\\/g, '/'),
-    skillsChecked: skills.length + errors.filter(e => !skills.find(s => s.name === e.skill)).length,
+    skillsChecked: skills.length + errors.filter(e => e.skill !== 'evals' && !skills.find(s => s.name === e.skill)).length,
     skills,
     evals: { files: evalResult.files, skills: evalResult.skills },
     errors

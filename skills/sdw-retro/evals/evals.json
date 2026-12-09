@@ -9,6 +9,7 @@
         "Loads sdw-retro and applies sdw-rules before acting",
         "Selects the most recent completed run or the explicit --run-id and prints the artifact directory",
         "Reads only the run state, its declared artifacts, and transcripts named by retro.transcripts or --transcript",
+        "Writes both report files and exits 0 even when a transcript is unreadable",
         "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
       ]
     },

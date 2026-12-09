@@ -9,6 +9,7 @@
         "Loads sdw-batch and applies sdw-rules before running",
         "Resolves every specification path and rejects the batch before creating anything when one is missing",
         "Delegates one sdw-run run at a time and waits for its exit code",
+        "Skips specifications recorded as completed or archived in index.specs.md as already_implemented",
         "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
       ]
     },

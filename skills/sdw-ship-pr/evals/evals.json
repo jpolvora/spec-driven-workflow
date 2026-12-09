@@ -9,6 +9,7 @@
         "Loads sdw-ship-pr and resolves head, base, and SCM provider from flags or .sdw/config.json",
         "Runs every configured pre-PR gate and prints one prePrBoard row per check before the push",
         "Requires run-state steps 4 and 6 completed and the score threshold before pushing",
+        "Creates or reuses the pull request and updates an active PR description when reused",
         "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
       ]
     },

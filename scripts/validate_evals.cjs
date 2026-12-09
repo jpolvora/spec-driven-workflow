@@ -157,7 +157,7 @@ function validateFile(rel, data, skillName, errors, entries, dispatching) {
           errors.push(where + ': assertions[' + j + ']: empty assertion');
         }
       });
-      if (i === 1) {
+      if (item.id === 2) {
         for (const assertion of ungroundedAssertions(item)) {
           errors.push(where + ': assertions: not assertable from this case prompt or expected_output: "' + assertion + '"');
         }
@@ -184,9 +184,8 @@ function validateFile(rel, data, skillName, errors, entries, dispatching) {
     errors.push(rel + ': id: invalid id, values must be unique (got ' + ids.join(', ') + ')');
     return;
   }
-  const sorted = [...ids].sort((a, b) => a - b);
-  const expected = ids.map((_, i) => i + 1);
-  if (sorted.some((id, i) => id !== expected[i])) {
+  const misordered = ids.some((id, i) => id !== i + 1);
+  if (misordered) {
     errors.push(rel + ': id: invalid id, values must run consecutively from 1 (got ' + ids.join(', ') + ')');
   }
 }
