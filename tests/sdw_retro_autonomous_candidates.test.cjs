@@ -616,6 +616,14 @@ test('AC8: while running in canonical upstream repository, candidate generation 
     hasBugfixSuggestion,
     'While running in canonical upstream repository, candidate generation must suggest local specifications with type bugfix for approved candidates'
   );
+
+  // The printed command must pass the requirements text positionally; `--title` alone
+  // leaves `sdw-spec new` without its required free-text input.
+  const rendered = retro.renderMarkdown(report);
+  if (rendered.includes('Suggested Local Specifications')) {
+    assert.doesNotMatch(rendered, /sdw-spec new --type/, 'Suggested command must not omit the positional requirements text');
+    assert.match(rendered, /sdw-spec new "[^"]+" --type bugfix/, 'Suggested command must pass the title as positional requirements text');
+  }
 });
 
 // =========================================================================

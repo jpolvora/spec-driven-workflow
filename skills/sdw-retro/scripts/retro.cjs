@@ -1003,7 +1003,7 @@ function renderMarkdown(report) {
   if (report.suggestedSpecifications && report.suggestedSpecifications.length > 0) {
     lines.push('## Suggested Local Specifications (Upstream Canonical)', '');
     for (const spec of report.suggestedSpecifications) {
-      lines.push(`- \`${spec.slug}\` (type: bugfix): \`sdw-spec new --type bugfix --title "${spec.title}"\``);
+      lines.push(`- \`${spec.slug}\` (type: bugfix): \`sdw-spec new "${spec.title}" --type bugfix\``);
     }
     lines.push('');
   }
@@ -1118,7 +1118,7 @@ function runRetro(options = {}) {
         title: cand.title,
         slug
       };
-      cand.suggestedCommand = `node skills/sdw-spec/scripts/sdw_spec.cjs new --type bugfix --title "${cand.title}"`;
+      cand.suggestedCommand = `node skills/sdw-spec/scripts/sdw_spec.cjs new "${cand.title}" --type bugfix`;
       return cand.suggestedSpec;
     });
   }
