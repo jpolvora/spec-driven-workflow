@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-09 09:32] Agent: deepseek-v4.1-flash
+- **Prompt**: Reconfigure PR review actions to the latest agentic-code-reviewers with the opencode-v2 engine
+- **Done**: Updated agentic-code-review.yml to default to opencode-v2 / opencode-go/beam-contributor / low through the SDW_CODE_REVIEW_* variables; removed the pinned OpenCode 1.19.1 install and the provider patch so the latest release runner resolves or installs its own CLI; updated AUTOMATION.md, spec 00011, and the workflow test; fixed the retro suggested-command defect reported by the previous review round
+- **Result**: Suite 621/621 on Node 22; spec validation PASS; repository variables set to opencode-v2 / beam-contributor / low; branch pushed to re-run the review
+
 ### [2026-12-09 09:08] Agent: deepseek-v4.1-flash
 - **Prompt**: Release version 0.5.6 from current develop: sync version, refresh docs, and make GitHub serve the root README
 - **Done**: Bumped package.json and package-lock.json from 0.5.0 to 0.5.6; moved .github/README.md to .github/AUTOMATION.md so GitHub serves the root README as the landing page, updating spec 00011 and its test; refreshed the README architecture tree, 15-skill install inventory, sdw-retro/sdw-changelog usage, and a Versioning & Releases section; corrected the FEATURES roadmap to the two pending specs

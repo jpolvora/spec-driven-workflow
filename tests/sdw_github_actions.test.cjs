@@ -64,11 +64,11 @@ test('AC6, AC7, AC8, AC9, AC10, AC16, AC17 & AC20: Agentic Code Review workflow'
 
   // AC7: Variables with documented fallback defaults
   assert.ok(content.includes('vars.SDW_CODE_REVIEW_ENGINE'), 'Must check SDW_CODE_REVIEW_ENGINE');
-  assert.ok(content.includes("'opencode'"), 'Default engine must be opencode');
+  assert.ok(content.includes("'opencode-v2'"), 'Default engine must be opencode-v2');
   assert.ok(content.includes('vars.SDW_CODE_REVIEW_MODEL'), 'Must check SDW_CODE_REVIEW_MODEL');
-  assert.ok(content.includes("'opencode/deepseek-v4.1-flash-free'"), 'Default model must be opencode/deepseek-v4.1-flash-free');
+  assert.ok(content.includes("'opencode-go/beam-contributor'"), 'Default model must be opencode-go/beam-contributor');
   assert.ok(content.includes('vars.SDW_CODE_REVIEW_VARIANT'), 'Must check SDW_CODE_REVIEW_VARIANT');
-  assert.ok(content.includes("'medium'"), 'Default variant must be medium');
+  assert.ok(content.includes("'low'"), 'Default variant must be low');
 
   // AC8 & AC20: Credential check, skip notice and fork safety
   assert.ok(content.includes('Review skipped: no OPENCODE_API_KEY or CURSOR_API_KEY secret configured'), 'Must emit standardized skip notice');

@@ -72,7 +72,8 @@ The specification originated from the user request to automate GitHub-side integ
   5. Packaging verification (`node scripts/verify_skills.cjs`) guarded by an existence check so it activates automatically once spec 006 lands.
   - Deliberately dropped from the source example: ripgrep installation and the `ws-check-workflows` simulation, both specific to `workflow-skills`.
 - Code Review Workflow (adapted from `workflow-skills/.github/workflows/agentic-code-review.yml`):
-  - Repository Variables: `SDW_CODE_REVIEW_ENGINE` (default `opencode`), `SDW_CODE_REVIEW_MODEL` (default `opencode-go/claude-haiku-5-5`), `SDW_CODE_REVIEW_VARIANT` (default `medium`).
+  - Repository Variables: `SDW_CODE_REVIEW_ENGINE` (default `opencode-v2`), `SDW_CODE_REVIEW_MODEL` (default `opencode-go/beam-contributor`), `SDW_CODE_REVIEW_VARIANT` (default `low`).
+  - Engine: the workflow runs the latest `agentic-code-reviewers` release runner, which resolves or installs the CLI for the selected engine (`opencode-v2` requires the `opencode2` CLI, major >= 2).
   - Secrets: `OPENCODE_API_KEY` for the opencode engine, `CURSOR_API_KEY` for the cursor-sdk engine; exactly one is required at run time.
   - Runner: `curl` of `agentic-code-reviewers` `release/run.sh`, invoked with `--engine`, `--model`, `--variant`, `--gh`, `--pr-id`, `--stack Custom`, `--custom-prompt .github/agentic-code-reviewers-prompt.md`, `--source-branch`, and `--target-branch`.
   - Credential detection runs before the review step; when the required secret is absent the job logs a skip notice and exits 0 (fork-safe).
