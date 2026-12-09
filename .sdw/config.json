@@ -78,42 +78,15 @@
   "reviewFixCommand": "",
   "maxPreemptions": 10,
   "llmConfig": {
-    "orch": {
-      "model": "opencode-go/qwen3.8-max",
-      "effort": "high"
-    },
-    "implement": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "high"
-    },
-    "test": {
-      "model": "opencode-go/mimo-v2.6-flash",
-      "effort": "low"
-    },
-    "judge": {
-      "model": "opencode-go/gemini-4-argon",
-      "effort": "high"
-    },
-    "reviewer": {
-      "model": "opencode-go/kimi-k3.1-pro",
-      "effort": "high"
-    },
-    "fixer": {
-      "model": "opencode-go/deepseek-v4-pro",
-      "effort": "high"
-    },
-    "ship": {
-      "model": "opencode-go/glm-5.3-flash",
-      "effort": "low"
-    },
-    "retro": {
-      "model": "opencode-go/glm-5.3",
-      "effort": "medium"
-    },
-    "refine": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "low"
-    }
+    "orch": "current",
+    "implement": "current",
+    "test": "current",
+    "judge": "current",
+    "reviewer": "current",
+    "fixer": "current",
+    "ship": "current",
+    "retro": "current",
+    "refine": "current"
   },
   "retro": {
     "enabled": true,
