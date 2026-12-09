@@ -83,6 +83,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00083 | 00083-us-101-sdw-run-task-prompt-evidence-sch | sdw-run: task prompt Evidence Schema omits required tests[] entry shape (name/status), causing first-pass task finish rejections | pending | medium | github | 2026-11-30 | PASS | - |
 | 00084 | 00084-us-102-sdw-run-dag-target-files-omit-sp | sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs | pending | medium | github | 2026-11-30 | PASS | - |
 | 00085 | 00085-us-105-feat-llm-model-configuration-per | feat: llm model configuration per agent role (llmConfig) | completed | medium | github | 2026-12-09 | PASS | - |
+| 00086 | 00086-skill-evals | Skill Evals — Per-Skill Evaluation Cases and Validation Gate | pending | medium | local | 2026-12-09 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
