@@ -260,3 +260,25 @@ test('00087-AC2 (live): verifySkills reports the live eval file and skill counts
   assert.equal(result.evals.files, evalFiles, 'evals.files matches the eval files on disk');
   assert.equal(result.evals.skills, skillNames.length, 'evals.skills matches the product skills on disk');
 });
+
+// --- 00087 AC6: the exported packaging gate rejects non-consecutive ids ---
+
+test('00087-AC6: verifySkills fails a tree whose eval ids skip a value', () => {
+  const root = verifyFixture([{ name: 'alpha-skill', writeEvals: true }]);
+  try {
+    const data = compliantEvals('alpha-skill');
+    data.evals[1].id = 5;
+    fs.writeFileSync(
+      path.join(root, 'skills', 'alpha-skill', 'evals', 'evals.json'),
+      `${JSON.stringify(data, null, 2)}\n`,
+      'utf8'
+    );
+    const result = verifyModule.verifySkills({ root });
+    assert.equal(result.ok, false, 'exported API fails closed on a non-consecutive id');
+    const text = errorText(result);
+    assert.match(text, /invalid id/, `error names the id rule, got: ${text}`);
+    assert.match(text, /alpha-skill\/evals\/evals\.json/, `error names the eval file, got: ${text}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

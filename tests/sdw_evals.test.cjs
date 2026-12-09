@@ -768,3 +768,54 @@ test('00087-AC5 (live): every second eval case only asserts what its prompt or e
   }
   assert.deepEqual(offenders, [], 'second-case assertions must share a word with their own prompt or expected output');
 });
+
+// --- 00087 AC6: ids are unique integers that start at 1 and run consecutively ---
+
+test('00087-AC6: a gap in the id sequence fails with "invalid id"', () => {
+  const data = baseEvals();
+  data.evals[1].id = 3;
+  withFixture(data, root => assertRejected(root, 'invalid id'));
+});
+
+test('00087-AC6: ids that do not start at 1 fail with "invalid id"', () => {
+  const data = baseEvals();
+  data.evals.forEach((item, index) => {
+    item.id = index + 2;
+  });
+  withFixture(data, root => assertRejected(root, 'invalid id'));
+});
+
+test('00087-AC6: a compliant 1..N sequence is accepted', () => {
+  const data = baseEvals();
+  data.evals.push({
+    id: 3,
+    prompt: `Ask ${FIXTURE_SKILL} to report its third case.`,
+    expected_output: 'The third case is reported.',
+    assertions: ['Reports the third case', 'Uses the consecutive id', 'Keeps the sequence intact']
+  });
+  withFixture(data, root => {
+    const result = runValidator(root);
+    assert.equal(result.ok, true, `consecutive 1..3 accepted, got: ${errorsText(result)}`);
+  });
+});
+
+// --- 00087 AC9: the doctor reference documents the three authoring rules ---
+
+test('00087-AC9: evals.md documents the invocation-name rule', () => {
+  assert.ok(fs.existsSync(EVALS_DOC), 'skills/sdw-doctor/references/evals.md exists');
+  const doc = fs.readFileSync(EVALS_DOC, 'utf8');
+  assert.match(doc, /invocation_names/, 'names the invocation_names frontmatter key');
+  assert.match(doc, /prompt/i, 'states the rule applies to the case prompt');
+});
+
+test('00087-AC9: evals.md documents the consecutive-id rule', () => {
+  const doc = fs.readFileSync(EVALS_DOC, 'utf8');
+  assert.match(doc, /consecutive/i, 'states that ids run consecutively');
+  assert.match(doc, /start(?:s|ing)? at 1/i, 'states that ids start at 1');
+});
+
+test('00087-AC9: evals.md documents the assertable-case rule', () => {
+  const doc = fs.readFileSync(EVALS_DOC, 'utf8');
+  assert.match(doc, /assertable/i, 'names the assertable-case rule');
+  assert.match(doc, /second case/i, 'states that the rule applies to the second case');
+});
