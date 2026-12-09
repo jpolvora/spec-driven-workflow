@@ -21,10 +21,12 @@ Reviewer configuration is managed dynamically through repository variables (Sett
 
 | Variable Name | Default Value | Description |
 |---|---|---|
-| `SDW_CODE_REVIEW_ENGINE` | `opencode` | Code review engine (`opencode` or `cursor-sdk`) |
-| `SDW_CODE_REVIEW_MODEL` | `opencode/deepseek-v4.1-flash-free` | Reviewer model identifier |
-| `SDW_CODE_REVIEW_VARIANT` | `medium` | Intensity / variant (`low`, `medium`, `high`) |
+| `SDW_CODE_REVIEW_ENGINE` | `opencode-v2` | Code review engine (`opencode-v2`, `opencode`, or `cursor-sdk`) |
+| `SDW_CODE_REVIEW_MODEL` | `opencode-go/beam-contributor` | Reviewer model identifier |
+| `SDW_CODE_REVIEW_VARIANT` | `low` | Intensity / variant (`low`, `medium`, `high`) |
 | `SDW_CODE_REVIEW_MAX_ROUNDS` | `20` | PR review round budget before human handoff (`AGENTIC_CODE_REVIEWERS_MAX_ROUNDS`) |
+
+The workflow always downloads the latest `agentic-code-reviewers` release runner (`AGENTIC_CODE_REVIEWERS_REF`, default `release`). That runner resolves, or installs, the CLI each engine needs: `opencode-v2` requires the OpenCode 2 CLI (`opencode2`, major >= 2; installed as `@opencode/cli` when absent), `opencode` requires the v1 CLI, and `cursor-sdk` uses the Cursor SDK.
 
 ---
 
@@ -34,7 +36,7 @@ Configure repository secrets under Settings → Secrets and variables → Action
 
 | Secret Name | Required By | Description |
 |---|---|---|
-| `OPENCODE_API_KEY` | `agentic-code-review.yml` | API key required when using the default `opencode` review engine |
+| `OPENCODE_API_KEY` | `agentic-code-review.yml` | API key required when using the default `opencode-v2` (or `opencode`) review engine |
 | `CURSOR_API_KEY` | `agentic-code-review.yml` | API key required when using the `cursor-sdk` review engine |
 
 ### Fork Safety & Credential Fallback

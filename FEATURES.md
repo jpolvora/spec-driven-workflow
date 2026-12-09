@@ -189,7 +189,7 @@
 
 *Zero-dependency CI verification, fork-resilient agentic PR reviews, and vendor-neutral skills distribution.*
 
-- **Continuous Integration (`ci.yml`):** Automatically validates all specifications in `.sdw/specs/` in authoring mode, runs the zero-dependency unit test suite (`npm test`), and verifies skill packaging integrity (`scripts/verify_skills.cjs` when present) on pull requests and pushes to `main` and `develop`.
+- **Continuous Integration (`ci.yml`):** Automatically validates all specifications in `.sdw/specs/` in authoring mode, runs the zero-dependency unit test suite (`npm test`), and verifies skill packaging integrity (`scripts/verify_skills.cjs` when present) on pull requests and pushes to `master` and `develop`.
 - **Agentic Code Review (`agentic-code-review.yml`):** Runs the `agentic-code-reviewers` engine against the PR diff using configurable repository Variables (`SDW_CODE_REVIEW_ENGINE`, `SDW_CODE_REVIEW_MODEL`, `SDW_CODE_REVIEW_VARIANT`).
 - **Fork Safety & Credential Graceful Degradation:** When required secrets (`OPENCODE_API_KEY` or `CURSOR_API_KEY`) are missing (fork PRs or fresh clones), emits a standardized informational notice and exits cleanly with code `0` without failing PR checks.
 - **Unresolved Thread Merge Block:** Queries active GraphQL review threads (`pullRequest.reviewThreads`) and blocks merge until all reviewer comments have been addressed or resolved.
@@ -257,22 +257,32 @@
 - **Failure Policy:** halts by default; `--continue-on-error` records the failure and advances.
 - **Sequential and Non-Invasive:** one delegated run at a time; the batch prints a per-item summary and never edits code itself.
 
+### 17. 🔁 `sdw-retro` — Evidence-Bound Run Retrospectives
+
+*Automatic post-run friction analysis that reports signals and never applies changes.*
+
+- **Automatic or Explicit:** `sdw-run` runs the retro for a completed run when `retro.enabled` is `true`; otherwise it prints the advisory command and the operator starts it.
+- **Fenced Inputs:** Reads only the run state, the step artifacts that state declares, and transcripts named by `retro.transcripts` or `--transcript`; unconfigured host logs are reported as excluded.
+- **Deterministic Signals:** Reports `leftover_run`, `repeated_run_invocation`, and `transcript_unreadable` with file and line citations, never transcript bodies.
+- **Operator-Decided Candidates:** Writes `<runId>.retro.md` / `.retro.json`; improvement candidates are validated, ordered `critical` → `low`, and routed to a specification, `sdw-memory`, or an operator edit.
+
+### 18. 📝 `sdw-changelog` — Append-Only Delivery History
+
+*One deterministic writer for the project changelog.*
+
+- **Append-Only Insertion:** Places each Prompt/Done/Result record directly below the `# Changelog` heading and leaves existing entries byte-identical.
+- **Configuration-Driven:** Honors `changelogEnabled` and `changelogFile` from `.sdw/config.json`, creating the file and parent directory when missing.
+- **Idempotent:** Skips an identical Prompt/Done/Result block and reports `skipped: duplicate-block`.
+
 ---
 
 ## 🗺️ Product Roadmap & Upcoming Horizons
 
 The following specifications are pending in the registry (`.sdw/specs/index.specs.md`):
 
-- **016 — SCM Delivery Intents:** Named pull request and issue intents for GitHub and Azure DevOps wired into Step 8.
-- **017 — AC Ledger & Traceability:** Criterion-to-evidence ledger for every delivery.
-- **018 — Fresh-Context Verification & Adversarial Audit:** Independent re-verification of claimed work.
-- **019 — Checkpoint & Crash-Safe Resume:** Turn pause, checkpoint, and resume from interruption.
-- **020 — Configurable Branch & Ship-Ref Strategy:** Branch and ship-ref strategies beyond the current defaults.
-- **021 — Live Monitor & Append-Only Telemetry:** `telemetry.jsonl` plus the read-only `monitor` command.
-- **022 — Harness Diagnostics:** `doctor`, `check-workflows`, `check-harness`, and dispatch prompt budgets.
-- **023 — Delivery Reporting:** Activity, standup, and specification explanation reports.
-- **030 — Micro-Task DAG Planning:** Registered in the backlog and explicitly deferred.
-- **031 — Delivery Records, Retrospective & Learning:** Changelog, retro candidates, `sdw-learning` adapter, and prompt-task lifecycle.
-- **033 — Orchestrator Diagnostic Mode:** Draft; upstream issue detection and follow-up spec suggestion.
+- **00083 — Task Prompt & Evidence Schema:** Tighten the `sdw-run` task dispatch envelope and evidence contract.
+- **00084 — DAG Target Files Omit Spec Paths:** Prevent the planner from emitting specification paths as implementation targets.
+
+54 specifications are `completed` and 15 are `archived`; the registry is the single source of truth for lifecycle state.
 
 

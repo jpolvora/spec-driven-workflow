@@ -2,14 +2,19 @@ name: Agentic Code Review
 
 # Agentic Code Review Workflow (powered by agentic-code-reviewers)
 #
+# The workflow always downloads the latest agentic-code-reviewers release runner
+# (AGENTIC_CODE_REVIEWERS_REF, default: 'release'). The runner resolves, or
+# installs, the CLI required by the selected engine: `opencode-v2` requires the
+# OpenCode 2 CLI (`opencode2`, major >= 2), while `opencode` requires the v1 CLI.
+#
 # Repository Variables (configure via Settings -> Secrets and variables -> Actions -> Variables):
-#   - SDW_CODE_REVIEW_ENGINE: Review engine ('opencode' or 'cursor-sdk', default: 'opencode')
-#   - SDW_CODE_REVIEW_MODEL: Model identifier (default: 'opencode/deepseek-v4.1-flash-free')
-#   - SDW_CODE_REVIEW_VARIANT: Review variant/intensity (default: 'medium')
+#   - SDW_CODE_REVIEW_ENGINE: Review engine ('opencode-v2', 'opencode', or 'cursor-sdk', default: 'opencode-v2')
+#   - SDW_CODE_REVIEW_MODEL: Model identifier (default: 'opencode-go/beam-contributor')
+#   - SDW_CODE_REVIEW_VARIANT: Review variant/intensity (default: 'low')
 #   - SDW_CODE_REVIEW_MAX_ROUNDS: PR review round budget before human handoff (default: '20')
 #
 # Required Secrets (configure via Settings -> Secrets and variables -> Actions -> Secrets):
-#   - OPENCODE_API_KEY: Required when using the 'opencode' engine
+#   - OPENCODE_API_KEY: Required when using the 'opencode-v2' or 'opencode' engine
 #   - CURSOR_API_KEY: Required when using the 'cursor-sdk' engine
 #
 # Permissions:
@@ -40,14 +45,15 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  REVIEW_ENGINE: ${{ vars.SDW_CODE_REVIEW_ENGINE || 'opencode' }}
-  REVIEW_MODEL: ${{ vars.SDW_CODE_REVIEW_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
-  REVIEW_VARIANT: ${{ vars.SDW_CODE_REVIEW_VARIANT || 'medium' }}
+  REVIEW_ENGINE: ${{ vars.SDW_CODE_REVIEW_ENGINE || 'opencode-v2' }}
+  REVIEW_MODEL: ${{ vars.SDW_CODE_REVIEW_MODEL || 'opencode-go/beam-contributor' }}
+  REVIEW_VARIANT: ${{ vars.SDW_CODE_REVIEW_VARIANT || 'low' }}
+  AGENTIC_CODE_REVIEWERS_TIMEOUT_MS: ${{ vars.SDW_CODE_REVIEW_TIMEOUT_MS || '180000' }}
 
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -84,21 +90,6 @@ jobs:
             fi
           fi
           echo "has_creds=true" >> "$GITHUB_OUTPUT"
-
-      - name: Install OpenCode CLI
-        if: ${{ steps.creds.outputs.has_creds == 'true' && env.REVIEW_ENGINE == 'opencode' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          VERSION="1.19.1"
-          echo "Installing opencode v${VERSION} (pinned)"
-          curl -fsSL https://opencode.ai/install -o /tmp/opencode-install.sh
-          bash /tmp/opencode-install.sh --version "$VERSION"
-          echo "${HOME}/.opencode/bin" >> "$GITHUB_PATH"
-          export PATH="${HOME}/.opencode/bin:${PATH}"
-          command -v opencode
-          opencode --version
 
       - name: Resolve PR context
         id: pr
@@ -147,32 +138,18 @@ jobs:
           AGENTIC_CODE_REVIEWERS_SHA256: ${{ vars.SDW_CODE_REVIEWERS_SHA256 || '' }}
         run: |
           set -euo pipefail
-          if [[ "${REVIEW_ENGINE}" == "cursor-sdk" || "${REVIEW_ENGINE}" == "cursor" ]]; then
-            ENGINE_ARG="cursor-sdk"
-          else
-            ENGINE_ARG="opencode"
-            export PATH="${HOME}/.opencode/bin:${PATH}"
-          fi
+          case "$REVIEW_ENGINE" in
+            cursor|cursor-sdk) ENGINE_ARG="cursor-sdk" ;;
+            *) ENGINE_ARG="$REVIEW_ENGINE" ;;
+          esac
           [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::PR number must be numeric"; exit 1; }
           curl -fsSL "https://raw.githubusercontent.com/jpolvora/agentic-code-reviewers/${AGENTIC_CODE_REVIEWERS_REF}/run.sh" \
             -o /tmp/agentic-code-reviewers-run.sh
           if [[ -n "$AGENTIC_CODE_REVIEWERS_SHA256" ]]; then
             echo "${AGENTIC_CODE_REVIEWERS_SHA256}  /tmp/agentic-code-reviewers-run.sh" | sha256sum -c -
           fi
-          node -e '
-            const fs = require("fs");
-            const file = "/tmp/agentic-code-reviewers-run.sh";
-            let c = fs.readFileSync(file, "utf8");
-            c = c.replace(
-              /\x27opencode-go\x27:\s*\{\s*type:\s*\x27api\x27,\s*key:\s*process\.env\.OPENCODE_API_KEY\s*\|\|\s*\x27\x27\s*\},?/,
-              "\x27opencode\x27: { type: \x27api\x27, key: process.env.OPENCODE_API_KEY || \x27\x27 },\n  \x27opencode-go\x27: { type: \x27api\x27, key: process.env.OPENCODE_API_KEY || \x27\x27 },"
-            );
-            if (!c.includes("\x27opencode\x27: {")) {
-              throw new Error("Failed to patch opencode provider into agentic-code-reviewers run.sh");
-            }
-            fs.writeFileSync(file, c);
-          '
-          bash /tmp/agentic-code-reviewers-run.sh \
+          REVIEW_LOG="/tmp/reviewer.log"
+          if ! bash /tmp/agentic-code-reviewers-run.sh \
             --engine "$ENGINE_ARG" \
             --model "$REVIEW_MODEL" \
             --variant "$REVIEW_VARIANT" \
@@ -183,7 +160,13 @@ jobs:
             --score-min 5 \
             --include-patterns "**/*.md,**/*.yml,**/*.yaml,**/*.json,**/*.js,**/*.ts,**/*.cjs,**/*.sh" \
             --source-branch "refs/heads/${HEAD_REF}" \
-            --target-branch "refs/heads/${BASE_REF}"
+            --target-branch "refs/heads/${BASE_REF}" 2>&1 | tee "$REVIEW_LOG"; then
+
+            if grep -qi "Free usage exceeded\|quota exceeded\|insufficient_quota" "$REVIEW_LOG"; then
+              echo "::error::Agentic review failed fast: OpenCode API free usage exceeded. Please renew OpenCode Go subscription or update OPENCODE_API_KEY."
+            fi
+            exit 1
+          fi
 
       - name: Check for unresolved threads
         id: check-threads

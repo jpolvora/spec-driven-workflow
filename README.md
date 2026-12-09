@@ -1,6 +1,9 @@
 # Spec-Driven Workflow (SDW)
 
 [![Agentic Code Review](https://github.com/jpolvora/spec-driven-workflow/actions/workflows/agentic-code-review.yml/badge.svg)](https://github.com/jpolvora/spec-driven-workflow/actions/workflows/agentic-code-review.yml)
+[![Version](https://img.shields.io/badge/version-0.5.6-blue)](CHANGELOG.md)
+
+Current release: **v0.5.6**. Delivery history and previous versions live in [CHANGELOG.md](CHANGELOG.md); the packaging version is declared in [package.json](package.json).
 
 A streamlined, deterministic framework for spec-driven software development with AI coding agents.
 
@@ -103,18 +106,21 @@ spec-driven-workflow/
 ├── bin/                          # Repository tooling (local review dry run)
 │   └── review-dry-run.cjs        # Pinned OpenCode 1.19.1 + agentic-code-reviewers
 ├── .github/                      # GitHub Actions automation & CI/CD
-│   ├── workflows/                # Continuous integration, code review, and release pipelines
+│   ├── workflows/                # Continuous integration, code review, release, and promotion pipelines
 │   │   ├── ci.yml
 │   │   ├── agentic-code-review.yml
-│   │   └── release.yml
+│   │   ├── release.yml
+│   │   ├── production-promotion.yml
+│   │   └── sync-rulesets.yml
+│   ├── rulesets/                 # Branch protection declared as JSON rulesets
 │   ├── agentic-code-reviewers-prompt.md # SDW review contract for agentic reviewers
-│   └── README.md                 # GitHub integration documentation
+│   └── AUTOMATION.md             # GitHub integration documentation
 ├── .sdw/                         # Canonical template for consumer projects
 │   ├── config.json               # Default configuration schema
 │   ├── directory-structure.md    # Layout rules & documentation
-│   └── specs/                    # Storage directory for feature specifications
-│       ├── index.specs.md        # Central specification index
-│       └── *.md                  # Canonical feature specifications
+│   ├── specs/                    # Storage directory for feature specifications
+│   │   ├── index.specs.md        # Central specification index
+│   │   └── *.md                  # Canonical feature specifications
 │   ├── state/                    # Ephemeral execution run state and step artifacts
 │   │   └── {slug}/{runId}/       # Human-auditable step artifacts ({slug}-step-{N}.md)
 │   ├── memory/                   # Product knowledge entries (versioned)
@@ -122,33 +128,20 @@ spec-driven-workflow/
 │   └── worktrees/                # Ephemeral per-task git worktrees for isolated subagents
 ├── skills/                       # Canonical source of truth for all skills
 │   ├── sdw-batch/                # Multi-spec queue delegating to single sdw-run runs
+│   ├── sdw-changelog/            # Delivery history appended to CHANGELOG.md
 │   ├── sdw-code-review/          # Standalone deep working-tree review & fix planning
 │   ├── sdw-config/               # Project configuration & verification skill
 │   ├── sdw-doctor/               # Installation & workspace health checker
 │   ├── sdw-fixer/                # Shared findings intake, scoring & surgical remediation
 │   ├── sdw-memory/               # Central knowledge wrapper (query, record, consolidate, classify)
-│   ├── sdw-run/                 # End-to-end workflow orchestrator skill
+│   ├── sdw-retro/                # Post-run retrospective signals and improvement candidates
+│   ├── sdw-run/                  # End-to-end workflow orchestrator skill
 │   ├── sdw-router/               # Always-autoloaded entrypoint and skill router
 │   ├── sdw-rules/                # Shared behavioral rules, simplicity & anti-overengineering
 │   ├── sdw-security-checks/      # Pre-commit secrets and credentials leak scanner
 │   ├── sdw-ship-pr/              # Standalone PR shipping & review convergence skill
 │   └── sdw-spec/                 # Spec authoring, validation, sync, and index manager
-├── tests/                        # Automated unit & integration test suites
-│   ├── sdw_branch_sync.test.cjs
-│   ├── sdw_branch_worktree.test.cjs
-│   ├── sdw_code_review.test.cjs
-│   ├── sdw_config.test.cjs
-│   ├── sdw_github_actions.test.cjs
-│   ├── sdw_run.test.cjs
-│   ├── sdw_run_implementation.test.cjs
-│   ├── sdw_refinement_gates.test.cjs
-│   ├── sdw_router.test.cjs
-│   ├── sdw_rules.test.cjs
-│   ├── sdw_scm_provider.test.cjs
-│   ├── sdw_security_checks.test.cjs
-│   ├── sdw_ship_pr.test.cjs
-│   ├── sdw_spec.test.cjs
-│   └── sdw_step_artifacts.test.cjs
+├── tests/                        # Automated unit & integration test suites (tests/*.test.cjs)
 ├── AGENTS.md                     # Mandatory rules and protocols for AI agents
 ├── FEATURES.md                   # Feature showcase and architecture presentation
 └── README.md                     # Project documentation and architecture guide
@@ -172,7 +165,7 @@ Verify what is available before installing:
 npx skills add jpolvora/spec-driven-workflow --list
 ```
 
-Expected: `12` discoverable skills — the 11 `sdw-*` skills plus `ws-memo`:
+Expected: `15` discoverable skills — the 14 `sdw-*` skills plus `ws-memo`:
 
 | Skill | Purpose |
 |---|---|
@@ -182,17 +175,19 @@ Expected: `12` discoverable skills — the 11 `sdw-*` skills plus `ws-memo`:
 | `sdw-spec` | Spec authoring, grilling, EARS validation, index sync |
 | `sdw-run` | End-to-end 8-step delivery workflow for one specification (spec → DAG → implement → review → PR) |
 | `sdw-batch` | Queues multiple specifications and delegates each one to `sdw-run` as a single run |
+| `sdw-retro` | Retrospective over a completed run: friction signals and improvement candidates |
 | `sdw-rules` | Shared simplicity / anti-overengineering rules |
 | `sdw-security-checks` | Pre-commit secrets and credentials leak gate |
 | `sdw-code-review` | Standalone working-tree review and fix planning (also Step 7 delegation) |
 | `sdw-fixer` | Shared findings intake, deterministic scoring, surgical remediation (review and ship loops) |
 | `sdw-memory` | Central knowledge wrapper: query, record, consolidate, classify traps, gaps, patterns, errors |
 | `sdw-ship-pr` | Pre-PR checks, branch push, PR creation, review convergence |
+| `sdw-changelog` | Appends prompt/work/result delivery entries to the project changelog |
 
 ### Copy-paste: install all SDW skills (recommended)
 
 ```bash
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog -y
 ```
 
 One-liner alternative (installs everything discoverable, including `ws-memo`):
@@ -212,7 +207,7 @@ npx skills add jpolvora/spec-driven-workflow
 ```bash
 # Project scope (default): installs to ./.agents/skills/, commit with your project
 # Global scope: available across all projects on the machine
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr -g -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog -g -y
 
 # Target specific agents (default is auto-detected agents; use '*' for all agents)
 npx skills add jpolvora/spec-driven-workflow --skill sdw-run -a opencode -y
@@ -396,6 +391,31 @@ Queue state lives in `.sdw/state/batch-{batchId}.json`. Dispatch (`4`) and judgm
 
 A batch never refines a delivered specification. Refinement is an explicit single-spec call: `sdw-run run <spec> --second-pass` (alias `--refine`) audits what was delivered, fills acceptance criteria that are missing or drifted from the spec, applies clear simplifications, always writes a `{slug}-refine.md` report, commits only when the pass changed code, and reaches `sdw-ship-pr` only when that commit exists.
 
+### Using `sdw-retro` (Run Retrospective)
+
+`sdw-retro` reviews one completed `sdw-run` run. It reads the run state, the step artifacts that state declares, and a configured transcript, then reports deterministic friction signals (`leftover_run`, `repeated_run_invocation`, `transcript_unreadable`) and leaves improvement judgment to the operator. `sdw-run` runs it automatically when `retro.enabled` is `true`:
+
+```bash
+# Locate this session's host transcript (prints metadata, never content)
+node skills/sdw-retro/scripts/find_session_transcript.cjs --json
+
+# Analyze the most recent completed run and write <runId>.retro.md/.json
+node skills/sdw-retro/scripts/retro.cjs run --transcript <path> --json
+
+# Validate operator-supplied improvement candidates
+node skills/sdw-retro/scripts/validate_candidates.cjs --input candidates.json --json
+```
+
+### Using `sdw-changelog` (Delivery History)
+
+`sdw-changelog` appends the delivery record for a completed task to `CHANGELOG.md`, directly below the `# Changelog` heading, without touching existing entries:
+
+```bash
+node skills/sdw-changelog/scripts/append_changelog.cjs --prompt "<intent>" --done "<work>" --result "<outcome>" --agent <id> --json
+```
+
+The target path follows `changelogFile` in `.sdw/config.json`; `changelogEnabled: false` makes the command exit `0` without writing.
+
 ### Using `sdw-security-checks` (Secrets & Credentials Gate)
 
 The `sdw-security-checks` skill guards against committing sensitive tokens and credentials:
@@ -501,6 +521,19 @@ npm run review:dry   # alias: npm run review
 
 The helper uses the `OPENCODE_API_KEY` from the OS environment through the `opencode` connection, forces the pinned OpenCode `1.19.1` binary, and passes `--dry-run` with the Custom stack prompt. Findings are printed as `::error` / `::warning` annotations and the command exits `0` even when issues are found. See [AGENTS.md](AGENTS.md#10-local-code-review-dry-run-agentic-code-reviewers) for overrides.
 
-## 6. License & Contribution
+## 6. Versioning & Releases
+
+- The packaging version is **0.5.6**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
+- Delivery history is append-only in [CHANGELOG.md](CHANGELOG.md), written through `sdw-changelog`.
+- Release tags follow `vMAJOR.MINOR.PATCH`. Pushing a `v*.*.*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which re-validates every specification, runs `npm test`, verifies packaging, and then publishes the GitHub Release with generated notes. No build artifacts are produced; skills are consumed from the repository sources.
+- Branches flow `feature/*` → `develop` → `master`. `master` accepts promotions from `develop` plus the explicit `release/*` and `hotfix/*` exceptions; branch protection is declared in [`.github/rulesets/`](.github/rulesets/).
+
+```bash
+npm test                                   # verification before tagging
+git tag v0.5.6                             # tag the promoted master commit
+git push origin v0.5.6                     # triggers release.yml and publishes the release
+```
+
+## 7. License & Contribution
 
 Maintained under the Spec-Driven Workflow initiative. Contributions must adhere to the authoring guidelines documented in [AGENTS.md](AGENTS.md).
