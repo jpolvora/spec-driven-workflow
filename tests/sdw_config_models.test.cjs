@@ -163,31 +163,39 @@ test('AC5: availableModels is used as the catalog when --models is absent', (t) 
 
 test('AC3: legacy scoring.judgeModel gets the same canonical-name check', (t) => {
   const root = makeProject(t);
-  writeConfig(root, { scoring: { judgeModel: 'opencode-go/gemini-4-argon' } });
+  writeConfig(root, { scoring: { judgeModel: 'gemini-4-argon' } });
 
   const proc = runCheck(root, ['--models', MODELS_FIXTURE]);
   const text = output(proc);
 
-  // The catalog holds "opencode-go/gemini-4-argon"; the legacy value lacks the provider prefix.
+  // The catalog holds only the provider-prefixed "opencode-go/gemini-4-argon", so the unprefixed legacy value is absent.
   assert.equal(proc.status, 1, `expected non-zero exit, got ${proc.status}: ${text}`);
   assert.match(text, /scoring\.judgeModel/, 'names the legacy key');
-  assert.match(text, /opencode-go\/gemini-4-argon/, 'names the offending model');
+  assert.match(text, /gemini-4-argon/, 'names the offending model');
 });
 
-test('AC3: legacy codeReview.model and harness.subagent.defaultModel get the same check', (t) => {
+test('AC3: codeReview.model is catalog-checked while harness.subagent.defaultModel stays shape-only', (t) => {
   const root = makeProject(t);
-  writeConfig(root, { codeReview: { model: 'deepseek 41' } });
 
+  // The catalog holds only the provider-prefixed "opencode-go/gemini-4-argon", so the unprefixed value is absent.
+  writeConfig(root, { codeReview: { model: 'gemini-4-argon' } });
   const reviewer = runCheck(root, ['--models', MODELS_FIXTURE]);
   assert.equal(reviewer.status, 1, `expected non-zero exit, got ${reviewer.status}: ${output(reviewer)}`);
   assert.match(output(reviewer), /codeReview\.model/, 'names codeReview.model');
-  assert.match(output(reviewer), /deepseek 41/, 'names the offending model');
+  assert.match(output(reviewer), /gemini-4-argon/, 'names the offending model');
 
-  writeConfig(root, { harness: { subagent: { defaultModel: 'deepseek 41' } } });
-  const subagent = runCheck(root, ['--models', MODELS_FIXTURE]);
-  assert.equal(subagent.status, 1, `expected non-zero exit, got ${subagent.status}: ${output(subagent)}`);
-  assert.match(output(subagent), /harness\.subagent\.defaultModel/, 'names harness.subagent.defaultModel');
-  assert.match(output(subagent), /deepseek 41/, 'names the offending model');
+  // harness.subagent.defaultModel is a harness tier alias, not a catalog ID: the scaffold default passes.
+  writeConfig(root, { harness: { subagent: { defaultModel: 'flash' } } });
+  const alias = runCheck(root, ['--models', MODELS_FIXTURE]);
+  assert.equal(alias.status, 0, `the scaffold tier alias must not be catalog-checked, got ${alias.status}: ${output(alias)}`);
+  assert.doesNotMatch(output(alias), /harness\.subagent\.defaultModel.*not in the catalog/, 'no catalog rejection for the tier alias');
+
+  // It is still shape-checked: a non-string value fails validation.
+  writeConfig(root, { harness: { subagent: { defaultModel: 42 } } });
+  const badShape = runCheck(root, ['--models', MODELS_FIXTURE]);
+  assert.equal(badShape.status, 1, `expected non-zero exit, got ${badShape.status}: ${output(badShape)}`);
+  assert.match(output(badShape), /harness\.subagent\.defaultModel/, 'names harness.subagent.defaultModel');
+  assert.match(output(badShape), /must be a string/, 'reports the shape violation');
 });
 
 test('AC6: a missing catalog warns and does not change the exit code', (t) => {
