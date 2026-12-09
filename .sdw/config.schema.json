@@ -156,11 +156,7 @@
       "properties": {
         "mode": {
           "type": "string",
-          "enum": [
-            "subagent",
-            "cli",
-            "command"
-          ],
+          "enum": ["subagent", "cli", "command"],
           "default": "subagent",
           "description": "Execution mode for Step 7 code review: subagent (default), cli, or command."
         },
@@ -171,26 +167,17 @@
           "description": "Maximum number of review-and-fix iterations."
         },
         "command": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "default": null,
           "description": "Custom command to execute when codeReview.mode is 'command'."
         },
         "model": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "default": null,
           "description": "Optional model override for reviewer subagent."
         },
         "effort": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "default": null,
           "description": "Optional reasoning effort hint for reviewer subagent."
         }
@@ -243,7 +230,7 @@
     },
     "useWorktrees": {
       "type": "boolean",
-      "description": "Enable per-task isolated git worktrees under .sdw/worktrees/{runId}/ for implementation.mode: command.",
+      "description": "Enable per-task isolated git worktrees for dispatched subagents under .sdw/worktrees/{runId}/.",
       "default": false
     },
     "useFeatureBranches": {
