@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const builtinModules = require('module').builtinModules;
+const { validateEvals } = require('./validate_evals.cjs');
 
 const ALLOWED_BUILTINS = new Set(builtinModules.map(m => m.replace(/^node:/, '')));
 
@@ -80,6 +81,7 @@ function verifySkills(options = {}) {
       root: root.replace(/\\/g, '/'),
       skillsChecked: 0,
       skills: [],
+      evals: { files: 0, skills: 0 },
       errors: [{ skill: '(skills)', message: 'skills/ directory not found' }]
     };
   }
@@ -95,6 +97,7 @@ function verifySkills(options = {}) {
       root: root.replace(/\\/g, '/'),
       skillsChecked: 0,
       skills: [],
+      evals: { files: 0, skills: 0 },
       errors: [{ skill: '(skills)', message: 'no distributable skills found under skills/' }]
     };
   }
@@ -187,11 +190,19 @@ function verifySkills(options = {}) {
     skills.push(info);
   }
 
+  // Eval validation is part of packaging verification: exported callers and the
+  // CLI must fail on the same gate, so it runs here rather than only in main().
+  const evalResult = validateEvals({ root });
+  for (const message of evalResult.errors) {
+    errors.push({ skill: 'evals', message });
+  }
+
   return {
     ok: errors.length === 0,
     root: root.replace(/\\/g, '/'),
-    skillsChecked: skills.length + errors.filter(e => !skills.find(s => s.name === e.skill)).length,
+    skillsChecked: skills.length + errors.filter(e => e.skill !== 'evals' && !skills.find(s => s.name === e.skill)).length,
     skills,
+    evals: { files: evalResult.files, skills: evalResult.skills },
     errors
   };
 }
@@ -242,6 +253,9 @@ function main() {
     console.log('[verify_skills] Audited ' + result.skillsChecked + ' skill(s) under skills/:');
     for (const s of result.skills) {
       console.log('  + ' + s.name + ' (SKILL.md: ' + s.lineCount + ' lines, refs: ' + s.references + ', scripts: ' + s.scripts + ')');
+    }
+    if (result.evals) {
+      console.log('[verify_skills] eval validation: ' + result.evals.files + ' eval files across ' + result.evals.skills + ' skills');
     }
     if (result.ok) {
       console.log('[verify_skills] PASS: all skills adhere to the three-tier architecture with zero external dependencies.');

@@ -374,16 +374,16 @@
             "string",
             "null"
           ],
-          "default": "npm run build",
-          "description": "Command executed for build verification gate."
+          "default": null,
+          "description": "Command executed for build verification gate. null keeps the gate disabled until requiredBuild or an explicit command is configured."
         },
         "testCommand": {
           "type": [
             "string",
             "null"
           ],
-          "default": "npm test",
-          "description": "Command executed for test verification gate."
+          "default": null,
+          "description": "Command executed for test verification gate. null keeps the gate disabled until runAllTests or an explicit command is configured."
         },
         "timeoutMs": {
           "type": "integer",
@@ -504,6 +504,15 @@
         }
       },
       "additionalProperties": false
+    },
+    "availableModels": {
+      "type": "array",
+      "description": "Canonical model IDs used as the catalog for sdw-config check when --models is absent. Entries are matched exactly against llmConfig roles and the ID-valued legacy keys.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": []
     },
     "llmConfig": {
       "type": "object",

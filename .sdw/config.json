@@ -77,6 +77,17 @@
   "prePrDiscovery": "block",
   "reviewFixCommand": "",
   "maxPreemptions": 10,
+  "llmConfig": {
+    "orch": "current",
+    "implement": "current",
+    "test": "current",
+    "judge": "current",
+    "reviewer": "current",
+    "fixer": "current",
+    "ship": "current",
+    "retro": "current",
+    "refine": "current"
+  },
   "retro": {
     "enabled": true,
     "followUp": "none",
@@ -84,7 +95,9 @@
   },
   "memory": {
     "backends": {
-      "wsMemo": true
+      "wsMemo": true,
+      "traps": true,
+      "files": true
     }
   },
   "harness": {

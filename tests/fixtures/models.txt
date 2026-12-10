@@ -1,0 +1,7 @@
+# Fixture catalog for sdw-config canonical model validation tests.
+# One provider/model ID per line; blank lines and comments are ignored.
+# opencode-go/commented-out
+opencode-go/deepseek-v4.1-flash
+opencode-go/gemini-4-argon
+
+  opencode-go/gpt-5.2
