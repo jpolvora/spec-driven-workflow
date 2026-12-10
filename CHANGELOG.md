@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-09 21:12] Agent: deepseek-v4.1-flash
+- **Prompt**: Release version 0.6.0 from current develop
+- **Done**: Bumped package.json and package-lock.json from 0.5.7 to 0.6.0 and refreshed the README version badge, current-release line, and tagging example; the release includes per-skill evals with a packaging gate and repaired eval content (00086, 00087), canonical llmConfig model validation with schema-default filling on init and sync (00088), the mtime-based judge freshness rule, and the gh statusCheckRollup fallback
+- **Result**: Suite 701/701 on Node 22; validate_evals 14 files across 14 skills; verify_skills PASS; sdw-rules doctor 0 violations; sdw-doctor PASS 0 warnings; v0.6.0 tagged and published
+
 ### [2026-12-09 09:56] Agent: deepseek-v4.1-flash
 - **Prompt**: Release version 0.5.7 updated with current develop
 - **Done**: Bumped package.json and package-lock.json from 0.5.6 to 0.5.7 and refreshed the README version badge, current-release line, and tagging example; release includes package.json-sourced skill versions, the README landing-page fix, the opencode-v2 reviewer configuration, and the retro suggested-command fix
