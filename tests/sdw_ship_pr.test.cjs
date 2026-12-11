@@ -1316,6 +1316,69 @@ test('sdw-ship-pr - the dirty commit never sweeps files staged outside the appro
   }
 });
 
+test('sdw-ship-pr - PR115 PRRT_kwDOVPKGU87DAo3v: backslash-separated constitution.file with {projectRoot} resolves to the git-status project-relative path on POSIX', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-constitution-backslash-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'docs', 'constitution'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'docs', 'constitution.md'), '# Constitution\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'docs', 'constitution', 'area-alpha.md'), '# Alpha\n', 'utf8');
+    execSync('git init -q', { cwd: dir });
+
+    const files = sdwShipPr.constitutionDeliveryFiles(dir, {
+      constitution: {
+        enabled: true,
+        file: '{projectRoot}\\docs\\constitution.md',
+        areasDir: '{fileDir}\\constitution'
+      }
+    });
+    assert.deepStrictEqual(files, ['docs/constitution.md', 'docs/constitution/area-alpha.md']);
+
+    const statusPaths = execSync('git status --porcelain -uall', { cwd: dir, encoding: 'utf8' })
+      .split('\n').map((line) => line.slice(3).trim()).filter(Boolean);
+    for (const file of files) {
+      assert.ok(statusPaths.includes(file), `git status reports ${file} exactly as constitutionDeliveryFiles resolves it`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - PR115 PRRT_kwDOVPKGU87DAo3v: {skillsRoot} token in constitution.file/areasDir expands like sdw-project', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-constitution-skillsroot-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'skills', 'constitution'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'skills', 'constitution.md'), '# Constitution\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'skills', 'constitution', 'area-alpha.md'), '# Alpha\n', 'utf8');
+
+    const files = sdwShipPr.constitutionDeliveryFiles(dir, {
+      constitution: {
+        enabled: true,
+        file: '{skillsRoot}\\constitution.md',
+        areasDir: '{skillsRoot}\\constitution'
+      }
+    });
+    assert.deepStrictEqual(files, ['skills/constitution.md', 'skills/constitution/area-alpha.md']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - PR115 PRRT_kwDOVPKGU87DAo3v: backslash-separated specsDir resolves for the {specsDir} token', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-constitution-specsdir-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'custom', 'specs'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'custom', 'specs', 'constitution.md'), '# Constitution\n', 'utf8');
+
+    const files = sdwShipPr.constitutionDeliveryFiles(dir, {
+      specsDir: '{projectRoot}\\custom\\specs',
+      constitution: { enabled: true, file: '{specsDir}\\constitution.md' }
+    });
+    assert.deepStrictEqual(files, ['custom/specs/constitution.md']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('sdw-ship-pr - a failed dirty commit aborts before publishing the branch', async () => {
   const { tmpDir, config } = setupTestWorkspace();
   config.scmProvider = 'github';

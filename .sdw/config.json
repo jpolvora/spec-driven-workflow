@@ -28,6 +28,12 @@
   },
   "changelogEnabled": true,
   "changelogFile": "{projectRoot}/CHANGELOG.md",
+  "constitution": {
+    "enabled": false,
+    "file": "{specsDir}/constitution.md",
+    "areasDir": "{fileDir}/constitution",
+    "splitLines": 300
+  },
   "stateDir": "{projectRoot}/.sdw/state",
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
   "skillsRoot": "{projectRoot}/skills",

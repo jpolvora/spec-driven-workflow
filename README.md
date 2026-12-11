@@ -120,6 +120,8 @@ spec-driven-workflow/
 │   ├── directory-structure.md    # Layout rules & documentation
 │   ├── specs/                    # Storage directory for feature specifications
 │   │   ├── index.specs.md        # Central specification index
+│   │   ├── constitution.md       # Optional Product Constitution router (when enabled)
+│   │   ├── constitution/         # Optional constitution area subfiles (when split)
 │   │   └── *.md                  # Canonical feature specifications
 │   ├── state/                    # Ephemeral execution run state and step artifacts
 │   │   └── {slug}/{runId}/       # Human-auditable step artifacts ({slug}-step-{N}.md)
@@ -134,6 +136,7 @@ spec-driven-workflow/
 │   ├── sdw-doctor/               # Installation & workspace health checker
 │   ├── sdw-fixer/                # Shared findings intake, scoring & surgical remediation
 │   ├── sdw-memory/               # Central knowledge wrapper (query, record, consolidate, classify)
+│   ├── sdw-project/              # Optional Product Constitution rollup (bootstrap, update, check)
 │   ├── sdw-retro/                # Post-run retrospective signals and improvement candidates
 │   ├── sdw-run/                  # End-to-end workflow orchestrator skill
 │   ├── sdw-router/               # Always-autoloaded entrypoint and skill router
@@ -165,7 +168,7 @@ Verify what is available before installing:
 npx skills add jpolvora/spec-driven-workflow --list
 ```
 
-Expected: `15` discoverable skills — the 14 `sdw-*` skills plus `ws-memo`:
+Expected: `16` discoverable skills — the 15 `sdw-*` skills plus `ws-memo`:
 
 | Skill | Purpose |
 |---|---|
@@ -183,11 +186,12 @@ Expected: `15` discoverable skills — the 14 `sdw-*` skills plus `ws-memo`:
 | `sdw-memory` | Central knowledge wrapper: query, record, consolidate, classify traps, gaps, patterns, errors |
 | `sdw-ship-pr` | Pre-PR checks, branch push, PR creation, review convergence |
 | `sdw-changelog` | Appends prompt/work/result delivery entries to the project changelog |
+| `sdw-project` | Maintains the optional Product Constitution: a current-state rollup derived only from implemented specifications (`bootstrap`, `update`, `check`) |
 
 ### Copy-paste: install all SDW skills (recommended)
 
 ```bash
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project -y
 ```
 
 One-liner alternative (installs everything discoverable, including `ws-memo`):
@@ -207,7 +211,7 @@ npx skills add jpolvora/spec-driven-workflow
 ```bash
 # Project scope (default): installs to ./.agents/skills/, commit with your project
 # Global scope: available across all projects on the machine
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog -g -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project -g -y
 
 # Target specific agents (default is auto-detected agents; use '*' for all agents)
 npx skills add jpolvora/spec-driven-workflow --skill sdw-run -a opencode -y

@@ -7,10 +7,9 @@ sourceIssue: 114
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/114
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-11
 ---
-
 # Specification — feat: product constitution — optional auto-maintained current-state document (sdw-project skill)
 
 ## Description
