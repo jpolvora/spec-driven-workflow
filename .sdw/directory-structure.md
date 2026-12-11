@@ -9,7 +9,9 @@ Baseline directory layout for consumer projects adopting Spec-Driven Workflow:
     ├── config.schema.json       # JSON Schema definition for config.json validation
     ├── directory-structure.md   # Structural guidelines and directory inventory
     ├── specs/                   # Canonical feature specifications (*.md)
-    │   └── index.specs.md       # Centralized specification index and lifecycle tracking table
+    │   ├── index.specs.md       # Centralized specification index and lifecycle tracking table
+    │   ├── constitution.md      # Optional Product Constitution router (only when constitution.enabled)
+    │   └── constitution/        # Optional Product Constitution area subfiles (area-<slug>.md, when split)
     ├── state/                   # Ephemeral execution run state files (*.state.json)
     │   └── {slug}/{runId}/      # Human-auditable step artifacts ({slug}-step-{N}.md), dispatch prompts
     │                            # (task-{taskId}.prompt.md), task evidence (task-{taskId}.evidence.json),
@@ -28,6 +30,8 @@ Baseline directory layout for consumer projects adopting Spec-Driven Workflow:
 - **`.sdw/directory-structure.md`**: Textual specification and inventory of the `.sdw` directory hierarchy.
 - **`.sdw/specs/`**: Target directory for canonical specifications with EARS acceptance criteria and Definition of Ready.
 - **`.sdw/specs/index.specs.md`**: Centralized specification index registering slugs, titles, lifecycle statuses (`pending`, `completed`, `archived`), and validation health.
+- **`.sdw/specs/constitution.md`**: Optional Product Constitution router maintained by `sdw-project` (only when `constitution.enabled` is true; path configurable via `constitution.file`). A current-state rollup with an area index and implemented-spec ledger, derived only from implemented specifications. It is not a specification and has no registry row.
+- **`.sdw/specs/constitution/`**: Optional Product Constitution area subfiles (`area-<slug>.md`, path configurable via `constitution.areasDir`) holding full per-area current-state content when the router exceeds `constitution.splitLines` (default 300); absent below the threshold.
 - **`.sdw/state/`**: Dedicated directory for isolated execution run state files (`run-*.state.json`) and per-run step artifacts (`.sdw/state/{slug}/{runId}/{slug}-step-{N}.md`). Step 4 keeps one dispatch prompt and one evidence file per DAG task; Step 5 keeps the fenced judge prompt and its verdict.
 - **`.sdw/memory/traps.md`**: Central anti-regression trap log capturing session friction, scope enclosure rules, and architectural traps.
 - **`.sdw/worktrees/`**: Ephemeral per-task worktrees (`.sdw/worktrees/{runId}/{taskId}`) used only when `implementation.mode` is `command` and `useWorktrees: true`. Ignored by git.

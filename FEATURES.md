@@ -278,6 +278,18 @@
 
 ---
 
+### 19. 📜 `sdw-project` — Optional Product Constitution
+
+*An always-current rollup of what the product is today, derived only from implemented specifications. Specifications stay immutable history; the constitution is the reading surface that supersedes them.*
+
+- **Off by Default:** Resolved from `constitution.*` in `.sdw/config.json` (`enabled` default `false`, `file` default `{specsDir}/constitution.md`, `areasDir` default `{fileDir}/constitution`, `splitLines` default `300`). While disabled, every subcommand exits `0` writing nothing.
+- **Bootstrap (`bootstrap [--force]`):** Folds every implemented specification in registry order (completed `index.specs.md` rows; fallback `specDate`, then prefix) into the complete constitution in one pass. `--force` overwrites existing managed files.
+- **Incremental Update (`update --spec <slug>`):** Folds one delivered specification into its area and the ledger after delivery; unknown or non-implemented slugs exit `1` writing nothing. `sdw-ship-pr` runs this in its pre-PR gates when the constitution is enabled, so the update lands in the delivery commit.
+- **Current-State Areas:** Each specification belongs to exactly one area; a later specification touching an area rewrites its *Current state* (superseded behavior is rewritten out, never appended as history), while the *Delivered by* list and router ledger keep the full history. Above `splitLines` the router keeps only one-line summaries and relative links, with full content in `{areasDir}/area-<slug>.md` subfiles.
+- **Drift Check (`check`):** Reports implemented specifications missing from the ledger, ledger entries without a specification file, and orphan area files; exits `1` on drift. Writes are atomic (temp file plus rename), standard library only, and identical output reports `skipped: unchanged`.
+
+---
+
 ## 🗺️ Product Roadmap & Upcoming Horizons
 
 The following specifications are pending in the registry (`.sdw/specs/index.specs.md`):

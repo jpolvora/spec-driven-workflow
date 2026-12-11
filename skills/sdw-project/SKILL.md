@@ -37,7 +37,7 @@ Resolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-con
    node skills/sdw-project/scripts/sdw_project.cjs bootstrap [--force] [--root <path>] [--json]
    ```
 
-   Processes every implemented specification in registry order (`index.specs.md` completed rows; fallback `specDate`, then prefix) and produces the complete constitution from those specifications alone.
+   Processes every implemented specification in registry order (`index.specs.md` completed rows; fallback `specDate`, then prefix) and produces the complete constitution from those specifications alone. `--force` overwrites existing managed files even when the generated content is identical.
    - Done when: the router ledger lists every implemented spec in processing order.
 
 3. **Report drift**

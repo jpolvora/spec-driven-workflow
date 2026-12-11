@@ -236,16 +236,8 @@ function listImplementedSpecs(specsDir) {
     for (const row of registry) {
       if (row.status !== 'completed' || seen.has(row.slug)) continue;
       seen.add(row.slug);
-      const spec = bySlug.get(row.slug) || {
-        slug: row.slug,
-        prefix: row.prefix,
-        title: row.title || row.slug,
-        status: 'implemented',
-        specDate: row.specDate,
-        area: slugify(row.slug.replace(/^\d{5}-/, '')),
-        currentState: '',
-        filePath: path.join(specsDir, `${row.slug}.md`)
-      };
+      const spec = bySlug.get(row.slug);
+      if (!spec) continue; // missing file stays visible through `check` drift, never folds (AC8)
       ordered.push(spec);
     }
     return ordered;
@@ -287,16 +279,27 @@ function groupAreas(orderedSpecs) {
 }
 
 function areaSummary(areaSpecs) {
-  for (const spec of areaSpecs) {
-    for (const line of String(spec.currentState || '').split(/\r?\n/)) {
+  // The router summary states how the area works today, so it reads the
+  // newest specification first rather than the earliest delivery.
+  for (let i = areaSpecs.length - 1; i >= 0; i--) {
+    for (const line of String(areaSpecs[i].currentState || '').split(/\r?\n/)) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith('#')) continue;
       const flat = escapeCell(trimmed);
       return flat.length > 160 ? `${flat.slice(0, 157)}...` : flat;
     }
   }
-  const first = areaSpecs[0];
-  return first ? escapeCell(first.title || first.slug) : '';
+  const latest = areaSpecs[areaSpecs.length - 1];
+  return latest ? escapeCell(latest.title || latest.slug) : '';
+}
+
+// Current-state prose for an area is the newest specification's state only:
+// behavior superseded by later specifications is rewritten out, never
+// appended as history (see references/constitution_format.md).
+function latestAreaState(areaSpecs) {
+  const latest = areaSpecs[areaSpecs.length - 1];
+  if (!latest) return '';
+  return String(latest.currentState || '').trim() || escapeCell(latest.title || latest.slug);
 }
 
 function areaContent(area, areaSpecs) {
@@ -306,10 +309,7 @@ function areaContent(area, areaSpecs) {
     '## Current state',
     ''
   ];
-  for (const spec of areaSpecs) {
-    const text = String(spec.currentState || '').trim() || escapeCell(spec.title || spec.slug);
-    lines.push(text, '');
-  }
+  lines.push(latestAreaState(areaSpecs), '');
   lines.push('## Delivered by', '', '| Prefix | Slug |', '|---|---|');
   for (const spec of areaSpecs) {
     lines.push(`| ${escapeCell(spec.prefix)} | ${escapeCell(spec.slug)} |`);
@@ -348,10 +348,7 @@ function buildRouter({ root, orderedSpecs, areas, file, areasDir, split }) {
   } else {
     for (const [area, areaSpecs] of areas) {
       lines.push('', `### ${area}`, '');
-      for (const spec of areaSpecs) {
-        const text = String(spec.currentState || '').trim() || escapeCell(spec.title || spec.slug);
-        lines.push(text, '');
-      }
+      lines.push(latestAreaState(areaSpecs), '');
     }
   }
   lines.push('', '## Implemented specs', '', '| Order | Prefix | Slug | Title | Area |', '|---|---|---|---|---|');
@@ -380,9 +377,9 @@ function buildConstitution({ root, paths, orderedSpecs }) {
   return { files, split };
 }
 
-function writeIfChanged(filePath, content) {
+function writeIfChanged(filePath, content, force = false) {
   const existing = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null;
-  if (existing === content) return 'unchanged';
+  if (existing === content && !force) return 'unchanged';
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const tempPath = `${filePath}.tmp-${process.pid}`;
   fs.writeFileSync(tempPath, content, 'utf8');
@@ -390,7 +387,7 @@ function writeIfChanged(filePath, content) {
   return 'written';
 }
 
-function generate(root, paths, orderedSpecs) {
+function generate(root, paths, orderedSpecs, force = false) {
   const { files } = buildConstitution({ root, paths, orderedSpecs });
   const written = [];
   const unchanged = [];
@@ -401,7 +398,7 @@ function generate(root, paths, orderedSpecs) {
     return a < b ? -1 : 1;
   });
   for (const filePath of orderedPaths) {
-    const outcome = writeIfChanged(filePath, files.get(filePath));
+    const outcome = writeIfChanged(filePath, files.get(filePath), force);
     (outcome === 'written' ? written : unchanged).push(normalizePath(path.relative(root, filePath)));
   }
   return { written, unchanged };
@@ -410,19 +407,6 @@ function generate(root, paths, orderedSpecs) {
 function readExistingLedger(paths) {
   if (!fs.existsSync(paths.file)) return [];
   return parseLedger(fs.readFileSync(paths.file, 'utf8'));
-}
-
-function specFromLedgerRow(row) {
-  return {
-    slug: row.slug,
-    prefix: row.prefix,
-    title: row.title || row.slug,
-    status: 'implemented',
-    specDate: '',
-    area: slugify(row.area || row.slug.replace(/^\d{5}-/, '')),
-    currentState: '',
-    filePath: null
-  };
 }
 
 function cmdUpdate(root, paths, options) {
@@ -437,7 +421,9 @@ function cmdUpdate(root, paths, options) {
     ordered.push(spec);
   };
   for (const row of existing) {
-    if (row.slug) push(bySlug.get(row.slug) || specFromLedgerRow(row));
+    // A ledger row whose specification file is gone never folds back in
+    // (AC8); `check` reports it as drift until the file is restored.
+    if (row.slug && bySlug.has(row.slug)) push(bySlug.get(row.slug));
   }
   if (options.spec) {
     const target = bySlug.get(options.spec);
@@ -453,9 +439,11 @@ function cmdUpdate(root, paths, options) {
   return { code: 0, ...result };
 }
 
-function cmdBootstrap(root, paths) {
+function cmdBootstrap(root, paths, options) {
   const ordered = listImplementedSpecs(paths.specsDir);
-  const result = generate(root, paths, ordered);
+  // `--force` overwrites existing managed files even when the generated
+  // content is identical to what is on disk.
+  const result = generate(root, paths, ordered, Boolean(options && options.force));
   return { code: 0, ...result };
 }
 
@@ -511,7 +499,7 @@ function main(argv) {
   try {
     let result;
     if (options.subcommand === 'update') result = cmdUpdate(root, paths, options);
-    else if (options.subcommand === 'bootstrap') result = cmdBootstrap(root, paths);
+    else if (options.subcommand === 'bootstrap') result = cmdBootstrap(root, paths, options);
     else result = cmdCheck(root, paths);
 
     if (options.json) {

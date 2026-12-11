@@ -1160,7 +1160,7 @@ async function runShipPr(options = {}, customExecutor = null) {
           const candidates = [
             path.join(projectRoot, 'skills', 'sdw-project', 'scripts', 'sdw_project.cjs'),
             path.join(projectRoot, '.agents', 'skills', 'sdw-project', 'scripts', 'sdw_project.cjs'),
-            path.join(__dirname, '..', 'sdw-project', 'scripts', 'sdw_project.cjs')
+            path.join(__dirname, '..', '..', 'sdw-project', 'scripts', 'sdw_project.cjs')
           ];
           const projectScript = candidates.find((candidate) => fs.existsSync(candidate));
           if (!projectScript) throw new Error('sdw-project script not found');
