@@ -74,15 +74,29 @@ function parseArgs(argv) {
   return result;
 }
 
+// Internal marker carrying a present-but-unusable config file from
+// readRawConfig to the resolver. A Symbol, not a config key, so user
+// configuration can never collide with it.
+const INVALID_CONFIG_FILE = Symbol('sdwInvalidConfigFile');
+
 function readRawConfig(root) {
   const configFile = path.join(root, '.sdw', 'config.json');
   if (!fs.existsSync(configFile)) return {};
+  const invalid = (message) => {
+    const result = {};
+    Object.defineProperty(result, INVALID_CONFIG_FILE, { value: message });
+    return result;
+  };
+  let parsed;
   try {
-    const parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'));
-    return isPlainObject(parsed) ? parsed : {};
-  } catch (_) {
-    return {};
+    parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  } catch (err) {
+    return invalid(`.sdw/config.json is not valid JSON: ${err.message}`);
   }
+  if (!isPlainObject(parsed)) {
+    return invalid('.sdw/config.json must be a JSON object.');
+  }
+  return parsed;
 }
 
 function expandTokens(value, root, specsDirAbs, fileDirAbs) {
@@ -105,6 +119,18 @@ function resolveAbsolute(value, root) {
 // file directory; an absent areasDir derives from it.
 function resolveConstitutionConfig(root, rawConfig) {
   const errors = [];
+  let configFileInvalid = false;
+  const configFileError = isPlainObject(rawConfig) ? rawConfig[INVALID_CONFIG_FILE] : undefined;
+  if (typeof configFileError === 'string') {
+    errors.push(configFileError);
+    configFileInvalid = true;
+  } else if (rawConfig !== undefined && !isPlainObject(rawConfig)) {
+    // A direct caller handed null/array/string/number/boolean JSON coerced
+    // to {} here would silently read as disabled; name it instead.
+    // undefined alone keeps the legacy absent-config defaults.
+    errors.push('.sdw/config.json must be a JSON object.');
+    configFileInvalid = true;
+  }
   const raw = isPlainObject(rawConfig) ? rawConfig : {};
   const constitution = isPlainObject(raw.constitution) ? raw.constitution : {};
   if ('constitution' in raw && !isPlainObject(raw.constitution)) {
@@ -146,7 +172,7 @@ function resolveConstitutionConfig(root, rawConfig) {
     ? constitution.splitLines
     : 300;
 
-  return { enabled, specsDir, file, areasDir, splitLines, errors };
+  return { enabled, specsDir, file, areasDir, splitLines, configFileInvalid, errors };
 }
 
 function parseFrontmatter(content) {
@@ -541,6 +567,14 @@ function main(argv) {
   const rawConfig = readRawConfig(root);
   const paths = resolveConstitutionConfig(root, rawConfig);
 
+  // A present-but-unusable config file (malformed or non-object JSON)
+  // fails every subcommand before the disabled short-circuit; a missing
+  // file or a valid disabled config has configFileInvalid false and
+  // still no-ops below.
+  if (paths.configFileInvalid) {
+    for (const error of paths.errors) console.error(`sdw-project: invalid constitution configuration: ${error}`);
+    return 1;
+  }
   // check validates configuration before the disabled short-circuit, so a
   // malformed constitution.enabled is rejected even though it resolves false.
   if (options.subcommand === 'check' && paths.errors.length > 0) {

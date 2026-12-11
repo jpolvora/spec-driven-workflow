@@ -684,3 +684,63 @@ test('PR115 thread PRRT_kwDOVPKGU87DAdHJ: update refuses (writing nothing) when 
   assert.ok(output(check).includes(beta.slug), 'check still names B as a ledger entry without a specification file');
   assert.match(output(check), /without a specification file/i, 'check still reports ledger entry without a specification file for B');
 });
+
+test('PR115 thread PRRT_kwDOVPKGU87DAiob: malformed .sdw/config.json fails check, update and bootstrap naming the config error, while a missing file and a valid disabled config still exit 0', (t) => {
+  const malformed = makeProject(t, { constitution: { enabled: true }, label: 'pr115-t5-malformed' });
+  fs.writeFileSync(
+    path.join(malformed.root, '.sdw', 'config.json'),
+    '{"specsDir":"{projectRoot}/.sdw/specs","constitution":{"enabled":true,}}\n',
+    'utf8'
+  );
+  for (const subcommand of ['check', 'update', 'bootstrap']) {
+    const result = runProject(malformed.root, subcommand);
+    assert.equal(result.status, 1, `${subcommand}: malformed JSON exits 1: ${output(result)}`);
+    assert.match(output(result), /invalid constitution configuration/, `${subcommand}: the failure is reported as an invalid configuration`);
+    assert.match(output(result), /\.sdw\/config\.json is not valid JSON/, `${subcommand}: the failure names .sdw/config.json as not valid JSON`);
+  }
+  assert.equal(fs.existsSync(path.join(malformed.specsDir, 'constitution.md')), false, 'malformed config writes nothing');
+
+  // AC2 preserved: a valid disabled config is still a no-op exit 0.
+  const disabled = makeProject(t, { constitution: { enabled: false }, label: 'pr115-t5-disabled-valid' });
+  const disabledResult = runProject(disabled.root, 'check');
+  assert.equal(disabledResult.status, 0, `valid disabled check exits 0: ${output(disabledResult)}`);
+  assert.match(output(disabledResult), /skipped: disabled/, 'valid disabled check reports skipped: disabled');
+
+  // A missing config file keeps its documented semantics (absent = disabled).
+  const missing = makeProject(t, { constitution: { enabled: true }, label: 'pr115-t5-missing-file' });
+  fs.rmSync(path.join(missing.root, '.sdw', 'config.json'));
+  const missingResult = runProject(missing.root, 'check');
+  assert.equal(missingResult.status, 0, `missing config file check exits 0: ${output(missingResult)}`);
+  assert.match(output(missingResult), /skipped: disabled/, 'missing config file reports skipped: disabled');
+});
+
+test('PR115 thread PRRT_kwDOVPKGU87DAiob: non-object .sdw/config.json (top-level string, array, null, number) fails check naming .sdw/config.json, and the resolver rejects a non-object raw config directly', (t) => {
+  for (const [label, raw] of [
+    ['string', `${JSON.stringify('oops')}\n`],
+    ['array', '[{"constitution":{"enabled":true}}]\n'],
+    ['null', 'null\n'],
+    ['number', '42\n']
+  ]) {
+    const { root } = makeProject(t, { constitution: { enabled: true }, label: `pr115-t5-nonobject-${label}` });
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), raw, 'utf8');
+    const result = runProject(root, 'check');
+    assert.equal(result.status, 1, `${label}: non-object config exits 1 on check: ${output(result)}`);
+    assert.match(output(result), /\.sdw\/config\.json must be a JSON object\./, `${label}: the failure names .sdw/config.json`);
+  }
+
+  // Sibling coercion point: a resolver handed a non-object raw config
+  // directly must flag it, not silently coerce it to a disabled {}.
+  const { resolveConstitutionConfig } = require('../skills/sdw-project/scripts/sdw_project.cjs');
+  const { root } = makeProject(t, { constitution: { enabled: false }, label: 'pr115-t5-resolver' });
+  for (const raw of ['oops', [], null, 42, true]) {
+    const resolved = resolveConstitutionConfig(root, raw);
+    assert.equal(resolved.configFileInvalid, true, `resolver flags non-object raw config ${JSON.stringify(raw)} as an invalid config file`);
+    assert.ok(
+      resolved.errors.some((e) => /\.sdw\/config\.json must be a JSON object\./.test(e)),
+      `resolver names .sdw/config.json for ${JSON.stringify(raw)}: ${resolved.errors.join('; ')}`
+    );
+  }
+  const valid = resolveConstitutionConfig(root, { constitution: { enabled: false } });
+  assert.equal(valid.configFileInvalid, false, 'resolver keeps a valid disabled object config unflagged');
+  assert.deepEqual(valid.errors, [], 'resolver reports no errors for a valid disabled object config');
+});
