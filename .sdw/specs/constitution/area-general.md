@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 57 -->
+<!-- synthesized-through: 60 -->
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
 owns: branching, specification metadata, test discipline, quality evaluation, harness
 dispatch, and model configuration.
@@ -35,7 +35,12 @@ dispatch, and model configuration.
   with a local autonomous fix loop.
 - Harness adapters make subagent dispatch agent-agnostic: environment facts drive spawn,
   prompt delivery, and report collection across OpenCode, Claude Code, Cursor,
-  Antigravity, and plain terminal CLIs while core state stays in portable files.
+  Antigravity, DeepSeek Harness (`dsh`, auto-detected via its `DSH_USER_AGENT_SUFFIX`
+  `dsh-profile/` marker and dispatched as `dsh headless`), and plain terminal CLIs while
+  core state stays in portable files. CLI dispatch uses each vendor's verified headless
+  shape: `opencode run` with `-m` and `--variant` for effort, `claude -p`, Cursor
+  `agent -p --trust --force`, and Antigravity `agy -p` with `--model` and `--effort`,
+  every command carrying the shared prompt instruction text with shell-escaped quotes.
 - `llmConfig` selects model, provider, and effort per agent role (orchestration,
   implementation, judging, review, fixing, shipping, retro, refinement, and test
   authoring), with canonical model validation through `sdw-config check` against the
