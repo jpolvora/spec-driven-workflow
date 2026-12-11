@@ -903,7 +903,8 @@ const DEFAULT_SCHEMA = {
             "claude-code",
             "opencode",
             "cursor",
-            "generic"
+            "generic",
+            "dsh"
           ],
           "default": "auto",
           "description": "Active agent harness adapter. Defaults to auto-detection."
@@ -1214,7 +1215,7 @@ function validateConfigSchema(config, projectRoot) {
       errors.push('Property "harness" must be an object.');
     } else {
       if ('adapter' in config.harness) {
-        const allowedAdapters = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic'];
+        const allowedAdapters = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic', 'dsh'];
         if (typeof config.harness.adapter !== 'string' || !allowedAdapters.includes(config.harness.adapter)) {
           errors.push(`Property "harness.adapter" must be one of: ${allowedAdapters.join(', ')}.`);
         }

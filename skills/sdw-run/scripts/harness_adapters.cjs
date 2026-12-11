@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const VALID_ADAPTERS = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic'];
+const VALID_ADAPTERS = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic', 'dsh'];
 const VALID_EFFORTS = ['low', 'medium', 'high'];
 
 /**
@@ -12,7 +12,7 @@ const VALID_EFFORTS = ['low', 'medium', 'high'];
  * 
  * @param {object} [env=process.env]
  * @param {object} [options={}]
- * @returns {string} One of: 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic'
+ * @returns {string} One of: 'antigravity', 'dsh', 'claude-code', 'opencode', 'cursor', 'generic'
  */
 function detectHarness(env = process.env, options = {}) {
   if (!env || typeof env !== 'object') {
@@ -33,6 +33,11 @@ function detectHarness(env = process.env, options = {}) {
     } catch (_) {
       // ignore fs errors
     }
+  }
+
+  // dsh environment detection (env marker only, no filesystem fallback)
+  if (typeof env.DSH_USER_AGENT_SUFFIX === 'string' && env.DSH_USER_AGENT_SUFFIX.startsWith('dsh-profile/')) {
+    return 'dsh';
   }
 
   // Claude Code environment detection
@@ -158,6 +163,17 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
       const command = `opencode run ${modelFlag} "${promptFile || promptText}"`.trim();
       return {
         harness: 'opencode',
+        mode: 'cli',
+        command,
+        model,
+        effort
+      };
+    }
+
+    case 'dsh': {
+      const command = `dsh headless "${promptText}"`;
+      return {
+        harness: 'dsh',
         mode: 'cli',
         command,
         model,
