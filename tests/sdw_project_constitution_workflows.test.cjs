@@ -974,6 +974,52 @@ test('AC3: an agent-state block in an inline router section is preserved verbati
   assert.ok(!inlineAreaSection().includes('GRAVAROLDLABEL'), 'bootstrap does not resurrect superseded wording into the inline Current state');
 });
 
+test('AC3: after a split-to-inline mode switch via update, an edited inline agent-state block wins over the orphaned subfile block', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac3-mode-switch'
+  });
+  const mk = (prefix, suffix, title, marker) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `${marker} summary lead for ${title}.`,
+    description: `${marker}_DESC description body for ${title}.`
+  });
+  const a = mk('00001', `${LEGACY_ORCH_TOKEN}-one`, 'Orchone service', 'ORCHONE_SUMMARY');
+  const b = mk('00002', `${LEGACY_ORCH_TOKEN}-two`, 'Orchtwo service', 'ORCHTWO_SUMMARY');
+  writeRegistry(specsDir, [a, b]);
+  runBootstrap(root);
+
+  const routerFile = path.join(specsDir, 'constitution.md');
+  const areaFile = path.join(specsDir, 'constitution', 'area-sdw-run.md');
+  assert.ok(fs.existsSync(areaFile), 'split bootstrap writes the sdw-run area subfile');
+  injectAgentStateSplit(areaFile, 'sdw-run', 'ORPHANED_SUBFILE_PROSE popup state v1.', 2);
+
+  // Raise splitLines so the next update migrates the area inline; update
+  // never prunes, so the subfile (with its old block) stays behind orphaned.
+  const configFile = path.join(root, '.sdw', 'config.json');
+  const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  config.constitution.splitLines = 100000;
+  fs.writeFileSync(configFile, JSON.stringify(config, null, 2) + '\n', 'utf8');
+
+  const c = mk('00003', `${LEGACY_ORCH_TOKEN}-three`, 'Orchthree service', 'ORCHTHREE_SUMMARY');
+  writeRegistry(specsDir, [a, b, c]);
+  const switchUpdate = runProject(root, 'update', ['--spec', c.slug]);
+  assert.equal(switchUpdate.status, 0, `mode-switch update exits 0: ${output(switchUpdate)}`);
+  assert.ok(fs.existsSync(areaFile), 'update never prunes the now-orphaned subfile');
+  assert.match(fs.readFileSync(routerFile, 'utf8'), /ORPHANED_SUBFILE_PROSE/, 'mode-switch update carries the subfile block inline');
+
+  // The agent edits the inline block: new latest-truth prose, marker bumped.
+  const inlineBlock = injectAgentStateInline(routerFile, 'sdw-run', 'INLINE_EDITED_PROSE popup state v2.', 3);
+
+  const d = mk('00004', `${LEGACY_ORCH_TOKEN}-four`, 'Orchfour service', 'ORCHFOUR_SUMMARY');
+  writeRegistry(specsDir, [a, b, c, d]);
+  const update = runProject(root, 'update', ['--spec', d.slug]);
+  assert.equal(update.status, 0, `post-edit update exits 0: ${output(update)}`);
+  const routerAfter = fs.readFileSync(routerFile, 'utf8');
+  assert.ok(routerAfter.includes(inlineBlock), 'the edited inline block is preserved verbatim');
+  assert.ok(!routerAfter.includes('ORPHANED_SUBFILE_PROSE'), 'stale orphan subfile prose never resurrects over the inline edit');
+});
+
 test('AC3: unmarked draft prose is regenerated from the newest specification in the area on update and bootstrap', (t) => {
   const { root, specsDir } = makeProject(t, {
     constitution: { enabled: true, splitLines: 10 },

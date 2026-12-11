@@ -393,18 +393,22 @@ function extractAgentBlocks(content, blocks) {
 }
 
 // Agent-state blocks are collected from both the router (inline sections)
-// and the area subfiles (split mode) so prose survives mode switches.
+// and the area subfiles (split mode) so prose survives mode switches. The
+// router is collected first: extractAgentBlocks keeps the first block per
+// area, so when a split-to-inline switch leaves orphan subfiles behind
+// (update never prunes), the inline block is the current-location authority
+// and stale subfile prose only fills areas the router does not carry.
 function readAgentBlocks(paths) {
   const blocks = new Map();
   const collect = (filePath) => {
     if (fs.existsSync(filePath)) extractAgentBlocks(fs.readFileSync(filePath, 'utf8'), blocks);
   };
+  collect(paths.file);
   if (fs.existsSync(paths.areasDir)) {
     for (const name of fs.readdirSync(paths.areasDir).sort()) {
       if (/^area-[a-z0-9-]+\.md$/.test(name)) collect(path.join(paths.areasDir, name));
     }
   }
-  collect(paths.file);
   return blocks;
 }
 
