@@ -44,7 +44,7 @@ test('AC1: harness.adapter configuration defaults to auto and supports valid enu
   assert.equal(cfg1.harness.adapter, 'auto', 'Default adapter must be auto');
 
   // 2. Explicit valid enum values
-  const validAdapters = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic'];
+  const validAdapters = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic', 'dsh'];
   for (const adapter of validAdapters) {
     const ws = setupWorkspace({ harness: { adapter } });
     const cfg = sdwConfig.loadConfig(ws.tmpDir);
@@ -282,14 +282,21 @@ test('AC10: Harness configuration properties registered in .sdw/config.schema.js
 
   assert.ok(schema.properties.harness, 'Schema must define harness property');
   assert.ok(schema.properties.harness.properties.adapter, 'Schema must define harness.adapter');
-  assert.deepEqual(schema.properties.harness.properties.adapter.enum,
-    ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic']);
+  const expectedAdapters = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic', 'dsh'];
+  const schemaEnum = schema.properties.harness.properties.adapter.enum;
+  assert.equal(schemaEnum.length, expectedAdapters.length, 'Schema adapter enum must list exactly the known adapters');
+  for (const adapter of expectedAdapters) {
+    assert.ok(schemaEnum.includes(adapter), `Schema adapter enum must include "${adapter}"`);
+  }
   assert.ok(schema.properties.harness.properties.subagent, 'Schema must define harness.subagent');
 
   // Also verify sdw_config.DEFAULT_SCHEMA has harness property
   assert.ok(sdwConfig.DEFAULT_SCHEMA.properties.harness, 'DEFAULT_SCHEMA must define harness property');
-  assert.deepEqual(sdwConfig.DEFAULT_SCHEMA.properties.harness.properties.adapter.enum,
-    ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic']);
+  const defaultEnum = sdwConfig.DEFAULT_SCHEMA.properties.harness.properties.adapter.enum;
+  assert.equal(defaultEnum.length, expectedAdapters.length, 'DEFAULT_SCHEMA adapter enum must list exactly the known adapters');
+  for (const adapter of expectedAdapters) {
+    assert.ok(defaultEnum.includes(adapter), `DEFAULT_SCHEMA adapter enum must include "${adapter}"`);
+  }
 });
 
 test('AC11: Reference documentation defines harness adapter interface and dispatch protocol', () => {
@@ -362,4 +369,159 @@ test('AC13: sdw_run dispatchNextTask attaches harness dispatch envelope', () => 
   assert.ok(result.envelope.harness, 'Envelope must contain harness dispatch payload');
   assert.equal(result.envelope.harness.harness, 'generic');
   assert.equal(result.envelope.harness.mode, 'instruction');
+});
+
+// Spec 00091: dsh (DeepSeek Harness) adapter, AC1-AC5
+
+test('00091 AC1: sdw-config validation accepts adapter "dsh" and both schema copies list it', () => {
+  assert.ok(sdwConfig, 'sdw_config module must be available');
+  assert.equal(typeof sdwConfig.validateConfigSchema, 'function');
+
+  // sdw-config check passes with adapter: "dsh" (validateConfigSchema backs check)
+  const accepted = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    harness: { adapter: 'dsh' }
+  }, process.cwd());
+  assert.equal(accepted.valid, true,
+    `adapter "dsh" must pass config validation: ${JSON.stringify(accepted.errors)}`);
+  assert.ok(!accepted.errors.some(e => e.includes('harness.adapter')),
+    `No harness.adapter error expected for "dsh": ${JSON.stringify(accepted.errors)}`);
+
+  // Loaded config carries the explicit dsh adapter
+  const ws = setupWorkspace({ harness: { adapter: 'dsh' } });
+  assert.equal(sdwConfig.loadConfig(ws.tmpDir).harness.adapter, 'dsh');
+
+  // Both schema copies list "dsh" in the harness.adapter enum
+  const root = path.resolve(__dirname, '..');
+  const schemaCopies = [
+    path.join(root, '.sdw', 'config.schema.json'),
+    path.join(root, 'skills', 'sdw-config', 'references', 'config.schema.json')
+  ];
+  for (const schemaPath of schemaCopies) {
+    const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+    const adapterEnum = schema.properties.harness.properties.adapter.enum;
+    assert.ok(Array.isArray(adapterEnum), `${schemaPath} must define harness.adapter enum`);
+    assert.ok(adapterEnum.includes('dsh'), `${schemaPath} adapter enum must include "dsh": ${JSON.stringify(adapterEnum)}`);
+  }
+
+  // Embedded DEFAULT_SCHEMA stays in sync with the schema copies
+  const defaultEnum = sdwConfig.DEFAULT_SCHEMA.properties.harness.properties.adapter.enum;
+  assert.ok(defaultEnum.includes('dsh'), `DEFAULT_SCHEMA adapter enum must include "dsh": ${JSON.stringify(defaultEnum)}`);
+
+  // Input rejection: values outside the enum are still rejected descriptively
+  const rejected = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    harness: { adapter: 'not-a-harness' }
+  }, process.cwd());
+  assert.equal(rejected.valid, false, 'Unknown harness.adapter must be rejected');
+  assert.ok(rejected.errors.some(e => e.includes('harness.adapter')),
+    `Rejection must name harness.adapter: ${JSON.stringify(rejected.errors)}`);
+});
+
+test('00091 AC2: auto detection returns dsh for DSH_USER_AGENT_SUFFIX with dsh-profile/ prefix', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  assert.equal(typeof harnessAdapters.detectHarness, 'function');
+
+  assert.equal(harnessAdapters.detectHarness({ DSH_USER_AGENT_SUFFIX: 'dsh-profile/headless' }), 'dsh');
+  assert.equal(harnessAdapters.detectHarness({ DSH_USER_AGENT_SUFFIX: 'dsh-profile/web' }), 'dsh');
+  assert.equal(harnessAdapters.detectHarness({ DSH_USER_AGENT_SUFFIX: 'dsh-profile/tui' }), 'dsh');
+
+  // adapter "auto" dispatch routes through detection to the dsh envelope
+  const dispatch = harnessAdapters.formatDispatch('auto', {
+    taskId: 'task-1-test',
+    role: 'implementation',
+    promptFile: '.sdw/state/00091/task-task-1-test.prompt.md',
+    model: 'dsh-test-model',
+    effort: 'medium'
+  }, { env: { DSH_USER_AGENT_SUFFIX: 'dsh-profile/headless' } });
+  assert.equal(dispatch.harness, 'dsh', 'auto with dsh-profile marker must dispatch as dsh');
+  assert.equal(dispatch.mode, 'cli');
+});
+
+test('00091 AC3: no dsh detection without the dsh-profile/ prefix, and no ~/.dsh filesystem fallback', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+
+  // Fake home carrying only an installation marker ~/.dsh (no session marker)
+  const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fake-dsh-home-'));
+  fs.mkdirSync(path.join(fakeHome, '.dsh', 'profiles', 'headless'), { recursive: true });
+
+  // Absent env marker: installation on disk must not detect dsh
+  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome }), 'generic');
+  assert.equal(harnessAdapters.detectHarness({}, { homedir: fakeHome }), 'generic');
+  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome, DSH_HOME: path.join(fakeHome, '.dsh') }), 'generic');
+  assert.notEqual(harnessAdapters.detectHarness({ HOME: fakeHome }), 'dsh');
+
+  // Marker present but lacking the exact dsh-profile/ prefix must not detect dsh
+  for (const suffix of ['', 'dsh-profile', 'prefix-dsh-profile/headless', 'other-profile/headless', 'DSH-PROFILE/headless']) {
+    assert.equal(
+      harnessAdapters.detectHarness({ DSH_USER_AGENT_SUFFIX: suffix, HOME: fakeHome }),
+      'generic',
+      `DSH_USER_AGENT_SUFFIX "${suffix}" must not detect dsh`);
+  }
+
+  // Non-string marker value lacks the prefix and must not detect or crash
+  assert.equal(harnessAdapters.detectHarness({ DSH_USER_AGENT_SUFFIX: 123, HOME: fakeHome }), 'generic');
+});
+
+test('00091 AC4: dsh dispatch emits cli envelope starting with "dsh headless " carrying shared prompt text', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  assert.equal(typeof harnessAdapters.formatDispatch, 'function');
+
+  // Prompt file exists: shared prompt-file instruction text is carried
+  const promptFile = '.sdw/state/00091/task-task-1-test.prompt.md';
+  const instruction = `Read ${promptFile} and execute it exactly as written, then report back per its report contract.`;
+  const withFile = harnessAdapters.formatDispatch('dsh', {
+    taskId: 'task-1-test',
+    role: 'implementation',
+    promptFile,
+    promptContent: 'Prompt content that must yield to the prompt-file instruction.',
+    model: 'dsh-test-model',
+    effort: 'medium'
+  }, {});
+  assert.equal(withFile.harness, 'dsh');
+  assert.equal(withFile.mode, 'cli');
+  assert.ok(withFile.command, 'dsh dispatch must provide a CLI command');
+  assert.ok(withFile.command.startsWith('dsh headless '),
+    `Command must start with "dsh headless ": ${withFile.command}`);
+  assert.ok(withFile.command.includes(instruction),
+    `Command must carry the prompt-file instruction: ${withFile.command}`);
+
+  // No prompt file: provided prompt content is carried verbatim
+  const promptContent = 'Execute the dsh dispatch check ZZMARKER and report back.';
+  const withoutFile = harnessAdapters.formatDispatch('dsh', {
+    taskId: 'task-1-test',
+    role: 'implementation',
+    promptContent,
+    model: 'dsh-test-model',
+    effort: 'medium'
+  }, {});
+  assert.equal(withoutFile.harness, 'dsh');
+  assert.equal(withoutFile.mode, 'cli');
+  assert.ok(withoutFile.command.startsWith('dsh headless '),
+    `Command must start with "dsh headless ": ${withoutFile.command}`);
+  assert.ok(withoutFile.command.includes(promptContent),
+    `Command must carry the provided prompt content: ${withoutFile.command}`);
+});
+
+test('00091 AC5: dsh envelope records resolved model and effort without passing model as a CLI flag token', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+
+  const dispatch = harnessAdapters.formatDispatch('dsh', {
+    taskId: 'task-1-test',
+    role: 'implementation',
+    promptFile: '.sdw/state/00091/task-task-1-test.prompt.md',
+    model: 'dsh-test-model-xyz',
+    effort: 'high'
+  }, {});
+
+  assert.equal(dispatch.harness, 'dsh');
+  assert.equal(dispatch.model, 'dsh-test-model-xyz', 'Envelope must record the resolved model');
+  assert.equal(dispatch.effort, 'high', 'Envelope must record the resolved effort');
+  assert.ok(dispatch.command, 'dsh dispatch must provide a CLI command');
+  assert.ok(!dispatch.command.includes('-m dsh-test-model-xyz'),
+    `Model must not be passed as a -m flag token: ${dispatch.command}`);
+  assert.ok(!dispatch.command.includes('--model dsh-test-model-xyz'),
+    `Model must not be passed as a --model flag token: ${dispatch.command}`);
+  assert.ok(!dispatch.command.includes('dsh-test-model-xyz'),
+    `Resolved model must not appear as a CLI flag token in the command: ${dispatch.command}`);
 });
