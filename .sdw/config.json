@@ -29,7 +29,7 @@
   "changelogEnabled": true,
   "changelogFile": "{projectRoot}/CHANGELOG.md",
   "constitution": {
-    "enabled": false,
+    "enabled": true,
     "file": "{specsDir}/constitution.md",
     "areasDir": "{fileDir}/constitution",
     "splitLines": 300
