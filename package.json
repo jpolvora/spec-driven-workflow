@@ -15,6 +15,6 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "opencode-ai": "1.19.1"
+    "@opencode/cli": "2.5.1"
   }
 }

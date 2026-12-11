@@ -81,7 +81,7 @@ The full contract for each stage is [§2](#2-the-core-workflow-orchestrator-sdw-
 
 > 📖 **Feature Showcase:** For an in-depth, presentation-style breakdown of all implemented capabilities, subsystems, and the product roadmap, see [FEATURES.md](FEATURES.md).
 > 📚 **Vocabulary:** SDW is opinionated about words. Terms such as **spec**, **backlog**, **task**, **gate**, and **sandbox** are defined in [GLOSSARY.md](GLOSSARY.md) and take precedence over industry synonyms.
-> 🌐 **Presentation site:** a static GitHub Pages site (like [workflow-skills](https://jpolvora.github.io/workflow-skills/)) is planned in [spec 00092](.sdw/specs/00092-sdw-static-site-github-pages.md); until it ships, this README and [FEATURES.md](FEATURES.md) are the showcase.
+> 🌐 **Presentation site:** the static GitHub Pages site lives in [`docs/`](docs/) and deploys from `master` via [`.github/workflows/deploy-site.yml`](.github/workflows/deploy-site.yml) ([spec 00092](.sdw/specs/00092-sdw-static-site-github-pages.md)); use the repository website link once the first deploy completes.
 
 ---
 
@@ -577,14 +577,14 @@ npm test         # node --test tests/*.test.cjs
 
 ### Local Agentic Code Review Dry Run
 
-Runs the same `agentic-code-reviewers` recipe as CI against the current branch (`develop` → `master`) without publishing PR threads:
+Runs the same `agentic-code-reviewers` recipe as the PR code review in CI ([`.github/workflows/agentic-code-review.yml`](.github/workflows/agentic-code-review.yml): engine `opencode-v2`, model `opencode-go/muse-ember-1.1-free`, variant `low`) against the current branch (`develop` → `master`) without publishing PR threads:
 
 ```bash
-npm install          # installs the pinned opencode-ai@1.19.1 dev dependency
+npm install          # installs the pinned @opencode/cli@2.5.1 dev dependency (OpenCode 2 binary: opencode2)
 npm run review:dry   # alias: npm run review
 ```
 
-The helper uses the `OPENCODE_API_KEY` from the OS environment through the `opencode` connection, forces the pinned OpenCode `1.19.1` binary, and passes `--dry-run` with the Custom stack prompt. Findings are printed as `::error` / `::warning` annotations and the command exits `0` even when issues are found. See [AGENTS.md](AGENTS.md#10-local-code-review-dry-run-agentic-code-reviewers) for overrides.
+The helper uses the `OPENCODE_API_KEY` from the OS environment through the `opencode-go` connection, forces the pinned OpenCode 2 `opencode2` binary from `node_modules` (the runner resolves it via `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN`), and passes `--dry-run` with the Custom stack prompt. Overrides: `AGENTIC_CODE_REVIEWERS_ENGINE` (`opencode-v2` by default; `opencode` selects the legacy v1 engine resolved by the runner, `cursor-sdk` selects Cursor), `AGENTIC_CODE_REVIEWERS_MODEL`, `AGENTIC_CODE_REVIEWERS_VARIANT`, and `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN`. Findings are printed as `::error` / `::warning` annotations and the command exits `0` even when issues are found. See [AGENTS.md](AGENTS.md#10-local-code-review-dry-run-agentic-code-reviewers) for the full override table.
 
 ## 6. Versioning & Releases
 
