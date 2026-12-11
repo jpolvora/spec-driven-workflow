@@ -318,11 +318,11 @@ test('AC8: generator exists, uses Node stdlib only, and generates cards for a sc
     path.join(fixtureRoot, 'docs', 'index.html'),
     [
       '<!doctype html><html><head><title>fixture</title></head><body>',
-      '<!-- generated:skills -->',
-      '<!-- BEGIN GENERATED: skills -->',
-      '<!-- BUILD-SITE:SKILLS -->',
-      '<!-- skills-catalog -->',
-      '<footer><span id="site-version"></span></footer>',
+      '<!-- BEGIN GENERATED: skills catalog -->',
+      '<!-- END GENERATED: skills catalog -->',
+      '<!-- BEGIN GENERATED: skills data -->',
+      '<!-- END GENERATED: skills data -->',
+      '<footer><p>Version <!-- BEGIN GENERATED: footer version --><span id="site-version"></span><!-- END GENERATED: footer version --></p></footer>',
       '</body></html>'
     ].join('\n'),
     'utf8'

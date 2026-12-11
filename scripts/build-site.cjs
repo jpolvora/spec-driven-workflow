@@ -150,23 +150,7 @@ function replaceCatalog(html, cards) {
   const inner = `${CATALOG_BEGIN}\n${cards}\n${CATALOG_END}`;
   const pair = /<!-- BEGIN GENERATED: skills catalog -->[\s\S]*?<!-- END GENERATED: skills catalog -->/;
   if (pair.test(html)) return html.replace(pair, () => inner);
-
-  const genericPair = /<!-- BEGIN GENERATED: skills -->[\s\S]*?<!-- END GENERATED: skills -->/;
-  if (genericPair.test(html)) return html.replace(genericPair, () => inner);
-
-  const marker = html.match(/<!--(?:\s*generated:skills|\s*BUILD-SITE:SKILLS|\s*skills-catalog|\s*BEGIN GENERATED:[^>]*skills[^>]*)\s*-->/i);
-  if (marker && marker.index !== undefined) {
-    const start = marker.index;
-    const rest = html.slice(start);
-    const boundary = rest.search(/<footer\b|<\/body>/i);
-    const end = boundary === -1 ? html.length : start + boundary;
-    return `${html.slice(0, start)}${inner}\n${html.slice(end)}`;
-  }
-
-  if (/<\/body>/i.test(html)) {
-    return html.replace(/<\/body>/i, () => `${inner}\n</body>`);
-  }
-  return `${html}\n${inner}\n`;
+  fail('docs/index.html: missing skills catalog generated markers');
 }
 
 function replaceDataIsland(html, skillsByName) {
@@ -180,11 +164,7 @@ function replaceDataIsland(html, skillsByName) {
   if (pair.test(html)) {
     return html.replace(pair, () => `${DATA_BEGIN}\n${scriptBlock}\n${DATA_END}`);
   }
-  const block = `${DATA_BEGIN}\n${scriptBlock}\n${DATA_END}`;
-  if (/<\/body>/i.test(html)) {
-    return html.replace(/<\/body>/i, () => `${block}\n</body>`);
-  }
-  return `${html}\n${block}\n`;
+  fail('docs/index.html: missing skills data generated markers or skills-data script');
 }
 
 function replaceFooterVersion(html, version) {
@@ -197,14 +177,7 @@ function replaceFooterVersion(html, version) {
   if (pair.test(html)) {
     return html.replace(pair, () => `${VERSION_BEGIN}${escapeHtml(label)}${VERSION_END}`);
   }
-  const stamped = `<span id="site-version">${escapeHtml(label)}</span>`;
-  if (/<\/footer>/i.test(html)) {
-    return html.replace(/<\/footer>/i, () => `${stamped}\n</footer>`);
-  }
-  if (/<\/body>/i.test(html)) {
-    return html.replace(/<\/body>/i, () => `${stamped}\n</body>`);
-  }
-  return `${html}\n${stamped}\n`;
+  fail('docs/index.html: missing footer version generated markers or site-version span');
 }
 
 function main() {
