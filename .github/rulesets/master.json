@@ -28,7 +28,8 @@
         "strict_required_status_checks_policy": false,
         "required_status_checks": [
           { "context": "test" },
-          { "context": "review" }
+          { "context": "review" },
+          { "context": "promotion-guard" }
         ]
       }
     },
