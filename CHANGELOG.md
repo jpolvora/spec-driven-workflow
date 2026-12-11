@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-11 16:37] Agent: muse-ember-1.1-free
+- **Prompt**: Bump version, PR to master and release version for clients updating
+- **Done**: Bumped package.json and package-lock.json from 0.7.0 to 0.8.0 and refreshed the README packaging version and tagging example; the release includes the coarse-area constitution update with router agent-block precedence and CI spec-validation exclusion (spec 00090, PR #117), the dsh DeepSeek Harness adapter with CLI prompt escaping and convergence fixes (spec 00091, PR #118), the llmConfig full-object per-role effort form, product constitution enablement and bootstrap over implemented specs, feature/documentation/configuration updates, and the draft sdw-static-site spec (00092)
+- **Result**: Suite 784/784 on Node 22; validate_evals 15 files across 15 skills; verify_skills PASS; sdw-rules doctor 0 violations; v0.8.0 tagged and published
+
 ### [2026-12-11 16:00] Agent: agent
 - **Prompt**: regenerate/bootstrap constitution (second pass) because the feature was updated from previous version
 - **Done**: Re-ran non-force sdw-project bootstrap over 59 implemented specs / 15 coarse areas (00089 first-pass areas superseded by 00090 update), audited each area Current state against its newest spec and current sdw_project.cjs, refreshed the sdw-project area prose with behaviors the first-pass text omitted (update without --spec folding all missing specs, update refusing ghost ledger rows with bootstrap as the rebuild path, router-first agent-block collection over orphan subfiles, Summary-lead-only fallback prose, --force overwriting identical files, non-force bootstrap pruning superseded areas, missing-marker stale-prose exemption), then ran a final non-force bootstrap
