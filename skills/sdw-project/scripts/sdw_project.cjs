@@ -247,9 +247,13 @@ function tokenArea(text) {
 }
 
 function specArea(content, slug, title) {
-  const areaMatch = content.match(/^\s*-\s*Area:\s*([^\s]+)/im) || content.match(/\bArea:\s*([A-Za-z0-9-]+)/);
+  // Notes hints only: anchor to list-item lines and require an
+  // alphanumeric-leading slug token, so body prose documenting the
+  // format (e.g. `Subsystem directory: <name>` or `Area: <word>`)
+  // never captures a bogus area.
+  const areaMatch = content.match(/^\s*-\s*Area:\s*([A-Za-z0-9][A-Za-z0-9_-]*)/im);
   if (areaMatch) return slugify(areaMatch[1]);
-  const subsystemMatch = content.match(/Subsystem directory:\s*([^\s/]+)/i);
+  const subsystemMatch = content.match(/^\s*-\s*Subsystem directory:\s*([A-Za-z0-9][A-Za-z0-9_-]*)/im);
   if (subsystemMatch) return slugify(subsystemMatch[1]);
   const token = tokenArea(slug) || tokenArea(title);
   if (token) return token;

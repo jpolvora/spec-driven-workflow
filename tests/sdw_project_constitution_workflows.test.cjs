@@ -1146,6 +1146,38 @@ test('AC5: a ledger Area edit is honored on the next update --spec without modif
   );
 });
 
+// ---------- Spec 00090 AC1 regression: hints anchored to Notes list lines ----------
+
+test('00090 AC1 regression: prose documenting Subsystem directory and Area placeholders outside Notes list lines never classifies to the placeholder area', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac1-prose-placeholder'
+  });
+  const placeholder = writeSpecFlexible(specsDir, {
+    prefix: '00001', suffix: 'sdw-project-prose-placeholders', title: 'Prose placeholders service',
+    summary: 'PLACEHOLDER_SUMMARY lead for the placeholder prose spec.',
+    description: 'This body documents the format `Subsystem directory: <name>` and `Area: <word>` as prose examples only.'
+  });
+  const proseWords = writeSpecFlexible(specsDir, {
+    prefix: '00002', suffix: 'sdw-project-prose-words', title: 'Prose words service',
+    summary: 'PROSEWORDS_SUMMARY lead for the prose words spec.',
+    description: 'Inline prose examples Subsystem directory: bogus-area and Area: bogus-hint are not Notes list lines.'
+  });
+  const listed = writeSpecFlexible(specsDir, {
+    prefix: '00003', suffix: `${LEGACY_ORCH_TOKEN}-listed-subsystem`, title: 'Listed subsystem service',
+    summary: 'LISTED_SUMMARY lead for the listed subsystem spec.',
+    description: 'A real Notes list subsystem line still wins over the token.',
+    subsystem: 'real-subsys-area'
+  });
+  writeRegistry(specsDir, [placeholder, proseWords, listed]);
+  runBootstrap(root);
+
+  const areas = ledgerAreaBySlug(fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8'));
+  assert.equal(areas.get(placeholder.slug), 'sdw-project', 'placeholder prose Subsystem directory: <name> / Area: <word> resolves via the sdw-* token, never to area name');
+  assert.equal(areas.get(proseWords.slug), 'sdw-project', 'valid-looking prose hints outside Notes list lines resolve via the sdw-* token, never to bogus-area/bogus-hint');
+  assert.equal(areas.get(listed.slug), 'real-subsys-area', 'control: a real Notes list subsystem line still wins over the token');
+});
+
 // ---------- Spec 00090 AC8-AC13 (Task 2, workflows & integration) ----------
 
 // ---------- Spec 00090 AC8: stale agent prose drift ----------
