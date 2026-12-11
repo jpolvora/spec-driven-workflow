@@ -232,7 +232,7 @@ function renderTaskPrompt(options) {
     filesChanged: [],
     tests: [{
       name: '<short test name>',
-      status: 'passed|failed|skipped',
+      status: '',
       command: '<command you ran>',
       result: '<exit code and summary>'
     }],

@@ -163,7 +163,7 @@ Step 4 turns each DAG task into a dispatched worker. Exactly one task is in flig
   - `status`: Required; `success`, `partial`, `failed`, or `blocked`. Only `success` is accepted.
   - `acIds`: Non-empty subset of specification ACs.
   - `filesChanged`: Non-empty array of project-relative paths (no absolute paths, no `..` traversal, no `.git/`), files must exist on disk or be git-tracked deletions.
-  - `tests`: Optional or empty array `[]` for non-testable tasks (e.g. docs, configs).
+  - `tests`: Optional or empty array `[]` for non-testable tasks (e.g. docs, configs). Each entry is `{ name, status, command, result }`; `name` must be a non-empty string and `status` must be one of `passed`, `failed`, `skipped`.
   - `summary`: Non-empty string.
 - **Change Corroboration:** Dispatch records a baseline of the already-dirty paths with a SHA-256 of each. In the primary tree, at least one `filesChanged` path must be dirty now and either clean at dispatch or with different content, so edits inherited from an earlier task never corroborate. Non-git workspaces fall back to existence. Empty worktrees in worktree mode are rejected with code 1.
 - **DAG Dependency Gate:** Rejects completion if upstream DAG dependencies are not yet completed.
