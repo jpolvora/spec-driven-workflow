@@ -304,20 +304,23 @@ The Harness Adapter Layer (`skills/sdw-run/scripts/harness_adapters.cjs`) abstra
 
 - **Auto-Detection (`adapter: "auto"`):** Evaluates environment markers:
   - `antigravity`: `ANTIGRAVITY_APP` or `AGY_SESSION_ID`
+  - `dsh`: `DSH_USER_AGENT_SUFFIX` starting with `dsh-profile/` (env-only; no filesystem fallback)
   - `claude-code`: `CLAUDE_CODE` or `CLAUDE_PROJECT_DIR`
   - `opencode`: `OPENCODE_API_KEY` or `OPENCODE_RUN`
   - `cursor`: `CURSOR_PROJECT_DIR`
   - `generic`: Default fallback when no specific markers match
-- **Dispatch Formatting:**
-  - `antigravity`: Emits `invoke_subagent` envelope with `TypeName`, `Role`, `Prompt`, and `Model`.
-  - `opencode`: Emits `opencode run -m <model>` CLI execution command.
-  - `claude-code`: Emits Claude Code subagent execution prompt instruction.
-  - `generic`: Emits generic child process execution command.
+- **Dispatch Formatting:** CLI adapters embed the shared prompt instruction text (shell-escaped) and omit model flags for the `current` sentinel:
+  - `antigravity`: Emits `agy -p "<promptText>" [--model <model>] [--effort <effort>]` CLI execution command.
+  - `dsh`: Emits `dsh headless "<promptText>"` CLI execution command; model/effort stay envelope metadata.
+  - `opencode`: Emits `opencode run [-m <model>] [--variant <effort>] "<promptText>"` CLI execution command.
+  - `claude-code`: Emits `claude -p "<promptText>" [--model <model>]` CLI execution command.
+  - `cursor`: Emits `agent -p --trust --force [--model <model>] "<promptText>"` CLI execution command.
+  - `generic`: Emits generic child process execution instruction.
 - **Model & Effort Precedence:**
   1. Specification frontmatter overrides (`model: ...`, `effort: ...`).
   2. Project configuration defaults (`harness.subagent.defaultModel`, `harness.subagent.defaultEffort`).
   3. Built-in defaults (`model: "flash"`, `effort: "low"`).
-- **Confirmation Modality:** Maps to `ask_question` in Antigravity and interactive `readline` in generic/terminal environments.
+- **Confirmation Modality:** Maps to `ask_question` in Antigravity and interactive `readline` in generic/terminal environments (including `dsh`, `claude-code`, `opencode`, and `cursor`).
 
 
 
