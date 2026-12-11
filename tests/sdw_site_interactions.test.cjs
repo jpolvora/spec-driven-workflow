@@ -1,0 +1,433 @@
+'use strict';
+
+// Spec 00092 AC9-AC15: site interactions, fail-closed generation, version
+// stamping, install commands, homepage, and determinism.
+// AC14 is manual post-deploy only (orchestrator sets the repository
+// homepage after the first live Pages deploy); it is declared below as a
+// skipped test, never faked as a CI assertion. All other tests are
+// offline, deterministic, stdlib-only, and never mutate the real
+// skills/, docs/, or package.json: generator runs use tmp fixture roots
+// copied from the real skills tree (same pattern as sdw_site.test.cjs).
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const repoRoot = path.resolve(__dirname, '..');
+const indexPath = path.join(repoRoot, 'docs', 'index.html');
+const jsPath = path.join(repoRoot, 'docs', 'assets', 'js', 'site.js');
+const workflowPath = path.join(repoRoot, '.github', 'workflows', 'deploy-site.yml');
+const generatorPath = path.join(repoRoot, 'scripts', 'build-site.cjs');
+const skillsDir = path.join(repoRoot, 'skills');
+const readmePath = path.join(repoRoot, 'README.md');
+const packageJsonPath = path.join(repoRoot, 'package.json');
+
+const SKILL_GROUPS = {
+  Foundation: ['sdw-router', 'sdw-rules'],
+  'Spec and config': ['sdw-spec', 'sdw-config', 'sdw-doctor', 'sdw-project'],
+  Orchestration: ['sdw-run', 'sdw-batch', 'sdw-retro'],
+  Quality: ['sdw-code-review', 'sdw-fixer', 'sdw-security-checks'],
+  Delivery: ['sdw-ship-pr', 'sdw-changelog'],
+  Knowledge: ['sdw-memory']
+};
+const GROUP_BY_SKILL = {};
+for (const [group, skills] of Object.entries(SKILL_GROUPS)) {
+  for (const skill of skills) GROUP_BY_SKILL[skill] = group;
+}
+
+function readRequired(file, label) {
+  assert.ok(fs.existsSync(file), `${label} must exist at ${path.relative(repoRoot, file)}`);
+  return fs.readFileSync(file, 'utf8');
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+}
+
+function skillsOnDisk() {
+  assert.ok(fs.existsSync(skillsDir), 'skills/ must exist');
+  return fs.readdirSync(skillsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(skillsDir, entry.name, 'SKILL.md')))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+function frontmatterValue(text, key) {
+  const block = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  assert.ok(block, 'SKILL.md must start with YAML frontmatter');
+  const line = block[1].match(new RegExp(`^${key}:\\s*(.+)$`, 'm'));
+  return line ? line[1].trim().replace(/^["']|["']$/g, '') : null;
+}
+
+function parseSkillsData(html, label) {
+  const match = html.match(/<script[^>]*type=["']application\/json["'][^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i)
+    || html.match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(match, `${label} must contain the embedded <script type="application/json" id="skills-data"> island (AC9)`);
+  let data;
+  try {
+    data = JSON.parse(match[1].trim());
+  } catch (err) {
+    assert.fail(`${label}: skills-data island must be valid JSON (${err.message})`);
+  }
+  assert.ok(data && typeof data === 'object' && !Array.isArray(data), `${label}: skills-data island must be a JSON object keyed by skill name`);
+  return data;
+}
+
+function decodeHtml(text) {
+  return text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+// Tmp fixture root: copy of the real skills tree plus a minimal
+// docs/index.html carrying the generator's paired markers and a
+// fixture package.json. `mutate(fixtureRoot)` may break the copy;
+// the real tree is never touched.
+function makeFixtureRoot(t, { mutate = null, version = '9.9.9-fixture' } = {}) {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-site-interactions-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  for (const dirName of skillsOnDisk()) {
+    const targetDir = path.join(fixtureRoot, 'skills', dirName);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(
+      path.join(skillsDir, dirName, 'SKILL.md'),
+      path.join(targetDir, 'SKILL.md')
+    );
+  }
+  if (mutate) mutate(fixtureRoot);
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.writeFileSync(
+    path.join(fixtureRoot, 'docs', 'index.html'),
+    [
+      '<!doctype html><html lang="en"><head><title>fixture</title></head><body><main>',
+      '<!-- BEGIN GENERATED: skills catalog -->',
+      '<!-- END GENERATED: skills catalog -->',
+      '</main>',
+      '<!-- BEGIN GENERATED: skills data -->',
+      '<!-- END GENERATED: skills data -->',
+      '<footer><p>Version <span id="site-version"></span></p></footer>',
+      '</body></html>',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  fs.writeFileSync(
+    path.join(fixtureRoot, 'package.json'),
+    JSON.stringify({ name: pkg.name, version }, null, 2),
+    'utf8'
+  );
+  return fixtureRoot;
+}
+
+function runGenerator(root) {
+  return spawnSync(process.execPath, [generatorPath, '--root', root], {
+    cwd: root,
+    encoding: 'utf8',
+    env: process.env
+  });
+}
+
+test('AC9: index.html dialog markup is an accessible modal with Copy Raw and View-on-GitHub', () => {
+  const html = readRequired(indexPath, 'docs/index.html (AC9 dialog)');
+  const dialogTag = html.match(/<dialog\b[^>]*>/i);
+  assert.ok(dialogTag, 'index.html must render a <dialog> for the skill modal');
+  assert.match(dialogTag[0], /\brole=["']dialog["']/, 'skill dialog must carry role="dialog"');
+  assert.match(dialogTag[0], /\baria-modal=["']true["']/, 'skill dialog must carry aria-modal="true"');
+  assert.match(dialogTag[0], /\baria-labelledby=["'][^"']*skill-modal-title[^"']*["']/, 'skill dialog must be labelled by the skill-name title element');
+  assert.match(html, /id=["']skill-modal-title["']/, 'dialog must have a skill-name title element (skill-modal-title)');
+  assert.match(html, /id=["']skill-modal-body["']/, 'dialog must have a body pane (skill-modal-body) for the full skill text');
+  assert.match(html, /id=["']skill-modal-close["']/, 'dialog must have a close button (skill-modal-close)');
+  const copyButton = html.match(/<button[^>]*\bid=["']skill-modal-copy["'][^>]*>([\s\S]*?)<\/button>/i);
+  assert.ok(copyButton, 'dialog must have a Copy Raw button (skill-modal-copy)');
+  assert.match(copyButton[1], /Copy Raw/, 'dialog copy button must be labelled "Copy Raw"');
+  const githubLink = html.match(/<a[^>]*\bid=["']skill-modal-github["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i)
+    || html.match(/<a[^>]*href=["']([^"']+)["'][^>]*\bid=["']skill-modal-github["'][^>]*>([\s\S]*?)<\/a>/i);
+  assert.ok(githubLink, 'dialog must have a View-on-GitHub link (skill-modal-github)');
+  assert.match(githubLink[1], /github\.com\/jpolvora\/spec-driven-workflow/, 'View-on-GitHub link must point at the spec-driven-workflow repository');
+  assert.match(githubLink[2], /View on GitHub/, 'dialog link must be labelled "View on GitHub"');
+  assert.match(html, /class=["'][^"']*\bview-skill-btn\b/, 'generated cards must carry a View-skill action (view-skill-btn) that opens the dialog');
+});
+
+test('AC9: site.js opens the modal from a card, reads the embedded island, closes on Escape/backdrop, and Copy Raw copies embedded text', () => {
+  const js = readRequired(jsPath, 'docs/assets/js/site.js (AC9 modal wiring)');
+  // Open from card: a click on a card's View-skill button opens the dialog.
+  assert.match(js, /querySelectorAll\(\s*['"]\.view-skill-btn['"]\s*\)/, 'site.js must select the card View-skill buttons (.view-skill-btn)');
+  assert.match(js, /getAttribute\(\s*['"]data-skill['"]\s*\)/, 'site.js must read the skill name from the card button data-skill attribute');
+  assert.match(js, /showModal|setAttribute\(\s*['"]open['"]/, 'site.js must open the dialog (showModal or the open attribute)');
+  // Reads the embedded island at build time; no runtime fetch of skill text.
+  assert.match(js, /getElementById\(\s*['"]skills-data['"]\s*\)/, 'site.js must read the embedded skills-data island by id');
+  assert.match(js, /JSON\.parse\([^)]*textContent/, 'site.js must JSON.parse the island textContent');
+  assert.match(js, /skillsData\[/, 'site.js must look the skill text up in the parsed island by name');
+  assert.match(js, /\.textContent\s*=\s*[^;]*skillsData\[/, 'site.js must render the embedded text via textContent (no markup injection)');
+  assert.doesNotMatch(js, /raw\.githubusercontent\.com/, 'site.js must not fetch skill text from raw.githubusercontent.com at runtime');
+  assert.doesNotMatch(js, /\bfetch\s*\(/, 'site.js must not fetch skill text at runtime; the full text is embedded at build time');
+  // View-on-GitHub link is pointed at the skill file.
+  assert.match(js, /skill-modal-github/, 'site.js must wire the View-on-GitHub link element');
+  assert.match(js, /github\.com\/jpolvora\/spec-driven-workflow\/blob\/[^'"]*skills\//, 'site.js must point View-on-GitHub at the skill SKILL.md on GitHub');
+  // Copy Raw copies the embedded text verbatim.
+  assert.match(js, /skill-modal-copy/, 'site.js must wire the Copy Raw button (skill-modal-copy)');
+  assert.match(js, /copyText\(\s*skillsData\[|writeText\(\s*skillsData\[/, 'Copy Raw must copy the embedded island text verbatim');
+  // Close on Escape and on backdrop click, plus the close button.
+  assert.match(js, /Escape/, 'site.js must handle the Escape key to close the dialog');
+  assert.match(js, /\.target\s*===\s*modal\b|target\s*===\s*[^)]*[Mm]odal/, 'site.js must close on backdrop click (click whose target is the dialog itself)');
+  assert.match(js, /skill-modal-close/, 'site.js must wire the dialog close button');
+});
+
+test('AC9: committed skills-data island holds all 15 skills verbatim, including sdw-run frontmatter and body', () => {
+  const html = readRequired(indexPath, 'docs/index.html (AC9 island)');
+  const island = parseSkillsData(html, 'docs/index.html');
+  const onDisk = skillsOnDisk();
+  assert.equal(onDisk.length, 15, `repo must ship 15 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
+  assert.equal(Object.keys(island).length, 15, `skills-data island must hold exactly 15 skills, found ${Object.keys(island).length}: ${Object.keys(island).sort().join(', ')}`);
+  for (const dirName of onDisk) {
+    assert.ok(Object.hasOwn(island, dirName), `skills-data island must embed the full text of ${dirName} keyed by name`);
+    assert.equal(typeof island[dirName], 'string', `island entry for ${dirName} must be the full SKILL.md text`);
+    assert.ok(island[dirName].length > 0, `island entry for ${dirName} must not be empty`);
+  }
+  const sdwRun = island['sdw-run'];
+  assert.ok(sdwRun, 'skills-data island must include sdw-run');
+  assert.match(sdwRun, /^---\r?\nname:\s*sdw-run\b/m, 'embedded sdw-run text must contain its frontmatter name field');
+  assert.match(sdwRun, /^#\s+sdw-run\s*$/m, 'embedded sdw-run text must contain its body heading marker (# sdw-run)');
+  assert.equal(
+    sdwRun,
+    fs.readFileSync(path.join(skillsDir, 'sdw-run', 'SKILL.md'), 'utf8'),
+    'embedded sdw-run text must be the verbatim skills/sdw-run/SKILL.md embedded at build time'
+  );
+});
+
+test('AC9: generator run on a tmp fixture embeds fixture skill texts in the island', (t) => {
+  const token = 'fixture-island-token-00092';
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-run', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      const marked = `${original}\n${token}\n`;
+      assert.ok(marked !== original, 'fixture must mark the sdw-run body with a unique token');
+      fs.writeFileSync(skillPath, marked, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  const island = parseSkillsData(generated, 'fixture docs/index.html');
+  assert.equal(Object.keys(island).length, 15, `fixture island must hold all 15 fixture skills, found ${Object.keys(island).length}`);
+  assert.match(island['sdw-run'], /^---\r?\nname:\s*sdw-run\b/m, 'fixture island sdw-run text must contain its frontmatter name');
+  assert.ok(island['sdw-run'].includes(token), 'fixture island must embed the fixture sdw-run body token, proving build-time embedding');
+});
+
+test('AC10: site.js filters cards client-side from the search input and group pills without a reload', () => {
+  const html = readRequired(indexPath, 'docs/index.html (AC10 controls)');
+  const js = readRequired(jsPath, 'docs/assets/js/site.js (AC10 filtering)');
+  assert.match(html, /<input[^>]*\bid=["']skill-search["']/, 'catalog must render a search input (skill-search)');
+  assert.match(html, /id=["']filter-pills["']/, 'catalog must render the group filter pill container (filter-pills)');
+  for (const group of Object.keys(SKILL_GROUPS)) {
+    assert.ok(
+      html.includes(`data-filter="${group}"`),
+      `filter pills must offer the ${group} group filter`
+    );
+  }
+  assert.match(html, /data-filter=["']all["']/, 'filter pills must offer an all-groups filter');
+  // Search input listener.
+  assert.match(js, /getElementById\(\s*['"]skill-search['"]\s*\)|querySelector\(\s*['"]#skill-search['"]\s*\)/, 'site.js must bind the catalog search input');
+  assert.match(js, /searchInput\.addEventListener\(\s*['"]input['"]|addEventListener\(\s*['"]input['"]\s*,\s*applyCatalogFilter/, 'site.js must filter on search input events without a form submit or reload');
+  // Group pill listener.
+  assert.match(js, /filter-pill/, 'site.js must select the group filter pills (.filter-pill)');
+  assert.match(js, /addEventListener\(\s*['"]click['"]/, 'site.js must handle pill clicks');
+  assert.match(js, /data-filter/, 'site.js must read the selected group from the pill data-filter attribute');
+  // Filtering covers group (data-group), and name/description via card text.
+  assert.match(js, /getAttribute\(\s*['"]data-group['"]\s*\)/, 'group filtering must compare the card data-group attribute');
+  assert.match(js, /textContent\.toLowerCase\(\)/, 'search filtering must match the lower-cased card text (name and description are card text)');
+  assert.match(js, /toLowerCase\(\)/, 'search query must be lower-cased for case-insensitive matching');
+  assert.match(js, /indexOf\(query\)|includes\(\s*query\s*\)/, 'search filtering must test whether the card text contains the query');
+  assert.match(js, /toggleAttribute\(\s*['"]hidden['"]|classList\.(add|toggle)\(\s*['"]hidden/, 'filtering must hide non-matching cards in place (hidden toggle), without reloading');
+  assert.doesNotMatch(js, /location\.reload|\.submit\(\)/, 'catalog filtering must not reload the page');
+});
+
+test('AC10: every generated card carries data-name/data-group attributes and its description text', () => {
+  const html = readRequired(indexPath, 'docs/index.html (AC10 cards)');
+  const cards = [...html.matchAll(/<article\s+class="skill-card"([^>]*)>([\s\S]*?)<\/article>/g)];
+  assert.equal(cards.length, 15, `generated catalog must render exactly 15 skill cards, found ${cards.length}`);
+  const seen = new Set();
+  for (const [, attrs, inner] of cards) {
+    const name = attrs.match(/\bdata-name=["']([^"']+)["']/);
+    const group = attrs.match(/\bdata-group=["']([^"']+)["']/);
+    assert.ok(name, `every skill card must carry a data-name attribute for filtering, found attrs: ${attrs.trim()}`);
+    assert.ok(group, `every skill card must carry a data-group attribute for filtering, found attrs: ${attrs.trim()} (data-desc is optional; description search uses card text)`);
+    assert.ok(!seen.has(name[1]), `duplicate card for ${name[1]}`);
+    seen.add(name[1]);
+    assert.equal(GROUP_BY_SKILL[name[1]], group[1], `card for ${name[1]} must carry its spec group ${GROUP_BY_SKILL[name[1]]} in data-group, found ${group[1]}`);
+    assert.match(inner, new RegExp(`data-skill=["']${escapeRegExp(name[1])}["']`), `card for ${name[1]} must carry its View-skill button (data-skill)`);
+    const skillText = fs.readFileSync(path.join(skillsDir, name[1], 'SKILL.md'), 'utf8');
+    const description = frontmatterValue(skillText, 'description');
+    assert.ok(description, `${name[1]}/SKILL.md frontmatter must declare description`);
+    const cardText = decodeHtml(inner.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+    assert.ok(
+      cardText.includes(description.replace(/\s+/g, ' ')),
+      `card for ${name[1]} must show its description text so description search can match it`
+    );
+  }
+  assert.deepEqual([...seen].sort(), skillsOnDisk(), 'cards must cover exactly the 15 skills on disk');
+});
+
+test('AC11: a skill missing its description frontmatter field fails the build naming the skill', (t) => {
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-run', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      const broken = original.replace(/^description:.*$/m, '');
+      assert.ok(broken !== original, 'fixture must remove the sdw-run description line');
+      fs.writeFileSync(skillPath, broken, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.notEqual(proc.status, 0, `generator must exit non-zero when a skill lacks description, got 0: ${proc.stdout}${proc.stderr}`);
+  const output = `${proc.stdout}\n${proc.stderr}`;
+  assert.ok(output.includes('sdw-run'), `failure output must name the offending skill (sdw-run), got: ${output}`);
+  assert.match(output, /description/, 'failure output must name the missing description field');
+});
+
+test('AC11: a skill folder missing SKILL.md fails the build naming the skill', (t) => {
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      fs.rmSync(path.join(root, 'skills', 'sdw-run', 'SKILL.md'));
+      assert.ok(
+        fs.existsSync(path.join(root, 'skills', 'sdw-run')),
+        'fixture must keep the sdw-run folder so the missing file is the defect'
+      );
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.notEqual(proc.status, 0, `generator must exit non-zero when a skill folder lacks SKILL.md, got 0: ${proc.stdout}${proc.stderr}`);
+  const output = `${proc.stdout}\n${proc.stderr}`;
+  assert.ok(output.includes('sdw-run'), `failure output must name the offending skill (sdw-run), got: ${output}`);
+  assert.match(output, /SKILL\.md/, 'failure output must name the missing SKILL.md');
+});
+
+test('AC11: a skill with no group assignment fails the build naming the skill', (t) => {
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const dir = path.join(root, 'skills', 'sdw-ungrouped-fixture');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, 'SKILL.md'),
+        [
+          '---',
+          'name: sdw-ungrouped-fixture',
+          'description: Fixture skill with no catalog group assignment.',
+          'invocation_names:',
+          '  - sdw-ungrouped-fixture',
+          '---',
+          '# sdw-ungrouped-fixture',
+          '',
+          'Fixture body.',
+          ''
+        ].join('\n'),
+        'utf8'
+      );
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.notEqual(proc.status, 0, `generator must exit non-zero for an ungrouped skill, got 0: ${proc.stdout}${proc.stderr}`);
+  const output = `${proc.stdout}\n${proc.stderr}`;
+  assert.ok(output.includes('sdw-ungrouped-fixture'), `failure output must name the ungrouped skill, got: ${output}`);
+  assert.match(output, /group/i, 'failure output must name the missing group assignment');
+});
+
+test('AC11: the deploy workflow cannot publish when generation fails (generator before upload, deploy needs build)', () => {
+  const yml = readRequired(workflowPath, '.github/workflows/deploy-site.yml (AC11)');
+  const generateAt = yml.indexOf('scripts/build-site.cjs');
+  const uploadAt = yml.search(/actions\/upload-pages-artifact/);
+  const verifyAt = yml.search(/site-version/);
+  assert.ok(generateAt !== -1, 'build job must run scripts/build-site.cjs');
+  assert.ok(uploadAt !== -1, 'build job must upload the Pages artifact');
+  assert.ok(generateAt < uploadAt, 'generator must run before the artifact upload so a failed build uploads nothing');
+  assert.ok(verifyAt === -1 || generateAt < verifyAt, 'footer verification must run after generation');
+  assert.match(yml, /deploy:[\s\S]{0,300}?needs:\s*\[?\s*build\b/, 'deploy job must need the build job, so a failed generation never deploys');
+});
+
+test('AC12: committed footer version equals package.json and a generator run stamps the fixture version', (t) => {
+  const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  assert.ok(pkg.version, 'package.json must declare a version');
+  const html = readRequired(indexPath, 'docs/index.html (AC12 footer)');
+  const committed = html.match(/<span[^>]*\bid=["']site-version["'][^>]*>([^<]*)<\/span>/);
+  assert.ok(committed, 'committed index.html must carry the footer site-version stamp');
+  assert.equal(
+    committed[1].trim(),
+    `v${pkg.version}`,
+    `committed footer version must equal package.json version v${pkg.version}, found ${committed[1].trim()}`
+  );
+
+  const fixtureRoot = makeFixtureRoot(t, { version: '9.9.9-fixture' });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  assert.match(proc.stdout, /9\.9\.9-fixture/, 'generator output must report the stamped fixture version');
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  const stamped = generated.match(/<span[^>]*\bid=["']site-version["'][^>]*>([^<]*)<\/span>/);
+  assert.ok(stamped, 'generated index.html must carry the footer site-version stamp');
+  assert.equal(stamped[1].trim(), 'v9.9.9-fixture', 'after a generator run the footer version must equal the (fixture) package.json version');
+});
+
+test('AC12: deploy workflow fails with exit 1 when the footer version differs from package.json', () => {
+  const yml = readRequired(workflowPath, '.github/workflows/deploy-site.yml (AC12 verification)');
+  assert.match(yml, /site-version/, 'workflow must read the footer site-version stamp');
+  assert.match(yml, /package\.json/, 'workflow must read the package.json version');
+  assert.match(yml, /exit\s+1\b/, 'workflow version check must exit 1 on mismatch');
+  const generateAt = yml.indexOf('scripts/build-site.cjs');
+  const verifyAt = yml.search(/site-version/);
+  const uploadAt = yml.search(/actions\/upload-pages-artifact/);
+  assert.ok(generateAt !== -1 && verifyAt !== -1 && uploadAt !== -1, 'workflow must generate, verify the footer version, then upload');
+  assert.ok(generateAt < verifyAt, 'footer verification must run after generation stamps the version');
+  assert.ok(verifyAt < uploadAt, 'footer verification must run before the artifact upload so a mismatch never deploys');
+  const verifyRegion = yml.slice(yml.lastIndexOf('- name:', verifyAt), uploadAt === -1 ? undefined : uploadAt);
+  assert.match(verifyRegion, /exit\s+1\b/, 'the footer/package version verification step itself must exit 1 on mismatch');
+  assert.match(verifyRegion, /!=\s*|!==|-ne\b/, 'the verification step must compare footer and package versions for inequality');
+});
+
+// AC14 is manual post-deploy verification: the orchestrator sets the
+// repository homepage to the Pages URL after the first successful live
+// deploy (gh repo edit --homepage), so the About website link never
+// points at a 404. It cannot be asserted offline or in CI before that
+// deploy exists, so it is intentionally not faked here.
+test('AC14: repository homepage is set to the Pages URL after the first successful deploy (manual post-deploy)', {
+  skip: 'AC14 is manual post-deploy verification (orchestrator sets repo homepage after live deploy); not CI-assertable'
+}, () => {});
+
+test('AC13: index.html carries the README project- and global-scope npx skills commands, each with a copy button', () => {
+  const readme = readRequired(readmePath, 'README.md (AC13 Quickstart source)');
+  const html = readRequired(indexPath, 'docs/index.html (AC13 install)');
+  const js = readRequired(jsPath, 'docs/assets/js/site.js (AC13 copy wiring)');
+  const projectCommand = 'npx skills add jpolvora/spec-driven-workflow --all';
+  const globalCommand = 'npx skills add jpolvora/spec-driven-workflow -g --all';
+  assert.ok(readme.includes(projectCommand), `README Quickstart must state the project-scope command: ${projectCommand}`);
+  assert.ok(readme.includes(globalCommand), `README Quickstart must state the global-scope command: ${globalCommand}`);
+  assert.ok(html.includes(projectCommand), 'index.html must include the project-scope npx skills install command matching the README Quickstart');
+  assert.ok(html.includes(globalCommand), 'index.html must include the global-scope npx skills install command matching the README Quickstart');
+  assert.match(html, /Project scope/, 'install section must label the project-scope command');
+  assert.match(html, /Global scope/, 'install section must label the global-scope command');
+  for (const [command, label] of [[projectCommand, 'project-scope'], [globalCommand, 'global-scope']]) {
+    const button = new RegExp(`<button[^>]*data-copy[^>]*data-copy-text=["']${escapeRegExp(command)}["']`);
+    assert.match(html, button, `the ${label} install command must have its own copy button (data-copy with data-copy-text="${command}")`);
+  }
+  assert.match(js, /querySelectorAll\(\s*['"]\[data-copy\]['"]\s*\)/, 'site.js must wire every data-copy button to copy its command');
+});
+
+test('AC15: running the generator twice on unchanged fixture inputs produces byte-identical output', (t) => {
+  const fixtureRoot = makeFixtureRoot(t);
+  const first = runGenerator(fixtureRoot);
+  assert.equal(first.status, 0, `first generator run must exit 0, got ${first.status}: ${first.stdout}${first.stderr}`);
+  const firstBytes = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'));
+  const second = runGenerator(fixtureRoot);
+  assert.equal(second.status, 0, `second generator run must exit 0, got ${second.status}: ${second.stdout}${second.stderr}`);
+  const secondBytes = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'));
+  assert.ok(
+    firstBytes.equals(secondBytes),
+    `generator output must be byte-identical across two runs on unchanged inputs (first ${firstBytes.length} bytes, second ${secondBytes.length} bytes)`
+  );
+});

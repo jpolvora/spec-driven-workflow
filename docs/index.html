@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en-US" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spec-Driven Workflow — Spec in. Verified PR out.</title>
+  <meta name="description" content="Spec-Driven Workflow (SDW): a written specification goes through an 8-step pipeline of named gates and comes out as a verified, reviewed pull request. 15 skills, configurable conformance gate (default 8/10), zero runtime dependencies, GitHub or Azure DevOps.">
+  <link rel="canonical" href="https://jpolvora.github.io/spec-driven-workflow/">
+  <meta name="robots" content="index, follow">
+  <meta name="author" content="Jone Polvora">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://jpolvora.github.io/spec-driven-workflow/">
+  <meta property="og:site_name" content="Spec-Driven Workflow">
+  <meta property="og:title" content="Spec-Driven Workflow — Spec in. Verified PR out.">
+  <meta property="og:description" content="A written specification goes through an 8-step pipeline of named gates and comes out as a verified, reviewed pull request. 15 skills, default conformance gate 8/10, zero runtime dependencies.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Spec-Driven Workflow — Spec in. Verified PR out.">
+  <meta name="twitter:description" content="8-step pipeline, 15 skills, configurable conformance gate (default 8/10), zero runtime dependencies, GitHub or Azure DevOps through one provider contract.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="alternate" type="text/plain" href="https://jpolvora.github.io/spec-driven-workflow/llms.txt" title="LLM-readable project summary">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Spec-Driven Workflow",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "url": "https://jpolvora.github.io/spec-driven-workflow/",
+    "codeRepository": "https://github.com/jpolvora/spec-driven-workflow",
+    "description": "Deterministic framework for spec-driven development with AI coding agents: a written specification goes through an 8-step pipeline and only named gates decide whether work advances. 15 skills, default conformance gate 8/10, zero runtime dependencies, GitHub or Azure DevOps through one provider contract.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is Spec-Driven Workflow?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "SDW is a deterministic framework for spec-driven development with AI coding agents. A written specification goes through an 8-step pipeline (plan, implement with evidence, scored verification, code review, PR shipping) and only named gates decide whether work advances."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How many skills does SDW ship, and what is the conformance gate?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "SDW ships 15 sdw-* skills. Each acceptance criterion is scored for conformance; below the configured minimum (default 8/10) the work loops back for rework, and a missing or malformed verdict fails closed."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which source control systems does SDW support?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "GitHub or Azure DevOps through one provider contract, or none for local-only work. SDW has zero runtime dependencies and uses the Node.js 22 standard library only."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+
+<a class="skip-link" href="#content">Skip to content</a>
+
+<div class="scroll-progress-bar" id="scroll-progress" aria-hidden="true"></div>
+
+<aside class="dot-nav" aria-label="Section navigation">
+  <a href="#features" class="dot-nav-item" data-section="features"><span class="tooltip">Features</span></a>
+  <a href="#how-it-works" class="dot-nav-item" data-section="how-it-works"><span class="tooltip">How It Works</span></a>
+  <a href="#workflows" class="dot-nav-item" data-section="workflows"><span class="tooltip">Workflows</span></a>
+  <a href="#catalog" class="dot-nav-item" data-section="catalog"><span class="tooltip">Skills Catalog</span></a>
+  <a href="#install" class="dot-nav-item" data-section="install"><span class="tooltip">Install</span></a>
+  <a href="#faq" class="dot-nav-item" data-section="faq"><span class="tooltip">FAQ</span></a>
+</aside>
+
+<header id="site-header" class="site-header">
+  <div class="nav-inner">
+    <a href="#hero" class="brand">
+      <span class="brand-icon" aria-hidden="true">SDW</span>
+      <span class="brand-text">Spec-Driven Workflow</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#workflows">Workflows</a>
+      <a href="#catalog">Skills</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-right">
+      <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle theme" title="Toggle dark/light theme">
+        <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <a href="#install" class="nav-install-btn">Install</a>
+      <a href="https://github.com/jpolvora/spec-driven-workflow" class="star-btn" target="_blank" rel="noopener" title="Star on GitHub" aria-label="Star Spec-Driven Workflow on GitHub">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"></path></svg>
+        <span class="star-text">Star</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="content" tabindex="-1">
+
+  <section id="hero" class="hero" aria-labelledby="hero-title">
+    <a href="#features" class="hero-badge">
+      <span class="badge-dot" aria-hidden="true"></span>
+      <span>Deterministic spec-driven development</span>
+      <span class="badge-sep" aria-hidden="true">&bull;</span>
+      <span class="badge-mono">15 skills &middot; 8-step pipeline</span>
+    </a>
+    <h1 id="hero-title">Spec in. <span class="gradient-text">Verified PR out.</span></h1>
+    <p class="hero-subtitle">SDW turns a written specification into a verified, reviewed pull request through named gates on any coding agent. No prompt soup, no skipped verification, no &ldquo;done&rdquo; claims without evidence.</p>
+    <div class="hero-proof">
+      <span class="hero-proof-tag">Conformance gate &ge; 8/10 by default</span>
+      <span class="hero-proof-note">configurable in <code>.sdw/config.json</code>; below the minimum, work loops back for rework</span>
+    </div>
+    <div class="hero-cta-row">
+      <a href="#install" class="btn-primary">Install with npx</a>
+      <a href="#how-it-works" class="btn-secondary">Explore the pipeline &rarr;</a>
+    </div>
+
+    <div class="terminal-widget" data-terminal>
+      <div class="terminal-header">
+        <div class="terminal-dots" aria-hidden="true">
+          <span class="terminal-dot red"></span>
+          <span class="terminal-dot yellow"></span>
+          <span class="terminal-dot green"></span>
+        </div>
+        <div class="terminal-scope-tabs" data-scope-tabs role="tablist" aria-label="Install scope">
+          <button type="button" class="terminal-scope-tab active" data-scope="project" role="tab" aria-selected="true">Project</button>
+          <button type="button" class="terminal-scope-tab" data-scope="global" role="tab" aria-selected="false">Global</button>
+        </div>
+        <button type="button" class="copy-btn" data-copy aria-label="Copy install command">Copy</button>
+      </div>
+      <div class="terminal-body">
+        <div class="terminal-cmd">
+          <span class="terminal-prompt" aria-hidden="true">$</span>
+          <code id="hero-scope-command" data-scope-command data-project="npx skills add jpolvora/spec-driven-workflow --all" data-global="npx skills add jpolvora/spec-driven-workflow -g --all">npx skills add jpolvora/spec-driven-workflow --all</code>
+        </div>
+        <p class="terminal-note">Project scope installs into <code>./.agents/skills/</code>; Global scope installs once into <code>$HOME/.agents/skills/</code>. Requires Node.js 22.20 or later.</p>
+      </div>
+    </div>
+
+    <div class="metrics-strip" aria-label="Headline statistics">
+      <div class="metric">
+        <div class="metric-val">8-step</div>
+        <div class="metric-label">pipeline, spec to converged PR</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">15 skills</div>
+        <div class="metric-label"><code>sdw-*</code> skills, installable with <code>npx skills</code></div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">8/10</div>
+        <div class="metric-label">default conformance gate, configurable</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">Zero runtime</div>
+        <div class="metric-label">zero runtime dependencies; Node.js 22 stdlib only</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="section features-section" aria-labelledby="features-title">
+    <div class="section-header">
+      <h2 id="features-title">Why teams switch to SDW</h2>
+      <p class="section-subtitle">Every claim below traces to FEATURES.md and README.md. No capability is promised that neither document states.</p>
+    </div>
+    <div class="features-grid">
+      <article class="feature-card">
+        <span class="feature-glyph" aria-hidden="true">SC</span>
+        <h3>The spec is the contract</h3>
+        <p>Requirements become EARS acceptance criteria in a versioned spec file, so implementation, scoring, and review all trace back to one contract instead of chat history.</p>
+      </article>
+      <article class="feature-card">
+        <span class="feature-glyph" aria-hidden="true">FC</span>
+        <h3>Fail-closed gates</h3>
+        <p>Build/test verification, a per-criterion conformance score, a secrets leak scan, and review-thread convergence must pass before delivery. A missing or malformed verdict stops the pipeline instead of approving weak work.</p>
+      </article>
+      <article class="feature-card">
+        <span class="feature-glyph" aria-hidden="true">EV</span>
+        <h3>Evidence, not claims</h3>
+        <p>Each task finishes with schema-validated evidence corroborated against a hash baseline captured at dispatch, so inherited or unrelated edits never count as done.</p>
+      </article>
+      <article class="feature-card">
+        <span class="feature-glyph" aria-hidden="true">LC</span>
+        <h3>Lean context, room to think</h3>
+        <p>Tier 1 skill entrypoints stay at or under ~120 lines (<code>sdw-rules</code> at or under 80) with progressive disclosure, keeping the context window for your actual project code.</p>
+      </article>
+      <article class="feature-card">
+        <span class="feature-glyph" aria-hidden="true">AU</span>
+        <h3>Auditable runs</h3>
+        <p>Steps persist human-readable artifacts (refinement, DAG plan, scoring, review) under <code>.sdw/state/</code>, and an interrupted run can be inspected and resumed.</p>
+      </article>
+      <article class="feature-card">
+        <span class="feature-glyph" aria-hidden="true">BQ</span>
+        <h3>Point it at a batch queue</h3>
+        <p><code>sdw-batch</code> runs several specifications back to back in a batch queue, each as its own single-spec <code>sdw-run</code>; <code>sdw-retro</code> reports friction signals after a run without changing code.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="section how-section" aria-labelledby="how-title">
+    <div class="section-header">
+      <h2 id="how-title">How it works: the 8-step <code>sdw-run</code> pipeline</h2>
+      <p class="section-subtitle">One specification, eight named steps. Each step hands a persisted artifact to the next, and only named gates decide whether work advances.</p>
+    </div>
+
+    <div class="how-tabs" data-tabs>
+      <div class="tabs-list" role="tablist" aria-label="Workflow views">
+        <button type="button" class="tab-btn active" data-tab="single" role="tab" id="tab-single" aria-selected="true" aria-controls="how-panel-single">Single run</button>
+        <button type="button" class="tab-btn" data-tab="batch" role="tab" id="tab-batch" aria-selected="false" aria-controls="how-panel-batch">Batch</button>
+        <button type="button" class="tab-btn" data-tab="second-pass" role="tab" id="tab-second-pass" aria-selected="false" aria-controls="how-panel-second-pass">Second-pass</button>
+        <button type="button" class="tab-btn" data-tab="sandbox" role="tab" id="tab-sandbox" aria-selected="false" aria-controls="how-panel-sandbox">Sandbox</button>
+      </div>
+
+      <div class="tab-panel active" data-tab-panel="single" id="how-panel-single" role="tabpanel" aria-labelledby="tab-single">
+        <ol class="steps-list">
+          <li class="step-item">
+            <span class="step-number" aria-hidden="true">1</span>
+            <div class="step-body">
+              <h3>Spec Ingestion &amp; Agentic Derivation</h3>
+              <p>A human spec or tracker issue becomes an agent-ready specification. Skipped automatically when the input is already formatted for agentic execution.</p>
+              <span class="step-artifact">Handoff: agent-ready specification</span>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-number" aria-hidden="true">2</span>
+            <div class="step-body">
+              <h3>Refinement Round (Grilling + Technical Planning)</h3>
+              <p>Decision gaps are grilled and resolved against project context, and a technical blueprint (<code>targetFiles</code>, <code>architecturalApproach</code>, <code>testPlan</code>) is persisted as <code>{slug}-step-2.md</code>.</p>
+              <span class="step-artifact">Handoff: {slug}-step-2.md refinement artifact</span>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-number" aria-hidden="true">3</span>
+            <div class="step-body">
+              <h3>Complexity Analysis &amp; DAG Task Decomposition</h3>
+              <p>The blueprint becomes a Directed Acyclic Graph (DAG) of atomic tasks with context-fenced prompts, persisted as <code>{slug}-step-3.md</code>. Target files resolve only from what the spec names.</p>
+              <span class="step-artifact">Handoff: {slug}-step-3.md DAG plan</span>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-number" aria-hidden="true">4</span>
+            <div class="step-body">
+              <h3>Sequential Subagent Dispatch &amp; Evidence Gate</h3>
+              <p>Exactly one DAG task is dispatched at a time. Each task finishes with schema-validated evidence corroborated against the dispatch hash baseline, then build/test verification runs.</p>
+              <span class="step-artifact">Gate: evidence corroborated; build/test verification passes</span>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-number" aria-hidden="true">5</span>
+            <div class="step-body">
+              <h3>LLM-Judge Conformance Scoring</h3>
+              <p>An LLM judge fenced to the acceptance criteria plus the diff derives <code>round(verified / total * 10)</code> per-criterion verdicts, persisted as <code>{slug}-step-5.md</code>.</p>
+              <span class="step-artifact">Gate outcome: score at or above the configurable threshold (default 8/10) advances; below it, work loops back for rework. Zero criteria, an unavailable judge, or a malformed verdict fails closed.</span>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-number" aria-hidden="true">6</span>
+            <div class="step-body">
+              <h3>Delivery Commit &amp; Quality Guard</h3>
+              <p>Delivery is refused if implementation is incomplete, any task is unaccepted, or any verification gate failed. A pre-commit secrets scan runs when enabled, then a structured <code>feat(...)</code> commit is created.</p>
+              <span class="step-artifact">Gate: every prior gate passes; secrets scan clean when enabled</span>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-number" aria-hidden="true">7</span>
+            <div class="step-body">
+              <h3>Automated Code Review Loop</h3>
+              <p><code>sdw-code-review</code> reviews the diff against <code>sdw-rules</code>, writes fix plan <code>{slug}-step-7.md</code>, and applies surgical fixes in an iterative loop until the diff is clean.</p>
+              <span class="step-artifact">Gate: review loop clean; no blocking findings remain</span>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-number" aria-hidden="true">8</span>
+            <div class="step-body">
+              <h3>PR Preparation, Delivery &amp; Review Convergence</h3>
+              <p><code>sdw-ship-pr</code> runs pre-PR gates, opens the pull request on the configured integration lane (GitHub or Azure DevOps through one provider contract), and converges review threads before the spec index is marked completed.</p>
+              <span class="step-artifact">Gate outcome: pre-PR gates pass and review threads converge; unresolved threads report review_pending instead of merging</span>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="batch" id="how-panel-batch" role="tabpanel" aria-labelledby="tab-batch" hidden>
+        <h3>Batch: a queue of single runs</h3>
+        <p><code>sdw-batch</code> runs several specifications back to back. Each queued spec delegates to <code>sdw-run</code> as its own independent single-specification run, so implementation, scoring, delivery, review, and PR shipping stay in the single-run pipeline. The queue halts on failure by default; <code>--continue-on-error</code> records the failure and advances.</p>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="second-pass" id="how-panel-second-pass" role="tabpanel" aria-labelledby="tab-second-pass" hidden>
+        <h3>Second-pass: re-run a delivered spec</h3>
+        <p>The <code>--second-pass</code> refinement re-runs a delivered specification to audit each acceptance criterion against the delivered code, tests, configuration, and documentation, implements what is missing or drifted, then simplifies inside the same scope. It always writes <code>{slug}-refine.md</code> and commits as <code>refine({slug}): second pass refinement</code> only when files changed.</p>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="sandbox" id="how-panel-sandbox" role="tabpanel" aria-labelledby="tab-sandbox" hidden>
+        <h3>Sandbox: a full rehearsal, isolated</h3>
+        <p><code>--sandbox</code> executes the entire 8-step pipeline against an isolated shallow single-branch clone of <code>HEAD</code>, with push and SCM delivery forced off. <code>--dry-run</code> validates the specification and prints the plan without creating state, artifacts, branches, or clones.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="workflows" class="section workflows-section" aria-labelledby="workflows-title">
+    <div class="section-header">
+      <h2 id="workflows-title">Workflows</h2>
+      <p class="section-subtitle">Four ways to run the same pipeline, from one spec to a whole queue.</p>
+    </div>
+    <div class="workflows-grid">
+      <article class="workflow-card">
+        <h3><code>sdw-run</code></h3>
+        <p>End-to-end delivery for exactly one specification: ingestion, grilling, DAG planning, evidence-gated implementation, conformance scoring, delivery commit, code review, and PR preparation.</p>
+        <span class="workflow-tag">One spec, 8 steps</span>
+      </article>
+      <article class="workflow-card">
+        <h3><code>sdw-batch</code></h3>
+        <p>A multi-specification queue that delegates each item to <code>sdw-run</code> as a single run and waits for its exit code. Halt on failure by default, or continue and record failures.</p>
+        <span class="workflow-tag">Queue, then loop</span>
+      </article>
+      <article class="workflow-card">
+        <h3><code>--second-pass</code></h3>
+        <p>Re-run a delivered spec to audit every acceptance criterion against delivered code, tests, config, and docs; implement drift, then simplify inside the same scope.</p>
+        <span class="workflow-tag">Audit what shipped</span>
+      </article>
+      <article class="workflow-card">
+        <h3><code>--sandbox</code></h3>
+        <p>Execute the whole pipeline against an isolated clone with SCM delivery off, or use <code>--dry-run</code> to validate and print the plan without side effects.</p>
+        <span class="workflow-tag">Rehearse safely</span>
+      </article>
+    </div>
+  </section>
+
+  <section id="catalog" class="section catalog-section" aria-labelledby="catalog-title">
+    <div class="catalog-header-wrap">
+      <div>
+        <h2 id="catalog-title">Skills catalog</h2>
+        <p class="section-subtitle">Every shipped skill, generated at build time from <code>skills/*/SKILL.md</code> frontmatter. A skill change updates this catalog without a site edit.</p>
+      </div>
+      <div class="catalog-stats">
+        <span class="catalog-counter"><strong id="visible-skills-count">15</strong> skills shown</span>
+      </div>
+    </div>
+
+    <div class="catalog-controls">
+      <div class="search-box">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="skill-search" placeholder="Search skills by name, description, or group..." aria-label="Search skills">
+      </div>
+      <div class="filter-pills" id="filter-pills" role="group" aria-label="Filter skills by group">
+        <button type="button" class="filter-pill active" data-filter="all">All Skills</button>
+        <button type="button" class="filter-pill" data-filter="Foundation">Foundation</button>
+        <button type="button" class="filter-pill" data-filter="Spec and config">Spec and config</button>
+        <button type="button" class="filter-pill" data-filter="Orchestration">Orchestration</button>
+        <button type="button" class="filter-pill" data-filter="Quality">Quality</button>
+        <button type="button" class="filter-pill" data-filter="Delivery">Delivery</button>
+        <button type="button" class="filter-pill" data-filter="Knowledge">Knowledge</button>
+      </div>
+    </div>
+
+    <div id="skills-catalog" class="skill-grid">
+<!-- BEGIN GENERATED: skills catalog -->
+    <article class="skill-card" data-name="sdw-router" data-group="Foundation">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-router</h3>
+        <span class="group-badge">Foundation</span>
+      </div>
+      <p class="skill-desc">Always-autoloaded router that dispatches user prompts and intents across all SDW skills.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-router</span>
+        <span class="invocation-chip">sdw-router scan</span>
+        <span class="invocation-chip">sdw-router route</span>
+        <span class="invocation-chip">sdw-router doctor</span>
+        <span class="invocation-chip">router</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-router" data-path="skills/sdw-router/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-rules" data-group="Foundation">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-rules</h3>
+        <span class="group-badge">Foundation</span>
+      </div>
+      <p class="skill-desc">Non-negotiable product rules — plan before change, explicit authorization, simplicity, surgical scope, empirical verification, and product guarantees.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-rules</span>
+        <span class="invocation-chip">sdw-rules doctor</span>
+        <span class="invocation-chip">sdw-rules audit-spec</span>
+        <span class="invocation-chip">sdw-rules log-trap</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-rules" data-path="skills/sdw-rules/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-config" data-group="Spec and config">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-config</h3>
+        <span class="group-badge">Spec and config</span>
+      </div>
+      <p class="skill-desc">Manage .sdw project configuration and directory structure. Trigger when initializing .sdw in a project, verifying .sdw structure, or parsing .sdw/config.json.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-config</span>
+        <span class="invocation-chip">sdw-config init</span>
+        <span class="invocation-chip">sdw-config sync</span>
+        <span class="invocation-chip">sdw-config check</span>
+        <span class="invocation-chip">sdw-config parse</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-config" data-path="skills/sdw-config/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-doctor" data-group="Spec and config">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-doctor</h3>
+        <span class="group-badge">Spec and config</span>
+      </div>
+      <p class="skill-desc">Installation and workspace health checker for SDW skills across upstream, local, global, and hybrid modes.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-doctor</span>
+        <span class="invocation-chip">sdw-doctor check</span>
+        <span class="invocation-chip">sdw-doctor test</span>
+        <span class="invocation-chip">sdw-doctor doctor</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-doctor" data-path="skills/sdw-doctor/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-project" data-group="Spec and config">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-project</h3>
+        <span class="group-badge">Spec and config</span>
+      </div>
+      <p class="skill-desc">Maintain the optional auto-generated Product Constitution, a current-state rollup derived only from implemented specifications.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-project</span>
+        <span class="invocation-chip">sdw-project update</span>
+        <span class="invocation-chip">sdw-project bootstrap</span>
+        <span class="invocation-chip">sdw-project check</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-project" data-path="skills/sdw-project/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-spec" data-group="Spec and config">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-spec</h3>
+        <span class="group-badge">Spec and config</span>
+      </div>
+      <p class="skill-desc">Specification lifecycle, authoring, synchronization, and formatting manager integrated with sdw-run.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-spec</span>
+        <span class="invocation-chip">sdw-spec init</span>
+        <span class="invocation-chip">sdw-spec list</span>
+        <span class="invocation-chip">sdw-spec new</span>
+        <span class="invocation-chip">sdw-spec import</span>
+        <span class="invocation-chip">sdw-spec sync</span>
+        <span class="invocation-chip">sdw-spec validate</span>
+        <span class="invocation-chip">sdw-spec archive</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-spec" data-path="skills/sdw-spec/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-batch" data-group="Orchestration">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-batch</h3>
+        <span class="group-badge">Orchestration</span>
+      </div>
+      <p class="skill-desc">Queue multiple specifications and delegate each one to sdw-run as an independent single-specification run.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-batch</span>
+        <span class="invocation-chip">sdw-batch run</span>
+        <span class="invocation-chip">sdw-batch resume</span>
+        <span class="invocation-chip">sdw-batch status</span>
+        <span class="invocation-chip">batch</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-batch" data-path="skills/sdw-batch/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-retro" data-group="Orchestration">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-retro</h3>
+        <span class="group-badge">Orchestration</span>
+      </div>
+      <p class="skill-desc">Retrospective over a completed sdw-run run, automatic when retro.enabled is true, reporting evidence-bound friction signals, transcript command slips, and improvement candidates.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-retro</span>
+        <span class="invocation-chip">retro run</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-retro" data-path="skills/sdw-retro/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-run" data-group="Orchestration">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-run</h3>
+        <span class="group-badge">Orchestration</span>
+      </div>
+      <p class="skill-desc">End-to-end workflow orchestrator that coordinates spec execution, subagent dispatch, review loops, and delivery.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-run</span>
+        <span class="invocation-chip">sdw-run run</span>
+        <span class="invocation-chip">sdw-run implement</span>
+        <span class="invocation-chip">sdw-run resume</span>
+        <span class="invocation-chip">sdw-run status</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-run" data-path="skills/sdw-run/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-code-review" data-group="Quality">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-code-review</h3>
+        <span class="group-badge">Quality</span>
+      </div>
+      <p class="skill-desc">Deep working-tree code review, actionable fix planning, and orchestrator delegation.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-code-review</span>
+        <span class="invocation-chip">sdw-code-review run</span>
+        <span class="invocation-chip">sdw-code-review fix</span>
+        <span class="invocation-chip">sdw-code-review doctor</span>
+        <span class="invocation-chip">code-review</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-code-review" data-path="skills/sdw-code-review/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-fixer" data-group="Quality">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-fixer</h3>
+        <span class="group-badge">Quality</span>
+      </div>
+      <p class="skill-desc">Shared findings intake and surgical remediation for SDW review, verification, and ship loops.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-fixer</span>
+        <span class="invocation-chip">sdw-fixer run</span>
+        <span class="invocation-chip">sdw-fixer doctor</span>
+        <span class="invocation-chip">fixer</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-fixer" data-path="skills/sdw-fixer/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-security-checks" data-group="Quality">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-security-checks</h3>
+        <span class="group-badge">Quality</span>
+      </div>
+      <p class="skill-desc">Configurable pre-commit secrets, credentials, and PII leak gate scanner</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-security-checks</span>
+        <span class="invocation-chip">sdw-security-checks scan</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-security-checks" data-path="skills/sdw-security-checks/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-changelog" data-group="Delivery">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-changelog</h3>
+        <span class="group-badge">Delivery</span>
+      </div>
+      <p class="skill-desc">Record completed task delivery history by appending prompt, work, and result entries to the project changelog.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-changelog</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-changelog" data-path="skills/sdw-changelog/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-ship-pr" data-group="Delivery">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-ship-pr</h3>
+        <span class="group-badge">Delivery</span>
+      </div>
+      <p class="skill-desc">Standalone PR shipping, pre-PR requirement checks, SCM PR creation/reuse, and review convergence.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-ship-pr</span>
+        <span class="invocation-chip">ship-pr</span>
+        <span class="invocation-chip">sdw-ship-pr list-threads</span>
+        <span class="invocation-chip">sdw-ship-pr resolve-thread</span>
+        <span class="invocation-chip">sdw-ship-pr check-status</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-ship-pr" data-path="skills/sdw-ship-pr/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+    <article class="skill-card" data-name="sdw-memory" data-group="Knowledge">
+      <div class="skill-card-top">
+        <h3 class="skill-name">sdw-memory</h3>
+        <span class="group-badge">Knowledge</span>
+      </div>
+      <p class="skill-desc">Central product knowledge wrapper — query, record, consolidate, and classify traps, gaps, patterns, and errors across pluggable store backends.</p>
+      <div class="invocation-chips" aria-label="Invocation names">
+        <span class="invocation-chip">sdw-memory</span>
+        <span class="invocation-chip">sdw-memory query</span>
+        <span class="invocation-chip">sdw-memory record</span>
+        <span class="invocation-chip">sdw-memory consolidate</span>
+        <span class="invocation-chip">sdw-memory classify</span>
+        <span class="invocation-chip">memory</span>
+      </div>
+      <button type="button" class="view-skill-btn" data-skill="sdw-memory" data-path="skills/sdw-memory/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+    </article>
+<!-- END GENERATED: skills catalog -->
+    </div>
+    <div id="no-results" class="no-results" hidden>
+      <h3>No matching skills found</h3>
+      <p>Try another search term or clear the group filter.</p>
+    </div>
+  </section>
+
+  <section id="install" class="section install-section" aria-labelledby="install-title">
+    <div class="section-header">
+      <h2 id="install-title">Installation</h2>
+      <p class="section-subtitle">Install the 15 <code>sdw-*</code> skills with <code>npx skills</code> (Node.js 22.20 or later), then initialize the <code>.sdw/</code> workspace.</p>
+    </div>
+
+    <div class="terminal-widget" data-terminal>
+      <div class="terminal-header">
+        <div class="terminal-dots" aria-hidden="true">
+          <span class="terminal-dot red"></span>
+          <span class="terminal-dot yellow"></span>
+          <span class="terminal-dot green"></span>
+        </div>
+        <div class="terminal-scope-tabs" data-scope-tabs role="tablist" aria-label="Install scope">
+          <button type="button" class="terminal-scope-tab active" data-scope="project" role="tab" aria-selected="true">Project</button>
+          <button type="button" class="terminal-scope-tab" data-scope="global" role="tab" aria-selected="false">Global</button>
+        </div>
+        <button type="button" class="copy-btn" data-copy aria-label="Copy install command">Copy</button>
+      </div>
+      <div class="terminal-body">
+        <div class="terminal-cmd">
+          <span class="terminal-prompt" aria-hidden="true">$</span>
+          <code id="install-scope-command" data-scope-command data-project="npx skills add jpolvora/spec-driven-workflow --all" data-global="npx skills add jpolvora/spec-driven-workflow -g --all">npx skills add jpolvora/spec-driven-workflow --all</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="install-commands">
+      <div class="install-command-row">
+        <span class="install-command-label">Project scope</span>
+        <code>npx skills add jpolvora/spec-driven-workflow --all</code>
+        <button type="button" class="copy-btn" data-copy data-copy-text="npx skills add jpolvora/spec-driven-workflow --all" aria-label="Copy project-scope install command">Copy</button>
+      </div>
+      <div class="install-command-row">
+        <span class="install-command-label">Global scope</span>
+        <code>npx skills add jpolvora/spec-driven-workflow -g --all</code>
+        <button type="button" class="copy-btn" data-copy data-copy-text="npx skills add jpolvora/spec-driven-workflow -g --all" aria-label="Copy global-scope install command">Copy</button>
+      </div>
+      <div class="install-command-row">
+        <span class="install-command-label">Initialize workspace</span>
+        <code>node .agents/skills/sdw-config/scripts/sdw_config.cjs init</code>
+        <button type="button" class="copy-btn" data-copy data-copy-text="node .agents/skills/sdw-config/scripts/sdw_config.cjs init" aria-label="Copy workspace init command">Copy</button>
+      </div>
+      <div class="install-command-row">
+        <span class="install-command-label">Verify installation</span>
+        <code>node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check</code>
+        <button type="button" class="copy-btn" data-copy data-copy-text="node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check" aria-label="Copy installation check command">Copy</button>
+      </div>
+    </div>
+    <p class="section-note">Project scope installs into <code>./.agents/skills/</code> and is committed with your project; global scope installs into <code>$HOME/.agents/skills/</code> and is available across all projects. The one-liner installs everything discoverable, including <code>ws-memo</code>.</p>
+  </section>
+
+  <section id="faq" class="section faq-section" aria-labelledby="faq-title">
+    <div class="section-header">
+      <h2 id="faq-title">FAQ</h2>
+      <p class="section-subtitle">Short answers; the canonical detail lives in README.md, FEATURES.md, and GLOSSARY.md.</p>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>What is Spec-Driven Workflow?</summary>
+        <p>SDW is a deterministic framework for spec-driven development with AI coding agents: a written specification goes through an 8-step pipeline and only named gates decide whether work advances. Spec in, verified PR out.</p>
+      </details>
+      <details class="faq-item">
+        <summary>How many skills are there, and what is the conformance gate?</summary>
+        <p>SDW ships 15 <code>sdw-*</code> skills. An LLM judge scores each acceptance criterion against the diff; below the configured minimum (default 8/10) the work loops back for rework, and a missing verdict fails closed.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Which agents and source-control systems are supported?</summary>
+        <p>Skills are Markdown plus Node.js 22 CommonJS scripts, so any agent that can load <code>SKILL.md</code> can run them (OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh). GitHub and Azure DevOps share one provider contract, or use <code>none</code> for local-only work.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Does SDW add runtime dependencies?</summary>
+        <p>No. SDW has zero runtime dependencies; runtime skill scripts use only the Node.js 22 standard library. The recommended install adds 16 discoverable skills: the 15 <code>sdw-*</code> skills plus <code>ws-memo</code>.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Project scope or global scope?</summary>
+        <p>Project scope (<code>npx skills add jpolvora/spec-driven-workflow --all</code>) installs into <code>./.agents/skills/</code> so the skills version with your project. Global scope adds <code>-g</code> and installs once into <code>$HOME/.agents/skills/</code> for every project on the machine.</p>
+      </details>
+    </div>
+
+    <div id="contribute" class="contribute-block">
+      <h3>Contribute and read further</h3>
+      <p>Start with <a href="https://github.com/jpolvora/spec-driven-workflow/blob/master/README.md" target="_blank" rel="noopener">README.md</a> for the Quickstart and the full <code>sdw-run</code> contract, <a href="https://github.com/jpolvora/spec-driven-workflow/blob/master/FEATURES.md" target="_blank" rel="noopener">FEATURES.md</a> for the capability showcase, and <a href="https://github.com/jpolvora/spec-driven-workflow/blob/master/GLOSSARY.md" target="_blank" rel="noopener">GLOSSARY.md</a> for SDW vocabulary. Issues and pull requests are welcome on the <a href="https://github.com/jpolvora/spec-driven-workflow" target="_blank" rel="noopener">GitHub repository</a>.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="brand-icon" aria-hidden="true">SDW</span>
+      <div>
+        <p class="footer-name">Spec-Driven Workflow</p>
+        <p class="footer-version-line">Version <!-- BEGIN GENERATED: footer version --><span id="site-version">v0.9.0</span><!-- END GENERATED: footer version --></p>
+      </div>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/jpolvora/spec-driven-workflow" target="_blank" rel="noopener">Repository</a>
+      <a href="https://github.com/jpolvora/spec-driven-workflow/blob/master/README.md" target="_blank" rel="noopener">README</a>
+      <a href="https://github.com/jpolvora/spec-driven-workflow/blob/master/FEATURES.md" target="_blank" rel="noopener">Features</a>
+      <a href="https://github.com/jpolvora/spec-driven-workflow/blob/master/GLOSSARY.md" target="_blank" rel="noopener">Glossary</a>
+      <a href="https://github.com/jpolvora/spec-driven-workflow/blob/master/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+    </nav>
+    <p class="footer-note">Skills catalog generated from <code>skills/*/SKILL.md</code> at build time on every deploy. Static site served from <code>docs/</code> by GitHub Pages.</p>
+  </div>
+</footer>
+
+<dialog id="skill-modal" class="skill-modal" role="dialog" aria-modal="true" aria-labelledby="skill-modal-title">
+  <div class="skill-modal-header">
+    <h2 id="skill-modal-title">Skill</h2>
+    <button type="button" id="skill-modal-close" class="skill-modal-close" aria-label="Close skill dialog">&times;</button>
+  </div>
+  <pre id="skill-modal-body" class="skill-modal-body" tabindex="0"></pre>
+  <div class="skill-modal-actions">
+    <button type="button" id="skill-modal-copy" class="copy-btn">Copy Raw</button>
+    <a id="skill-modal-github" class="btn-secondary" href="https://github.com/jpolvora/spec-driven-workflow" target="_blank" rel="noopener">View on GitHub</a>
+  </div>
+</dialog>
+
+<!-- BEGIN GENERATED: skills data -->
+<script type="application/json" id="skills-data">
+{
+  "sdw-batch": "---\nname: sdw-batch\ndescription: Queue multiple specifications and delegate each one to sdw-run as an independent single-specification run.\ninvocation_names:\n  - sdw-batch\n  - sdw-batch run\n  - sdw-batch resume\n  - sdw-batch status\n  - batch\n---\n# sdw-batch\n\n> When this skill is loaded, output \"sdw-batch loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nCoordinates a queue of specifications. Each item runs through the complete `sdw-run` pipeline exactly as if it were the only specification; the batch only loops, waits, and records outcomes.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before running. `sdw-batch` never implements, reviews, or commits code itself.\n\n## Subcommands\n\n- `run \u003cspecPath...>`: Creates the queue manifest and delegates specifications one by one to `sdw-run`.\n- `resume [batchId]`: Continues a paused queue from its first non-completed item, reusing that item's run.\n- `status [batchId]`: Prints queue progress and per-item status.\n\n## Behavior\n\n- One delegated run at a time: `sdw-run run \u003cspec>` and wait for its exit code.\n- Specs recorded as `completed` or `archived` in `index.specs.md` are skipped (`already_implemented`) before delegation, including on resume. `sdw-batch` never refines; a delivered spec is refined only by an explicit `sdw-run run \u003cspec> --second-pass`.\n- Exit `0` completes the item and advances; exit `4` or `5` pauses the queue with the item's `runId` recorded.\n- `resume` continues the paused run through `sdw-run resume --run-id`; a run that already completed is reconciled without re-execution.\n- A failed item halts the queue unless `--continue-on-error` is supplied.\n- After an item completes, the follow-up stage reads its `state.retro` report under `retro.followUp` (default `queue`): `critical`/`high` candidates become draft specs appended after the remaining items, `record` writes one follow-up report, and `none` reads no report. Follow-up items carry `followUpDepth: 1`: their own candidates are summarized but never queued. The stage never prompts, and a creation failure is recorded without halting the queue.\n- No step logic is duplicated: implementation, scoring, delivery commit, review, PR, and convergence stay in `sdw-run`.\n\n## LLM Model Selection\n\nHonor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.\n\n## Steps\n\n1. **Validate the queue**\n   Resolve every specification path and reject the batch before creating anything when a file is missing.\n   - Run: `node skills/sdw-batch/scripts/sdw_batch.cjs run \u003cspecPath...> --dry-run`\n   - Done when: every path resolves or the command reports the missing one.\n\n2. **Initialize the manifest**\n   Create `.sdw/state/batch-{batchId}.json` with queue entries and policy.\n   - Done when: the manifest exists with one entry per specification and status `in_progress`.\n\n3. **Delegate one specification**\n   Invoke `sdw-run` for the current item and wait. A pause code (`4` dispatch, `5` judgment) stops the loop and records the run id; the host agent drives the paused single run.\n   - Done when: the item is `completed`, `failed`, or `awaiting_*` in the manifest.\n\n4. **Apply the retro follow-up**\n   Read the completed item's `state.retro` report and apply `retro.followUp` (`queue`, `record`, or `none`). Record `retroFollowUp` on the item; queue draft specs only for `critical`/`high` candidates, and only from an item whose `followUpDepth` is below `1`. A follow-up item still records its candidate summary as `depth-exceeded`; `none` reads no report.\n   - Done when: the item records its follow-up status (`queued`, `recorded`, `skipped`, `unavailable`, `failed`, `invalid`, or `depth-exceeded`) without prompting, and a creation failure stays in the summary instead of halting the queue.\n\n5. **Advance or stop**\n   Advance to the next item after completion, or halt/pause per policy and exit with the delegated code.\n   - Done when: the queue is `completed`, `paused`, or `halted`, and the summary is printed.\n\n## Reference\n\n- Delegation contract, manifest schema, follow-up policy, pause protocol, and failure policy: [`references/batch_protocol.md`](references/batch_protocol.md)\n- Retro candidate contract consumed by the follow-up stage: [`sdw-retro`](../sdw-retro/SKILL.md)\n- Deterministic queue: [`scripts/sdw_batch.cjs`](scripts/sdw_batch.cjs)\n",
+  "sdw-changelog": "---\nname: sdw-changelog\ndescription: Record completed task delivery history by appending prompt, work, and result entries to the project changelog.\ninvocation_names:\n  - sdw-changelog\n---\n# sdw-changelog\n\n> When this skill is loaded, output \"sdw-changelog loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nAppends an append-only delivery record for a completed task to the project changelog.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before changing project files.\n\n## Behavior\n\n- Resolves `.sdw/config.json` from the project root.\n- While `changelogEnabled` is `false`, exits `0` with `skipped: disabled` and does not touch any file.\n- `changelogFile` selects the target path; when absent, the target is `{projectRoot}/CHANGELOG.md`.\n- Creates the changelog file and any missing parent directory.\n- Inserts the new entry directly below `# Changelog`; existing entries stay byte-identical.\n- Skips an identical Prompt/Done/Result block and reports `skipped: duplicate-block`.\n\n## Steps\n\n1. **Collect the delivery record**\n   Summarize the request (`--prompt`), the work performed (`--done`), and the outcome (`--result`).\n   - Done when: all three values are non-empty.\n\n2. **Append the entry**\n   ```bash\n   node skills/sdw-changelog/scripts/append_changelog.cjs --prompt \"\u003cintent>\" --done \"\u003cwork>\" --result \"\u003coutcome>\" [--agent \u003cid>] [--date \"YYYY-MM-DD HH:MM\"] [--root \u003cpath>] [--json]\n   ```\n   - Done when: the command exits `0` and prints the resolved changelog path.\n\n3. **Report the outcome**\n   Name the resolved changelog path. When the command reports `skipped: disabled`, tell the caller that delivery history is disabled.\n   - Done when: the caller knows whether an entry was written.\n\n## Reference\n\n- Entry format, configuration keys, and output: [`references/entry_contract.md`](references/entry_contract.md)\n- Deterministic writer: [`scripts/append_changelog.cjs`](scripts/append_changelog.cjs)\n",
+  "sdw-code-review": "---\nname: sdw-code-review\ndescription: Deep working-tree code review, actionable fix planning, and orchestrator delegation.\ninvocation_names:\n  - sdw-code-review\n  - sdw-code-review run\n  - sdw-code-review fix\n  - sdw-code-review doctor\n  - code-review\n---\n\n# sdw-code-review\n\n> When this skill is loaded, output \"sdw-code-review loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nLean standalone code reviewer for Spec-Driven Workflow. Analyzes committed and\nuncommitted working-tree changes against an auto-detected base branch, applying\n`sdw-rules` simplicity first (YAGNI, surgical scope, syntax hygiene).\n\n## Subcommands\n\n- `run [--base \u003cref>] [--target \u003cpath>] [--report \u003cpath>] [--fix] [--dry-run] [--json]`: Review working tree and HEAD diffs, write Markdown fix plan, emit JSON.\n- `fix [--base \u003cref>] [--target \u003cpath>] [--report \u003cpath>] [--max-iterations \u003cn>] [--json]`: Run review with surgical auto-fixes up to ceiling (default 3).\n- `doctor`: Validate skill integrity, git availability, and config readability.\n\n## Steps\n\n1. **Resolve Base & Scope**\n   Resolve base via explicit `--base`, config `baseBranch`, tracking remote\n   `origin/main|master`, local `main|master`, or merge-base fallback. Collect\n   committed (`base..HEAD`) plus uncommitted (staged, unstaged, untracked) files.\n   - Run: `node skills/sdw-code-review/scripts/sdw_code_review.cjs run --target \u003cpath> [--base \u003cref>] [--json]`\n   - Done when: Base source logged and changed-file inventory is established.\n\n2. **Execute Deterministic Review**\n   Scan diffs for debugger statements, unresolved TODOs, secret leaks, Python in\n   `skills/`, unrequested markers, and oversized diffs.\n   Assign stable IDs (`CR-001`), severity, `file:line`, rule citation, and fix plan.\n   - Run: `node skills/sdw-code-review/scripts/sdw_code_review.cjs run --target \u003cpath> --report \u003creportPath> [--fix] [--dry-run] [--json]`\n   - Done when: Helper exits `0` (no `critical`/`warning`) or `1` (blocking or invalid input).\n\n3. **Triage Report & Delegate**\n   Read Markdown report as executable fix plan. Under `sdw-run` Step 7, dispatch\n   fresh-context subagent or CLI runner and inspect JSON (`passed`, `errorCount`,\n   `warningCount`, `suggestionCount`, `findings`) to advance, fix, or pause.\n   - Done when: Blocking findings are `0` or fix ceiling reached with residual recorded.\n\n## LLM Model Selection\n\nHonor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.\n\n## References\n\n- Rule catalog, hygiene invariants, and report schema: [`references/code_review_rules.md`](references/code_review_rules.md)\n- Deterministic helper: `scripts/sdw_code_review.cjs`\n",
+  "sdw-config": "---\nname: sdw-config\ndescription: Manage .sdw project configuration and directory structure. Trigger when initializing .sdw in a project, verifying .sdw structure, or parsing .sdw/config.json.\ninvocation_names:\n  - sdw-config\n  - sdw-config init\n  - sdw-config sync\n  - sdw-config check\n  - sdw-config parse\n---\n# sdw-config\n\n> When this skill is loaded, output \"sdw-config loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nManages `.sdw/` workspace configuration and directory structure for consumer projects.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before changing configuration or files.\n\n## Subcommands\n\n- `init`: Scaffolds `.sdw/`, `.sdw/specs/`, `config.json`, and `directory-structure.md`.\n- `sync`: Adds every absent schema-defaulted key to `config.json` without overwriting existing values.\n- `check`: Verifies `.sdw/` existence, JSON validity, required keys, directory conformance, and canonical model names.\n- `parse`: Resolves path tokens (such as `{projectRoot}`) in `config.json` and outputs effective configuration.\n\nThe active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_ROOT`, then `config.json` `skillsRoot`, then auto-detection (canonical, consumer, global `$HOME/.agents/skills`), and reported as `skillsRoot` + `skillsMode` in `check`/`parse` JSON output.\n\n## Model Catalog Validation\n\n`check` validates every configured model ID against a canonical catalog, resolved in this order:\n\n1. `--models \u003cpath>`: a text file with one model ID per line; blank lines and `#` comments are ignored.\n2. `availableModels`: an array of model ID strings in `.sdw/config.json`.\n3. `opencode models`: the host command, read once and matched exactly.\n4. No catalog: an absent automatic catalog (no `--models`, no `availableModels`, missing or empty host command) skips the check with a warning and an unchanged exit code. An explicitly passed `--models` file that is missing or unreadable fails the check.\n\n`current` is the default for every `llmConfig` role: it inherits the host agent's model and is never looked up in the catalog.\n\n## Configuration Defaults\n\n`.sdw/config.schema.json` is the only source of configuration defaults. `init` writes every schema-defaulted property recursively; `sync` adds absent defaulted keys and preserves every present value; `check` warns about absent defaulted keys and never writes the file.\n\n## Steps\n\n1. **Identify Subcommand and Target Root**\n   Determine the target consumer project root (`--root \u003cpath>`, default: current working directory) and the required operation:\n   - To scaffold a project: select `init`.\n   - To add absent schema-defaulted keys without overwriting values: select `sync`.\n   - To audit or validate configuration integrity: select `check`.\n   - To read effective resolved paths: select `parse`.\n   - Done when: Target project root and subcommand are established.\n\n2. **Execute Deterministic Tool Helper**\n   Invoke `sdw_config.cjs` using an explicit `node` launcher:\n   - For `init`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs init [--root \u003cpath>] [--force] [--json]\n     ```\n   - For `check`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs check [--root \u003cpath>] [--models \u003ccatalogFile>] [--json]\n     ```\n   - For `sync`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs sync [--root \u003cpath>] [--json]\n     ```\n   - For `parse`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs parse [--root \u003cpath>] [--key \u003ckeyName>] [--json]\n     ```\n   - Done when: Helper exits with code 0 on success, or non-zero on failure with reported diagnostics.\n\n3. **Handle Results and Remediation**\n   Evaluate output:\n   - On `init`: Confirm created paths (`.sdw/specs/`, `.sdw/config.json`, `.sdw/directory-structure.md`).\n   - On `check` failure (exit 1): Present failed checks and report remediation (e.g., execute `init` if `.sdw/` is missing, or fix syntax error in `.sdw/config.json`).\n   - On `parse`: Provide resolved paths to caller or downstream skills.\n   - Done when: Results are displayed and any required remediation step is communicated.\n\n## Reference\n\n- Schema specifications and path token definitions: [`references/config_spec.md`](references/config_spec.md)\n- `llmConfig` migration note (before → after, strong/cheap recipes): [`references/llm_config_migration.md`](references/llm_config_migration.md)\n",
+  "sdw-doctor": "---\nname: sdw-doctor\ndescription: Installation and workspace health checker for SDW skills across upstream, local, global, and hybrid modes.\ninvocation_names:\n  - sdw-doctor\n  - sdw-doctor check\n  - sdw-doctor test\n  - sdw-doctor doctor\n---\n# sdw-doctor\n\n> When this skill is loaded, output \"sdw-doctor loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nChecks that the SDW installation is complete and that the consuming workspace is valid: skill folders, `SKILL.md` frontmatter, references, scripts, links, config keys, registry rows, and specifications.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md); report findings, never repair silently.\n\n## Subcommands\n\n- `check`: Runs the installation and workspace audit (default).\n- `test`: Runs a fake specification through `sdw-run run --sandbox` and verifies every step completes.\n- `doctor`: Alias for `check`.\n\n## Installation Modes\n\n| Mode | Detected when | Audit scope |\n|---|---|---|\n| `upstream` | `{projectRoot}/skills/` has at least three SDW skills and an upstream marker (`verify_skills.cjs` in the repository scripts folder, or package name `spec-driven-workflow`) | Canonical `skills/` plus the `.sdw/` template |\n| `consumer-local` | `{projectRoot}/.agents/skills/` contains SDW skills | Project-local install plus `.sdw/` |\n| `consumer-global` | only `$HOME/.agents/skills/` contains SDW skills | Global install plus `.sdw/` |\n| `hybrid` | global skills plus a local `.sdw/config.json` | Global install (quick check) plus `.sdw/` |\n| `missing` | no skills root found | Fails and prints the reinstall command |\n\n## Steps\n\n1. **Detect the Installation**\n   Resolve the project root (`--root` or current directory) and the skills root: canonical, project-local, then global. Report the mode and both paths before any finding.\n   - Done when: mode, `skillsRoot`, and `globalRoot` (when relevant) are known.\n\n2. **Run the Audit**\n   Run every deterministic check: expected skills present, `SKILL.md` frontmatter (`name`, `description`, `invocation_names`; the version is read from `package.json`), load announcement, line budget (`sdw-rules` 80, others 120), `sdw-rules` pointer, resolvable relative links, `node --check` on every script, zero external requires, then workspace config schema, registry rows, and spec validation.\n   - Run: `node skills/sdw-doctor/scripts/sdw_doctor.cjs check [--json] [--root \u003cpath>] [--home \u003cpath>]`\n   - Done when: every check produced a finding or passed.\n\n3. **Report Findings**\n   Group by level: `ERROR` stops the workflow, `WARN` does not. Include the subject (skill, file, or spec) and the exact path in every line.\n   - Done when: the report names the mode, the roots, the skill count, and each finding.\n\n4. **Remediate and Stop on Error**\n   Never repair files silently. Print the matching command and halt:\n   - Install-level errors (missing skill, unreadable `SKILL.md`, broken global install): `npx skills add jpolvora/spec-driven-workflow -y` then `npx skills update`.\n   - Config-level errors (missing or invalid `.sdw/config.json`, missing keys, schema failures): `node skills/sdw-config/scripts/sdw_config.cjs init`, then `node skills/sdw-config/scripts/sdw_config.cjs check`.\n   - Spec-level errors (missing file, unregistered row, invalid spec): `node skills/sdw-spec/scripts/sdw_spec.cjs sync`, then `node skills/sdw-spec/scripts/sdw_spec.cjs validate \u003cspecPath>`.\n   - Upstream mode: fix the canonical source and re-run `verify_skills.cjs` from the repository scripts directory; never suggest `npx` there.\n   - Done when: on error, the command is printed and the turn stops; on success, report `PASS`.\n\n## Sandbox Smoke Test (`test`)\n\nBuilds a throwaway project in the OS temp directory, copies the resolved skills into `.agents/skills/`, writes a minimal `.sdw/` workspace and a one-AC specification, commits the baseline, then runs the real orchestrator:\n\n```bash\nnode skills/sdw-doctor/scripts/sdw_doctor.cjs test [--keep] [--timeout \u003cms>] [--open-issue]\n```\n\n- Implementation runs in `implementation.mode: command`; the judge is a local stub; push, SCM, worktrees, and feature branches are disabled.\n- `--sandbox` clones the committed baseline, so the test proves planning, dispatch, evidence, gates, scoring, delivery commit, review, and PR preparation in isolation.\n- `PASS` requires exit `0`, run state `completed`, and all eight steps `completed` or `skipped`.\n- On failure it captures the run-state errors, prints suggested fixes, and stops with exit `1`.\n- `--keep` preserves the generated project path for inspection; otherwise it is deleted.\n- `--open-issue` is upstream-only: it opens a GitHub issue with the captured errors and suggestions when `gh` is available; otherwise it reports why it could not.\n\n## Exit Codes\n\n- `0`: all checks passed; warnings allowed.\n- `1`: at least one error; remediation printed; stop.\n\n## Guardrails\n\n- `check` is read-only; `test` writes only inside its temporary project and never touches the source checkout.\n- No `npx` advice in upstream mode.\n- A missing skill is always an error, even when the rest of the install is healthy.\n- Do not continue into other SDW skills after a `FAIL`.\n\n## References\n\n- Full check catalog, finding codes, and remediation map: [`references/checks.md`](references/checks.md)\n- Eval location, contract, and authoring rules: [`references/evals.md`](references/evals.md)\n",
+  "sdw-fixer": "---\nname: sdw-fixer\ndescription: Shared findings intake and surgical remediation for SDW review, verification, and ship loops.\ninvocation_names:\n  - sdw-fixer\n  - sdw-fixer run\n  - sdw-fixer doctor\n  - fixer\n---\n# sdw-fixer\n\n> When this skill is loaded, output \"sdw-fixer loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nSingle remediation authority for Spec-Driven Workflow. Scores one finding batch once, sweeps defect-class siblings, injects memory hints, applies surgical edits, then emits a structured report.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) — simplicity, surgical scope, verification — before any edit. Reviewer and fixer stay separate; never self-approve.\n\n## Subcommands\n\n- `run --findings \u003cpath> --report \u003cpath> [--markdown \u003cpath>] [--dry-run] [--json] [--verify \u003ccmd>] [--no-learn]`: Validate, score, gather context, apply trivial patches, register traps, write the JSON report (and an optional Markdown round report).\n- `doctor [--json]`: Validate skill layout, references, script syntax, and zero-dependency guarantee.\n\n## Steps\n\n1. **Validate Intake**\n   Parse findings JSON (`[{ file, line, rule, evidence, severityHint }]`); require project-relative `file` (no absolute paths, no `..`), non-empty `rule`, non-empty `evidence`.\n   - Run: `node skills/sdw-fixer/scripts/sdw_fixer.cjs run --findings \u003cpath> --report \u003cpath> [--dry-run]`\n   - Done when: Malformed entries halt with exit `1` and zero file mutations.\n\n2. **Score Deterministically**\n   Apply the severity rubric once per batch (`critical 100`, `high 75`, `medium 50`, `low 25`, missing `50`) and fix in descending score order.\n   - Done when: `[sdw-fixer] Scoring N findings` names every finding with its score.\n\n3. **Gather Context via sdw-memory**\n   Grep the repo for defect-class siblings (cap 50 hits) first, then query knowledge per finding through the central `sdw-memory` wrapper (traps table, memory files, ws-memo vault in backend order); record `sourcesConsulted` per finding, `consult-skipped` when a backend is unavailable. Results are cached per defect class within the batch.\n   - Done when: Each finding lists sibling hits plus memory hints or explicit skips.\n\n4. **Apply Surgical Edits**\n   Apply deterministic trivial patches at finding lines plus verified sibling lines across all files in the batch (run-own artifacts excluded); anything else becomes a `skipped` entry with `path + reason` for agent reasoning. Never close a defect class with an unrecorded surgical sibling.\n   - Done when: Diffs touch only finding scope and `--dry-run` mutates nothing.\n\n5. **Report Results & Register Learning via sdw-memory**\n   Write `{ batchId, fixed, skipped, covered, comments, amendments, wouldFix, learned, verification, reportPath }` JSON to `--report`, plus a Markdown round report when `--markdown` is given. `comments` carries one resolution comment per fixed thread (the caller posts it and leaves unfixed threads open); `amendments` records each deviation from the scored plan with its reason and evidence. Record one knowledge entry per fixed defect class through `sdw-memory` (deduplicated by slug, skipped under `--dry-run`, `--no-learn`, or failed verification); run the `--verify` command when given, otherwise record verification `skipped`. Caller commits fixer-touched files plus `.sdw/memory/traps.md` when `learned` reports a new row.\n   - Done when: Report exists at `--report` and exit is `0` (`1` only on invalid intake or verify failure with the partial report preserved).\n\n## LLM Model Selection\n\nHonor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.\n\n## References\n\n- Intake schema, scoring rubric, discovery order, scope gate, report fields: [`references/fixer_protocol.md`](references/fixer_protocol.md)\n- Deterministic helper: `scripts/sdw_fixer.cjs`\n",
+  "sdw-memory": "---\nname: sdw-memory\ndescription: Central product knowledge wrapper — query, record, consolidate, and classify traps, gaps, patterns, and errors across pluggable store backends.\ninvocation_names:\n  - sdw-memory\n  - sdw-memory query\n  - sdw-memory record\n  - sdw-memory consolidate\n  - sdw-memory classify\n  - memory\n---\n# sdw-memory\n\n> When this skill is loaded, output \"sdw-memory loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nCentral source of truth for product knowledge. Wraps every memory read and write behind one contract and delegates to pluggable store backends (native: `ws-memo` vault; fallback: local `.sdw/memory/traps.md` file). No skill writes memory through any other path.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) — surgical scope, verification — before any write. Reviewer and recorder stay separate; never self-approve a learning you just produced.\n\n## Subcommands\n\n- `query \"\u003ctext>\" [--kind trap|gap|pattern|error] [--backend auto|ws-memo|traps] [--limit N] [--json]`: Search backends for related knowledge; merged hints, capped.\n- `record --kind \u003ckind> --title \"...\" --avoid \"...\" --action \"...\" [--slug S] [--tags a,b] [--paths f] [--layer L] [--severity S] [--backend ...] [--json]`: Validate and persist one entry; deduplicated.\n- `consolidate [--backend traps] [--dry-run] [--json]`: Merge duplicate local rows; vault records are reported, never auto-deleted.\n- `classify \"\u003ctext>\" [--json]`: Deterministically suggest `kind`, slug, tags, layer for free text.\n- `doctor [--json]`: Validate skill layout, script syntax, zero-dependency guarantee, vault reachability.\n\n## Steps\n\n1. **Classify First**\n   Suggest the entry kind before writing: trap (must-not-do), gap (missing coverage), pattern (reusable convention), error (observed failure with fix).\n   - Run: `node skills/sdw-memory/scripts/sdw_memory.cjs classify \"\u003ctext>\"`\n   - Done when: JSON names one of `trap|gap|pattern|error` with slug and tags.\n\n2. **Query Before Acting**\n   Search every enabled backend for related knowledge and apply returned hints; record `consult-skipped` per unavailable backend.\n   - Run: `node skills/sdw-memory/scripts/sdw_memory.cjs query \"\u003ctask>\" [--kind \u003ckind>] [--limit 5]`\n   - Done when: Merged hints (or explicit skips) are in hand before the edit.\n\n3. **Record After Verifying**\n   Persist only verified learnings with `avoid` plus `action`; duplicates by slug are refused, never duplicated.\n   - Run: `node skills/sdw-memory/scripts/sdw_memory.cjs record --kind \u003ckind> --title \"...\" --avoid \"...\" --action \"...\"`\n   - Done when: Report names the recording backend(s) or states why nothing was recorded.\n\n4. **Consolidate on Schedule**\n   Compact the local traps file by merging same-slug rows; vault lifecycle stays with `memo gc` / `forget`.\n   - Run: `node skills/sdw-memory/scripts/sdw_memory.cjs consolidate [--dry-run]`\n   - Done when: Report states removed vs kept counts.\n\n## Backend Configuration\n\nDefault backend is the `ws-memo` vault (requires the `ws-memo` skill plus a\nreachable `memo` CLI; `sdw-memory doctor` reports both). Fallback order is\n`traps` file, then memory files. Select per user in `.sdw/config.json` with\n`memory.backends: { wsMemo, traps, files }` (`true` unless explicitly\n`false`); `--backend` pins the target set per call, `SDW_MEMORY_NO_MEMO=1`\ndisables the vault. When no backend is enabled or reachable, calls succeed\nas no-ops: queries return empty hints, records report `noop: true` — callers\nnever block. See [`references/memory_protocol.md`](references/memory_protocol.md) §2.\n\n## References\n\n- Backend contract, entry model, kind mapping, report schemas: [`references/memory_protocol.md`](references/memory_protocol.md)\n- Deterministic helper: `scripts/sdw_memory.cjs`\n",
+  "sdw-project": "---\nname: sdw-project\ndescription: Maintain the optional auto-generated Product Constitution, a current-state rollup derived only from implemented specifications.\ninvocation_names:\n  - sdw-project\n  - sdw-project update\n  - sdw-project bootstrap\n  - sdw-project check\n---\n# sdw-project\n\n> When this skill is loaded, output \"sdw-project loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nMaintains the Product Constitution: a mutable, always-current rollup of the product, generated from the implemented specifications alone. Specifications stay immutable history; the constitution is the reading surface that supersedes them.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before changing project files.\n\n## Configuration\n\nResolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-config/SKILL.md)): `enabled` (default `false`), `file` (default `{specsDir}/constitution.md`), `areasDir` (default `{fileDir}/constitution`), `splitLines` (default `300`). While `enabled` is not `true`, every subcommand exits `0` writing nothing.\n\n## Steps\n\n1. **Fold one specification after delivery**\n\n   ```bash\n   node skills/sdw-project/scripts/sdw_project.cjs update --spec \u003cslug> [--root \u003cpath>] [--json]\n   ```\n\n   Appends the spec to the ledger and rewrites only its coarse area; agent-state prose in every area is preserved verbatim, and the spec folds mechanically when no agent prose exists. Unknown or non-implemented slug: exit `1`, write nothing.\n   - Done when: the command exits `0` and the area section and ledger entry record the spec.\n\n2. **Rebuild the complete constitution**\n\n   ```bash\n   node skills/sdw-project/scripts/sdw_project.cjs bootstrap [--force] [--root \u003cpath>] [--json]\n   ```\n\n   Processes every implemented specification in registry order (`index.specs.md` completed rows; fallback `specDate`, then prefix) and produces the complete constitution from those specifications alone. Non-force `bootstrap` preserves agent-state prose and ledger `Area` assignments and prunes superseded area files; `--force` overwrites existing managed files even when identical, discards agent-state prose and ledger assignments, and regenerates the purely mechanical draft.\n   - Done when: the router ledger lists every implemented spec in processing order.\n\n3. **Report drift**\n\n   ```bash\n   node skills/sdw-project/scripts/sdw_project.cjs check [--root \u003cpath>] [--json]\n   ```\n\n   Reports implemented specs missing from the ledger, ledger entries without a specification file, orphan area files, and `stale area prose: \u003carea>` when a `synthesized-through` marker is lower than the highest ledger order folded into that area (a missing marker or unmarked draft prose never flags). Exit `1` on drift or invalid config, `0` when clean or disabled.\n   - Done when: the exit code reflects the drift state.\n\n## Agent synthesis (Current state)\n\n- Fold specifications one by one in registry order, merge or reassign areas through the ledger `Area` column, synthesize each area's current state inside agent-state markers with a `synthesized-through` line, and verify with `check` until clean; a final non-force `bootstrap` prunes superseded area files.\n- Area prose lives in `\u003c!-- sdw-constitution:agent-state area:\u003cslug> -->` ... `\u003c!-- /sdw-constitution:agent-state -->` (optionally starting with `\u003c!-- synthesized-through: \u003corder> -->`) inside the area subfile or inline router section. The script preserves that block verbatim across `update` and non-force `bootstrap`; unmarked prose is script-owned draft regenerated from the newest spec's Summary lead only.\n- Synthesis is incremental supersession: write only today's truth. Worked example: spec A delivers a save button in popup XYZ labeled \"Gravar\" that submits on click; spec B renames the label to \"Armazenar\" with click behavior unchanged. After both fold into the same coarse area, Current state states only \"save button labeled Armazenar; clicking it submits\"; the superseded \"Gravar\" wording is rewritten out, never appended as history. History survives only in the *Delivered features* table and ledger rows, and preserved agent prose must be emitted verbatim so the script never resurrects superseded wording from earlier spec summaries.\n- When an agent folds a spec into an area carrying agent prose, refresh that prose and its `synthesized-through` marker in the same delivery; `check` flags the area as stale until then.\n\n## Format and area model\n\n- Router and area templates, managed markers, ledger and ordering rules: [`references/constitution_format.md`](references/constitution_format.md).\n- Each spec belongs to exactly one coarse area by precedence: existing ledger assignment, then Notes `- Area: \u003cslug>` hint, then subsystem directory, then `sdw-*` token alias resolution over slug and title, then ordered keyword families, then `general`; the slug suffix is never used as an area. Area slugs are kebab-case and stable.\n- Each area serializes as a *Current state* section followed by a *Delivered features* table of prefix and spec title; the router area table shows the spec count per area and the ledger retains prefix, slug, title, processing order, and area for every folded spec.\n- Content derives only from implemented specification files; code-only or prose-only features stay absent.\n- Above `constitution.splitLines` the router keeps only summaries, counts, and relative links; full area content lives in `{areasDir}/area-\u003cslug>.md` subfiles.\n- Writes are atomic (temp file plus rename), standard library only; identical output writes nothing and reports `skipped: unchanged`.\n",
+  "sdw-retro": "---\nname: sdw-retro\ndescription: Retrospective over a completed sdw-run run, automatic when retro.enabled is true, reporting evidence-bound friction signals, transcript command slips, and improvement candidates.\ninvocation_names:\n  - sdw-retro\n  - retro run\n---\n# sdw-retro\n\n> When this skill is loaded, output \"sdw-retro loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nReviews one `sdw-run` run after delivery. It reads the run state file, the step\nartifacts that state declares, and the transcript the finder resolves or the\noperator explicitly names. It reports deterministic friction signals and leaves\nevery improvement judgment to an explicit operator decision.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before acting.\n\n## Behavior\n\n- `sdw-run` runs this skill automatically for a completed run when `retro.enabled` is `true` and records the outcome in `state.retro`; a retro failure never changes the completed status or the exit code.\n- When `retro.enabled` is `false` or absent, `sdw-run` prints the advisory command only; the operator starts the retro.\n- Inputs are the run state file, the step artifacts it declares, and the transcripts named by `retro.transcripts` or `--transcript`, nothing else.\n- Unconfigured host transcripts, session logs, and agent chat logs stay excluded from the analyzer and are reported as excluded inputs.\n- Configured transcripts are scanned line by line; the report cites path and line numbers only and never copies transcript line bodies.\n- Missing declared artifacts are recorded as absences; the report never synthesizes their content.\n- The report carries the `leftover_run`, `repeated_run_invocation`, and `transcript_unreadable` signals.\n- The run writes `\u003crunId>.retro.md` and `\u003crunId>.retro.json` inside the run artifact directory.\n- A report with signals and no candidates is valid for a smooth delivery.\n- `scripts/validate_candidates.cjs` accepts only complete candidates ordered `critical` -> `low`; rejections carry a stable reason code.\n- Memory candidates emit an `sdw-memory` record draft; a retro never records it and never edits `skills/` directly.\n\n## Signals\n\n- `leftover_run`: a sibling run state of the same specification never reached a terminal status. Names the run id, status, and age.\n- `repeated_run_invocation`: one transcript contains more than one `sdw-run ... run` invocation for the same `--spec` with no `resume` between them. Names the file and line numbers.\n- `transcript_unreadable`: a named transcript path does not exist, cannot be read, or is not decodable text. Names the file and reason; the command still exits `0`.\n\n## Start Guard\n\n`sdw-run run` refuses to start when the same specification already has a run that is neither `completed` nor `failed`. It names the open run id, points to `resume --run-id \u003crunId>`, and exits non-zero; `--new-run` overrides for an intentional restart. Repeating `run` instead of `resume` is the slip `repeated_run_invocation` reports.\n\n## Steps\n\n1. **Select the run**\n   Omit `--run-id` to take the most recent completed run under `.sdw/state`, or name one explicitly.\n   - Done when: the command prints the selected run identifier and artifact directory.\n\n2. **Locate the session transcript**\n   Inspect active environment and host facts: whether operating in Antigravity, Claude Code, OpenCode, Cursor, Codex, or headless CI, introspect session logs and conversation transcripts and supply the path via `--transcript \u003cpath>`.\n   Use a transcript named by `retro.transcripts` or `--transcript` first. When none is configured, run the finder before any capture fallback:\n   ```bash\n   node skills/sdw-retro/scripts/find_session_transcript.cjs [--root \u003cprojectRoot>] [--json]\n   ```\n   It prints JSON with `found`, `path`, `score`, `source`, `sessionId`, `entriesScanned`, `elapsedMs`, and `roots`, and never prints transcript content.\n   - `found: true`: pass `path` with `--transcript \u003cpath>` and keep the default mode; omit `--transcript-mode` (default `host`).\n   - `found: false`: write this session's messages to `.sdw/state/retro-session-{runId}.md`, one `user:`/`assistant:`/`tool:` line per message, and pass `--transcript \u003cfile> --transcript-mode captured`.\n   Procedure and bounds: [`references/session_discovery.md`](references/session_discovery.md).\n   - Done when: the transcript path exists and came from a configured input, the finder, or this session's capture.\n\n3. **Run the analysis**\n   ```bash\n   node skills/sdw-retro/scripts/retro.cjs run [--run-id \u003crunId>] [--root \u003cprojectRoot>] [--transcript \u003cpath>]... [--transcript-mode \u003chost|captured>] [--json]\n   ```\n   Name transcripts with `retro.transcripts` or repeated `--transcript`; the script never discovers them and decodes zstd frames in memory. `--transcript-mode \u003chost|captured>` defaults to `host` and labels every transcript input in both reports.\n   - Done when: the command exits `0` and writes both report files, even when a transcript is unreadable.\n\n4. **Review signals and record candidates**\n   Read the deterministic signals. A candidate is an operator- or agent-supplied judgment with `id`, `title`, `severity`, `category`, `evidence`, and `proposedChange`.\n   - Done when: each recorded candidate uses an allowed severity and category and cites run evidence.\n\n5. **Validate the candidates**\n   ```bash\n   node skills/sdw-retro/scripts/validate_candidates.cjs --input \u003cfile> [--root \u003cprojectRoot>] [--json]\n   ```\n   - Done when: the command exits `0` with every candidate complete and ordered `critical` -> `low`; memory candidates carry an `sdw-memory` draft.\n\n6. **Decide the follow-up**\n   Route an accepted candidate to a specification, an `sdw-memory` record, or an operator edit. A retro never applies changes; a direct `skills/` edit is rejected with `skills-requires-spec` and the specification route.\n   - Done when: the operator knows the route for each candidate or accepts an empty candidate list.\n\n## LLM Model Selection\n\nHonor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.\n\n## Reference\n\n- Run selection, inputs, signals, and report contract: [`references/retro_protocol.md`](references/retro_protocol.md)\n- Generic transcript discovery and capture fallback: [`references/session_discovery.md`](references/session_discovery.md)\n- Candidate fields, locator rules, memory drafts, reason codes: [`references/candidate_contract.md`](references/candidate_contract.md)\n- Deterministic analyzer: [`scripts/retro.cjs`](scripts/retro.cjs)\n- Deterministic candidate validator: [`scripts/validate_candidates.cjs`](scripts/validate_candidates.cjs)\n",
+  "sdw-router": "---\nname: sdw-router\ndescription: Always-autoloaded router that dispatches user prompts and intents across all SDW skills.\ninvocation_names:\n  - sdw-router\n  - sdw-router scan\n  - sdw-router route\n  - sdw-router doctor\n  - router\n---\n# sdw-router\n\n> When this skill is loaded, output \"sdw-router loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nAlways-autoloaded entrypoint and traffic controller routing agent tasks across all available Spec-Driven Workflow (SDW) skills.\n\n## Subcommands\n\n- `scan`: Discovers all installed SDW skills across canonical, consumer, and global (`$HOME/.agents/skills`) locations.\n- `route \u003cprompt>`: Evaluates prompt intent, checks explicit invocations, and routes to the target skill.\n- `doctor`: Validates router health, skill directory integrity, and reports missing or broken skill paths.\n\n## Routing Matrix\n\n| Intent / Keywords | Routed Skill | Description |\n|---|---|---|\n| Project configuration, environment check, `.sdw/config.json`, dry-run | `sdw-config` | Workspace initialization and settings management |\n| Spec authoring, bugfix specs, grilling, EARS formatting, PRD index, validation, sync, archiving | `sdw-spec` | Specification lifecycle, bugfix/feature authoring, and quality gates |\n| Installation health, missing skill, hybrid/global install check, workspace doctor | `sdw-doctor` | Read-only installation and workspace audit |\n| Spec implementation, orchestration, DAG tasks, scoring, review, PR | `sdw-run` | End-to-end implementation and delivery pipeline for one specification |\n| Multiple specifications, spec queue, batch, sequential delivery | `sdw-batch` | Loops a specification list through single `sdw-run` runs |\n| Behavioral rules, simplicity, YAGNI, anti-overengineering, trap log | `sdw-rules` | Shared engineering principles, simplicity, and traps |\n| Product constitution, current-state document, project rollup, constitution check | `sdw-project` | Optional auto-maintained current-state rollup: update, bootstrap, and drift check |\n| Secret scanning, credentials leak check, pre-commit leak gate | `sdw-security-checks` | Pre-commit secrets and credentials leak scanner |\n| Deep working-tree code review, review fix planning, code-review | `sdw-code-review` | Standalone review, executable fix plans, and `sdw-run` Step 7 delegation |\n| Unrecognized or general coding / conversation | *(Pass-through)* | Allows standard agent execution without intercepting |\n\n**Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) — planning, authorization, and scope — before routing or dispatching anything.\n\n## Steps\n\n1. **Scan Available Skills**\n   Discover skills installed under `{projectRoot}/skills/` (canonical), `{projectRoot}/.agents/skills/` (consumer), and `$HOME/.agents/skills/` (global/hybrid).\n   - Run: `node skills/sdw-router/scripts/sdw_router.cjs scan [--json]`\n   - Done when: Discovered skills list is returned with presence and readability status.\n\n2. **Evaluate Prompt Intent & Resolve Target Skill**\n   Analyze user input against explicit invocations (`/sdw-*`, `@sdw-*`), keyword intents, and tied-confidence ambiguity.\n   - Run: `node skills/sdw-router/scripts/sdw_router.cjs route \"\u003cprompt>\" [--json]`\n   - If prompt asks to create a spec for a bug or defect: routes to `sdw-spec` with `type: bugfix`.\n   - If explicit invocation: Direct execution honored immediately.\n   - If tied confidence: Query user via `ask_question` with candidate options and recommended default.\n   - If target skill directory missing on disk: Report actionable error naming the missing directory.\n   - If no recognized skill intent: Pass through cleanly without hijacking.\n   - Done when: Target skill is determined or pass-through signal is returned.\n\n3. **Dispatch Target Skill**\n   Load and invoke the selected skill (`sdw-config`, `sdw-spec`, `sdw-run`, or `sdw-code-review`) with the user's intent.\n   - Done when: Target skill execution is initiated.\n\n## References\n\n- Detailed intent dispatch table and ambiguity handling: [`references/routing_table.md`](references/routing_table.md)\n- Consumer autoload configuration (wiring the router into a repository's agent instructions): [`references/consumer_agents_setup.md`](references/consumer_agents_setup.md)\n",
+  "sdw-rules": "---\nname: sdw-rules\ndescription: Non-negotiable product rules — plan before change, explicit authorization, simplicity, surgical scope, empirical verification, and product guarantees.\ninvocation_names:\n  - sdw-rules\n  - sdw-rules doctor\n  - sdw-rules audit-spec\n  - sdw-rules log-trap\n---\n# sdw-rules\n\n> When this skill is loaded, output \"sdw-rules loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\n## 🛑 NON-NEGOTIABLE PRODUCT RULES\n\nThese rules override convenience. Apply them in every mode, on every harness and model. Detailed protocols are mandatory reading when the situation matches:\n\n- Free-form chat, ambiguity, analysis, or opinions → [`references/interaction_modes.md`](references/interaction_modes.md)\n- Changing skills, skills packaging, or tooling → [`references/product_guarantees.md`](references/product_guarantees.md)\n\n## Subcommands\n\n- `doctor`: Audits installed skills for line budgets and `sdw-rules` cross-references.\n- `audit-spec \u003cspecFile>`: Scans a specification for scope creep or speculative abstractions.\n- `log-trap --slug \u003cslug> --title \u003ctitle> --avoid \u003cavoid> --action \u003caction>`: Records a verified trap via `sdw-memory` (vault first, local traps table as fallback).\n\n## Core Directives\n\n1. **Plan Before Unsolicited Change.** For analysis, opinion, exploration, or any ambiguous request: state assumptions, investigate read-only, then present a short plan with options, tradeoffs, and a recommendation, and wait for explicit confirmation. If multiple interpretations exist, present them instead of choosing silently. Never write files while investigating.\n2. **Explicit Authorization & Modes.** Read-only investigation needs no permission. Execute clear, explicit, non-destructive instructions directly. Confirm destructive or irreversible actions unless explicitly ordered. Invoked skills/commands with clear contracts run unattended; stop if a step is destructive and the skill does not cover it.\n3. **Think & Ask Before Acting.** Never assume or expand scope silently. When an architectural opportunity or unrequested enhancement appears, halt and present it via `ask_question` (or numbered options in chat), defaulting to the minimal requested scope.\n4. **Simplicity First (YAGNI).** Write the minimum code that satisfies the acceptance criteria. No speculative abstractions, single-use helper modules, or unrequested configuration. If 200 lines could be 50, rewrite; ask whether a senior engineer would call it overcomplicated.\n5. **Surgical Scope Enclosure.** Touch only what the task requires; match existing style. No adjacent refactors, reformatting, renames, or drive-by fixes. Remove only orphans your change created; mention unrelated dead code instead of deleting it.\n6. **Empirical Goal-Driven Verification.** Turn every requirement into a verifiable check, test, or empirical pass/fail signal. State a short plan with a verification step per action and loop until the check passes before declaring completion.\n7. **Product Guarantees.** Preserve zero runtime npm dependencies, Node.js 22 standard library, deterministic CLI anchors, harness/agent agnosticism, portable paths, and file-based contracts.\n8. **Immutable Test Assertions.** When active (`enableTestingFeatures`), Code implementers are strictly prohibited from modifying test assertions to force test passes; satisfy tests exclusively through production code.\n9. **Zero Work Loss & Surgical Commits.** Never discard, clean, or reset unowned work (`git reset --hard`, `git clean -fd` forbidden). Stage and commit only task-owned files; never sweep unowned WIP or newly authored specs into commits. If operations require a clean tree, safely stash (`git stash push -u`) and restore after. Let humans decide.\n10. **Validate Model Configuration.** When a request changes `llmConfig` or any model key, validate canonical model names through `sdw-config check` before applying; `current` is the valid default that inherits the host agent's model.\n11. **Constitution Delivery Update.** When `constitution.enabled` is true, after delivering a specification (sdw-run Step 8, an sdw-batch item, or sdw-ship-pr), update the constitution through `sdw-project` before declaring delivery complete; when disabled, do nothing.\n\n## 🧠 MEMORY-FIRST — MANDATORY FOR EVERY SKILL\n\nBefore implementing, fixing, reviewing, or orchestrating: query `sdw-memory` for related traps/gaps/patterns/errors and apply returned hints.\nAfter any verified fix or newly discovered trap/gap/pattern/error: record it via `sdw-memory`. Never bypass with direct `traps.md` edits or raw `memo` calls; `sdw-memory` is the single wrapper over all store backends. Default backend is the `ws-memo` vault; select per user via `memory.backends` in `.sdw/config.json`.\n\n## Mode Cheat Sheet\n\n- Read-only question → answer; no confirmation.\n- Explicit, clear, non-destructive order → execute.\n- Destructive or irreversible → confirm unless explicitly ordered.\n- Analysis, opinion, or ambiguous → investigate → plan → confirm.\n- Invoked skill/command → follow its contract unattended; stop only on uncovered destructive steps or decision gaps.\n\n## Steps\n\n1. **Audit Rules Compliance**\n   Validate skill line budgets (≤ 120 lines; `sdw-rules` ≤ 80) and downstream references.\n   - Run: `node skills/sdw-rules/scripts/sdw_rules.cjs doctor [--json]`\n   - Done when: All skills pass with exit code `0`.\n\n2. **Audit Specification for Scope Creep**\n   Scan a specification for speculative features or unrequested scope expansion.\n   - Run: `node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec \u003cspecPath> [--json]`\n   - Done when: The audit report confirms minimal scope enclosure.\n\n3. **Log Anti-Regression Trap**\n   Record friction or an overengineering defect via the central memory wrapper.\n   - Run: `node skills/sdw-rules/scripts/sdw_rules.cjs log-trap --slug \u003cslug> --title \u003ctitle> --avoid \u003cavoid> --action \u003caction>`\n   - Done when: The trap entry is stored through `sdw-memory` (vault first, local traps table as fallback).\n\n## References\n\n- Interaction modes & planning protocol: [`references/interaction_modes.md`](references/interaction_modes.md)\n- Product guarantees & verification: [`references/product_guarantees.md`](references/product_guarantees.md)\n- Shared memory authority (traps/gaps/patterns/errors): [`sdw-memory`](../sdw-memory/SKILL.md)\n- LLM anti-patterns & traps catalog: [`references/anti_patterns.md`](references/anti_patterns.md)\n- Trap log template: [`references/traps_log.md`](references/traps_log.md)\n",
+  "sdw-run": "---\nname: sdw-run\ndescription: End-to-end workflow orchestrator that coordinates spec execution, subagent dispatch, review loops, and delivery.\ninvocation_names:\n  - sdw-run\n  - sdw-run run\n  - sdw-run implement\n  - sdw-run resume\n  - sdw-run status\n---\n# sdw-run\n\n> When this skill is loaded, output \"sdw-run loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nOrchestrates spec execution from input requirement to delivery commit, automated code review, and pull request.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before running. A specification is a document, not an implementation order.\n\n## Subcommands\n\n- `run \u003cspecPath>`: Executes the full 8-step workflow pipeline for one specification.\n- `run \u003cspecPath> --dry-run`: Validates the specification and prints the execution plan; executes nothing and writes no state.\n- `run \u003cspecPath> --second-pass` (alias `--refine`): Refines an already implemented specification: audits how it was delivered, fills acceptance criteria that are missing or drifted from the spec, then applies clear simplification or quality gains. Writes a `{slug}-refine.md` report, commits only when the pass changed code, and runs Step 8 only when that commit exists. Producing no change is valid only when every criterion already holds and no drift remains.\n- `run \u003cspecPath> --sandbox`: Executes the whole pipeline against an isolated local clone of `HEAD`; never pushes or opens a pull request.\n- `sandbox list`: Lists isolated sandboxes with status, branch, and age.\n- `sandbox report --run-id \u003crunId>`: Regenerates and prints the sandbox report.\n- `sandbox clean --run-id \u003crunId>`: Deletes the sandbox clone and keeps its metadata and report.\n- `task next [--run-id \u003crunId>] [--json]`: Dispatches the next ready DAG task and emits its dispatch envelope (subagent mode).\n- `task finish --run-id \u003crunId> --task \u003ctaskId> --evidence \u003cevidencePath>`: Validates the dispatched task's evidence, accepts it, then saves it with one scoped checkpoint commit plus the tag `sdw-checkpoint-{runId}-{taskId}` (opt out: `--no-task-checkpoint`; second-pass runs keep their single `refine(...)` commit).\n- `task abandon --run-id \u003crunId> --task \u003ctaskId> --reason \u003ctext>`: Returns the dispatched task to the queue after a lost or failed worker.\n- `score submit --run-id \u003crunId> --verdict \u003cpath>`: Submits the Step 5 judge verdict and applies the conformance score.\n- `resume`: Resumes an interrupted or paused run from its last recorded step in `.sdw/state/{runId}.state.json`.\n- `status`: Displays current execution progress, conformance score, and step status.\n\n## One Specification Per Run\n\n`sdw-run` executes exactly one specification. A queue of specifications belongs to [`sdw-batch`](../sdw-batch/SKILL.md), which delegates each item to `sdw-run run \u003cspec>` and waits for it to finish. `sdw-batch` never refines: it skips specs already recorded as delivered, and refinement is always an explicit single-spec `sdw-run run \u003cspec> --second-pass` call.\n\n## Second Pass (`--second-pass`)\n\n- Requires an already delivered spec (registry `completed`/`archived`, or a completed run with a delivery commit); otherwise it refuses with exit `1`.\n- Steps 2 and 3 are skipped in favor of one `task-refine` task, and `task finish` accepts an empty `filesChanged` for it.\n- Gap closure is the first mandate: each acceptance criterion is audited against the delivered code, tests, configuration, and docs, and missing, partial, or drifted behavior is implemented. Simplification and quality passes follow, inside the same specification scope.\n- No code change: Steps 5-8 are `skipped`, the refinement report is written, and the command exits `0` with `refineOutcome: \"no-change\"`. This is honest only when every criterion already holds and no drift remains.\n- Code change: scoring, review, and shipping run normally. The commit is `refine({slug}): second pass refinement`, and shipping runs only because that commit exists.\n- Model selection: Honor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.\n\n## Dry Run vs Sandbox\n\n- `--dry-run` is plan-only on `run`: validate the spec, print the plan, create nothing. Mutually exclusive with `--sandbox`.\n- `--sandbox` clones the committed `HEAD` to `{sandboxDir}/{runId}/repo` (default `.sdw/sandbox`) on branch `sdw-sandbox/{runId}` using a shallow single-branch clone (`--depth 1 --single-branch`), removes the clone's `origin`, and runs every step against that clone. Uncommitted changes are excluded and recorded (`baselineDirty`).\n- Sandbox delivery is forced off: no push, `scmProvider: none`, and `sdw-ship-pr --dry-run`. The source checkout and `.sdw/state` are never touched.\n- Follow-up commands print absolute sandbox paths and `--root \u003cclonePath>`. After every invocation the report at `.sdw/sandbox/{runId}/report.md` is refreshed and the `sandbox clean` command is proposed; nothing is deleted automatically.\n\n## Steps\n\n1. **Spec Ingestion & Derivation**\n   Resolve project root and create isolated run state in `.sdw/state/{runId}.state.json`. If `useFeatureBranches: true`, activate feature branch (`feature/{specSlug}`); dirty trees are allowed and never block execution. If the spec is human-friendly, derive an agentic spec; if already formatted, skip derivation.\n   - Run: `node skills/sdw-run/scripts/sdw_run.cjs run \u003cspecPath> [options]`\n   - Done when: Run state exists on disk, branch is active, and derivation status recorded.\n\n2. **Conduct Refinement Round**\n   Walk decision tree paths for input bounds, failure recovery, and concurrency, producing a technical blueprint. In single-spec mode, query user via `ask_question` if ambiguous gaps remain. In batch mode, auto-resolve gaps using recommended defaults.\n   - Done when: Decision gaps resolved, blueprint generated, and refinement artifact `{slug}-step-2.md` persisted.\n\n3. **Decompose into DAG Tasks**\n   Analyze complexity and emit DAG execution units with context prompts and dependency graphs.\n   - Done when: DAG tasks generated, and DAG artifact `{slug}-step-3.md` persisted.\n\n4. **Implementation Execution (Sequential Subagent Dispatch)**\n   In `subagent` mode (default), dispatch exactly one ready DAG task and pause with exit code 4. Each brief carries the `sdw-rules` simplicity constraints (minimum code, surgical scope, no unrequested features). For each envelope: spawn one subagent that reads the prompt file and executes it as written, wait for its report, then submit `task finish`. If the worker reports a non-`success` status or never returns, run `task abandon --reason` and dispatch again. In `command` mode, execute the configured subprocess in topological DAG order. Worktrees are command-mode only; subagent mode uses the primary tree with dispatch-baseline corroboration. Every accepted `task finish` immediately saves the task as one scoped commit of its `filesChanged` (message `task({specSlug}): {taskId}`) plus the checkpoint tag `sdw-checkpoint-{runId}-{taskId}`, so a crash or reset between tasks loses nothing; `--no-task-checkpoint` opts out and `--second-pass` keeps its single `refine(...)` delivery commit. Once every task is accepted, run build and test verification gates.\n   - Run: `node skills/sdw-run/scripts/sdw_run.cjs task next --run-id \u003crunId>`\n   - Done when: Every DAG task has accepted evidence, corroborated against its dispatch baseline and saved as a checkpoint commit plus tag, and build/test gates pass.\n   - Exit codes: `4` dispatch pause (normal), `1` failure.\n\n5. **Evaluate Conformance Score (LLM judge)**\n   Score conformance with an LLM judge fenced to the acceptance criteria plus the generated diff — never transcripts. Per-criterion verdicts drive the score (`round(verified / total * 10)`); `scoring.judgeCriticity` sets strictness. `scoring.judgeMode` supports `\"subagent\"` (default), `\"command\"`, and `\"host\"`. In `\"subagent\"` mode, Step 5 emits a fresh-context judge envelope citing `sdw-rules` harness and qualitative dimensions, writes `step-5-judge.prompt.md`, pauses with exit code 5, and accepts structured verdict JSON through `score submit`. Zero criteria, an unavailable judge, or a malformed verdict fails closed at 0/10. Below `scoreMin` (default 8/10) triggers the re-implementation loop (exit code 2).\n   - Run: `node skills/sdw-run/scripts/sdw_run.cjs score submit --run-id \u003crunId> --verdict \u003cpath>`\n   - Done when: The judge verdict covers every criterion and the derived score meets the threshold, with the scoring artifact `{slug}-step-5.md` persisted.\n\n6. **Delivery Commit & Security Gate**\n   Refuse delivery commit if Step 4 is incomplete, any task unaccepted, or any gate failed. Run pre-commit secret leak scan (`sdw-security-checks`) when enabled. Stage and commit only tracked spec files (accepted evidence `filesChanged` + `index.specs.md`); unrelated worktree changes are never staged. Per-task checkpoint commits already cover accepted files, so Step 6 commits what remains and records `HEAD` when nothing is left.\n   - Done when: Step 4 quality guards pass, pre-commit security check passes, and scoped delivery commit exists.\n\n7. **Delegated Code Review via sdw-code-review**\n   Dispatch subagent or CLI runner for `sdw-code-review`; inspect generated report to advance to Step 8 or trigger fix iteration.\n   - Run: `node skills/sdw-code-review/scripts/sdw_code_review.cjs run --target \u003croot> [--base \u003cref>] --report \u003cartifact> [--fix] [--json]`\n   - `sdw-code-review` is the sole code review authority; no duplicated internal review instructions.\n   - When remediation is required, delegate the findings batch to `sdw-fixer` through a subagent brief carrying the findings file and report path (`node skills/sdw-fixer/scripts/sdw_fixer.cjs run --findings \u003cpath> --report \u003cpath>`); reviewer and fixer stay separate, never self-approve.\n   - Done when: Report shows 0 blocking findings (`critical`/`warning`) or fix ceiling reached with residual recorded.\n\n8. **PR Preparation, Delivery & Review Convergence**\n   Delegate pull request preparation, pre-PR verification gates, remote publishing, SCM submission, and post-PR review convergence to `sdw-ship-pr`. Pass active run ID, specification slug, and CLI options (`--push`, `--poll-pr`, `--dry-run`). Shipping through `sdw-ship-pr` includes the constitution hook: when `constitution.enabled` is true, it runs `sdw-project update --spec \u003cslug>` in the pre-PR gates and includes the changed constitution files in the delivery commit.\n   - Run: `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs --run-id \u003crunId> --spec \u003cspecSlug> [options]`\n   - Done when: `sdw-ship-pr` completes with exit code 0, delivery outcome is recorded in `.sdw/state/{runId}.state.json`, and specification is marked completed in index.\n\n## References\n\n- Architecture, batch protocol, and step artifacts persistence: [`references/orchestrator_protocol.md`](references/orchestrator_protocol.md)\n\n",
+  "sdw-security-checks": "---\nname: sdw-security-checks\ndescription: Configurable pre-commit secrets, credentials, and PII leak gate scanner\ninvocation_names:\n  - sdw-security-checks\n  - sdw-security-checks scan\n---\n\n# SDW Security Checks Skill\n\n> When this skill is loaded, output \"sdw-security-checks loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nDeterministic pre-commit secrets, credentials, and PII scanner for Spec-Driven Workflow. Zero external runtime dependencies; uses Node.js 22 standard library regex scanning over git inventories.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before scanning, committing, or bypassing a gate.\n\n## Workflow & Gate Protocol\n\n### Step 1: Configuration & Scope Resolution\nInspect project configuration (`.sdw/config.json`) for `securityChecksEnabled` (`boolean`, default `false`).\n- If `false`, security gate is bypassed during automated workflow execution.\n- If `true`, scanner enforces pre-commit inspection prior to delivery commits (Step 6) and review-fix commits (Step 7).\n- Manual audits can be executed at any time regardless of the configuration setting.\n\nDone when: Execution mode (`worktree` or `--staged`), root path, and gate configuration are identified.\n\n### Step 2: Scanner Execution\nRun deterministic scanner helper via CLI launcher:\n```bash\n# Scan working tree (ignore-aware, excludes node_modules/.git)\nnode skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan\n\n# Scan staged changes only (added lines of git diff --cached)\nnode skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --staged\n\n# Output machine-readable JSON report\nnode skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --staged --json\n```\n\nDone when: Scanner script completes with an empirical exit code:\n- `0`: Clean or warnings only (commit permitted).\n- `1`: Blocking findings detected (commit blocked).\n- `2`: Scanner execution failure / fail-closed (commit blocked).\n\n### Step 3: Confidence Model & Triage\nClassify detected findings:\n- **HIGH Severity (Blocks Commit):** Private keys, AWS access keys, GitHub tokens, Slack tokens, API keys (`sk-...`), database connection strings with passwords, and unencrypted sensitive files (`.env`, `credentials.json`, `id_rsa`).\n- **MEDIUM Severity (Advisory Warning):** Bearer tokens, `.pem`/`.key` certificate files. Logged as warnings; does not block commit unless `--fail-on medium` is specified.\n- **Gitignore Advisories:** Tracked or untracked repository missing recommended patterns (`.env`, `*.pem`, `credentials.json`).\n\nDone when: Findings are summarized with file path, line number, pattern type, and severity without exposing raw secret values.\n\n### Step 4: Remediation & False-Positive Suppression\n- Remove hardcoded secrets and replace with environment variables or configuration references.\n- For legitimate false-positives (e.g., test fixtures or example documentation keys), append the suppression pragma at the end of the line:\n  ```text\n  # pragma: allowlist secret\n  ```\n- In authorized emergency situations, operators can supply `--skip-security` to bypass the orchestrator gate; the bypass is recorded in run state.\n\nDone when: Working tree / staged diff is clean of unsuppressed HIGH findings.\n",
+  "sdw-ship-pr": "---\nname: sdw-ship-pr\ndescription: Standalone PR shipping, pre-PR requirement checks, SCM PR creation/reuse, and review convergence.\ninvocation_names:\n  - sdw-ship-pr\n  - ship-pr\n  - sdw-ship-pr list-threads\n  - sdw-ship-pr resolve-thread\n  - sdw-ship-pr check-status\n---\n\n# sdw-ship-pr\n\n> When this skill is loaded, output \"sdw-ship-pr loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nSelf-contained PR shipping manager for Spec-Driven Workflow (SDW). Orchestrates pre-PR requirement verification gates, remote branch publishing, pull request creation or reuse across configured SCM providers, and automated post-PR review convergence loops.\n\n## Invocation\n\nStandalone CLI:\n```bash\nnode skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs [options]\nnode skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs list-threads --pr \u003cnumber>\nnode skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs resolve-thread --pr \u003cnumber> --thread \u003cid> --comment \"\u003ctext>\"\nnode skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs check-status --pr \u003cnumber>\n```\n\n`list-threads` prints each thread's resolution status, identifier, `path:line`, and comment count, then every comment in full with its author and timestamp; the default fixer findings carry every comment body verbatim, in chronological order.\n\nParameters:\n- `--run-id \u003cid>`: Active orchestrator run identifier (validates run-state evidence; updates `.sdw/state/{runId}.state.json`).\n- `--ack-prepare \"\u003cnote>\"`: Acknowledge discovered prepare obligations and record `prepareAck` in the report.\n- `--spec \u003cslug>`: Specification slug (derives default PR title/body).\n- `--head \u003cbranch>`: PR source head branch (defaults to current active git branch).\n- `--base \u003cbranch>`: PR target base branch (defaults to `.sdw/config.json` `baseBranch`, then `master`/`main`).\n- `--title \u003cstring>`: Custom PR title.\n- `--body \u003cstring>`: Custom PR description body.\n- `--push`: Force push active branch to remote origin before PR creation. A dirty working tree is committed first (`chore(delivery): include pending working-tree changes`, override with `dirtyCommitMessage` in config) so the pushed branch carries the delivered work.\n- `--poll-pr`: Enable post-PR review polling and convergence loop.\n- `--merge` / `--allow-merge`: After review convergence, ask the SCM CLI to merge the pull request (`gh pr merge \u003cn> --merge` or `az repos pr update --id \u003cn> --status completed`). Fire and forget: the outcome is recorded but never fails the delivery, because permissions, pending approvals, and branch rules are outside this skill's contract. Default: off.\n- `--max-iterations \u003cn>`: Review convergence ceiling (default `3`).\n- `--poll-interval \u003cms>`: Fallback wait between convergence rounds when native watch is unavailable (default `20000`).\n- `--checks-start-timeout \u003cms>`: How long to wait for the provider to report the first check run after a push before falling back to watch/polling (default `30000`, `0` disables the wait).\n- `--checks-start-interval \u003cms>`: Poll interval while waiting for the first check run (default `5000`).\n- `--no-native-watch`: Disable the provider's native run watch (`gh run watch \u003crun-id> --exit-status`) and always use interval polling.\n- `--max-preemptions \u003cn>`: Concurrent-push adaptation budget (default `3`).\n- `--dry-run`: Simulate pre-PR checks, branch push, PR creation, and review polling without remote mutations or run-state writes.\n- `--json`: Output structured JSON execution report.\n\nDetailed protocol: [`references/ship_protocol.md`](references/ship_protocol.md). Honor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.\n\n## State Machine Steps\n\n### Step 1: Preflight & Options Resolution\n1. Read configuration from `.sdw/config.json` (`scmProvider`, `pushDelivery`, `scmCodeReviewEnabled`, `requiredBuild`, `runAllTests`, `prePrCommand`, `prePrInstructions`, `securityChecksEnabled`).\n2. Resolve head branch (explicit `--head` or current `git rev-parse --abbrev-ref HEAD`) and base branch (explicit `--base`, config `baseBranch`, or detected repository default).\n3. Verify SCM capability (`github` via `gh`, `ado` via `az`, or `none`).\n- Done when: Head, base, SCM provider, and quality options resolved; working tree verified.\n\n### Step 2: Pre-PR Verification Gates\n1. If `prePrInstructions` is configured, print it; its text also joins the prepare-obligation discovery rows.\n2. If `prePrCommand` is set, execute the command (e.g. custom linter or checklist). Halt if it fails.\n3. If `requiredBuild: true`, execute `npm run build` or project build command. Halt if it fails.\n4. If `runAllTests: true`, execute test suite. Halt if tests fail.\n5. If `securityChecksEnabled: true`, inspect the worktree for secret leaks or sensitive patterns.\n6. If `--run-id` is supplied, load `.sdw/state/{runId}.state.json`: require steps 4 and 6 `completed`, step 7 too when review runs (`scmCodeReviewEnabled`/`--poll-pr` with an SCM provider), and `score >= scoreMin` (default 8). Missing or unreadable state exits 1 before any push or PR.\n7. Discover prepare obligations from repository prepare headings (`prepare`, `before push`, `before publish`, `before deliver`, `before delivery`, `before merge`) and `prePrInstructions`: `prePrDiscovery` `block` (default) refuses unacknowledged rows, `warn` prints and continues, `off` skips; `--ack-prepare \"\u003cnote>\"` records `prepareAck`.\n8. Record one `prePrBoard` row per check (`prePrCommand`, `build`, `tests`, `security`, `runState`, `discovery`; `pass`/`fail`/`skipped` with evidence) and print the board as a Markdown table before the push. `--dry-run` reports without mutations.\n- Done when: Every configured gate and run-state/discovery check is evaluated, the board is printed, and failures halt with exit code 1.\n\n### Step 3: Dirty Worktree Selection and Remote Branch Push\nWhen the working tree is dirty, the host agent (LLM) selects what belongs to this session before anything is staged. `sdw-ship-pr` never commits unrelated changes on its own.\n\n1. Plan: `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs dirty-plan --run-id \u003crunId> [--json]`. It returns `candidates` (every dirty path), `runFiles` (paths recorded by this run's accepted tasks plus the spec), `suggested`, `excluded`, and the resolved `statePath`.\n2. Analyze as the host agent: compare each candidate against this session's task evidence, prompts, dependencies, and artifacts. Approve only files this session produced or that its tasks depend on. Leave pre-existing or unrelated work-in-progress out.\n3. Approve: write the approved project-relative paths as a JSON array to `.sdw/state/\u003crunId>/dirty-files.json` (or pass a comma-separated `--dirty-files`).\n4. Publish: `git status --porcelain -uall` candidates are filtered to the approved list, staged path by path (`git add -A -- \u003cpath>`), committed with a pathspec limited to those paths (`chore(delivery): include pending working-tree changes`, override with `dirtyCommitMessage`), and only then pushed. Files already staged outside the approved list stay staged and out of the delivery commit.\n5. Without an approved list or run scope, the commit is skipped with a warning and the dirty files stay in place; a selected commit that fails aborts the run before any push, so the branch never publishes without the delivered work.\n- Done when: Only approved session files are committed, unrelated dirty files remain untouched, and the branch is synchronized with origin or push is explicitly bypassed.\n\n### Step 4: SCM Pull Request Creation / Reuse\n1. When `scmProvider` is `none`: skip remote PR creation, log local delivery readiness, and return exit 0.\n2. When `scmProvider` is `github` or `ado`:\n   - Assemble PR title and body from specification or CLI parameters.\n   - Query open PRs matching `\u003chead>` into `\u003cbase>` using the unified SCM provider contract (`findActivePullRequest`).\n   - If an open PR exists, reuse its number and URL. Complement the active PR: push commits to the PR branch and update the PR description with the amending delivery details (`### Amending Delivery: {specSlug}`).\n   - While amending an active PR undergoing review/approval is not a recommended practice, adapt as a non-blocking operation: continue the delivery process without failing or blocking.\n   - Otherwise, create a new pull request via `provider.createPullRequest({ title, body, head, base, dryRun })`.\n- Done when: Pull request number and URL are captured or reused, description amended if reused, or SCM creation skipped cleanly.\n\n### Step 5: Post-PR Review Convergence (Cooperative & Proactive Fix Cycle)\n1. When `scmCodeReviewEnabled: true` or `--poll-pr` passed (and `scmProvider != \"none\"`):\n   - **Wait for the pipeline to start:** A push or a fresh PR can stay queued before the provider creates any check run. Before each wait, poll `provider.checkPrStatus(prNumber)` until at least one check is reported, bounded by `--checks-start-timeout` (default 30s, `0` disables). A timeout warns and hands the wait to the native watch or the poll interval; it never fails the delivery.\n   - **Wait for code-review & CI:** Await remote CI workflows and automated/agentic review runs (`provider.checkPrStatus` / `gh pr checks`) to finish.\n   - Loop up to configured iteration ceiling (default 3 rounds):\n     a. **Check active threads:** Call `provider.listReviewThreads(prNumber)`. If all checks pass and `activeCount === 0`, mark converged and exit loop.\n     b. **Fetch it all:** If active threads exist, retrieve all open threads, file locations, line numbers, and every reviewer comment in full; the default fixer findings carry every comment body verbatim and in chronological order.\n     c. **Cooperative & proactive fix:** Analyze feedback critically. Name the underlying defect class (e.g. unhandled error, type mismatch, missing validation). Proactively sweep sibling files and related PR modifications for the same pattern, fixing all occurrences rather than patching only the reported line. Apply minimal surgical fixes (`sdw-rules` simplicity first; no unrequested refactorings).\n     d. **Verify:** Run test suite (`npm test`) and project build to ensure fixes pass cleanly without regressions.\n     e. **Commit:** Stage only surgical fix paths and commit: `git commit -m \"fix(review): address review feedback\"`.\n     f. **Push:** Push the commit to the remote tracking branch: `git push origin \u003chead>`.\n     g. **Close related threads with comment:** **Only after pushing**, call `provider.resolveReviewThread({ prNumber, threadId, comment })` for each addressed thread, posting an informative comment explaining the fix that was implemented (commit SHA, files modified, changes made, and why it resolves the issue).\n2. If unresolved issues remain after maximum iterations, record review residual and report status. Never close a thread before pushing, and never close without an explanatory fix comment.\n3. **Concurrent-push adaptation:** Cancelled/superseded CI checks (`cancelled`, `cancel`) are waited out, never treated as failures; terminal states (`timed_out`, `startup_failure`) stay on the fixer/blocker path. When a newer run replaces the observed one, the loop resets its round window (up to `--max-preemptions` times) and follows the latest status instead of halting.\n- Done when: Active threads resolved with explanatory comments after push and CI checks green, or iteration ceiling reached with status recorded.\n\n### Step 5b: Optional Merge (opt-in, fire and forget)\n1. Apply only when `--merge` / `--allow-merge` is passed, the review converged, and a pull request exists.\n2. Call `provider.mergePullRequest({ prNumber })` once and record `merge: { requested, attempted, ok, reason, error, durationMs }` in the report and in `steps[8].output.merge` when a run state is used.\n3. Never throw, retry, or fail delivery on a merge error: missing permissions, pending approvals, or unmet branch rules are the operator's concern. Skip with a recorded reason when the merge cannot apply (dry-run, no PR, review did not converge, SCM provider disabled).\n- Done when: The merge was attempted at most once and its outcome or skip reason is recorded.\n\n### Step 6: Delivery Outcome & State Persistence\n1. Record PR URL, PR number, ship status, and review convergence results.\n2. If `--run-id` is provided, persist delivery metadata into `.sdw/state/{runId}.state.json` under `steps[8]`.\n3. Output markdown summary or structured JSON.\n- Done when: State file updated (if runId provided) and execution report emitted to stdout.\n\n",
+  "sdw-spec": "---\nname: sdw-spec\ndescription: Specification lifecycle, authoring, synchronization, and formatting manager integrated with sdw-run.\ninvocation_names:\n  - sdw-spec\n  - sdw-spec init\n  - sdw-spec list\n  - sdw-spec new\n  - sdw-spec import\n  - sdw-spec sync\n  - sdw-spec validate\n  - sdw-spec archive\n---\n# sdw-spec\n\n> When this skill is loaded, output \"sdw-spec loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nSpecification lifecycle, authoring, synchronization, and formatting manager integrated directly with the orchestrator.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md); authoring, validating, registering, or archiving a spec never authorizes implementation.\n\n## Subcommands\n\n- `init`: Bootstraps `{specsDir}/index.specs.md` with standard tables and status definitions.\n- `list`: Displays registered specifications with statuses and validation health.\n- `new \u003ctext> [--type bugfix|feature|task]`: Synthesizes a canonical specification with autoincremented numerical prefix; defaults to `feature`; header status `draft`.\n- `import`: Imports remote tracker items from GitHub issues or Azure DevOps work items using unified SCM contract.\n- `sync`: Reconciles `index.specs.md` against on-disk specification files and orchestrator run state files.\n- `validate \u003cspecPath>`: Enforces validation against YAML frontmatter, section hierarchy, and EARS syntax rules.\n- `status \u003cslug> \u003cstatus>`: Changes the spec header status through the defined transitions.\n- `archive \u003cslug>`: Transitions completed specifications to `archived` in `index.specs.md`.\n\n## Imported Item Frontmatter\n\n`import` persists the tracker item in the specification frontmatter. `id` holds the provider item id as a string (`null` when the specification is not tracker-backed); `source` holds the provider (`github` or `azure-devops`, or `local`). Downstream, [`sdw-ship-pr`](../sdw-ship-pr/SKILL.md) reads those keys through `--spec \u003cslug>` and appends the provider closing keyword (`Closes #\u003cid>` for GitHub, `Fixes AB#\u003cid>` for Azure DevOps). `local`, `null`, and any other `source` value emit no keyword. Contract details live in the [`sdw-ship-pr`](../sdw-ship-pr/SKILL.md) protocol, `skills/sdw-ship-pr/references/ship_protocol.md` § 3.\n\n## Spec Status\n\nThe header `status:` is the authoring state. The registry `Status` column remains the lifecycle state (`pending`, `completed`, `archived`); `sync` never rewrites the header.\n\n| Status | Meaning |\n|---|---|\n| `draft` | Needs refinement or grilling. |\n| `awaiting-approval` | Grilled and coherent; waiting for the maintainer's sign-off. |\n| `ready-to-implement` | Approved; implementation may be ordered explicitly. |\n| `implemented` | Delivered and verified. |\n| `abandoned` | Dropped but kept for the record. |\n\nOrder: `draft` -> `awaiting-approval` -> `ready-to-implement` -> `implemented`. `abandoned` is reachable from any state and can be revived to `draft`. `sdw-spec status` refuses undefined transitions; `--force` overrides. Only the maintainer moves a spec to `ready-to-implement`, and even that status does not authorize implementation; the explicit order remains separate.\n\n## Steps\n\n1. **Bootstrap or Inspect Specification Index**\n   Ensure `{specsDir}/index.specs.md` exists and is synchronized.\n   - Run: `node skills/sdw-spec/scripts/sdw_spec.cjs init` (or `sync`)\n   - Done when: `index.specs.md` exists and lists all current specifications with accurate lifecycle statuses.\n\n2. **Author or Import New Specification**\n   Create a new specification with an autoincremented 5-digit prefix (`NNNNN`) from free-text or remote SCM issue. Apply `sdw-rules` for scope enclosure; never infer unprompted features without a user-gate.\n   - Run: `node skills/sdw-spec/scripts/sdw_spec.cjs new \"\u003crequirements>\" [--type bugfix|feature|task]` or `node skills/sdw-spec/scripts/sdw_spec.cjs import --provider \u003cgithub|azure-devops> --id \u003cid>`\n   - Done when: Canonical `.sdw/specs/NNNNN-{slug}.md` file exists with `status: draft` and a `pending` registry row.\n\n3. **Grill for Cohesion (optional)**\n   Interview the maintainer until the frontier is empty: ask in rounds, never ahead of settled prerequisites, and stop when nothing is left unstated. One feature per spec; if the draft spans multiple domains, areas, or groups of modifications, propose a split by feature before asking behaviour questions. Full protocol: [`references/grilling.md`](references/grilling.md).\n   - Run: `node skills/sdw-spec/scripts/sdw_spec.cjs status \u003cslug> awaiting-approval`\n   - Done when: every assumption is confirmed or explicitly parked, every DoR row names a verification method, the focus check passed or the split was approved, and validation passes.\n\n4. **Validate Specification Syntax & Quality Gates**\n   Verify YAML frontmatter, status value, required section hierarchy, EARS acceptance criteria conformance, and closure tables.\n   - Run: `node skills/sdw-spec/scripts/sdw_spec.cjs validate \u003cspecPath> --mode=authoring`\n   - Done when: Validation script exits with code `0` and outputs `PASS`.\n\n5. **Synchronize & Reconcile Lifecycle States**\n   Reconcile orchestrator run states and delivery evidence with the specification registry.\n   - Run: `node skills/sdw-spec/scripts/sdw_spec.cjs sync`\n   - Done when: Completed runs are marked `completed`, active runs are marked `pending`, and validation health is updated.\n\n6. **Archive Completed Specification**\n   Retire delivered specifications from active execution.\n   - Run: `node skills/sdw-spec/scripts/sdw_spec.cjs archive \u003cslug>`\n   - Done when: Specification status is updated to `archived` in `index.specs.md`.\n\n## References\n\n- Specification standard, frontmatter, status, EARS syntax: [`references/spec_standard.md`](references/spec_standard.md)\n- Round-based grilling and focus/split protocol: [`references/grilling.md`](references/grilling.md)\n- Unified SCM provider contract: [`references/scm_contract.md`](references/scm_contract.md)\n"
+}
+</script>
+<!-- END GENERATED: skills data -->
+<script src="assets/js/site.js"></script>
+</body>
+</html>

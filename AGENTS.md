@@ -147,7 +147,7 @@ Admins may push directly to `develop` for quick chores without a branch ([`.gith
 
 Run the same reviewer recipe as [`.github/workflows/agentic-code-review.yml`](.github/workflows/agentic-code-review.yml) locally, without publishing PR threads.
 
-**Prerequisites:** Node.js 22 (pinned in `.nvmrc`; run `nvm use`) and `npm install` (pinned `opencode-ai@1.19.1`); `OPENCODE_API_KEY` in the OS environment (authenticates through the `opencode-go` provider); `bash` and `curl` on `PATH`.
+**Prerequisites:** Node.js 22 (pinned in `.nvmrc`; run `nvm use`) and `npm install` (pinned `@opencode/cli@2.5.1`, the OpenCode 2 `opencode2` binary); `OPENCODE_API_KEY` in the OS environment (authenticates through the `opencode-go` provider); `bash` and `curl` on `PATH`.
 
 **Command:**
 
@@ -156,19 +156,19 @@ npm run review:dry
 # Alias: npm run review
 ```
 
-**What it does:** downloads `agentic-code-reviewers/release/run.sh` to a temporary file; forces the pinned OpenCode `1.19.1` binary from `node_modules`; reviews the current branch against `refs/heads/master` with the `Custom` stack and [`.github/agentic-code-reviewers-prompt.md`](.github/agentic-code-reviewers-prompt.md); runs with `--dry-run` and `--score-min 5`; creates no review threads; exits `0` even when findings exist (findings are printed as `::error` / `::warning`).
+**What it does:** downloads `agentic-code-reviewers/release/run.sh` to a temporary file; forces the pinned OpenCode 2 `opencode2` binary (`@opencode/cli@2.5.1`) from `node_modules` via `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN`; reviews the current branch against `refs/heads/master` with the `opencode-v2` engine, the `Custom` stack, and [`.github/agentic-code-reviewers-prompt.md`](.github/agentic-code-reviewers-prompt.md); runs with `--dry-run` and `--score-min 5`; creates no review threads; exits `0` even when findings exist (findings are printed as `::error` / `::warning`). Defaults mirror the CI PR review configuration (`SDW_CODE_REVIEW_ENGINE`, `SDW_CODE_REVIEW_MODEL`, `SDW_CODE_REVIEW_VARIANT` repository variables).
 
 | Variable | Default |
 |---|---|
-| `AGENTIC_CODE_REVIEWERS_ENGINE` | `opencode` |
-| `AGENTIC_CODE_REVIEWERS_MODEL` | `opencode/deepseek-v4.1-flash-free` |
-| `AGENTIC_CODE_REVIEWERS_VARIANT` | `medium` |
+| `AGENTIC_CODE_REVIEWERS_ENGINE` | `opencode-v2` |
+| `AGENTIC_CODE_REVIEWERS_MODEL` | `opencode-go/muse-ember-1.1-free` |
+| `AGENTIC_CODE_REVIEWERS_VARIANT` | `low` |
 | `AGENTIC_CODE_REVIEWERS_TARGET_BRANCH` | `refs/heads/master` |
-| `AGENTIC_CODE_REVIEWERS_OPENCODE_BIN` | pinned `opencode-ai@1.19.1` binary |
+| `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN` | pinned `@opencode/cli@2.5.1` binary (`opencode2`) |
 | `AGENTIC_CODE_REVIEWERS_TIMEOUT_MS` | `180000` |
 | `AGENTIC_CODE_REVIEWERS_MAX_ROUNDS` | `20` |
 
-The default model is `opencode/deepseek-v4.1-flash-free` on the OpenCode connection.
+The default model is `opencode-go/muse-ember-1.1-free` (Ember) on the `opencode-go` connection, matching the configured CI PR review. `AGENTIC_CODE_REVIEWERS_ENGINE=opencode` selects the legacy v1 engine (resolved by the runner, unpinned locally); `cursor-sdk` selects Cursor.
 
 ---
 
@@ -222,7 +222,7 @@ Rules:
 - `npm test` runs `node --test tests/*.test.cjs`; a failure blocks delivery.
 - Run skill scripts and validators with `node`, never through an npm wrapper: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <specFile>`, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`.
 - Delivery, pre-PR gates, and review go through `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs ...` and `npm run review:dry` (§8, §9); do not reproduce their gates by hand.
-- Use the `opencode` binary from `node_modules` (`opencode-ai@1.19.1`), never a global install.
+- Use the `opencode2` binary from `node_modules` (`@opencode/cli@2.5.1`), never a global install.
 
 ### Memory (`memo`)
 

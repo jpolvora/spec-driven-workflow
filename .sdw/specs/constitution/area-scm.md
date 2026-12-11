@@ -36,4 +36,5 @@ tracker items close through the delivering pull request.
 | 00012 | SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable |
 | 00051 | issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id |
 | 00080 | Always carry the SCM closing reference for specs imported from a provider (incl. cross-repo items) |
+| 00092 | SDW static presentation site (GitHub Pages) mirroring workflow-skills |
 <!-- /sdw-constitution:managed -->

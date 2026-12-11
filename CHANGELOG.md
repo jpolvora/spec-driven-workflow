@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-11 17:13] Agent: muse-ember-1.1-free
+- **Prompt**: Ship spec 00092 static site and update local review dry run to opencode-v2 Ember defaults
+- **Done**: Replaced pinned opencode-ai 1.19.1 (v1) with @opencode/cli 2.5.1 (opencode2); bin/review-dry-run.cjs defaults to engine opencode-v2, model opencode-go/muse-ember-1.1-free, variant low with pinned v2 binary resolution; README/AGENTS/FEATURES synced
+- **Result**: npm run review:dry now mirrors the CI PR review configuration; resolver smoke test confirms v2/Ember/low defaults and pinned 2.5.1 binary
+
 ### [2026-12-11 16:37] Agent: muse-ember-1.1-free
 - **Prompt**: Bump version, PR to master and release version for clients updating
 - **Done**: Bumped package.json and package-lock.json from 0.7.0 to 0.8.0 and refreshed the README packaging version and tagging example; the release includes the coarse-area constitution update with router agent-block precedence and CI spec-validation exclusion (spec 00090, PR #117), the dsh DeepSeek Harness adapter with CLI prompt escaping and convergence fixes (spec 00091, PR #118), the llmConfig full-object per-role effort form, product constitution enablement and bootstrap over implemented specs, feature/documentation/configuration updates, and the draft sdw-static-site spec (00092)

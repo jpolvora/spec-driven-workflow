@@ -7,13 +7,13 @@ const { spawnSync } = require('child_process');
 
 const REVIEWER_BASE_URL = 'https://raw.githubusercontent.com/jpolvora/agentic-code-reviewers';
 const REVIEWER_DEFAULT_REF = 'release';
-const DEFAULT_ENGINE = 'opencode';
-const DEFAULT_MODEL = 'opencode/deepseek-v4.1-flash-free';
-const DEFAULT_VARIANT = 'medium';
+const DEFAULT_ENGINE = 'opencode-v2';
+const DEFAULT_MODEL = 'opencode-go/muse-ember-1.1-free';
+const DEFAULT_VARIANT = 'low';
 const DEFAULT_TIMEOUT_MS = '180000';
 const DEFAULT_MAX_ROUNDS = '20';
 const DEFAULT_TARGET_BRANCH = 'refs/heads/master';
-const PINNED_OPENCODE_VERSION = '1.19.1';
+const PINNED_OPENCODE_V2_VERSION = '2.5.1';
 const EXTRA_EXCLUDES = '.sdw/state/**';
 const INCLUDE_PATTERNS = '**/*.md,**/*.yml,**/*.yaml,**/*.json,**/*.js,**/*.ts,**/*.cjs,**/*.sh';
 const SCORE_MIN = '5';
@@ -21,7 +21,18 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 
 function resolveReviewerConfig(env = process.env) {
   const requestedEngine = String(env.AGENTIC_CODE_REVIEWERS_ENGINE || DEFAULT_ENGINE).trim() || DEFAULT_ENGINE;
-  const engine = requestedEngine === 'cursor' || requestedEngine === 'cursor-sdk' ? 'cursor-sdk' : DEFAULT_ENGINE;
+  let engine;
+  if (requestedEngine === 'cursor' || requestedEngine === 'cursor-sdk') {
+    engine = 'cursor-sdk';
+  } else if (requestedEngine === 'opencode') {
+    engine = 'opencode';
+  } else if (requestedEngine === 'opencode-v2' || requestedEngine === 'opencode2' || requestedEngine === 'opencode-2') {
+    engine = 'opencode-v2';
+  } else {
+    throw new Error(
+      `Invalid AGENTIC_CODE_REVIEWERS_ENGINE: "${requestedEngine}". Accepted values: opencode-v2 (default), opencode, cursor-sdk.`,
+    );
+  }
   const model = String(env.AGENTIC_CODE_REVIEWERS_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
   const variant = String(env.AGENTIC_CODE_REVIEWERS_VARIANT || DEFAULT_VARIANT).trim() || DEFAULT_VARIANT;
   const targetBranch =
@@ -59,35 +70,38 @@ function buildReviewerArgs(config) {
 function readVersion(binary) {
   const result = spawnSync(binary, ['--version'], { encoding: 'utf8', windowsHide: true });
   if (result.error || result.status !== 0) return '';
-  return String(result.stdout || '').trim().replace(/^v/, '');
+  const match = String(result.stdout || '').match(/\d+\.\d+\.\d+/);
+  return match ? match[0] : '';
 }
 
-function resolvePinnedOpencode(env = process.env) {
-  const explicit = String(env.AGENTIC_CODE_REVIEWERS_OPENCODE_BIN || '').trim();
+function resolvePinnedOpencodeV2(env = process.env) {
+  const explicit = String(
+    env.AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN || env.AGENTIC_CODE_REVIEWERS_OPENCODE_BIN || '',
+  ).trim();
   if (explicit) {
     if (!fs.existsSync(explicit)) {
-      throw new Error(`AGENTIC_CODE_REVIEWERS_OPENCODE_BIN does not exist: ${explicit}`);
+      throw new Error(`AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN does not exist: ${explicit}`);
     }
     return { bin: explicit, shimDir: null, version: readVersion(explicit) };
   }
 
   let packagePath;
   try {
-    packagePath = require.resolve('opencode-ai/package.json');
+    packagePath = require.resolve('@opencode/cli/package.json');
   } catch {
-    throw new Error('opencode-ai is not installed. Run `npm install` before `npm run review:dry`.');
+    throw new Error('@opencode/cli is not installed. Run `npm install` before `npm run review:dry`.');
   }
 
   const bin = path.join(path.dirname(packagePath), 'bin', 'opencode.exe');
   if (!fs.existsSync(bin)) {
-    throw new Error(`Pinned OpenCode binary not found at ${bin}. Run \`npm install\` again.`);
+    throw new Error(`Pinned OpenCode 2 binary not found at ${bin}. Run \`npm install\` again.`);
   }
 
   const version = readVersion(bin);
-  if (version !== PINNED_OPENCODE_VERSION) {
+  if (version !== PINNED_OPENCODE_V2_VERSION) {
     throw new Error(
-      `Expected OpenCode ${PINNED_OPENCODE_VERSION}, found ${version || 'unknown'}. ` +
-        'Run `npm install` or set AGENTIC_CODE_REVIEWERS_OPENCODE_BIN explicitly.',
+      `Expected OpenCode ${PINNED_OPENCODE_V2_VERSION}, found ${version || 'unknown'}. ` +
+        'Run `npm install` or set AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN explicitly.',
     );
   }
 
@@ -95,24 +109,22 @@ function resolvePinnedOpencode(env = process.env) {
 }
 
 function ensureOpencodeShim(bin) {
-  const shimDir = path.join(REPO_ROOT, 'node_modules', '.cache', `sdw-opencode-${PINNED_OPENCODE_VERSION}`, 'bin');
+  const shimDir = path.join(REPO_ROOT, 'node_modules', '.cache', `sdw-opencode-${PINNED_OPENCODE_V2_VERSION}`, 'bin');
   fs.mkdirSync(shimDir, { recursive: true });
 
-  if (process.platform === 'win32') {
-    const shim = path.join(shimDir, 'opencode.exe');
-    if (!fs.existsSync(shim)) {
+  const shimNames = process.platform === 'win32' ? ['opencode2.exe', 'opencode.exe'] : ['opencode2', 'opencode'];
+  for (const name of shimNames) {
+    const shim = path.join(shimDir, name);
+    if (fs.existsSync(shim)) continue;
+    if (process.platform === 'win32') {
       try {
         fs.linkSync(bin, shim);
       } catch {
         fs.copyFileSync(bin, shim);
       }
+    } else {
+      fs.symlinkSync(path.relative(shimDir, bin), shim);
     }
-    return shimDir;
-  }
-
-  const shim = path.join(shimDir, 'opencode');
-  if (!fs.existsSync(shim)) {
-    fs.symlinkSync(path.relative(shimDir, bin), shim);
   }
   return shimDir;
 }
@@ -127,7 +139,7 @@ function buildReviewerEnv(config, pinned, env = process.env) {
       String(env.AGENTIC_CODE_REVIEWERS_MAX_ROUNDS || '').trim() || DEFAULT_MAX_ROUNDS,
   };
   if (pinned) {
-    next.AGENTIC_CODE_REVIEWERS_OPENCODE_BIN = pinned.bin;
+    next.AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN = pinned.bin;
     if (pinned.shimDir) {
       next.PATH = `${pinned.shimDir}${path.delimiter}${env.PATH || ''}`;
     }
@@ -137,7 +149,7 @@ function buildReviewerEnv(config, pinned, env = process.env) {
 
 function run() {
   const config = resolveReviewerConfig();
-  const pinned = config.engine === 'opencode' ? resolvePinnedOpencode() : null;
+  const pinned = config.engine === 'opencode-v2' ? resolvePinnedOpencodeV2() : null;
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-review-'));
   const runnerPath = path.join(tempRoot, 'run.sh');
   try {
@@ -153,15 +165,19 @@ function run() {
       }
     }
 
-    let runnerContent = fs.readFileSync(runnerPath, 'utf8');
-    runnerContent = runnerContent.replace(
-      /'opencode-go':\s*\{\s*type:\s*'api',\s*key:\s*process\.env\.OPENCODE_API_KEY\s*\|\|\s*''\s*\},?/,
-      "'opencode': { type: 'api', key: process.env.OPENCODE_API_KEY || '' },\n  'opencode-go': { type: 'api', key: process.env.OPENCODE_API_KEY || '' },"
-    );
-    if (!runnerContent.includes("'opencode': {")) {
-      throw new Error("Failed to patch opencode provider into agentic-code-reviewers run.sh");
+    if (config.engine !== 'opencode-v2') {
+      // The v2 runner configures the opencode-go provider itself; the legacy
+      // engines still need the plain 'opencode' provider patched in.
+      let runnerContent = fs.readFileSync(runnerPath, 'utf8');
+      runnerContent = runnerContent.replace(
+        /'opencode-go':\s*\{\s*type:\s*'api',\s*key:\s*process\.env\.OPENCODE_API_KEY\s*\|\|\s*''\s*\},?/,
+        "'opencode': { type: 'api', key: process.env.OPENCODE_API_KEY || '' },\n  'opencode-go': { type: 'api', key: process.env.OPENCODE_API_KEY || '' },"
+      );
+      if (!runnerContent.includes("'opencode': {")) {
+        throw new Error("Failed to patch opencode provider into agentic-code-reviewers run.sh");
+      }
+      fs.writeFileSync(runnerPath, runnerContent);
     }
-    fs.writeFileSync(runnerPath, runnerContent);
 
     if (pinned) {
       process.stdout.write(`Reviewer engine: ${config.engine} (OpenCode ${pinned.version})\n`);
@@ -185,7 +201,7 @@ module.exports = {
   buildReviewerEnv,
   resolveReviewerConfig,
   resolveReviewerUrl,
-  resolvePinnedOpencode,
+  resolvePinnedOpencodeV2,
   run,
 };
 

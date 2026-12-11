@@ -1,0 +1,31 @@
+Spec-Driven Workflow (SDW)
+
+Spec in. Verified PR out. SDW is a deterministic framework for spec-driven
+development with AI coding agents: a written specification goes through an
+8-step sdw-run pipeline (ingestion, grilling, DAG planning, evidence-gated
+implementation, conformance scoring, delivery commit, code review, PR
+preparation) and only named gates decide whether work advances.
+
+Facts:
+- 15 sdw-* skills, installable with `npx skills` (16 discoverable including ws-memo)
+- 8-step pipeline from spec to converged pull request
+- Conformance score per acceptance criterion; default gate 8/10, configurable
+  in .sdw/config.json; below the minimum, work loops back for rework
+- Zero runtime dependencies; Node.js 22 standard library only
+- SCM: GitHub or Azure DevOps through one provider contract, or none (local)
+- Agents: OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh
+
+Install (project scope):
+  npx skills add jpolvora/spec-driven-workflow --all
+  node .agents/skills/sdw-config/scripts/sdw_config.cjs init
+  node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check
+
+Install (global scope):
+  npx skills add jpolvora/spec-driven-workflow -g --all
+
+Then write a specification in .sdw/specs/ and invoke /sdw-run.
+
+Site: https://jpolvora.github.io/spec-driven-workflow/
+Repository: https://github.com/jpolvora/spec-driven-workflow
+Docs: README.md (Quickstart, sdw-run contract, install scopes),
+FEATURES.md (capability showcase), GLOSSARY.md (SDW vocabulary).
