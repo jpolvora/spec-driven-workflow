@@ -29,6 +29,7 @@ Spec-Driven Workflow is **opinionated**: the words below mean what this project 
 | **Validation & Observation Notes** | The spec section holding telemetry/observable signals and at least one negative or failing test scenario. | *Observation notes*, *negative scenarios*. Not a test plan for the whole repo. |
 | **Spec validator** | The deterministic checker (`validate_spec.cjs`) that enforces frontmatter, section order, EARS form, and required tables. `--mode=authoring` is the standard gate. | *Validator*, *lint*. Not an LLM review. |
 | **Spec authoring** | Writing, importing, validating, indexing, or archiving specifications. Pure documentation work. | *Spec work*, *registration*. **Never** implementation authorization. |
+| **Product Constitution** | The mutable, always-current rollup of the product maintained by `sdw-project` from implemented specifications alone: a router file (`constitution.file`, default `{specsDir}/constitution.md`) with an area index and implemented-spec ledger, plus optional `{areasDir}/area-<slug>.md` subfiles when the router exceeds `constitution.splitLines`. Enabled only via `constitution.enabled: true`; while disabled it does not exist. | *Constitution*, *current-state document*, *project rollup*. **Not** a specification: it carries no `NNNNN-` prefix, has no registry row, and `sdw-spec` scanners never mistake it (or the `constitution/` directory) for a spec. Specifications stay immutable history; the constitution is the reading surface that supersedes them. |
 
 ---
 

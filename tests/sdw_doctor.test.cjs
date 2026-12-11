@@ -222,6 +222,50 @@ test('sdw-doctor: issue report captures errors and suggestions', () => {
   assert.match(report, /Fix the test command/);
 });
 
+test('PR115 thread PRRT_kwDOVPKGU87DAPyl: doctor passes the project root so an outside-root constitution.file is a workspace-config-schema error', () => {
+  const { root, home } = tempDirs();
+  try {
+    makeInstall(path.join(root, '.agents', 'skills'));
+    makeWorkspace(root, {
+      config: {
+        specsDir: '{projectRoot}/.sdw/specs',
+        constitution: { enabled: true, file: '/tmp/outside-constitution.md' }
+      }
+    });
+    const result = runDoctor({ root, homeDir: home });
+    assert.equal(result.ok, false, JSON.stringify(result.findings));
+    assert.ok(
+      result.findings.some(f => f.code === 'workspace-config-schema' && /constitution\.file/.test(f.message)),
+      `doctor names constitution.file: ${JSON.stringify(result.findings)}`
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('PR115 thread PRRT_kwDOVPKGU87DAPyl: doctor passes a valid token-relative constitution path inside the root', () => {
+  const { root, home } = tempDirs();
+  try {
+    makeInstall(path.join(root, '.agents', 'skills'));
+    makeWorkspace(root, {
+      config: {
+        specsDir: '{projectRoot}/.sdw/specs',
+        constitution: { enabled: true, file: '{specsDir}/../constitution.md' }
+      }
+    });
+    const result = runDoctor({ root, homeDir: home });
+    assert.equal(
+      result.findings.some(f => f.code === 'workspace-config-schema'),
+      false,
+      `doctor reports no workspace-config-schema error for {specsDir}/../constitution.md: ${JSON.stringify(result.findings)}`
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('sdw-doctor test: sandbox smoke pipeline completes every step', () => {
   const repoRoot = path.join(__dirname, '..');
   const result = runSmokeTest({ root: repoRoot, timeoutMs: 180000 });

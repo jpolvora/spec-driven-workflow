@@ -86,6 +86,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00086 | 00086-skill-evals | Skill Evals — Per-Skill Evaluation Cases and Validation Gate | completed | medium | local | 2026-12-09 | PASS | - |
 | 00087 | 00087-repair-skill-eval-gate | Repair Skill-Eval Gate and Eval Content Defects | completed | medium | local | 2026-12-09 | PASS | - |
 | 00088 | 00088-llm-model-canonical-validation | LLM Model Canonical-Name Validation | completed | medium | local | 2026-12-09 | PASS | - |
+| 00089 | 00089-us-114-feat-product-constitution-option | feat: product constitution — optional auto-maintained current-state document (sdw-project skill) | completed | medium | github | 2026-12-11 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
