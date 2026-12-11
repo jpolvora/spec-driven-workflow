@@ -182,6 +182,25 @@
   var skillsData = {};
   var modalSkill = null;
   var lastInvokingButton = null;
+  var previousBodyOverflow = null;
+
+  function lockBodyScroll() {
+    if (previousBodyOverflow !== null || !document.body) return;
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function restoreAfterModalClose() {
+    if (previousBodyOverflow !== null && document.body) {
+      document.body.style.overflow = previousBodyOverflow;
+    }
+    previousBodyOverflow = null;
+    if (lastInvokingButton) {
+      var button = lastInvokingButton;
+      lastInvokingButton = null;
+      button.focus();
+    }
+  }
 
   try {
     var island = document.getElementById('skills-data');
@@ -199,6 +218,7 @@
     if (modalGithub) {
       modalGithub.href = 'https://github.com/jpolvora/spec-driven-workflow/blob/master/skills/' + encodeURIComponent(name) + '/SKILL.md';
     }
+    lockBodyScroll();
     if (typeof modal.showModal === 'function') {
       if (!modal.open) modal.showModal();
     } else {
@@ -214,7 +234,7 @@
     } else {
       modal.removeAttribute('open');
     }
-    if (lastInvokingButton) lastInvokingButton.focus();
+    restoreAfterModalClose();
   }
 
   document.querySelectorAll('.view-skill-btn').forEach(function (button) {
@@ -231,6 +251,9 @@
     modal.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') closeSkillModal();
     });
+    // Native Escape closes a modal dialog without our close handler running;
+    // the close event still fires, so restore scroll lock and focus there too.
+    modal.addEventListener('close', restoreAfterModalClose);
   }
   if (modalCopy) {
     modalCopy.addEventListener('click', function () {
