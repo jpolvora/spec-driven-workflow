@@ -24,6 +24,22 @@ try {
   sdwConfig = null;
 }
 
+// Constitution path resolution from sdw-project (spec 00089): one shared
+// token-expansion implementation, so ship-pr resolves constitution.file /
+// constitution.areasDir exactly as the writer does. Null only when the
+// sibling skill is not installed; constitutionDeliveryFiles then falls back
+// to a local mirror of sdw_project.cjs expandTokens().
+let sdwProject;
+try {
+  sdwProject = require('../../sdw-project/scripts/sdw_project.cjs');
+} catch (e) {
+  try {
+    sdwProject = require(path.join(__dirname, '../../sdw-project/scripts/sdw_project.cjs'));
+  } catch (err) {
+    sdwProject = null;
+  }
+}
+
 function assertSafeSlug(specSlug) {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(String(specSlug))) {
     throw new Error(
@@ -728,20 +744,36 @@ function resolveApprovedDirtyFiles(value) {
 function constitutionDeliveryFiles(projectRoot, config = {}) {
   const constitution = config && config.constitution;
   if (!constitution || constitution.enabled !== true) return [];
-  const expand = (value, fileDirAbs) => {
-    let expanded = String(value).trim();
-    if (fileDirAbs) expanded = expanded.replace(/\{fileDir\}/g, fileDirAbs.replace(/\\/g, '/'));
-    expanded = expanded.replace(/\{specsDir\}/g, specsDirAbs.replace(/\\/g, '/'));
-    return expanded.replace(/\{projectRoot\}/g, String(projectRoot).replace(/\\/g, '/'));
-  };
-  const specsRaw = typeof config.specsDir === 'string' && config.specsDir.trim() ? config.specsDir : '{projectRoot}/.sdw/specs';
-  const specsDirAbs = path.isAbsolute(specsRaw.replace(/\{projectRoot\}/g, projectRoot))
-    ? path.normalize(specsRaw.replace(/\{projectRoot\}/g, projectRoot))
-    : path.resolve(projectRoot, specsRaw.replace(/\{projectRoot\}/g, projectRoot));
-  const fileRaw = typeof constitution.file === 'string' && constitution.file.trim() ? constitution.file : '{specsDir}/constitution.md';
-  const fileAbs = path.resolve(projectRoot, expand(fileRaw, specsDirAbs));
-  const areasRaw = typeof constitution.areasDir === 'string' && constitution.areasDir.trim() ? constitution.areasDir : '{fileDir}/constitution';
-  const areasAbs = path.resolve(projectRoot, expand(areasRaw, path.dirname(fileAbs)));
+  let fileAbs;
+  let areasAbs;
+  if (sdwProject && typeof sdwProject.resolveConstitutionConfig === 'function') {
+    // Shared resolution with sdw-project: backslash normalization plus
+    // {fileDir}, {specsDir}, {projectRoot} and {skillsRoot} expansion.
+    const resolved = sdwProject.resolveConstitutionConfig(projectRoot, config);
+    fileAbs = resolved.file;
+    areasAbs = resolved.areasDir;
+  } else {
+    // Fallback mirror of sdw_project.cjs expandTokens()/resolveAbsolute(),
+    // used only when the sibling sdw-project script is unavailable. Keep in
+    // sync with that implementation: normalize backslashes to '/' first,
+    // then expand every token (values likewise normalized).
+    const norm = (value) => String(value).replace(/\\/g, '/');
+    const expand = (value, specsDirAbs, fileDirAbs) => {
+      let expanded = norm(String(value).trim());
+      if (fileDirAbs) expanded = expanded.replace(/\{fileDir\}/g, norm(fileDirAbs));
+      if (specsDirAbs) expanded = expanded.replace(/\{specsDir\}/g, norm(specsDirAbs));
+      expanded = expanded.replace(/\{projectRoot\}/g, norm(projectRoot));
+      expanded = expanded.replace(/\{skillsRoot\}/g, norm(path.join(projectRoot, 'skills')));
+      return expanded;
+    };
+    const resolveAbs = (value) => path.resolve(projectRoot, norm(value));
+    const specsRaw = typeof config.specsDir === 'string' && config.specsDir.trim() ? config.specsDir : '{projectRoot}/.sdw/specs';
+    const specsDirAbs = resolveAbs(expand(specsRaw, null, null));
+    const fileRaw = typeof constitution.file === 'string' && constitution.file.trim() ? constitution.file : '{specsDir}/constitution.md';
+    fileAbs = resolveAbs(expand(fileRaw, specsDirAbs, specsDirAbs));
+    const areasRaw = typeof constitution.areasDir === 'string' && constitution.areasDir.trim() ? constitution.areasDir : '{fileDir}/constitution';
+    areasAbs = resolveAbs(expand(areasRaw, specsDirAbs, path.dirname(fileAbs)));
+  }
   const toRel = (abs) => path.relative(projectRoot, abs).replace(/\\/g, '/');
   const files = [];
   const routerRel = toRel(fileAbs);
