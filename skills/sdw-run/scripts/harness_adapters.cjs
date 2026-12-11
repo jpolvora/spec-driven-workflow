@@ -132,7 +132,13 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
     ? `Read ${promptFile} and execute it exactly as written, then report back per its report contract.`
     : (taskContext.promptContent || '');
   const { model, effort } = resolveDispatchModel(taskContext, options);
-  const escapedPromptText = promptText.replace(/"/g, '\\"');
+  // Escape order matters: backslash first, then the characters that stay
+  // shell-active inside double quotes (" $ `), so the quoted argument is inert.
+  const escapedPromptText = promptText
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\$/g, '\\$')
+    .replace(/`/g, '\\`');
   // "current" is an inherit marker, not a harness model id: omit it so the
   // harness keeps its own model.
   const modelFlagValue = model && model !== 'current' ? model : null;

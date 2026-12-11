@@ -858,11 +858,12 @@ test('00091 AC12: every cli-mode adapter embeds the shared prompt instruction an
     assert.ok(!withFile.command.includes(`"${promptFile}"`),
       `${adapter} command must not pass the bare prompt-file path as the message: ${withFile.command}`);
 
-    // Double quote inside promptContent arrives shell-escaped in the command
+    // Double quote, backslash, dollar and backtick inside promptContent
+    // arrive shell-escaped in the command
     const quoted = harnessAdapters.formatDispatch(adapter, {
       taskId: 'task-2-test',
       role: 'implementation',
-      promptContent: 'Say "hello" ZZMARKER and report back.',
+      promptContent: 'Say "hello" \\world $HOME `tick` ZZMARKER and report back.',
       model: 'some-model-xyz',
       effort: 'medium'
     }, {});
@@ -872,5 +873,11 @@ test('00091 AC12: every cli-mode adapter embeds the shared prompt instruction an
       `${adapter} command must shell-escape embedded double quotes: ${quoted.command}`);
     assert.ok(!quoted.command.includes('"hello"'),
       `${adapter} command must not leak unescaped double quotes: ${quoted.command}`);
+    assert.ok(quoted.command.includes('\\\\world'),
+      `${adapter} command must shell-escape embedded backslashes: ${quoted.command}`);
+    assert.ok(quoted.command.includes('\\$HOME'),
+      `${adapter} command must shell-escape dollar expansions: ${quoted.command}`);
+    assert.ok(quoted.command.includes('\\`tick\\`'),
+      `${adapter} command must shell-escape backticks: ${quoted.command}`);
   }
 });
