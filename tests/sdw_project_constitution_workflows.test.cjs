@@ -640,3 +640,47 @@ test('PR115 thread PRRT_kwDOVPKGU87DAPxV: bootstrap removes stale managed area s
   const check = runProject(root, 'check');
   assert.equal(check.status, 0, `check is clean after the pruning bootstrap: ${output(check)}`);
 });
+
+test('PR115 thread PRRT_kwDOVPKGU87DAdHJ: update refuses (writing nothing) when a ledger entry has no implemented specification file, so check still reports the drift', (t) => {
+  const { root, specsDir } = makeProject(t, { constitution: { enabled: true, splitLines: 10 }, label: 'pr115-t4-ghost-ledger' });
+  const alpha = writeSpec(specsDir, {
+    prefix: '00001', suffix: 'alpha-chat', title: 'Alphacharter chat service',
+    token: 'Alphacharter', area: 'alpha-chat'
+  });
+  const beta = writeSpec(specsDir, {
+    prefix: '00002', suffix: 'beta-jobs', title: 'Betajobber pipeline service',
+    token: 'Betajobber', area: 'beta-jobs'
+  });
+  writeRegistry(specsDir, [alpha, beta]);
+  runBootstrap(root);
+
+  const files = constitutionFiles(specsDir);
+  assert.ok(files.length >= 2, 'bootstrap folds A+B into a router and area subfiles (split mode)');
+  const before = new Map(files.map((f) => [f, fs.readFileSync(f, 'utf8')]));
+  assert.ok(before.get(path.join(specsDir, 'constitution.md')).includes(beta.slug), 'bootstrap ledger folds B');
+
+  // The B specification file disappears; its ledger row is the only evidence
+  // check relies on to report the drift until the file is restored.
+  fs.rmSync(path.join(specsDir, `${beta.slug}.md`));
+
+  for (const args of [[], ['--spec', alpha.slug]]) {
+    const update = runProject(root, 'update', args);
+    assert.equal(update.status, 1, `update ${args.join(' ')} refuses while a ledger entry has no implemented spec file: ${output(update)}`);
+    assert.ok(output(update).includes(beta.slug), 'the refusal names the ledger entry without a specification file');
+    assert.match(output(update), /ledger entr.*without|without.*specification file|no implemented specification file/i, 'the refusal states the drift it protects');
+    assert.match(output(update), /nothing written/i, 'the refusal writes nothing');
+    for (const [file, content] of before) {
+      assert.equal(fs.readFileSync(file, 'utf8'), content, `${path.basename(file)} is unchanged by the refused update`);
+    }
+  }
+
+  assert.ok(
+    fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8').includes(beta.slug),
+    'the refused update preserves the B ledger row check relies on'
+  );
+
+  const check = runProject(root, 'check');
+  assert.equal(check.status, 1, `check still exits 1 on the B drift after the refused update: ${output(check)}`);
+  assert.ok(output(check).includes(beta.slug), 'check still names B as a ledger entry without a specification file');
+  assert.match(output(check), /without a specification file/i, 'check still reports ledger entry without a specification file for B');
+});

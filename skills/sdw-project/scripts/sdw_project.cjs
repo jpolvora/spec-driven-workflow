@@ -447,6 +447,26 @@ function cmdUpdate(root, paths, options) {
   const implemented = listImplementedSpecs(paths.specsDir);
   const bySlug = new Map(implemented.map((spec) => [spec.slug, spec]));
   const existing = readExistingLedger(paths);
+  // A ledger row whose specification file is gone (or is no longer
+  // implemented) is drift evidence `check` reports until the file is
+  // restored. Refusing the rewrite preserves that row (and every area)
+  // byte-for-byte; folding it back as a placeholder would re-enter
+  // generate()/groupAreas() and resurrect its title as Current state
+  // (the latestAreaState fallback) for an area no implemented spec
+  // delivers, violating AC8. `bootstrap` is the full-rebuild path that
+  // drops such rows.
+  const ghosts = [];
+  const ghostSeen = new Set();
+  for (const row of existing) {
+    if (row.slug && !bySlug.has(row.slug) && !ghostSeen.has(row.slug)) {
+      ghostSeen.add(row.slug);
+      ghosts.push(row.slug);
+    }
+  }
+  if (ghosts.length > 0) {
+    console.error(`sdw-project update: ledger entries without an implemented specification file: ${ghosts.join(', ')}; nothing written. Restore the specification file(s), or run bootstrap to rebuild the constitution.`);
+    return { code: 1, written: [], unchanged: [] };
+  }
   const ordered = [];
   const seen = new Set();
   const push = (spec) => {
