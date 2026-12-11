@@ -4,7 +4,7 @@ slug: 00092-sdw-static-site-github-pages
 title: "SDW static presentation site (GitHub Pages) mirroring workflow-skills"
 source: local
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-11
 priority: medium
 ---

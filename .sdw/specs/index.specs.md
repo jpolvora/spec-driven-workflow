@@ -89,7 +89,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00089 | 00089-us-114-feat-product-constitution-option | feat: product constitution — optional auto-maintained current-state document (sdw-project skill) | completed | medium | github | 2026-12-11 | PASS | - |
 | 00090 | 00090-fix-sdw-project-constitution-coarse-feat | fix: sdw-project constitution coarse feature areas and agent-synthesized current state | completed | medium | local | 2026-12-11 | PASS | - |
 | 00091 | 00091-feat-add-dsh-deepseek-harness-as-an-auto | feat: add dsh (DeepSeek Harness) as an auto-detectable and configurable harness adapter | completed | medium | local | 2026-12-11 | PASS | - |
-| 00092 | 00092-sdw-static-site-github-pages | SDW static presentation site (GitHub Pages) mirroring workflow-skills | pending | medium | local | 2026-12-11 | PASS | - |
+| 00092 | 00092-sdw-static-site-github-pages | SDW static presentation site (GitHub Pages) mirroring workflow-skills | completed | medium | local | 2026-12-11 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
