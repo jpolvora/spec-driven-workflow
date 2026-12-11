@@ -1105,6 +1105,36 @@ async function runShipPr(options = {}, customExecutor = null) {
       }
     }
 
+    // Constitution hook (spec 00089 AC2): while disabled the row is skipped
+    // and nothing is written. The row is emitted when the effective config
+    // carries a constitution section (loadConfig always resolves one), so a
+    // failure is recorded without blocking delivery.
+    if (config && Object.prototype.hasOwnProperty.call(config, 'constitution')) {
+      const constitutionEnabled = Boolean(config.constitution && config.constitution.enabled === true);
+      if (!constitutionEnabled) {
+        boardRow('constitution', 'skipped', 'constitution.enabled is false');
+      } else if (dryRun) {
+        boardRow('constitution', 'skipped', 'dry-run: constitution update was not executed');
+      } else if (!specSlug) {
+        boardRow('constitution', 'skipped', 'no specification slug supplied');
+      } else {
+        try {
+          const candidates = [
+            path.join(projectRoot, 'skills', 'sdw-project', 'scripts', 'sdw_project.cjs'),
+            path.join(projectRoot, '.agents', 'skills', 'sdw-project', 'scripts', 'sdw_project.cjs'),
+            path.join(__dirname, '..', 'sdw-project', 'scripts', 'sdw_project.cjs')
+          ];
+          const projectScript = candidates.find((candidate) => fs.existsSync(candidate));
+          if (!projectScript) throw new Error('sdw-project script not found');
+          const res = spawnSync(process.execPath, [projectScript, 'update', '--spec', specSlug, '--root', projectRoot], { cwd: projectRoot, encoding: 'utf8' });
+          if (res.status !== 0) throw new Error(`sdw-project update failed with exit code ${res.status}`);
+          boardRow('constitution', 'pass', `sdw-project update --spec ${specSlug} exited 0`);
+        } catch (constitutionErr) {
+          boardRow('constitution', 'fail', `constitution update failed: ${constitutionErr.message}`);
+        }
+      }
+    }
+
     // Step 1b: Run-state evidence and discovered prepare obligations (spec 00050).
     // Both are read-only file checks, so they are evaluated in dry-run too; the
     // ship refuses after every unmet obligation has been printed.

@@ -17,6 +17,7 @@ const EXPECTED_SKILLS = [
   'sdw-doctor',
   'sdw-fixer',
   'sdw-memory',
+  'sdw-project',
   'sdw-run',
   'sdw-retro',
   'sdw-router',
