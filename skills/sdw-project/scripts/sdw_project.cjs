@@ -492,6 +492,12 @@ function main(argv) {
   const rawConfig = readRawConfig(root);
   const paths = resolveConstitutionConfig(root, rawConfig);
 
+  // check validates configuration before the disabled short-circuit, so a
+  // malformed constitution.enabled is rejected even though it resolves false.
+  if (options.subcommand === 'check' && paths.errors.length > 0) {
+    for (const error of paths.errors) console.error(`sdw-project: invalid constitution configuration: ${error}`);
+    return 1;
+  }
   if (!paths.enabled) {
     if (options.json) console.log(JSON.stringify({ command: options.subcommand, status: 'skipped', reason: 'disabled' }, null, 2));
     else console.log('skipped: disabled');

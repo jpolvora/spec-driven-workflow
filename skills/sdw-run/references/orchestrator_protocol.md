@@ -230,6 +230,7 @@ Step 8 delegates all final PR verification gates, remote publishing, SCM submiss
   `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs --run-id <runId> --spec <slug> --root <targetRoot> [options]`
 - **Responsibilities Delegated to `sdw-ship-pr`:**
   - Evaluation of pre-PR instructions and lifecycle commands (`prePrCommand`, `prePrInstructions`).
+  - Constitution hook (when `constitution.enabled` is true): runs `sdw-project update --spec <slug>` in the pre-PR gates and includes the changed constitution files in the delivery commit before push; a failed update is recorded on the board and delivery continues.
   - Pre-PR build and test verification gates (`requiredBuild`, `runAllTests`).
   - Remote branch pushing (`pushDelivery` or `--push`).
   - Pull request creation and idempotent reuse across SCM providers (`github`, `ado`, `none`). The PR base is `branching.integrationBranch`; an explicit `--base` and the legacy fallbacks keep lower priority.

@@ -721,15 +721,53 @@ function resolveApprovedDirtyFiles(value) {
   return String(value).split(',').map(item => item.trim()).filter(Boolean);
 }
 
+// Changed constitution files for the delivered spec (spec 00089 AC10): the
+// router file plus any area subfiles under areasDir, resolved with the same
+// defaults as sdw-project. Empty while the constitution is disabled, so the
+// dirty-worktree selection is unchanged in that case.
+function constitutionDeliveryFiles(projectRoot, config = {}) {
+  const constitution = config && config.constitution;
+  if (!constitution || constitution.enabled !== true) return [];
+  const expand = (value, fileDirAbs) => {
+    let expanded = String(value).trim();
+    if (fileDirAbs) expanded = expanded.replace(/\{fileDir\}/g, fileDirAbs.replace(/\\/g, '/'));
+    expanded = expanded.replace(/\{specsDir\}/g, specsDirAbs.replace(/\\/g, '/'));
+    return expanded.replace(/\{projectRoot\}/g, String(projectRoot).replace(/\\/g, '/'));
+  };
+  const specsRaw = typeof config.specsDir === 'string' && config.specsDir.trim() ? config.specsDir : '{projectRoot}/.sdw/specs';
+  const specsDirAbs = path.isAbsolute(specsRaw.replace(/\{projectRoot\}/g, projectRoot))
+    ? path.normalize(specsRaw.replace(/\{projectRoot\}/g, projectRoot))
+    : path.resolve(projectRoot, specsRaw.replace(/\{projectRoot\}/g, projectRoot));
+  const fileRaw = typeof constitution.file === 'string' && constitution.file.trim() ? constitution.file : '{specsDir}/constitution.md';
+  const fileAbs = path.resolve(projectRoot, expand(fileRaw, specsDirAbs));
+  const areasRaw = typeof constitution.areasDir === 'string' && constitution.areasDir.trim() ? constitution.areasDir : '{fileDir}/constitution';
+  const areasAbs = path.resolve(projectRoot, expand(areasRaw, path.dirname(fileAbs)));
+  const toRel = (abs) => path.relative(projectRoot, abs).replace(/\\/g, '/');
+  const files = [];
+  const routerRel = toRel(fileAbs);
+  if (routerRel && !routerRel.startsWith('../')) files.push(routerRel);
+  if (fs.existsSync(areasAbs)) {
+    for (const name of fs.readdirSync(areasAbs).sort()) {
+      if (!/^area-[a-z0-9-]+\.md$/.test(name)) continue;
+      const rel = toRel(path.join(areasAbs, name));
+      if (rel && !rel.startsWith('../')) files.push(rel);
+    }
+  }
+  return files;
+}
+
 // Files the current run actually produced, used as the conservative default
 // when the host agent has not produced an approved dirty-file list.
 function collectRunFiles(projectRoot, options = {}, config = {}) {
+  const files = new Set();
+  try {
+    for (const file of constitutionDeliveryFiles(projectRoot, config)) files.add(file);
+  } catch (e) {}
   try {
     const specSlug = options.spec || options.specSlug || null;
     const statePath = locateStateFile(projectRoot, options.runId, specSlug, config);
-    if (!statePath || !fs.existsSync(statePath)) return [];
+    if (!statePath || !fs.existsSync(statePath)) return [...files];
     const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-    const files = new Set();
     const tasks = (state.steps && state.steps[4] && state.steps[4].tasks) || {};
     for (const task of Object.values(tasks)) {
       for (const file of task.filesChanged || []) files.add(String(file).replace(/\\/g, '/'));
@@ -737,7 +775,7 @@ function collectRunFiles(projectRoot, options = {}, config = {}) {
     if (state.specPath) files.add(String(state.specPath).replace(/\\/g, '/'));
     return [...files];
   } catch (e) {
-    return [];
+    return [...files];
   }
 }
 
@@ -1261,9 +1299,13 @@ async function runShipPr(options = {}, customExecutor = null) {
           log('[sdw-ship-pr] Remote push skipped: no git remote configured.');
         } else {
           const approvedFiles = resolveApprovedDirtyFiles(options.dirtyFilesPath);
+          const constitutionFiles = constitutionDeliveryFiles(projectRoot, config);
+          const effectiveApproved = approvedFiles
+            ? [...new Set([...approvedFiles, ...constitutionFiles])]
+            : null;
           const runFiles = collectRunFiles(projectRoot, options, config);
           const dirtyCommit = commitDirtyWorktree(executor, projectRoot, {
-            approved: approvedFiles,
+            approved: effectiveApproved,
             runFiles,
             message: options.dirtyCommitMessage || config.dirtyCommitMessage
           });
@@ -2249,5 +2291,7 @@ module.exports = {
   syncWorkBranchAfterMerge,
   selectDirtyFiles,
   commitDirtyWorktree,
+  collectRunFiles,
+  constitutionDeliveryFiles,
   cmdDirtyPlan
 };
