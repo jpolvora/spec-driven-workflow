@@ -65,4 +65,5 @@ dispatch, and model configuration.
 | 00086 | Skill Evals — Per-Skill Evaluation Cases and Validation Gate |
 | 00087 | Repair Skill-Eval Gate and Eval Content Defects |
 | 00088 | LLM Model Canonical-Name Validation |
+| 00091 | feat: add dsh harness adapter and refresh official CLI dispatch parameters |
 <!-- /sdw-constitution:managed -->
