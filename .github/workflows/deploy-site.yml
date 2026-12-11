@@ -1,0 +1,64 @@
+name: Deploy SDW site
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time. Do not cancel in-progress: a mid-flight Pages deploy
+# must finish; the next push queues behind it.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      # Regenerate the catalog only. CI never bumps the version:
+      # package.json is canonical, and the footer must match it.
+      - name: Regenerate skills catalog
+        run: node scripts/build-site.cjs
+
+      - name: Verify site footer version matches package.json
+        run: |
+          PKG_VER=$(node -p "require('./package.json').version")
+          FOOTER_VER=$(grep -oE 'id="site-version">[^<]+' docs/index.html | head -1 | sed -E 's/.*>//; s/^v//')
+          echo "package.json=$PKG_VER footer=$FOOTER_VER"
+          if [ "$PKG_VER" != "$FOOTER_VER" ]; then
+            echo "::error::Site footer version ($FOOTER_VER) != package.json ($PKG_VER)"
+            exit 1
+          fi
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+      # One-time manual operator step after the first successful deploy
+      # (AC14, not run in CI): gh repo edit --homepage https://jpolvora.github.io/spec-driven-workflow/
