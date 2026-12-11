@@ -1,13 +1,46 @@
 # Spec-Driven Workflow (SDW)
 
 [![Agentic Code Review](https://github.com/jpolvora/spec-driven-workflow/actions/workflows/agentic-code-review.yml/badge.svg)](https://github.com/jpolvora/spec-driven-workflow/actions/workflows/agentic-code-review.yml)
-[![Version](https://img.shields.io/badge/version-0.7.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/github/v/release/jpolvora/spec-driven-workflow)](CHANGELOG.md)
+[![Node](https://img.shields.io/badge/Node-22.20%2B-339933)](package.json)
 
-Current release: **v0.7.0**. Delivery history and previous versions live in [CHANGELOG.md](CHANGELOG.md); the packaging version is declared in [package.json](package.json).
+> **Spec in. Verified PR out.** SDW is a deterministic framework for spec-driven
+> development with AI coding agents: a written specification goes through an
+> 8-step pipeline (plan, implement with evidence, scored verification, code
+> review, PR shipping) and only named gates decide whether work advances.
 
-A streamlined, deterministic framework for spec-driven software development with AI coding agents.
+By default, an SDW agent **investigates and proposes a plan before changing
+anything**; unattended execution happens only through an explicitly invoked
+skill or command. The full interaction protocol lives in [GLOSSARY.md](GLOSSARY.md)
+and [`skills/sdw-rules/references/interaction_modes.md`](skills/sdw-rules/references/interaction_modes.md).
+Delivery history lives in [CHANGELOG.md](CHANGELOG.md); the packaging version is
+declared once in [package.json](package.json).
 
-By default, an SDW agent **investigates and proposes a plan before changing anything**; unattended execution happens only through an explicitly invoked skill or command. The full interaction protocol lives in [GLOSSARY.md](GLOSSARY.md) and [`skills/sdw-rules/references/interaction_modes.md`](skills/sdw-rules/references/interaction_modes.md).
+| At a glance | |
+|---|---|
+| Skills | 15 `sdw-*` skills, installable with `npx skills` |
+| Pipeline | `sdw-run`: 8 steps from spec to converged PR |
+| Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 8/10) the work loops back for rework |
+| Runtime | Zero runtime dependencies; Node.js 22 standard library only |
+| SCM | GitHub or Azure DevOps through one provider contract (or `none`, local only) |
+| Agents | OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh |
+
+## Quickstart
+
+Requires **Node.js 22.20 or later**. From your project root:
+
+```bash
+# Install all partners (15 sdw-* skills + ws-memo) into ./.agents/skills/
+npx skills add jpolvora/spec-driven-workflow --all
+
+# Initialize the .sdw/ workspace and verify the installation
+node .agents/skills/sdw-config/scripts/sdw_config.cjs init
+node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check
+```
+
+Then write a specification in `.sdw/specs/` (see `sdw-spec`, §5 below) and
+invoke `/sdw-run` to execute it end to end. Project vs. global scope,
+per-agent targets, and subsets are covered in [§4](#4-installing-skills-with-npx-skills-consumers).
 
 ---
 
@@ -22,8 +55,33 @@ By default, an SDW agent **investigates and proposes a plan before changing anyt
 
 SDW standardizes how developers specify, refine, implement, review, and ship features across both local workspaces and remote trackers (GitHub, Azure DevOps).
 
+### Highlights
+
+- **The spec is the contract.** Requirements become EARS acceptance criteria in a versioned spec file; implementation, scoring, and review all trace back to it. The central registry in `.sdw/specs/index.specs.md` tracks every spec's lifecycle.
+- **Gates fail closed.** Build/test verification, a per-criterion conformance score, a secrets leak scan, and review-thread convergence must pass before delivery; a missing or malformed verdict stops the pipeline instead of approving weak work.
+- **Evidence, not claims.** Each task finishes with schema-validated evidence corroborated against a hash baseline captured at dispatch, so inherited or unrelated edits never count as done.
+- **Lean context budget.** Tier 1 skill entrypoints stay at or under ~120 lines (`sdw-rules` at or under 80), using progressive disclosure instead of monolithic prompts.
+- **Auditable runs.** Steps persist human-readable artifacts (refinement, DAG plan, scoring, review) under `.sdw/state/`, and an interrupted run can be inspected and resumed.
+- **Point it at a queue.** `sdw-batch` runs several specifications back to back, each as its own single-spec `sdw-run`; `sdw-retro` reports friction signals after a run without changing code.
+
+### How it works, in 8 steps
+
+| # | Step | What happens |
+|---|---|---|
+| 1 | Ingestion | A human spec or tracker issue becomes an agent-ready specification (skipped when already formatted) |
+| 2 | Refinement | Decision gaps are grilled and resolved; a technical blueprint is persisted |
+| 3 | Planning | Scope and risk analysis decomposes the work into a DAG of atomic tasks |
+| 4 | Implementation | Tasks dispatch one at a time (subagent or CLI) with evidence gates and build/test verification |
+| 5 | Scoring | An LLM judge scores each acceptance criterion against the diff; below the minimum, work loops back |
+| 6 | Delivery commit | A structured commit is created only when every gate passes, after a secrets scan |
+| 7 | Code review | `sdw-code-review` reviews the diff and applies surgical fixes in a loop |
+| 8 | Ship PR | `sdw-ship-pr` runs pre-PR gates, opens the PR on the integration lane, and converges review threads |
+
+The full contract for each stage is [§2](#2-the-core-workflow-orchestrator-sdw-run) below.
+
 > 📖 **Feature Showcase:** For an in-depth, presentation-style breakdown of all implemented capabilities, subsystems, and the product roadmap, see [FEATURES.md](FEATURES.md).
 > 📚 **Vocabulary:** SDW is opinionated about words. Terms such as **spec**, **backlog**, **task**, **gate**, and **sandbox** are defined in [GLOSSARY.md](GLOSSARY.md) and take precedence over industry synonyms.
+> 🌐 **Presentation site:** a static GitHub Pages site (like [workflow-skills](https://jpolvora.github.io/workflow-skills/)) is planned in [spec 00092](.sdw/specs/00092-sdw-static-site-github-pages.md); until it ships, this README and [FEATURES.md](FEATURES.md) are the showcase.
 
 ---
 

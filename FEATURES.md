@@ -296,6 +296,7 @@ The following specifications are pending in the registry (`.sdw/specs/index.spec
 
 - **00083 — Task Prompt & Evidence Schema:** Tighten the `sdw-run` task dispatch envelope and evidence contract.
 - **00084 — DAG Target Files Omit Spec Paths:** Prevent the planner from emitting specification paths as implementation targets.
+- **00092 — SDW Static Site (GitHub Pages):** Single-page presentation site from `docs/` mirroring workflow-skills, with a generated skills catalog and a version-checked deploy workflow.
 
 54 specifications are `completed` and 15 are `archived`; the registry is the single source of truth for lifecycle state.
 
