@@ -16,7 +16,7 @@
 |---|---|---|
 | **Context Window Overhead** | 3,000–10,000 tokens consumed on every turn by monolithic prompts | **≤ 120 lines** of Tier 1 dispatch rules, freeing 95%+ of context for code |
 | **Execution Determinism** | Stochastic, unpredictable prompt suggestions | Empirical exit criteria (`Done when:`), automated tests, and strict scoring gates |
-| **Agent / Harness Support** | Locked into proprietary harnesses or vendor-specific IDEs | **100% Agent & Harness Agnostic** (Antigravity, Cursor, Claude Code, OpenCode, Codex, CLI) |
+| **Agent / Harness Support** | Locked into proprietary harnesses or vendor-specific IDEs | **100% Agent & Harness Agnostic** (Antigravity, Cursor, Claude Code, OpenCode, Codex, CLI, dsh; harness adapter `dsh` detected via `DSH_USER_AGENT_SUFFIX` with `dsh headless` dispatch; refreshed shapes: `opencode run --variant`, `claude -p`, `agent -p --trust --force`, `agy -p --effort`) |
 | **Runtime Dependencies** | Heavy npm dependency trees and fragile Python wrappers | **Zero runtime npm dependencies** — pure Node.js 22 CommonJS standard library |
 | **Quality Assurance** | "Looks good to me" subjective completions | **Quantitative Conformance Scoring (0–10)** with automated re-implementation feedback loops |
 

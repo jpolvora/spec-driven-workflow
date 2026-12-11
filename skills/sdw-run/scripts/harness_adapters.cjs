@@ -58,14 +58,6 @@ function detectHarness(env = process.env, options = {}) {
   return 'generic';
 }
 
-function resolveRoleName(role) {
-  if (role === 'implementation') return 'Implementation Worker';
-  if (role === 'test_author') return 'Test Author Worker';
-  if (role === 'conformance_judge') return 'Conformance Judge';
-  if (role === 'code_reviewer') return 'Code Reviewer';
-  return role || 'Task Worker';
-}
-
 // Spec 00080 AC3: map dispatch task roles to llmConfig roles.
 function taskRoleToLlmRole(role) {
   if (!role || typeof role !== 'string') return null;
@@ -135,32 +127,36 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
     target = 'generic';
   }
 
-  const roleName = resolveRoleName(taskContext.role);
   const promptFile = taskContext.promptFile || '';
   const promptText = promptFile
     ? `Read ${promptFile} and execute it exactly as written, then report back per its report contract.`
     : (taskContext.promptContent || '');
   const { model, effort } = resolveDispatchModel(taskContext, options);
+  const escapedPromptText = promptText.replace(/"/g, '\\"');
+  // "current" is an inherit marker, not a harness model id: omit it so the
+  // harness keeps its own model.
+  const modelFlagValue = model && model !== 'current' ? model : null;
+  const effortFlagValue = VALID_EFFORTS.includes(effort) ? effort : null;
 
   switch (target) {
-    case 'antigravity':
+    case 'antigravity': {
+      const command = `agy -p "${escapedPromptText}"`
+        + (modelFlagValue ? ` --model ${modelFlagValue}` : '')
+        + (effortFlagValue ? ` --effort ${effortFlagValue}` : '');
       return {
         harness: 'antigravity',
-        mode: 'invoke_subagent',
-        envelope: {
-          TypeName: taskContext.typeName || 'self',
-          Role: roleName,
-          Prompt: promptText,
-          // "current" is an inherit marker, not a harness model id: omit it
-          // so the harness keeps its own model (mirrors the opencode branch).
-          ...(model && model !== 'current' ? { Model: model } : {}),
-          Effort: effort
-        }
+        mode: 'cli',
+        command,
+        model,
+        effort
       };
+    }
 
     case 'opencode': {
-      const modelFlag = model && model !== 'current' ? `-m ${model}` : '';
-      const command = `opencode run ${modelFlag} "${promptFile || promptText}"`.trim();
+      const command = 'opencode run'
+        + (modelFlagValue ? ` -m ${modelFlagValue}` : '')
+        + (effortFlagValue ? ` --variant ${effortFlagValue}` : '')
+        + ` "${escapedPromptText}"`;
       return {
         harness: 'opencode',
         mode: 'cli',
@@ -171,7 +167,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
     }
 
     case 'dsh': {
-      const command = `dsh headless "${promptText}"`;
+      const command = `dsh headless "${escapedPromptText}"`;
       return {
         harness: 'dsh',
         mode: 'cli',
@@ -182,24 +178,25 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
     }
 
     case 'claude-code': {
-      const instruction = `claude agent --prompt "Read ${promptFile || taskContext.taskId} and execute it."`;
+      const command = `claude -p "${escapedPromptText}"`
+        + (modelFlagValue ? ` --model ${modelFlagValue}` : '');
       return {
         harness: 'claude-code',
-        mode: 'instruction',
-        instruction,
-        promptFile,
+        mode: 'cli',
+        command,
         model,
         effort
       };
     }
 
     case 'cursor': {
-      const instruction = `Cursor subagent task for ${taskContext.taskId}: read ${promptFile} and execute.`;
+      const command = 'agent -p --trust --force'
+        + (modelFlagValue ? ` --model ${modelFlagValue}` : '')
+        + ` "${escapedPromptText}"`;
       return {
         harness: 'cursor',
-        mode: 'instruction',
-        instruction,
-        promptFile,
+        mode: 'cli',
+        command,
         model,
         effort
       };
@@ -245,7 +242,7 @@ function formatConfirmation(adapterName, promptContext = {}, options = {}) {
     };
   }
 
-  if (target === 'generic' || target === 'claude-code' || target === 'opencode' || target === 'cursor') {
+  if (target === 'generic' || target === 'claude-code' || target === 'opencode' || target === 'cursor' || target === 'dsh') {
     return {
       harness: target,
       modality: 'readline',
