@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-11 · Specs folded: 59 · Areas: 15
+- Updated: 2026-12-11 · Specs folded: 60 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 59 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 60 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
@@ -18,7 +18,7 @@ The product is currently delivered by 59 implemented specification(s) across 15 
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 4 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 3 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 16 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 17 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 1 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -89,4 +89,5 @@ The product is currently delivered by 59 implemented specification(s) across 15 
 | 57 | 00088 | 00088-llm-model-canonical-validation | LLM Model Canonical-Name Validation | general |
 | 58 | 00089 | 00089-us-114-feat-product-constitution-option | feat: product constitution — optional auto-maintained current-state document (sdw-project skill) | sdw-project |
 | 59 | 00090 | 00090-fix-sdw-project-constitution-coarse-feat | fix: sdw-project constitution coarse feature areas and agent-synthesized current state | sdw-project |
+| 60 | 00091 | 00091-feat-add-dsh-deepseek-harness-as-an-auto | feat: add dsh harness adapter and refresh official CLI dispatch parameters | general |
 <!-- /sdw-constitution:managed -->
