@@ -230,14 +230,19 @@ function renderTaskPrompt(options) {
     status: '',
     acIds: [],
     filesChanged: [],
-    tests: [],
+    tests: [{
+      name: '<short test name>',
+      status: 'passed|failed|skipped',
+      command: '<command you ran>',
+      result: '<exit code and summary>'
+    }],
     summary: ''
   }, null, 2) + `\n`;
   prompt += `\`\`\`\n`;
   prompt += `- \`status\`: \`success\` when every assigned criterion is met; otherwise \`partial\`, \`failed\`, or \`blocked\`.\n`;
   prompt += `- \`acIds\`: the assigned criteria this task satisfies.\n`;
   prompt += `- \`filesChanged\`: project-relative paths you actually modified or created${refineMode ? '; \`[]\` is required when the refinement changed nothing' : ''}.\n`;
-  prompt += `- \`tests\`: only commands you actually ran, with their real result; \`[]\` when nothing is testable.\n`;
+  prompt += `- \`tests\`: only commands you actually ran, with their real result; \`[]\` when nothing is testable. Each entry must be \`{"name": "...", "status": "passed|failed|skipped", "command": "...", "result": "..."}\` with a non-empty \`name\` and \`status\` one of \`passed\` | \`failed\` | \`skipped\`. Record TDD red runs and other failing runs honestly as \`failed\`; never omit a failing run or mark it \`passed\`.\n`;
   prompt += `- \`summary\`: one or two sentences describing what changed.\n\n`;
 
   prompt += `## Report Contract\n`;
