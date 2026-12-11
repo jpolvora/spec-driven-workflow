@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-11 14:20] Agent: muse-ember-1.1-free
+- **Prompt**: Merge develop into master and release version 0.7.0 (following spec 00089 / GitHub issue #114 implementation)
+- **Done**: Bumped package.json and package-lock.json from 0.6.0 to 0.7.0 and refreshed the README version badge, current-release line, and tagging example; the release includes the optional Product Constitution (new sdw-project skill with update/bootstrap/check, constitution config schema and validation, sdw-ship-pr delivery hook, sdw-router and sdw-rules wiring, spec 00089 via PR #115) and the per-role llmConfig reviewer/judge model configuration import
+- **Result**: Suite 748/748 on Node 22; validate_evals 15 files across 15 skills; verify_skills PASS; sdw-rules doctor 0 violations; v0.7.0 tagged and published
+
 ### [2026-12-09 21:12] Agent: deepseek-v4.1-flash
 - **Prompt**: Release version 0.6.0 from current develop
 - **Done**: Bumped package.json and package-lock.json from 0.5.7 to 0.6.0 and refreshed the README version badge, current-release line, and tagging example; the release includes per-skill evals with a packaging gate and repaired eval content (00086, 00087), canonical llmConfig model validation with schema-default filling on init and sync (00088), the mtime-based judge freshness rule, and the gh statusCheckRollup fallback
