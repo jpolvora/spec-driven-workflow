@@ -29,7 +29,7 @@
   "changelogEnabled": true,
   "changelogFile": "{projectRoot}/CHANGELOG.md",
   "constitution": {
-    "enabled": false,
+    "enabled": true,
     "file": "{specsDir}/constitution.md",
     "areasDir": "{fileDir}/constitution",
     "splitLines": 300
@@ -84,15 +84,15 @@
   "reviewFixCommand": "",
   "maxPreemptions": 10,
   "llmConfig": {
-    "orch": "current",
-    "implement": "current",
-    "test": "current",
-    "judge": "opencode-go/muse-spark-1.3-contributor",
-    "reviewer": "opencode-go/deepseek-v4.1-flash",
-    "fixer": "current",
-    "ship": "current",
-    "retro": "current",
-    "refine": "current"
+    "orch": { "model": "current", "effort": "high" },
+    "implement": { "model": "current", "effort": "high" },
+    "test": { "model": "current", "effort": "low" },
+    "judge": { "model": "opencode-go/muse-spark-1.3-contributor", "effort": "high" },
+    "reviewer": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "low" },
+    "fixer": { "model": "current", "effort": "low" },
+    "ship": { "model": "current", "effort": "low" },
+    "retro": { "model": "current", "effort": "high" },
+    "refine": { "model": "current", "effort": "medium" }
   },
   "retro": {
     "enabled": true,
@@ -103,7 +103,7 @@
     "backends": {
       "wsMemo": true,
       "traps": true,
-      "files": true
+      "files": false
     }
   },
   "harness": {

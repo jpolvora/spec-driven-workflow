@@ -16,7 +16,7 @@
 |---|---|---|
 | **Context Window Overhead** | 3,000–10,000 tokens consumed on every turn by monolithic prompts | **≤ 120 lines** of Tier 1 dispatch rules, freeing 95%+ of context for code |
 | **Execution Determinism** | Stochastic, unpredictable prompt suggestions | Empirical exit criteria (`Done when:`), automated tests, and strict scoring gates |
-| **Agent / Harness Support** | Locked into proprietary harnesses or vendor-specific IDEs | **100% Agent & Harness Agnostic** (Antigravity, Cursor, Claude Code, OpenCode, Codex, CLI) |
+| **Agent / Harness Support** | Locked into proprietary harnesses or vendor-specific IDEs | **100% Agent & Harness Agnostic** (Antigravity, Cursor, Claude Code, OpenCode, Codex, CLI, dsh; harness adapter `dsh` detected via `DSH_USER_AGENT_SUFFIX` with `dsh headless` dispatch; refreshed shapes: `opencode run --variant`, `claude -p`, `agent -p --trust --force`, `agy -p --effort`) |
 | **Runtime Dependencies** | Heavy npm dependency trees and fragile Python wrappers | **Zero runtime npm dependencies** — pure Node.js 22 CommonJS standard library |
 | **Quality Assurance** | "Looks good to me" subjective completions | **Quantitative Conformance Scoring (0–10)** with automated re-implementation feedback loops |
 
@@ -285,7 +285,7 @@
 - **Off by Default:** Resolved from `constitution.*` in `.sdw/config.json` (`enabled` default `false`, `file` default `{specsDir}/constitution.md`, `areasDir` default `{fileDir}/constitution`, `splitLines` default `300`). While disabled, every subcommand exits `0` writing nothing.
 - **Bootstrap (`bootstrap [--force]`):** Folds every implemented specification in registry order (completed `index.specs.md` rows; fallback `specDate`, then prefix) into the complete constitution in one pass. `--force` overwrites existing managed files.
 - **Incremental Update (`update --spec <slug>`):** Folds one delivered specification into its area and the ledger after delivery; unknown or non-implemented slugs exit `1` writing nothing. `sdw-ship-pr` runs this in its pre-PR gates when the constitution is enabled, so the update lands in the delivery commit.
-- **Current-State Areas:** Each specification belongs to exactly one area; a later specification touching an area rewrites its *Current state* (superseded behavior is rewritten out, never appended as history), while the *Delivered by* list and router ledger keep the full history. Above `splitLines` the router keeps only one-line summaries and relative links, with full content in `{areasDir}/area-<slug>.md` subfiles.
+- **Current-State Areas:** Each specification belongs to exactly one coarse area (ledger assignment, then `- Area:` hint, then subsystem directory, then `sdw-*` token alias, then keyword families, then `general`); a later specification touching an area rewrites its *Current state* (superseded behavior is rewritten out, never appended as history), while the *Delivered features* table and router ledger keep the full history. Agent-state prose is preserved verbatim across update and non-force bootstrap, and `check` flags `stale area prose: <area>` when synthesized-through lags the ledger. Above `splitLines` the router keeps only one-line summaries and relative links, with full content in `{areasDir}/area-<slug>.md` subfiles.
 - **Drift Check (`check`):** Reports implemented specifications missing from the ledger, ledger entries without a specification file, and orphan area files; exits `1` on drift. Writes are atomic (temp file plus rename), standard library only, and identical output reports `skipped: unchanged`.
 
 ---
@@ -296,6 +296,7 @@ The following specifications are pending in the registry (`.sdw/specs/index.spec
 
 - **00083 — Task Prompt & Evidence Schema:** Tighten the `sdw-run` task dispatch envelope and evidence contract.
 - **00084 — DAG Target Files Omit Spec Paths:** Prevent the planner from emitting specification paths as implementation targets.
+- **00092 — SDW Static Site (GitHub Pages):** Single-page presentation site from `docs/` mirroring workflow-skills, with a generated skills catalog and a version-checked deploy workflow.
 
 54 specifications are `completed` and 15 are `archived`; the registry is the single source of truth for lifecycle state.
 

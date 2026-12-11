@@ -502,7 +502,8 @@
             "claude-code",
             "opencode",
             "cursor",
-            "generic"
+            "generic",
+            "dsh"
           ],
           "default": "auto",
           "description": "Active agent harness adapter. Defaults to auto-detection."

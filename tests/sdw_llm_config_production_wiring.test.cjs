@@ -265,14 +265,18 @@ test('Convergence: runJudgeCommand omits SDW_JUDGE_MODEL for the current sentine
   }
 });
 
-// Convergence: Antigravity envelope must omit the "current" sentinel (AC3/AC4).
-test('Convergence: antigravity envelope omits Model for the current sentinel', () => {
+// Convergence (spec 00091 AC10): the antigravity `agy -p` cli envelope must
+// omit the "current" sentinel from --model, mirroring the opencode branch.
+test('Convergence: antigravity agy command omits --model for the current sentinel', () => {
   const adapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
   const base = { taskId: 't-1', role: 'implementation', promptFile: 'p.md', promptContent: '' };
   const current = adapters.formatDispatch('antigravity', base, { config: {}, env: {} });
-  assert.ok(!('Model' in current.envelope), `Sentinel must be omitted: ${JSON.stringify(current.envelope)}`);
+  assert.equal(current.mode, 'cli', `Antigravity dispatches via the agy CLI: ${JSON.stringify(current)}`);
+  assert.ok(current.command.startsWith('agy -p '), `Command must be an agy headless run: ${current.command}`);
+  assert.ok(!current.command.includes('--model'), `Sentinel must be omitted: ${current.command}`);
   const concrete = adapters.formatDispatch('antigravity', base, {
     config: { llmConfig: { implement: 'impl-model-7' } }, env: {}
   });
-  assert.equal(concrete.envelope.Model, 'impl-model-7', 'Concrete model ids must still dispatch');
+  assert.equal(concrete.model, 'impl-model-7', 'Concrete model ids must still dispatch');
+  assert.ok(concrete.command.includes('--model impl-model-7'), `Concrete model must reach the command: ${concrete.command}`);
 });

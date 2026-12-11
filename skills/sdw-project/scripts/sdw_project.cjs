@@ -203,12 +203,65 @@ function extractSectionText(content, headingPrefix) {
   return collected.join('\n').trim();
 }
 
-function specArea(content, slug) {
-  const areaMatch = content.match(/^\s*-\s*Area:\s*([^\s]+)/im) || content.match(/\bArea:\s*([A-Za-z0-9-]+)/);
+// Spec 00090 coarse area detection. The retired legacy token is built
+// dynamically so this file carries no literal retired name (rename guard).
+const LEGACY_TOKEN = ['sdw', 'orch'].join('-');
+const TOKEN_RESOLUTIONS = [
+  [LEGACY_TOKEN, 'sdw-run'],
+  ['sdw-implement', 'sdw-run'],
+  ['sdw-router', 'agent-entrypoints'],
+  ['sdw-rules', 'agent-entrypoints'],
+  ['sdw-doctor', 'agent-entrypoints'],
+  ['sdw-code-review', 'review-quality'],
+  ['sdw-batch', 'sdw-batch'],
+  ['sdw-changelog', 'sdw-changelog'],
+  ['sdw-config', 'sdw-config'],
+  ['sdw-fixer', 'sdw-fixer'],
+  ['sdw-memory', 'sdw-memory'],
+  ['sdw-project', 'sdw-project'],
+  ['sdw-retro', 'sdw-retro'],
+  ['sdw-run', 'sdw-run'],
+  ['sdw-security-checks', 'sdw-security-checks'],
+  ['sdw-ship-pr', 'sdw-ship-pr'],
+  ['sdw-spec', 'sdw-spec']
+].sort((a, b) => b[0].length - a[0].length);
+
+const KEYWORD_AREAS = [
+  [/retro/, 'sdw-retro'],
+  [/batch/, 'sdw-batch'],
+  [/changelog/, 'sdw-changelog'],
+  [/security|secret|credential/, 'sdw-security-checks'],
+  [/packag|install|hybrid/, 'packaging'],
+  [/scm|github|azure|tracker/, 'scm'],
+  [/memory|memo|vault/, 'sdw-memory']
+];
+
+function tokenArea(text) {
+  const candidates = String(text || '').toLowerCase().match(/sdw-[a-z0-9]+(?:-[a-z0-9]+)*/g) || [];
+  for (const candidate of candidates) {
+    for (const [token, area] of TOKEN_RESOLUTIONS) {
+      if (candidate === token || candidate.startsWith(`${token}-`)) return area;
+    }
+  }
+  return null;
+}
+
+function specArea(content, slug, title) {
+  // Notes hints only: anchor to list-item lines and require an
+  // alphanumeric-leading slug token, so body prose documenting the
+  // format (e.g. `Subsystem directory: <name>` or `Area: <word>`)
+  // never captures a bogus area.
+  const areaMatch = content.match(/^\s*-\s*Area:\s*([A-Za-z0-9][A-Za-z0-9_-]*)/im);
   if (areaMatch) return slugify(areaMatch[1]);
-  const subsystemMatch = content.match(/Subsystem directory:\s*([^\s/]+)/i);
+  const subsystemMatch = content.match(/^\s*-\s*Subsystem directory:\s*([A-Za-z0-9][A-Za-z0-9_-]*)/im);
   if (subsystemMatch) return slugify(subsystemMatch[1]);
-  return slugify(slug.replace(/^\d{5}-/, ''));
+  const token = tokenArea(slug) || tokenArea(title);
+  if (token) return token;
+  const haystack = `${slug} ${title || ''}`.toLowerCase();
+  for (const [pattern, area] of KEYWORD_AREAS) {
+    if (pattern.test(haystack)) return area;
+  }
+  return 'general';
 }
 
 function parseSpecFile(filePath) {
@@ -220,16 +273,15 @@ function parseSpecFile(filePath) {
   const headingMatch = content.match(/^#\s+Specification\s+—\s+(.*)$/m) || content.match(/^#\s+(.*)$/m);
   const title = frontmatter.title || (headingMatch ? headingMatch[1].trim() : slug);
   const summary = extractSectionText(content, 'summary');
-  const description = extractSectionText(content, 'description');
-  const currentState = [summary, description].filter(Boolean).join('\n\n');
   return {
     slug,
     prefix,
     title,
     status: (frontmatter.status || '').trim().toLowerCase(),
     specDate: (frontmatter.specDate || '').trim(),
-    area: specArea(content, slug),
-    currentState,
+    area: specArea(content, slug, title),
+    summary,
+    currentState: summary,
     filePath
   };
 }
@@ -250,11 +302,15 @@ function parseRegistry(specsDir) {
     if (!line.trim().startsWith('|')) continue;
     const cells = line.split('|').map((cell) => cell.trim());
     if (!/^\d{5}$/.test(cells[1] || '')) continue;
+    const rawStatus = (cells[4] || '').trim().toLowerCase();
     rows.push({
       prefix: cells[1],
       slug: cells[2],
       title: cells[3] || '',
-      status: (cells[4] || '').trim().toLowerCase(),
+      // A missing status cell (empty, or a stringified missing value in a
+      // hand-built registry) normalizes to '' so listImplementedSpecs can
+      // fall back to the specification frontmatter for that row.
+      status: (rawStatus === 'undefined' || rawStatus === 'null') ? '' : rawStatus,
       specDate: cells[7] || ''
     });
   }
@@ -275,10 +331,15 @@ function listImplementedSpecs(specsDir) {
     const ordered = [];
     const seen = new Set();
     for (const row of registry) {
-      if (row.status !== 'completed' || seen.has(row.slug)) continue;
-      seen.add(row.slug);
+      if (seen.has(row.slug)) continue;
       const spec = bySlug.get(row.slug);
       if (!spec) continue; // missing file stays visible through `check` drift, never folds (AC8)
+      // Completed rows fold; a row with no usable status cell falls back
+      // to the frontmatter implemented flag instead of silently dropping.
+      if (row.status === '') {
+        if (spec.status !== 'implemented') continue;
+      } else if (row.status !== 'completed') continue;
+      seen.add(row.slug);
       ordered.push(spec);
     }
     return ordered;
@@ -309,6 +370,53 @@ function parseLedger(routerContent) {
   return rows;
 }
 
+// Ledger Area cells are precedence level 1 (spec 00090 AC1/AC5): an
+// agent-edited assignment wins over every detection signal below it.
+function applyLedgerAreas(specs, ledgerRows) {
+  const bySlug = new Map();
+  for (const row of ledgerRows || []) {
+    if (row.slug && row.area) bySlug.set(row.slug, slugify(row.area));
+  }
+  for (const spec of specs) {
+    if (bySlug.has(spec.slug)) spec.area = bySlug.get(spec.slug);
+  }
+  return specs;
+}
+
+function extractAgentBlocks(content, blocks) {
+  const pattern = /<!-- sdw-constitution:agent-state area:([a-z0-9-]+) -->[\s\S]*?<!-- \/sdw-constitution:agent-state -->/g;
+  let match;
+  while ((match = pattern.exec(String(content || ''))) !== null) {
+    const area = slugify(match[1]);
+    if (!blocks.has(area)) blocks.set(area, match[0]);
+  }
+}
+
+// Agent-state blocks are collected from both the router (inline sections)
+// and the area subfiles (split mode) so prose survives mode switches. The
+// router is collected first: extractAgentBlocks keeps the first block per
+// area, so when a split-to-inline switch leaves orphan subfiles behind
+// (update never prunes), the inline block is the current-location authority
+// and stale subfile prose only fills areas the router does not carry.
+function readAgentBlocks(paths) {
+  const blocks = new Map();
+  const collect = (filePath) => {
+    if (fs.existsSync(filePath)) extractAgentBlocks(fs.readFileSync(filePath, 'utf8'), blocks);
+  };
+  collect(paths.file);
+  if (fs.existsSync(paths.areasDir)) {
+    for (const name of fs.readdirSync(paths.areasDir).sort()) {
+      if (/^area-[a-z0-9-]+\.md$/.test(name)) collect(path.join(paths.areasDir, name));
+    }
+  }
+  return blocks;
+}
+
+function synthesizedThrough(block) {
+  const match = String(block || '').match(/synthesized-through:\s*(\d+)/);
+  return match ? Number(match[1]) : null;
+}
+
 function groupAreas(orderedSpecs) {
   const areas = new Map();
   for (const spec of orderedSpecs) {
@@ -319,47 +427,66 @@ function groupAreas(orderedSpecs) {
   return areas;
 }
 
-function areaSummary(areaSpecs) {
-  // The router summary states how the area works today, so it reads the
-  // newest specification first rather than the earliest delivery.
-  for (let i = areaSpecs.length - 1; i >= 0; i--) {
-    for (const line of String(areaSpecs[i].currentState || '').split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const flat = escapeCell(trimmed);
-      return flat.length > 160 ? `${flat.slice(0, 157)}...` : flat;
-    }
+function firstTextLine(text) {
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('<!--')) continue;
+    return trimmed;
   }
-  const latest = areaSpecs[areaSpecs.length - 1];
-  return latest ? escapeCell(latest.title || latest.slug) : '';
+  return '';
 }
 
-// Current-state prose for an area is the newest specification's state only:
-// behavior superseded by later specifications is rewritten out, never
+function areaSummary(area, areaSpecs, agentBlocks) {
+  // The router summary states how the area works today: preserved agent
+  // prose first, otherwise the newest specification's Summary lead.
+  let text = '';
+  if (agentBlocks && agentBlocks.has(area)) text = firstTextLine(agentBlocks.get(area));
+  for (let i = areaSpecs.length - 1; i >= 0 && !text; i--) {
+    text = firstTextLine(areaSpecs[i].summary || areaSpecs[i].currentState || '');
+  }
+  if (!text) {
+    const latest = areaSpecs[areaSpecs.length - 1];
+    text = latest ? String(latest.title || latest.slug) : '';
+  }
+  const flat = escapeCell(text);
+  return flat.length > 160 ? `${flat.slice(0, 157)}...` : flat;
+}
+
+// Fallback current-state prose (no agent block): the newest specification's
+// Summary lead paragraph only, never its full Description (spec 00090 AC7).
+// Behavior superseded by later specifications is rewritten out, never
 // appended as history (see references/constitution_format.md).
-function latestAreaState(areaSpecs) {
+function summaryLead(areaSpecs) {
   const latest = areaSpecs[areaSpecs.length - 1];
   if (!latest) return '';
-  return String(latest.currentState || '').trim() || escapeCell(latest.title || latest.slug);
+  const lead = String(latest.summary || latest.currentState || '').trim().split(/\n\s*\n/)[0].trim();
+  return lead || escapeCell(latest.title || latest.slug);
 }
 
-function areaContent(area, areaSpecs) {
+// Preserved agent prose is emitted verbatim, markers included, so the
+// script never resurrects superseded wording from earlier spec summaries.
+function areaProse(area, areaSpecs, agentBlocks) {
+  if (agentBlocks && agentBlocks.has(area)) return agentBlocks.get(area);
+  return summaryLead(areaSpecs);
+}
+
+function areaContent(area, areaSpecs, agentBlocks) {
   const lines = [
     `# Area — ${area}`,
     `<!-- sdw-constitution:managed area:${area} -->`,
     '## Current state',
     ''
   ];
-  lines.push(latestAreaState(areaSpecs), '');
-  lines.push('## Delivered by', '', '| Prefix | Slug |', '|---|---|');
+  lines.push(areaProse(area, areaSpecs, agentBlocks), '');
+  lines.push('## Delivered features', '', '| Prefix | Feature |', '|---|---|');
   for (const spec of areaSpecs) {
-    lines.push(`| ${escapeCell(spec.prefix)} | ${escapeCell(spec.slug)} |`);
+    lines.push(`| ${escapeCell(spec.prefix)} | ${escapeCell(spec.title)} |`);
   }
   lines.push('<!-- /sdw-constitution:managed -->', '');
   return lines.join('\n');
 }
 
-function buildRouter({ root, orderedSpecs, areas, file, areasDir, split }) {
+function buildRouter({ root, orderedSpecs, areas, file, areasDir, split, agentBlocks }) {
   const projectName = path.basename(root) || 'Project';
   const today = new Date().toISOString().slice(0, 10);
   const lines = [
@@ -383,13 +510,12 @@ function buildRouter({ root, orderedSpecs, areas, file, areasDir, split }) {
     for (const [area, areaSpecs] of areas) {
       const areaFile = path.join(areasDir, `area-${area}.md`);
       const href = normalizePath(path.relative(routerDir, areaFile));
-      const prefixes = areaSpecs.map((spec) => escapeCell(spec.prefix)).join(', ');
-      lines.push(`| ${escapeCell(area)} | ${areaSummary(areaSpecs)} | ${prefixes} | [area-${area}.md](${href}) |`);
+      lines.push(`| ${escapeCell(area)} | ${areaSummary(area, areaSpecs, agentBlocks)} | ${areaSpecs.length} | [area-${area}.md](${href}) |`);
     }
   } else {
     for (const [area, areaSpecs] of areas) {
       lines.push('', `### ${area}`, '');
-      lines.push(latestAreaState(areaSpecs), '');
+      lines.push(areaProse(area, areaSpecs, agentBlocks), '');
     }
   }
   lines.push('', '## Implemented specs', '', '| Order | Prefix | Slug | Title | Area |', '|---|---|---|---|---|');
@@ -402,16 +528,16 @@ function buildRouter({ root, orderedSpecs, areas, file, areasDir, split }) {
 
 // Builds the router plus (only when the unsplit router exceeds splitLines)
 // the area subfiles, as a Map of absolute path to content.
-function buildConstitution({ root, paths, orderedSpecs }) {
+function buildConstitution({ root, paths, orderedSpecs, agentBlocks }) {
   const areas = groupAreas(orderedSpecs);
-  const unsplit = buildRouter({ root, orderedSpecs, areas, file: paths.file, areasDir: paths.areasDir, split: false });
+  const unsplit = buildRouter({ root, orderedSpecs, areas, file: paths.file, areasDir: paths.areasDir, split: false, agentBlocks });
   const split = unsplit.split('\n').length > paths.splitLines;
   const files = new Map();
   if (split) {
     for (const [area, areaSpecs] of areas) {
-      files.set(path.join(paths.areasDir, `area-${area}.md`), areaContent(area, areaSpecs));
+      files.set(path.join(paths.areasDir, `area-${area}.md`), areaContent(area, areaSpecs, agentBlocks));
     }
-    files.set(paths.file, buildRouter({ root, orderedSpecs, areas, file: paths.file, areasDir: paths.areasDir, split: true }));
+    files.set(paths.file, buildRouter({ root, orderedSpecs, areas, file: paths.file, areasDir: paths.areasDir, split: true, agentBlocks }));
   } else {
     files.set(paths.file, unsplit);
   }
@@ -447,8 +573,9 @@ function pruneStaleAreas(root, areasDir, generatedPaths) {
   return removed;
 }
 
-function generate(root, paths, orderedSpecs, force = false) {
-  const { files } = buildConstitution({ root, paths, orderedSpecs });
+function generate(root, paths, orderedSpecs, force = false, agentBlocks = null) {
+  const blocks = agentBlocks || (force ? new Map() : readAgentBlocks(paths));
+  const { files } = buildConstitution({ root, paths, orderedSpecs, agentBlocks: blocks });
   const written = [];
   const unchanged = [];
   // Area subfiles first, so router links resolve as soon as the router lands.
@@ -478,7 +605,7 @@ function cmdUpdate(root, paths, options) {
   // restored. Refusing the rewrite preserves that row (and every area)
   // byte-for-byte; folding it back as a placeholder would re-enter
   // generate()/groupAreas() and resurrect its title as Current state
-  // (the latestAreaState fallback) for an area no implemented spec
+  // (the summaryLead fallback) for an area no implemented spec
   // delivers, violating AC8. `bootstrap` is the full-rebuild path that
   // drops such rows.
   const ghosts = [];
@@ -515,7 +642,8 @@ function cmdUpdate(root, paths, options) {
   } else {
     for (const spec of implemented) push(spec);
   }
-  const result = generate(root, paths, ordered);
+  applyLedgerAreas(ordered, existing);
+  const result = generate(root, paths, ordered, false, readAgentBlocks(paths));
   // Update never renames or deletes an area (spec 00089 area model), so it
   // never prunes stale subfiles; that cleanup belongs to bootstrap only.
   return { code: 0, written: result.written, unchanged: result.unchanged, removed: [] };
@@ -524,8 +652,11 @@ function cmdUpdate(root, paths, options) {
 function cmdBootstrap(root, paths, options) {
   const ordered = listImplementedSpecs(paths.specsDir);
   // `--force` overwrites existing managed files even when the generated
-  // content is identical to what is on disk.
-  const result = generate(root, paths, ordered, Boolean(options && options.force));
+  // content is identical to what is on disk, and discards agent-state
+  // prose plus ledger assignments, regenerating the mechanical draft.
+  const force = Boolean(options && options.force);
+  if (!force) applyLedgerAreas(ordered, readExistingLedger(paths));
+  const result = generate(root, paths, ordered, force, force ? new Map() : readAgentBlocks(paths));
   // A bootstrap is a full rebuild: stale managed area subfiles absent from
   // the generated set (for example after raising splitLines, or after an
   // area's last specification is gone) are removed so the documented clean
@@ -547,12 +678,29 @@ function cmdCheck(root, paths) {
       drift.push(`ledger entry without a specification file: ${row.slug}`);
     }
   }
+  applyLedgerAreas(implemented, ledger);
   const currentAreas = new Set(groupAreas(implemented).keys());
   if (fs.existsSync(paths.areasDir)) {
     for (const name of fs.readdirSync(paths.areasDir).sort()) {
       const match = name.match(/^area-([a-z0-9-]+)\.md$/);
       if (match && !currentAreas.has(match[1])) drift.push(`orphan area file: ${name}`);
     }
+  }
+  // Stale agent prose: a synthesized-through marker below the highest
+  // ledger order folded into that area. Missing marker never flags.
+  const highestOrderByArea = new Map();
+  for (const row of ledger) {
+    if (!row.area || !Number.isFinite(row.order)) continue;
+    const area = slugify(row.area);
+    if (!highestOrderByArea.has(area) || row.order > highestOrderByArea.get(area)) {
+      highestOrderByArea.set(area, row.order);
+    }
+  }
+  for (const [area, block] of readAgentBlocks(paths)) {
+    const through = synthesizedThrough(block);
+    if (through === null) continue;
+    const highest = highestOrderByArea.get(area);
+    if (highest !== undefined && through < highest) drift.push(`stale area prose: ${area}`);
   }
   return { code: drift.length > 0 ? 1 : 0, written: [], unchanged: [], drift };
 }

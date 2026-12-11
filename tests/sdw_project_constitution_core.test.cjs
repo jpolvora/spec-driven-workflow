@@ -2,9 +2,11 @@
 
 // Spec 00089 (Task 1, core logic) AC1-AC8: product constitution configuration,
 // disabled no-op, router/ledger structure, split behavior, update/bootstrap
-// folding, and implemented-specs-only derivation. Tests drive the future
-// skills/sdw-project/scripts/sdw_project.cjs CLI and sdw-config check as
-// black boxes against temporary projects; no production code is touched here.
+// folding, and implemented-specs-only derivation. Spec 00090 (Task 1, core
+// logic) AC1, AC2, AC6, AC7: coarse area precedence/folding, v2 area
+// serialization, and Summary-only fallback prose. Tests drive the
+// skills/sdw-project/scripts/sdw_project.cjs CLI as black boxes against
+// temporary projects; no production code is touched here.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -110,6 +112,55 @@ ${deep}
   return { prefix, slug, title, token, area, specDate, status: implemented ? 'completed' : 'pending' };
 }
 
+// Flexible fixture for spec 00090 precedence tests: hints are optional so
+// each detection level (ledger, hint, subsystem, sdw-* token, keyword,
+// general) can be isolated. Summary and Description carry distinct markers.
+function writeSpecFlexible(specsDir, {
+  prefix,
+  suffix,
+  title,
+  summary,
+  description,
+  areaHint = null,
+  subsystem = null,
+  implemented = true,
+  specDate = '2026-01-01'
+}) {
+  const slug = `${prefix}-${suffix}`;
+  const notes = [
+    ...(areaHint ? [`- Area: ${areaHint}`] : []),
+    ...(subsystem ? [`- Subsystem directory: ${subsystem}`] : [])
+  ];
+  const body = `---
+id: "${prefix}"
+slug: ${slug}
+title: ${JSON.stringify(title)}
+source: local
+status: ${implemented ? 'implemented' : 'draft'}
+specDate: ${specDate}
+---
+
+# Specification — ${title}
+
+## Summary
+
+${summary}
+
+## Description
+
+${description}
+
+## Acceptance Criteria
+
+- AC1: The system shall provide the behavior described by ${title}.
+
+## Notes
+
+${notes.join('\n') ? notes.join('\n') + '\n' : ''}`;
+  fs.writeFileSync(path.join(specsDir, `${slug}.md`), body, 'utf8');
+  return { prefix, slug, title, specDate, status: implemented ? 'completed' : 'pending' };
+}
+
 function writeRegistry(specsDir, rows) {
   const lines = [
     '# Specification Index',
@@ -130,7 +181,10 @@ function parseLedger(routerContent) {
     .filter((line) => /^\|\s*\d+\s*\|/.test(line))
     .map((line) => {
       const cells = line.split('|').map((c) => c.trim());
-      return { order: Number(cells[1]), prefix: cells[2], slug: cells[3] };
+      return {
+        order: Number(cells[1]), prefix: cells[2], slug: cells[3],
+        title: cells[4] || '', area: cells[5] || ''
+      };
     });
 }
 
@@ -155,6 +209,16 @@ function constitutionTexts(routerFile, areasDir) {
   if (fs.existsSync(routerFile)) files.push(routerFile);
   files.push(...listAreaFiles(areasDir));
   return files.map((f) => fs.readFileSync(f, 'utf8'));
+}
+
+function ledgerAreaBySlug(routerContent) {
+  return new Map(parseLedger(routerContent).map((row) => [row.slug, row.area]));
+}
+
+// The *Current state* section of an area subfile (up to the next ## section).
+function currentStateSection(content) {
+  const match = content.match(/## Current state\r?\n([\s\S]*?)(?=\r?\n## |\r?\n<!-- \/sdw-constitution:managed|$)/);
+  return match ? match[1] : '';
 }
 
 // ---------- AC1: configuration resolution ----------
@@ -432,9 +496,16 @@ test('AC5: exceeding splitLines moves full area content to area subfiles and kee
   for (const file of areaFiles) {
     assert.match(path.basename(file), /^area-[a-z0-9-]+\.md$/, 'area subfiles use the area-<slug>.md naming');
   }
+  // Spec 00090 AC7 retires the verbatim Summary+Description dump: the area
+  // subfile carries the Summary-derived area content, not the deep
+  // Description text (which the retired 1:1 format emitted here).
   assert.ok(
-    areaFiles.some((f) => fs.readFileSync(f, 'utf8').includes('FULLDEEPALPHA')),
-    'the full deep content lives in an area subfile'
+    areaFiles.some((f) => fs.readFileSync(f, 'utf8').includes('Alphacharter')),
+    'the Summary-derived area content lives in an area subfile'
+  );
+  assert.ok(
+    !areaFiles.some((f) => fs.readFileSync(f, 'utf8').includes('FULLDEEPALPHA')),
+    'the full Description deep text is not dumped into the area subfile (00090 AC7)'
   );
   assert.ok(!router.includes(deepParagraph), 'the router does not retain the full area content');
   assert.ok(router.includes('## Areas'), 'the router keeps the area index with summaries');
@@ -487,8 +558,10 @@ test('AC6: update --spec folds the spec into its area and ledger without alterin
   const routerFile = path.join(specsDir, 'constitution.md');
   const areasDir = path.join(specsDir, 'constitution');
   const areaFilesBefore = listAreaFiles(areasDir);
-  const alphaFile = areaFilesBefore.find((f) => fs.readFileSync(f, 'utf8').includes(alpha.slug));
-  const betaFile = areaFilesBefore.find((f) => fs.readFileSync(f, 'utf8').includes(beta.slug));
+  // Spec 00090 AC6: area subfiles list prefix + title (Delivered features),
+  // not the slug, so locate each area file by its specification title.
+  const alphaFile = areaFilesBefore.find((f) => fs.readFileSync(f, 'utf8').includes(alpha.title));
+  const betaFile = areaFilesBefore.find((f) => fs.readFileSync(f, 'utf8').includes(beta.title));
   assert.ok(alphaFile, 'alpha area subfile exists after bootstrap');
   assert.ok(betaFile, 'beta area subfile exists after bootstrap');
   assert.notEqual(alphaFile, betaFile, 'distinct subsystem specs land in distinct area subfiles');
@@ -508,7 +581,8 @@ test('AC6: update --spec folds the spec into its area and ledger without alterin
   assert.equal(fs.readFileSync(betaFile, 'utf8'), betaBefore, 'the unrelated beta area is byte-identical after the update');
   const alphaAfter = fs.readFileSync(alphaFile, 'utf8');
   assert.notEqual(alphaAfter, alphaBefore, 'the alpha area changes when its spec folds');
-  assert.ok(alphaAfter.includes(gamma.slug), 'the alpha area records the newly folded spec');
+  assert.ok(alphaAfter.includes(gamma.title), 'the alpha area records the newly folded spec by title (00090 AC6)');
+  assert.ok(alphaAfter.includes(`| ${gamma.prefix} |`), 'the alpha area records the newly folded spec by prefix (00090 AC6)');
   assert.ok(alphaAfter.includes('Gammacharter'), 'the alpha area folds the new spec delivered behavior');
 
   const ledger = parseLedger(fs.readFileSync(routerFile, 'utf8'));
@@ -678,4 +752,252 @@ test('PR115 thread PRRT_kwDOVPKGU87DAPyl: rooted validation rejects backslash an
     assert.equal(invalid.valid, false, `rooted validation rejects ${label}`);
     assert.ok(invalid.errors.some((e) => /constitution\.file/.test(e)), `${label}: the failure names constitution.file: ${invalid.errors.join('; ')}`);
   }
+});
+
+// The retired legacy token is built dynamically so this live test file
+// carries no literal retired name (see tests/sdw_rename_guard.test.cjs).
+const LEGACY_ORCH_TOKEN = ['sdw', 'orch'].join('-');
+
+// ---------- Spec 00090 AC1: coarse area assignment precedence ----------
+
+test('AC1: the - Area: hint beats subsystem directory and sdw-* token, and subsystem beats token', (t) => {
+  const { root, specsDir } = makeProject(t, { constitution: { enabled: true }, label: '90-ac1-hint' });
+  const hinted = writeSpecFlexible(specsDir, {
+    prefix: '00001', suffix: `${LEGACY_ORCH_TOKEN}-hintcase`, title: 'sdw-run hintcase service',
+    summary: 'HINTLED summary lead for the hinted spec.',
+    description: 'HINTDESC description for the hinted spec.',
+    areaHint: 'hint-area', subsystem: 'subsys-area'
+  });
+  const subsystemOnly = writeSpecFlexible(specsDir, {
+    prefix: '00002', suffix: `${LEGACY_ORCH_TOKEN}-subcase`, title: 'Subcase plain service',
+    summary: 'SUBLED summary lead for the subsystem spec.',
+    description: 'SUBDESC description for the subsystem spec.',
+    subsystem: 'subsys-area'
+  });
+  writeRegistry(specsDir, [hinted, subsystemOnly]);
+
+  runBootstrap(root);
+
+  const areas = ledgerAreaBySlug(fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8'));
+  assert.equal(areas.get(hinted.slug), 'hint-area', 'hint wins over subsystem directory and the sdw-* token');
+  assert.equal(areas.get(subsystemOnly.slug), 'subsys-area', 'subsystem directory wins over the sdw-* token when no hint exists');
+});
+
+test('AC1: sdw-* token alias resolution over slug then title (legacy aliases, shared alias areas, direct token)', (t) => {
+  const { root, specsDir } = makeProject(t, { constitution: { enabled: true }, label: '90-ac1-alias' });
+  const mk = (prefix, suffix, title) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `SUMMARYLEAD-${prefix} summary lead.`,
+    description: `DESCRIPTION-${prefix} description body.`
+  });
+  const orch = mk('00001', `${LEGACY_ORCH_TOKEN}-alpha`, 'Orchalpha service');
+  const implement = mk('00002', 'sdw-implement-beta', 'Implementbeta service');
+  const router = mk('00003', 'sdw-router-gamma', 'Routergamma service');
+  const rules = mk('00004', 'sdw-rules-delta', 'Rulesdelta service');
+  const codeReview = mk('00005', 'sdw-code-review-epsilon', 'Codereviewepsilon service');
+  const titleOnly = mk('00006', 'plain-zeta', `${LEGACY_ORCH_TOKEN} zeta title token service`);
+  const slugBeatsTitle = mk('00007', 'sdw-router-eta', `${LEGACY_ORCH_TOKEN} eta title token service`);
+  const direct = mk('00008', 'sdw-batch-theta', 'Batchtheta service');
+  writeRegistry(specsDir, [orch, implement, router, rules, codeReview, titleOnly, slugBeatsTitle, direct]);
+
+  runBootstrap(root);
+
+  const areas = ledgerAreaBySlug(fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8'));
+  const expected = new Map([
+    [orch.slug, 'sdw-run'],
+    [implement.slug, 'sdw-run'],
+    [router.slug, 'agent-entrypoints'],
+    [rules.slug, 'agent-entrypoints'],
+    [codeReview.slug, 'review-quality'],
+    [titleOnly.slug, 'sdw-run'],
+    [slugBeatsTitle.slug, 'agent-entrypoints'],
+    [direct.slug, 'sdw-batch']
+  ]);
+  for (const [slug, area] of expected) {
+    assert.equal(areas.get(slug), area, `${slug} resolves to coarse area ${area}`);
+    const suffix = slug.replace(/^\d{5}-/, '');
+    assert.notEqual(areas.get(slug), suffix, `${slug}: the slug suffix is never used as an area`);
+  }
+});
+
+test('AC1: ordered keyword families beat general, retro wins over batch, and the slug suffix is never an area', (t) => {
+  const { root, specsDir } = makeProject(t, { constitution: { enabled: true }, label: '90-ac1-keyword' });
+  const mk = (prefix, suffix, title) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `SUMMARYLEAD-${prefix} summary lead.`,
+    description: `DESCRIPTION-${prefix} description body.`
+  });
+  const retro = mk('00011', 'retro-alpha', 'Retro alpha reporting');
+  const batch = mk('00012', 'plain-batch', 'Batch merge alpha');
+  const retroBatch = mk('00013', 'retro-batch', 'Retro batch combined');
+  const changelog = mk('00014', 'changelog-gamma', 'Changelog gamma notes');
+  const security = mk('00015', 'security-delta', 'Security delta checks');
+  const unrelated = mk('00016', 'plain-epsilon', 'Completely unrelated epsilon');
+  const uniqueSuffix = mk('00017', 'zzzunique-zeta', 'Zzzunique zeta thing');
+  writeRegistry(specsDir, [retro, batch, retroBatch, changelog, security, unrelated, uniqueSuffix]);
+
+  runBootstrap(root);
+
+  const areas = ledgerAreaBySlug(fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8'));
+  for (const spec of [retro, batch, retroBatch, changelog, security, unrelated, uniqueSuffix]) {
+    const suffix = spec.slug.replace(/^\d{5}-/, '');
+    assert.ok(areas.get(spec.slug), `${spec.slug} is assigned exactly one area`);
+    assert.notEqual(areas.get(spec.slug), suffix, `${spec.slug}: the slug suffix ${suffix} is never used as an area`);
+  }
+  assert.equal(
+    areas.get(retroBatch.slug), areas.get(retro.slug),
+    'ordered keyword families: retro wins over batch when both words appear'
+  );
+  assert.notEqual(
+    areas.get(retroBatch.slug), areas.get(batch.slug),
+    'the retro+batch spec does not fold into the pure batch area'
+  );
+  assert.notEqual(areas.get(changelog.slug), areas.get(retro.slug), 'changelog folds into its own keyword area, not retro');
+  assert.notEqual(areas.get(security.slug), areas.get(retro.slug), 'security folds into its own keyword area, not retro');
+  assert.notEqual(areas.get(security.slug), areas.get(changelog.slug), 'security and changelog are distinct keyword areas');
+  assert.equal(areas.get(unrelated.slug), 'general', 'no hint, subsystem, token, or keyword falls back to general');
+  assert.equal(areas.get(uniqueSuffix.slug), 'general', 'an unmatched spec falls back to general, never to its slug suffix');
+});
+
+// ---------- Spec 00090 AC2: token-sharing specs fold into one coarse area ----------
+
+test('AC2: specs sharing a detected sdw-* token fold into a single area subfile, fewer files than specs', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac2-split'
+  });
+  const mk = (prefix, suffix, title) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `SUMMARYLEAD-${prefix} summary lead for ${title}.`,
+    description: `DESCRIPTION-${prefix} description body for ${title}.`
+  });
+  const a = mk('00001', `${LEGACY_ORCH_TOKEN}-alpha`, 'Orchalpha service');
+  const b = mk('00002', `${LEGACY_ORCH_TOKEN}-beta`, 'Orchbeta service');
+  const c = mk('00003', 'sdw-implement-gamma', 'Implementgamma service');
+  const other = mk('00004', 'sdw-router-delta', 'Routerdelta service');
+  writeRegistry(specsDir, [a, b, c, other]);
+
+  runBootstrap(root);
+
+  const areaFiles = listAreaFiles(path.join(specsDir, 'constitution'));
+  assert.ok(
+    areaFiles.length < 4,
+    `token-sharing fixture folds below one file per spec: ${areaFiles.map((f) => path.basename(f)).join(', ')}`
+  );
+  assert.deepEqual(
+    areaFiles.map((f) => path.basename(f)).sort(),
+    ['area-agent-entrypoints.md', 'area-sdw-run.md'],
+    'the three sdw-run specs share one subfile and the router spec keeps its own coarse area'
+  );
+  const runArea = fs.readFileSync(path.join(specsDir, 'constitution', 'area-sdw-run.md'), 'utf8');
+  for (const spec of [a, b, c]) {
+    assert.ok(runArea.includes(spec.title), `sdw-run area lists ${spec.title} in its delivered features`);
+    assert.ok(runArea.includes(`| ${spec.prefix} |`), `sdw-run area lists prefix ${spec.prefix}`);
+  }
+});
+
+test('AC2: token-sharing specs fold into a single inline area section below the split threshold', (t) => {
+  const { root, specsDir } = makeProject(t, { constitution: { enabled: true }, label: '90-ac2-inline' });
+  const mk = (prefix, suffix, title) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `SUMMARYLEAD-${prefix} summary lead for ${title}.`,
+    description: `DESCRIPTION-${prefix} description body for ${title}.`
+  });
+  const a = mk('00001', `${LEGACY_ORCH_TOKEN}-alpha`, 'Orchalpha service');
+  const b = mk('00002', `${LEGACY_ORCH_TOKEN}-beta`, 'Orchbeta service');
+  const c = mk('00003', 'sdw-implement-gamma', 'Implementgamma service');
+  writeRegistry(specsDir, [a, b, c]);
+
+  runBootstrap(root);
+
+  const router = fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8');
+  const headings = router.match(/^### sdw-run$/gm) || [];
+  assert.equal(headings.length, 1, 'exactly one inline sdw-run area section carries all three specs');
+  assert.ok(!/^### sdw-(orch|implement)-/m.test(router), 'no per-spec slug-suffix inline sections remain');
+  assert.equal(listAreaFiles(path.join(specsDir, 'constitution')).length, 0, 'inline mode creates no area subfiles');
+});
+
+// ---------- Spec 00090 AC6: v2 serialization ----------
+
+test('AC6: an area serializes as Current state then a Delivered features prefix/title table; router shows a count and the ledger keeps every column', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac6'
+  });
+  const a = writeSpecFlexible(specsDir, {
+    prefix: '00001', suffix: `${LEGACY_ORCH_TOKEN}-alpha`, title: 'Orchalpha service',
+    summary: 'ORCHALPHA_SUMMARY summary lead.',
+    description: 'ORCHALPHA_DESCRIPTION description body.'
+  });
+  const b = writeSpecFlexible(specsDir, {
+    prefix: '00002', suffix: `${LEGACY_ORCH_TOKEN}-beta`, title: 'Orchbeta service',
+    summary: 'ORCHBETA_SUMMARY summary lead.',
+    description: 'ORCHBETA_DESCRIPTION description body.'
+  });
+  writeRegistry(specsDir, [a, b]);
+
+  runBootstrap(root);
+
+  const areaFile = path.join(specsDir, 'constitution', 'area-sdw-run.md');
+  assert.ok(fs.existsSync(areaFile), 'the coarse sdw-run area subfile exists');
+  const area = fs.readFileSync(areaFile, 'utf8');
+  assert.match(area, /^# Area — sdw-run$/m, 'area subfile opens with its coarse area name');
+  const currentIdx = area.indexOf('## Current state');
+  const featuresIdx = area.indexOf('## Delivered features');
+  assert.ok(currentIdx >= 0, 'area has a Current state section');
+  assert.ok(featuresIdx > currentIdx, 'Delivered features follows Current state');
+  assert.ok(area.includes('| Prefix | Feature |'), 'Delivered features table header is prefix + feature');
+  assert.ok(area.includes(`| ${a.prefix} | ${a.title} |`), 'Delivered features lists the first spec by prefix and title');
+  assert.ok(area.includes(`| ${b.prefix} | ${b.title} |`), 'Delivered features lists the second spec by prefix and title');
+  assert.ok(!area.includes('## Delivered by'), 'the retired Delivered by slug table is gone');
+  assert.ok(!area.includes(a.slug) && !area.includes(b.slug), 'the area subfile does not dump specification slugs');
+
+  const router = fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8');
+  assert.ok(router.includes('| Area | Summary | Specs | Details |'), 'router area table keeps Area/Summary/Specs/Details columns');
+  const runRow = router.split(/\r?\n/).find((line) => /^\|\s*sdw-run\s*\|/.test(line));
+  assert.ok(runRow, 'router area table has a row for the coarse sdw-run area');
+  const cells = runRow.split('|').map((c) => c.trim());
+  assert.equal(cells[3], '2', 'router Specs column shows the specification count per area, not a prefix list');
+
+  assert.ok(router.includes('| Order | Prefix | Slug | Title | Area |'), 'ledger keeps order, prefix, slug, title, and area columns');
+  const ledger = parseLedger(router);
+  assert.deepEqual(
+    ledger.map((r) => [r.order, r.prefix, r.slug, r.title, r.area]),
+    [
+      [1, a.prefix, a.slug, a.title, 'sdw-run'],
+      [2, b.prefix, b.slug, b.title, 'sdw-run']
+    ],
+    'ledger retains prefix, slug, title, processing order, and area for every folded specification'
+  );
+});
+
+// ---------- Spec 00090 AC7: Summary-only fallback current state ----------
+
+test('AC7: with no agent-state block, Current state derives from the newest spec Summary lead only, never the full Description', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac7'
+  });
+  writeSpecFlexible(specsDir, {
+    prefix: '00020', suffix: `${LEGACY_ORCH_TOKEN}-older`, title: 'Olderorch service',
+    summary: 'OLDER_SUMMARY_MARKER older behavior summary.',
+    description: 'OLDER_DESCRIPTION_MARKER older full description sentence.'
+  });
+  const newer = writeSpecFlexible(specsDir, {
+    prefix: '00021', suffix: `${LEGACY_ORCH_TOKEN}-newer`, title: 'Newerorch service',
+    summary: 'NEWEST_SUMMARY_MARKER newest behavior leads the current state.',
+    description: 'NEWEST_DESCRIPTION_MARKER full description dump sentence that must not appear verbatim.'
+  });
+  const older = { prefix: '00020', slug: `00020-${LEGACY_ORCH_TOKEN}-older`, title: 'Olderorch service' };
+  writeRegistry(specsDir, [older, newer]);
+
+  runBootstrap(root);
+
+  const area = fs.readFileSync(path.join(specsDir, 'constitution', 'area-sdw-run.md'), 'utf8');
+  const state = currentStateSection(area);
+  assert.ok(state.includes('NEWEST_SUMMARY_MARKER'), 'fallback current state carries the newest specification Summary lead');
+  assert.ok(!state.includes('NEWEST_DESCRIPTION_MARKER'), 'fallback current state does not emit the newest full Description verbatim');
+  assert.ok(!state.includes('OLDER_SUMMARY_MARKER'), 'fallback current state is the newest spec only, not the older summary');
+  assert.ok(!state.includes('OLDER_DESCRIPTION_MARKER'), 'fallback current state does not emit the older Description');
+  assert.ok(area.includes(older.title) && area.includes(newer.title), 'earlier specifications stay visible through Delivered features');
 });

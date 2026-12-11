@@ -1,0 +1,74 @@
+# Area — general
+<!-- sdw-constitution:managed area:general -->
+## Current state
+
+<!-- sdw-constitution:agent-state area:general -->
+<!-- synthesized-through: 60 -->
+`general` collects cross-cutting execution controls that no single `sdw-*` skill token
+owns: branching, specification metadata, test discipline, quality evaluation, harness
+dispatch, and model configuration.
+
+- Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and
+  environment-lane repositories, with post-merge synchronization keeping the work branch
+  current after a pull request merges.
+- Specification revisions are versioned files: the numeric prefix and slug stay stable
+  while a `v-NN` token versions each revision, and the registry points at the latest
+  version.
+- Specification priority is validated frontmatter projected into a registry column, so
+  `list` ordering answers which specification comes next deterministically.
+- During implementation, focused checks for the touched files replace repeated
+  full-suite runs; the full suite runs at the gates that require it, keeping evidence
+  honest without burning tokens.
+- Checkpoint commits verify the checked-out branch equals the run feature branch
+  recorded in run state before committing, so accepted task work cannot land on the
+  wrong branch when a shared checkout switches.
+- DAG planning refuses to invent target files: a synthesized slice naming a path that
+  does not exist in the repository is rejected before dispatch instead of sending a
+  worker to create a nonsense file.
+- Test and implementation work are segregated into separate context-fenced subagents
+  with non-overlapping scope fences when testing features are enabled, and
+  `enableTestingFeatures` turns test generation, execution gates, and segregation off
+  together for lightweight projects.
+- Step 5 conformance scoring uses an LLM judge fenced to acceptance criteria plus diff,
+  with fresh-context subagent judging as the default mode and an external judge command
+  or host judging selectable; Step 7 review likewise runs as a fresh-context subagent
+  with a local autonomous fix loop.
+- Harness adapters make subagent dispatch agent-agnostic: environment facts drive spawn,
+  prompt delivery, and report collection across OpenCode, Claude Code, Cursor,
+  Antigravity, DeepSeek Harness (`dsh`, auto-detected via its `DSH_USER_AGENT_SUFFIX`
+  `dsh-profile/` marker and dispatched as `dsh headless`), and plain terminal CLIs while
+  core state stays in portable files. CLI dispatch uses each vendor's verified headless
+  shape: `opencode run` with `-m` and `--variant` for effort, `claude -p`, Cursor
+  `agent -p --trust --force`, and Antigravity `agy -p` with `--model` and `--effort`,
+  every command carrying the shared prompt instruction text with shell-escaped quotes.
+- `llmConfig` selects model, provider, and effort per agent role (orchestration,
+  implementation, judging, review, fixing, shipping, retro, refinement, and test
+  authoring), with canonical model validation through `sdw-config check` against the
+  harness catalog and `current` valid for every role as the inheriting default.
+- Skill evals give every product skill executable invocation cases: a deterministic
+  validator checks eval files and case content, and the packaging gate calls that
+  validator so a missing or malformed eval cannot pass verification.
+<!-- /sdw-constitution:agent-state -->
+
+## Delivered features
+
+| Prefix | Feature |
+|---|---|
+| 00027 | LLM-Judge Conformance Scoring |
+| 00040 | SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync |
+| 00041 | Versioned spec files for creation, editing, and drift repair |
+| 00042 | Reduce repeated full test suite runs during task implementation |
+| 00063 | Orchestrator checkpoint commits must verify the run branch |
+| 00069 | DAG planning must not invent target files |
+| 00072 | Specification priority ordering: validated priority frontmatter, registry column, and deterministic list ordering |
+| 00073 | Test and Implementation Agent Segregation in Orchestrator Dispatch |
+| 00074 | Configurable Testing Features Toggle to Enable or Disable Test Generation, Execution, and Subagent Segregation |
+| 00075 | Fresh-Context Subagent Judge for Qualitative Conformance and Code Quality Evaluation |
+| 00076 | Fresh-Context Subagent Code Review and Local Autonomous Fix Loop |
+| 00078 | SDW Harness Adapters and Agent-Agnostic Subagent Dispatch |
+| 00085 | feat: llm model configuration per agent role (llmConfig) |
+| 00086 | Skill Evals — Per-Skill Evaluation Cases and Validation Gate |
+| 00087 | Repair Skill-Eval Gate and Eval Content Defects |
+| 00088 | LLM Model Canonical-Name Validation |
+| 00091 | feat: add dsh harness adapter and refresh official CLI dispatch parameters |
+<!-- /sdw-constitution:managed -->

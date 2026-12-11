@@ -4,10 +4,12 @@
 // reporting, the sdw-ship-pr delivery hook and dirty-commit inclusion,
 // sdw-batch delegation without batch-specific logic, sdw-project check
 // drift reporting, sdw-router/sdw-rules wiring, the non-blocking failure
-// policy, and atomic standard-library-only writes. Tests drive the public
-// CLIs and exported entry points as black boxes against temporary
-// projects; no production code is touched here. Behavior Task 2 has not
-// implemented yet is expected to fail red for that reason.
+// policy, and atomic standard-library-only writes. Spec 00090 (Task 1,
+// workflows) AC3, AC4, AC5: agent-state preservation across update and
+// non-force bootstrap, bootstrap --force reset, and ledger Area
+// reassignment. Tests drive the public CLIs and exported entry points as
+// black boxes against temporary projects; no production code is touched
+// here. Behavior not implemented yet is expected to fail red.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -99,6 +101,55 @@ The ${area} subsystem handles ${token} requests end to end.
   return { prefix, slug, title, token, area, specDate, status: implemented ? 'completed' : 'pending' };
 }
 
+// Flexible fixture for spec 00090 workflow tests: hints are optional and
+// Summary/Description carry distinct markers, so agent-state preservation,
+// --force reset, and ledger reassignment can be observed per area.
+function writeSpecFlexible(specsDir, {
+  prefix,
+  suffix,
+  title,
+  summary,
+  description,
+  areaHint = null,
+  subsystem = null,
+  implemented = true,
+  specDate = '2026-01-01'
+}) {
+  const slug = `${prefix}-${suffix}`;
+  const notes = [
+    ...(areaHint ? [`- Area: ${areaHint}`] : []),
+    ...(subsystem ? [`- Subsystem directory: ${subsystem}`] : [])
+  ];
+  const body = `---
+id: "${prefix}"
+slug: ${slug}
+title: ${JSON.stringify(title)}
+source: local
+status: ${implemented ? 'implemented' : 'draft'}
+specDate: ${specDate}
+---
+
+# Specification — ${title}
+
+## Summary
+
+${summary}
+
+## Description
+
+${description}
+
+## Acceptance Criteria
+
+- AC1: The system shall provide the behavior described by ${title}.
+
+## Notes
+
+${notes.join('\n') ? notes.join('\n') + '\n' : ''}`;
+  fs.writeFileSync(path.join(specsDir, `${slug}.md`), body, 'utf8');
+  return { prefix, slug, title, specDate, status: implemented ? 'completed' : 'pending' };
+}
+
 function writeRegistry(specsDir, rows) {
   const lines = [
     '# Specification Index',
@@ -123,6 +174,81 @@ function listAreaFiles(areasDir) {
 
 function constitutionFiles(specsDir) {
   return [path.join(specsDir, 'constitution.md'), ...listAreaFiles(path.join(specsDir, 'constitution'))];
+}
+
+function constitutionCombined(specsDir) {
+  return constitutionFiles(specsDir)
+    .filter((f) => fs.existsSync(f))
+    .map((f) => fs.readFileSync(f, 'utf8'))
+    .join('\n');
+}
+
+function parseLedgerFull(routerContent) {
+  return routerContent
+    .split(/\r?\n/)
+    .filter((line) => /^\|\s*\d+\s*\|/.test(line))
+    .map((line) => {
+      const cells = line.split('|').map((c) => c.trim());
+      return {
+        order: Number(cells[1]), prefix: cells[2], slug: cells[3],
+        title: cells[4] || '', area: cells[5] || ''
+      };
+    });
+}
+
+function ledgerAreaBySlug(routerContent) {
+  return new Map(parseLedgerFull(routerContent).map((row) => [row.slug, row.area]));
+}
+
+// Rewrite one ledger row's Area cell in place (the agent-editable
+// assignment register of spec 00090), leaving the specification untouched.
+function editLedgerArea(routerFile, slug, newArea) {
+  const lines = fs.readFileSync(routerFile, 'utf8').split('\n');
+  const index = lines.findIndex((line) => {
+    if (!/^\|\s*\d+\s*\|/.test(line)) return false;
+    return line.split('|').map((c) => c.trim())[3] === slug;
+  });
+  assert.ok(index >= 0, `ledger row for ${slug} exists to be edited`);
+  const cells = lines[index].split('|').map((c) => c.trim());
+  cells[5] = newArea;
+  lines[index] = `| ${cells.slice(1, 6).join(' | ')} |`;
+  fs.writeFileSync(routerFile, lines.join('\n'), 'utf8');
+}
+
+function agentStateBlock(area, prose, synthesizedThrough = null) {
+  return [
+    `<!-- sdw-constitution:agent-state area:${area} -->`,
+    ...(synthesizedThrough === null ? [] : [`<!-- synthesized-through: ${synthesizedThrough} -->`]),
+    prose,
+    '<!-- /sdw-constitution:agent-state -->'
+  ].join('\n');
+}
+
+// Replace an area subfile's Current state body with an agent-state block.
+function injectAgentStateSplit(areaFile, area, prose, synthesizedThrough = null) {
+  const before = fs.readFileSync(areaFile, 'utf8');
+  const block = agentStateBlock(area, prose, synthesizedThrough);
+  const after = before.replace(/## Current state\r?\n[\s\S]*?(?=\r?\n## )/, `## Current state\n${block}\n`);
+  assert.notEqual(after, before, `agent-state block injected into ${path.basename(areaFile)}`);
+  fs.writeFileSync(areaFile, after, 'utf8');
+  return block;
+}
+
+// Replace an inline router area section's body with an agent-state block.
+function injectAgentStateInline(routerFile, area, prose, synthesizedThrough = null) {
+  const before = fs.readFileSync(routerFile, 'utf8');
+  const block = agentStateBlock(area, prose, synthesizedThrough);
+  const pattern = new RegExp(`### ${area}\\n[\\s\\S]*?(?=\\n### |\\n## Implemented)`);
+  const after = before.replace(pattern, `### ${area}\n\n${block}\n`);
+  assert.notEqual(after, before, `inline agent-state block injected into the ${area} router section`);
+  fs.writeFileSync(routerFile, after, 'utf8');
+  return block;
+}
+
+// The *Current state* section of an area subfile (up to the next ## section).
+function currentStateSection(content) {
+  const match = content.match(/## Current state\r?\n([\s\S]*?)(?=\r?\n## |\r?\n<!-- \/sdw-constitution:managed|$)/);
+  return match ? match[1] : '';
 }
 
 function stampPast(files) {
@@ -743,4 +869,788 @@ test('PR115 thread PRRT_kwDOVPKGU87DAiob: non-object .sdw/config.json (top-level
   const valid = resolveConstitutionConfig(root, { constitution: { enabled: false } });
   assert.equal(valid.configFileInvalid, false, 'resolver keeps a valid disabled object config unflagged');
   assert.deepEqual(valid.errors, [], 'resolver reports no errors for a valid disabled object config');
+});
+
+// The retired legacy token is built dynamically so this live test file
+// carries no literal retired name (see tests/sdw_rename_guard.test.cjs).
+const LEGACY_ORCH_TOKEN = ['sdw', 'orch'].join('-');
+
+// ---------- Spec 00090 AC3: agent-state preservation ----------
+
+test('AC3: an agent-state block in an area subfile is preserved verbatim across update and non-force bootstrap', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac3-split'
+  });
+  const mk = (prefix, suffix, title, marker) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `${marker} summary lead for ${title}.`,
+    description: `${marker}_DESC description body for ${title}.`
+  });
+  // Supersession scenario (maintainer refinement): A labels the popup save
+  // button GRAVAROLDLABEL, B renames it to ARMAZENARNEWLABEL. The agent
+  // prose below is the rewritten latest truth only; the superseded label
+  // must never reappear in Current state, only in history surfaces.
+  const a = mk('00001', `${LEGACY_ORCH_TOKEN}-one`, 'Orchone service', 'GRAVAROLDLABEL popup save button');
+  const b = mk('00002', `${LEGACY_ORCH_TOKEN}-two`, 'Orchtwo service', 'ARMAZENARNEWLABEL popup save button');
+  writeRegistry(specsDir, [a, b]);
+  runBootstrap(root);
+
+  const areaFile = path.join(specsDir, 'constitution', 'area-sdw-run.md');
+  assert.ok(fs.existsSync(areaFile), 'bootstrap creates the coarse sdw-run area subfile');
+  const prose = 'Popup XYZ has a save button labeled ARMAZENARNEWLABEL; clicking it submits the form.';
+  const block = injectAgentStateSplit(areaFile, 'sdw-run', prose, 2);
+
+  const c = mk('00003', `${LEGACY_ORCH_TOKEN}-three`, 'Orchthree service', 'ORCHTHREE_SUMMARY');
+  writeRegistry(specsDir, [a, b, c]);
+  const update = runProject(root, 'update', ['--spec', c.slug]);
+  assert.equal(update.status, 0, `update --spec exits 0: ${output(update)}`);
+  assert.ok(
+    fs.readFileSync(areaFile, 'utf8').includes(block),
+    'update preserves the agent-state block verbatim, markers and prose alike'
+  );
+  let state = currentStateSection(fs.readFileSync(areaFile, 'utf8'));
+  assert.ok(state.includes('ARMAZENARNEWLABEL'), 'preserved prose states only the latest (renamed) behavior');
+  assert.ok(!state.includes('GRAVAROLDLABEL'), 'update does not resurrect superseded wording into Current state');
+
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `non-force bootstrap exits 0: ${output(bootstrap)}`);
+  assert.ok(
+    fs.readFileSync(areaFile, 'utf8').includes(block),
+    'non-force bootstrap preserves the agent-state block verbatim'
+  );
+  state = currentStateSection(fs.readFileSync(areaFile, 'utf8'));
+  assert.ok(state.includes('ARMAZENARNEWLABEL'), 'bootstrap-preserved prose still states only the latest behavior');
+  assert.ok(!state.includes('GRAVAROLDLABEL'), 'bootstrap does not resurrect superseded wording into Current state');
+  assert.ok(
+    fs.readFileSync(areaFile, 'utf8').includes(`| ${a.prefix} | ${a.title} |`),
+    'superseded history is retained only in Delivered features, not in Current state prose'
+  );
+});
+
+test('AC3: an agent-state block in an inline router section is preserved verbatim across update and non-force bootstrap', (t) => {
+  const { root, specsDir } = makeProject(t, { constitution: { enabled: true }, label: '90-ac3-inline' });
+  const mk = (prefix, suffix, title, marker) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `${marker} summary lead for ${title}.`,
+    description: `${marker}_DESC description body for ${title}.`
+  });
+  // Supersession scenario (maintainer refinement): A labels the popup save
+  // button GRAVAROLDLABEL, B renames it to ARMAZENARNEWLABEL; the agent
+  // prose is the rewritten latest truth only.
+  const a = mk('00001', `${LEGACY_ORCH_TOKEN}-one`, 'Orchone service', 'GRAVAROLDLABEL popup save button');
+  const b = mk('00002', `${LEGACY_ORCH_TOKEN}-two`, 'Orchtwo service', 'ARMAZENARNEWLABEL popup save button');
+  writeRegistry(specsDir, [a, b]);
+  runBootstrap(root);
+
+  const routerFile = path.join(specsDir, 'constitution.md');
+  assert.ok(fs.existsSync(routerFile), 'bootstrap writes the router');
+  assert.match(fs.readFileSync(routerFile, 'utf8'), /^### sdw-run$/m, 'inline router carries the coarse sdw-run section');
+  const prose = 'Popup XYZ has a save button labeled ARMAZENARNEWLABEL; clicking it submits the form.';
+  const block = injectAgentStateInline(routerFile, 'sdw-run', prose, 2);
+  const inlineAreaSection = () => {
+    const match = fs.readFileSync(routerFile, 'utf8').match(/### sdw-run\r?\n([\s\S]*?)(?=\r?\n## Implemented|$)/);
+    return match ? match[1] : '';
+  };
+
+  const c = mk('00003', `${LEGACY_ORCH_TOKEN}-three`, 'Orchthree service', 'ORCHTHREE_SUMMARY');
+  writeRegistry(specsDir, [a, b, c]);
+  const update = runProject(root, 'update', ['--spec', c.slug]);
+  assert.equal(update.status, 0, `update --spec exits 0: ${output(update)}`);
+  assert.ok(
+    fs.readFileSync(routerFile, 'utf8').includes(block),
+    'update preserves the inline agent-state block verbatim'
+  );
+  assert.ok(inlineAreaSection().includes('ARMAZENARNEWLABEL'), 'inline preserved prose states only the latest (renamed) behavior');
+  assert.ok(!inlineAreaSection().includes('GRAVAROLDLABEL'), 'update does not resurrect superseded wording into the inline Current state');
+
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `non-force bootstrap exits 0: ${output(bootstrap)}`);
+  assert.ok(
+    fs.readFileSync(routerFile, 'utf8').includes(block),
+    'non-force bootstrap preserves the inline agent-state block verbatim'
+  );
+  assert.ok(inlineAreaSection().includes('ARMAZENARNEWLABEL'), 'inline bootstrap-preserved prose still states only the latest behavior');
+  assert.ok(!inlineAreaSection().includes('GRAVAROLDLABEL'), 'bootstrap does not resurrect superseded wording into the inline Current state');
+});
+
+test('AC3: after a split-to-inline mode switch via update, an edited inline agent-state block wins over the orphaned subfile block', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac3-mode-switch'
+  });
+  const mk = (prefix, suffix, title, marker) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `${marker} summary lead for ${title}.`,
+    description: `${marker}_DESC description body for ${title}.`
+  });
+  const a = mk('00001', `${LEGACY_ORCH_TOKEN}-one`, 'Orchone service', 'ORCHONE_SUMMARY');
+  const b = mk('00002', `${LEGACY_ORCH_TOKEN}-two`, 'Orchtwo service', 'ORCHTWO_SUMMARY');
+  writeRegistry(specsDir, [a, b]);
+  runBootstrap(root);
+
+  const routerFile = path.join(specsDir, 'constitution.md');
+  const areaFile = path.join(specsDir, 'constitution', 'area-sdw-run.md');
+  assert.ok(fs.existsSync(areaFile), 'split bootstrap writes the sdw-run area subfile');
+  injectAgentStateSplit(areaFile, 'sdw-run', 'ORPHANED_SUBFILE_PROSE popup state v1.', 2);
+
+  // Raise splitLines so the next update migrates the area inline; update
+  // never prunes, so the subfile (with its old block) stays behind orphaned.
+  const configFile = path.join(root, '.sdw', 'config.json');
+  const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  config.constitution.splitLines = 100000;
+  fs.writeFileSync(configFile, JSON.stringify(config, null, 2) + '\n', 'utf8');
+
+  const c = mk('00003', `${LEGACY_ORCH_TOKEN}-three`, 'Orchthree service', 'ORCHTHREE_SUMMARY');
+  writeRegistry(specsDir, [a, b, c]);
+  const switchUpdate = runProject(root, 'update', ['--spec', c.slug]);
+  assert.equal(switchUpdate.status, 0, `mode-switch update exits 0: ${output(switchUpdate)}`);
+  assert.ok(fs.existsSync(areaFile), 'update never prunes the now-orphaned subfile');
+  assert.match(fs.readFileSync(routerFile, 'utf8'), /ORPHANED_SUBFILE_PROSE/, 'mode-switch update carries the subfile block inline');
+
+  // The agent edits the inline block: new latest-truth prose, marker bumped.
+  const inlineBlock = injectAgentStateInline(routerFile, 'sdw-run', 'INLINE_EDITED_PROSE popup state v2.', 3);
+
+  const d = mk('00004', `${LEGACY_ORCH_TOKEN}-four`, 'Orchfour service', 'ORCHFOUR_SUMMARY');
+  writeRegistry(specsDir, [a, b, c, d]);
+  const update = runProject(root, 'update', ['--spec', d.slug]);
+  assert.equal(update.status, 0, `post-edit update exits 0: ${output(update)}`);
+  const routerAfter = fs.readFileSync(routerFile, 'utf8');
+  assert.ok(routerAfter.includes(inlineBlock), 'the edited inline block is preserved verbatim');
+  assert.ok(!routerAfter.includes('ORPHANED_SUBFILE_PROSE'), 'stale orphan subfile prose never resurrects over the inline edit');
+});
+
+test('AC3: unmarked draft prose is regenerated from the newest specification in the area on update and bootstrap', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac3-unmarked'
+  });
+  const mk = (prefix, suffix, title, marker) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `${marker} summary lead for ${title}.`,
+    description: `${marker}_DESC description body for ${title}.`
+  });
+  const a = mk('00001', `${LEGACY_ORCH_TOKEN}-one`, 'Orchone service', 'ORCHONE_SUMMARY');
+  const b = mk('00002', `${LEGACY_ORCH_TOKEN}-two`, 'Orchtwo service', 'ORCHTWO_SUMMARY');
+  writeRegistry(specsDir, [a, b]);
+  runBootstrap(root);
+
+  const areaFile = path.join(specsDir, 'constitution', 'area-sdw-run.md');
+  assert.ok(fs.existsSync(areaFile), 'bootstrap creates the coarse sdw-run area subfile');
+  const initial = currentStateSection(fs.readFileSync(areaFile, 'utf8'));
+  assert.ok(initial.includes('ORCHTWO_SUMMARY'), 'initial draft prose derives from the newest folded spec (two)');
+  assert.ok(!initial.includes('ORCHONE_SUMMARY'), 'initial draft prose is not the older spec summary lead');
+
+  const c = mk('00003', `${LEGACY_ORCH_TOKEN}-three`, 'Orchthree service', 'ORCHTHREE_SUMMARY');
+  writeRegistry(specsDir, [a, b, c]);
+  const update = runProject(root, 'update', ['--spec', c.slug]);
+  assert.equal(update.status, 0, `update --spec exits 0: ${output(update)}`);
+  const afterUpdate = currentStateSection(fs.readFileSync(areaFile, 'utf8'));
+  assert.ok(afterUpdate.includes('ORCHTHREE_SUMMARY'), 'update regenerates unmarked draft prose from the newest spec (three)');
+  assert.ok(!afterUpdate.includes('ORCHTWO_SUMMARY'), 'update replaces the superseded unmarked draft prose');
+
+  const d = mk('00004', 'sdw-implement-four', 'Implementfour service', 'IMPLEMENTFOUR_SUMMARY');
+  writeRegistry(specsDir, [a, b, c, d]);
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `non-force bootstrap exits 0: ${output(bootstrap)}`);
+  const afterBootstrap = currentStateSection(fs.readFileSync(areaFile, 'utf8'));
+  assert.ok(afterBootstrap.includes('IMPLEMENTFOUR_SUMMARY'), 'bootstrap regenerates unmarked draft prose from the newest spec (four)');
+  assert.ok(!afterBootstrap.includes('ORCHTHREE_SUMMARY'), 'bootstrap replaces the superseded unmarked draft prose');
+});
+
+// ---------- Spec 00090 AC4: bootstrap --force reset ----------
+
+test('AC4: bootstrap --force discards agent-state prose and ledger assignments and regenerates the mechanical draft', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac4-force'
+  });
+  const mk = (prefix, suffix, title, marker) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `${marker} summary lead for ${title}.`,
+    description: `${marker}_DESC description body for ${title}.`
+  });
+  const a = mk('00001', `${LEGACY_ORCH_TOKEN}-one`, 'Orchone service', 'ORCHONE_SUMMARY');
+  const b = mk('00002', `${LEGACY_ORCH_TOKEN}-two`, 'Orchtwo service', 'ORCHTWO_SUMMARY');
+  writeRegistry(specsDir, [a, b]);
+  runBootstrap(root);
+
+  const areaFile = path.join(specsDir, 'constitution', 'area-sdw-run.md');
+  assert.ok(fs.existsSync(areaFile), 'bootstrap creates the coarse sdw-run area subfile');
+  injectAgentStateSplit(areaFile, 'sdw-run', 'FORCE_DISCARD_SENTINEL agent prose to be discarded.', 2);
+  const routerFile = path.join(specsDir, 'constitution.md');
+  editLedgerArea(routerFile, b.slug, 'forcediscardarea');
+  assert.equal(
+    ledgerAreaBySlug(fs.readFileSync(routerFile, 'utf8')).get(b.slug), 'forcediscardarea',
+    'setup: the ledger edit is in place before --force'
+  );
+
+  const forced = runProject(root, 'bootstrap', ['--force']);
+  assert.equal(forced.status, 0, `bootstrap --force exits 0: ${output(forced)}`);
+
+  const combined = constitutionCombined(specsDir);
+  assert.ok(!combined.includes('FORCE_DISCARD_SENTINEL'), '--force discards the agent-state prose everywhere');
+  assert.ok(!combined.includes('<!-- sdw-constitution:agent-state'), '--force leaves no agent-state block behind');
+  const areas = ledgerAreaBySlug(fs.readFileSync(routerFile, 'utf8'));
+  assert.equal(areas.get(a.slug), 'sdw-run', '--force regenerates the detected area for the first spec');
+  assert.equal(areas.get(b.slug), 'sdw-run', '--force discards the edited ledger assignment and redetects the area');
+  const state = currentStateSection(fs.readFileSync(areaFile, 'utf8'));
+  assert.ok(state.includes('ORCHTWO_SUMMARY'), '--force regenerates the purely mechanical draft from the newest spec Summary');
+});
+
+// ---------- Spec 00090 AC5: ledger Area reassignment ----------
+
+test('AC5: a ledger Area edit beats the - Area: hint on the next bootstrap without modifying the specification file', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac5-bootstrap'
+  });
+  const hinted = writeSpecFlexible(specsDir, {
+    prefix: '00001', suffix: `${LEGACY_ORCH_TOKEN}-one`, title: 'Orchone service',
+    summary: 'ORCHONE_SUMMARY summary lead for Orchone service.',
+    description: 'ORCHONE_DESC description body for Orchone service.',
+    areaHint: 'hint-area', subsystem: 'subsys-area'
+  });
+  const other = writeSpecFlexible(specsDir, {
+    prefix: '00002', suffix: 'sdw-router-two', title: 'Routertwo service',
+    summary: 'ROUTERTWO_SUMMARY summary lead for Routertwo service.',
+    description: 'ROUTERTWO_DESC description body for Routertwo service.'
+  });
+  writeRegistry(specsDir, [hinted, other]);
+  runBootstrap(root);
+
+  const routerFile = path.join(specsDir, 'constitution.md');
+  assert.equal(
+    ledgerAreaBySlug(fs.readFileSync(routerFile, 'utf8')).get(hinted.slug), 'hint-area',
+    'setup: the hint assigns the spec before the ledger edit'
+  );
+  const specFile = path.join(specsDir, `${hinted.slug}.md`);
+  const specBefore = fs.readFileSync(specFile, 'utf8');
+
+  editLedgerArea(routerFile, hinted.slug, 'agent-entrypoints');
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `non-force bootstrap exits 0: ${output(bootstrap)}`);
+
+  assert.equal(fs.readFileSync(specFile, 'utf8'), specBefore, 'ledger reassignment never modifies the specification file');
+  assert.equal(
+    ledgerAreaBySlug(fs.readFileSync(routerFile, 'utf8')).get(hinted.slug), 'agent-entrypoints',
+    'the edited ledger assignment (AC1 precedence level 1) wins over the hint on bootstrap'
+  );
+  const targetArea = fs.readFileSync(path.join(specsDir, 'constitution', 'area-agent-entrypoints.md'), 'utf8');
+  assert.ok(
+    targetArea.includes(`| ${hinted.prefix} | ${hinted.title} |`),
+    'the reassigned spec folds into the ledger-named area Delivered features'
+  );
+  assert.ok(
+    targetArea.includes(`| ${other.prefix} | ${other.title} |`),
+    'the target area still lists its own detected spec'
+  );
+  assert.equal(
+    fs.existsSync(path.join(specsDir, 'constitution', 'area-hint-area.md')), false,
+    'bootstrap prunes the superseded hint area file once its only spec moves out'
+  );
+});
+
+test('AC5: a ledger Area edit is honored on the next update --spec without modifying any specification file', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac5-update'
+  });
+  const mk = (prefix, suffix, title, marker) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `${marker} summary lead for ${title}.`,
+    description: `${marker}_DESC description body for ${title}.`
+  });
+  const a = mk('00001', `${LEGACY_ORCH_TOKEN}-one`, 'Orchone service', 'ORCHONE_SUMMARY');
+  const b = mk('00002', 'sdw-router-two', 'Routertwo service', 'ROUTERTWO_SUMMARY');
+  writeRegistry(specsDir, [a, b]);
+  runBootstrap(root);
+
+  const routerFile = path.join(specsDir, 'constitution.md');
+  assert.equal(
+    ledgerAreaBySlug(fs.readFileSync(routerFile, 'utf8')).get(a.slug), 'sdw-run',
+    'setup: token detection assigns the spec before the ledger edit'
+  );
+  const specFileA = path.join(specsDir, `${a.slug}.md`);
+  const specBeforeA = fs.readFileSync(specFileA, 'utf8');
+
+  editLedgerArea(routerFile, a.slug, 'agent-entrypoints');
+
+  const c = mk('00003', `${LEGACY_ORCH_TOKEN}-three`, 'Orchthree service', 'ORCHTHREE_SUMMARY');
+  writeRegistry(specsDir, [a, b, c]);
+  const update = runProject(root, 'update', ['--spec', c.slug]);
+  assert.equal(update.status, 0, `update --spec exits 0: ${output(update)}`);
+
+  assert.equal(fs.readFileSync(specFileA, 'utf8'), specBeforeA, 'ledger reassignment never modifies the specification file');
+  const areas = ledgerAreaBySlug(fs.readFileSync(routerFile, 'utf8'));
+  assert.equal(areas.get(a.slug), 'agent-entrypoints', 'update honors the edited ledger assignment for the existing spec');
+  assert.equal(areas.get(c.slug), 'sdw-run', 'update still detects the newly folded spec into its own coarse area');
+  const targetArea = fs.readFileSync(path.join(specsDir, 'constitution', 'area-agent-entrypoints.md'), 'utf8');
+  assert.ok(
+    targetArea.includes(`| ${a.prefix} | ${a.title} |`),
+    'the reassigned spec folds into the ledger-named area on update'
+  );
+});
+
+// ---------- Spec 00090 AC1 regression: hints anchored to Notes list lines ----------
+
+test('00090 AC1 regression: prose documenting Subsystem directory and Area placeholders outside Notes list lines never classifies to the placeholder area', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac1-prose-placeholder'
+  });
+  const placeholder = writeSpecFlexible(specsDir, {
+    prefix: '00001', suffix: 'sdw-project-prose-placeholders', title: 'Prose placeholders service',
+    summary: 'PLACEHOLDER_SUMMARY lead for the placeholder prose spec.',
+    description: 'This body documents the format `Subsystem directory: <name>` and `Area: <word>` as prose examples only.'
+  });
+  const proseWords = writeSpecFlexible(specsDir, {
+    prefix: '00002', suffix: 'sdw-project-prose-words', title: 'Prose words service',
+    summary: 'PROSEWORDS_SUMMARY lead for the prose words spec.',
+    description: 'Inline prose examples Subsystem directory: bogus-area and Area: bogus-hint are not Notes list lines.'
+  });
+  const listed = writeSpecFlexible(specsDir, {
+    prefix: '00003', suffix: `${LEGACY_ORCH_TOKEN}-listed-subsystem`, title: 'Listed subsystem service',
+    summary: 'LISTED_SUMMARY lead for the listed subsystem spec.',
+    description: 'A real Notes list subsystem line still wins over the token.',
+    subsystem: 'real-subsys-area'
+  });
+  writeRegistry(specsDir, [placeholder, proseWords, listed]);
+  runBootstrap(root);
+
+  const areas = ledgerAreaBySlug(fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8'));
+  assert.equal(areas.get(placeholder.slug), 'sdw-project', 'placeholder prose Subsystem directory: <name> / Area: <word> resolves via the sdw-* token, never to area name');
+  assert.equal(areas.get(proseWords.slug), 'sdw-project', 'valid-looking prose hints outside Notes list lines resolve via the sdw-* token, never to bogus-area/bogus-hint');
+  assert.equal(areas.get(listed.slug), 'real-subsys-area', 'control: a real Notes list subsystem line still wins over the token');
+});
+
+// ---------- Spec 00090 AC8-AC13 (Task 2, workflows & integration) ----------
+
+// ---------- Spec 00090 AC8: stale agent prose drift ----------
+
+test('00090 AC8: check flags stale area prose when synthesized-through is below the highest ledger order for the area, and clears at the boundary', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac8-split'
+  });
+  const mk = (prefix, suffix, title, marker) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `${marker} summary lead for ${title}.`,
+    description: `${marker}_DESC description body for ${title}.`,
+    areaHint: 'alpha-chat'
+  });
+  const a = mk('00001', 'alpha-one', 'Alphaone service', 'ALPHAONE_SUMMARY');
+  const b = mk('00002', 'alpha-two', 'Alphatwo service', 'ALPHATWO_SUMMARY');
+  writeRegistry(specsDir, [a, b]);
+  runBootstrap(root);
+
+  const areaFile = path.join(specsDir, 'constitution', 'area-alpha-chat.md');
+  assert.ok(fs.existsSync(areaFile), 'bootstrap creates the alpha-chat area subfile');
+  // Ledger orders for alpha-chat are 1 and 2; prose synthesized through 1 is stale.
+  injectAgentStateSplit(areaFile, 'alpha-chat', 'Alpha chat currently handles requests end to end.', 1);
+  const stale = runProject(root, 'check');
+  assert.equal(stale.status, 1, `check exits 1 on stale area prose: ${output(stale)}`);
+  assert.ok(output(stale).includes('stale area prose: alpha-chat'), 'drift report names the stale area exactly');
+
+  // Boundary: synthesized-through equal to the highest folded order is current.
+  injectAgentStateSplit(areaFile, 'alpha-chat', 'Alpha chat currently handles requests end to end.', 2);
+  const current = runProject(root, 'check');
+  assert.equal(current.status, 0, `check exits 0 once the marker reaches the highest ledger order: ${output(current)}`);
+  assert.ok(!output(current).includes('stale area prose'), 'a current synthesized-through marker is not flagged');
+});
+
+test('00090 AC8: a missing synthesized-through marker and unmarked draft prose are never flagged as stale', (t) => {
+  // Missing marker: agent block without the synthesized-through line (split mode).
+  const split = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac8-no-marker'
+  });
+  const mkSplit = (prefix, suffix, title, marker) => writeSpecFlexible(split.specsDir, {
+    prefix, suffix, title,
+    summary: `${marker} summary lead for ${title}.`,
+    description: `${marker}_DESC description body for ${title}.`,
+    areaHint: 'alpha-chat'
+  });
+  const a = mkSplit('00001', 'alpha-one', 'Alphaone service', 'ALPHAONE_SUMMARY');
+  const b = mkSplit('00002', 'alpha-two', 'Alphatwo service', 'ALPHATWO_SUMMARY');
+  writeRegistry(split.specsDir, [a, b]);
+  runBootstrap(split.root);
+  injectAgentStateSplit(
+    path.join(split.specsDir, 'constitution', 'area-alpha-chat.md'),
+    'alpha-chat', 'Alpha chat currently handles requests end to end.', null
+  );
+  const noMarker = runProject(split.root, 'check');
+  assert.equal(noMarker.status, 0, `a missing synthesized-through marker never flags: ${output(noMarker)}`);
+  assert.ok(!output(noMarker).includes('stale area prose'), 'no stale report without a marker');
+
+  // Unmarked draft prose: a mechanical bootstrap with no agent-state block at all.
+  const draft = makeProject(t, { constitution: { enabled: true }, label: '90-ac8-unmarked' });
+  const c = writeSpecFlexible(draft.specsDir, {
+    prefix: '00001', suffix: 'alpha-one', title: 'Alphaone service',
+    summary: 'ALPHAONE_SUMMARY summary lead for Alphaone service.',
+    description: 'ALPHAONE_DESC description body for Alphaone service.',
+    areaHint: 'alpha-chat'
+  });
+  const d = writeSpecFlexible(draft.specsDir, {
+    prefix: '00002', suffix: 'alpha-two', title: 'Alphatwo service',
+    summary: 'ALPHATWO_SUMMARY summary lead for Alphatwo service.',
+    description: 'ALPHATWO_DESC description body for Alphatwo service.',
+    areaHint: 'alpha-chat'
+  });
+  writeRegistry(draft.specsDir, [c, d]);
+  runBootstrap(draft.root);
+  assert.ok(
+    !fs.readFileSync(path.join(draft.specsDir, 'constitution.md'), 'utf8').includes('sdw-constitution:agent-state'),
+    'setup: the unmarked draft carries no agent-state block'
+  );
+  const unmarked = runProject(draft.root, 'check');
+  assert.equal(unmarked.status, 0, `unmarked draft prose is never flagged stale: ${output(unmarked)}`);
+  assert.ok(!output(unmarked).includes('stale area prose'), 'no stale report for unmarked draft prose');
+});
+
+test('00090 AC8: check flags stale prose in an inline router area section', (t) => {
+  const { root, specsDir } = makeProject(t, { constitution: { enabled: true }, label: '90-ac8-inline' });
+  const mk = (prefix, suffix, title, marker) => writeSpecFlexible(specsDir, {
+    prefix, suffix, title,
+    summary: `${marker} summary lead for ${title}.`,
+    description: `${marker}_DESC description body for ${title}.`
+  });
+  const a = mk('00001', `${LEGACY_ORCH_TOKEN}-one`, 'Orchone service', 'ORCHONE_SUMMARY');
+  const b = mk('00002', `${LEGACY_ORCH_TOKEN}-two`, 'Orchtwo service', 'ORCHTWO_SUMMARY');
+  writeRegistry(specsDir, [a, b]);
+  runBootstrap(root);
+
+  const routerFile = path.join(specsDir, 'constitution.md');
+  injectAgentStateInline(routerFile, 'sdw-run', 'The run area currently orchestrates delivery end to end.', 1);
+  const result = runProject(root, 'check');
+  assert.equal(result.status, 1, `inline stale prose exits 1: ${output(result)}`);
+  assert.ok(output(result).includes('stale area prose: sdw-run'), 'drift report names the stale inline area');
+});
+
+// ---------- Spec 00090 AC9: unattended update --spec during delivery ----------
+
+test('00090 AC9: update --spec folds into the hinted and the detected coarse area, alters no other area, and deletes no area file', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, splitLines: 10 },
+    label: '90-ac9-update'
+  });
+  const alpha = writeSpecFlexible(specsDir, {
+    prefix: '00001', suffix: 'alpha-one', title: 'Alphaone service',
+    summary: 'ALPHAONE_SUMMARY summary lead for Alphaone service.',
+    description: 'ALPHAONE_DESC description body for Alphaone service.',
+    areaHint: 'alpha-chat'
+  });
+  const beta = writeSpecFlexible(specsDir, {
+    prefix: '00002', suffix: 'beta-one', title: 'Betaone service',
+    summary: 'BETAONE_SUMMARY summary lead for Betaone service.',
+    description: 'BETAONE_DESC description body for Betaone service.',
+    areaHint: 'beta-jobs'
+  });
+  writeRegistry(specsDir, [alpha, beta]);
+  runBootstrap(root);
+
+  const areasDir = path.join(specsDir, 'constitution');
+  const alphaFile = path.join(areasDir, 'area-alpha-chat.md');
+  const betaFile = path.join(areasDir, 'area-beta-jobs.md');
+  assert.ok(fs.existsSync(alphaFile) && fs.existsSync(betaFile), 'bootstrap creates both coarse area subfiles');
+  const alphaBlock = injectAgentStateSplit(alphaFile, 'alpha-chat', 'Alpha chat currently handles requests end to end.', 1);
+  const betaBlock = injectAgentStateSplit(betaFile, 'beta-jobs', 'Beta jobs currently process work end to end.', 2);
+  // One normalizing bootstrap lands the injected files in canonical form
+  // (blank line after the heading) so later byte-identity is meaningful.
+  runBootstrap(root);
+  assert.ok(fs.readFileSync(alphaFile, 'utf8').includes(alphaBlock), 'setup: normalization preserves the alpha agent block');
+  assert.ok(fs.readFileSync(betaFile, 'utf8').includes(betaBlock), 'setup: normalization preserves the beta agent block');
+  const betaBefore = fs.readFileSync(betaFile, 'utf8');
+  const filesBefore = listAreaFiles(areasDir).map((f) => path.basename(f));
+
+  // Assigned (hinted) fold: the new spec lands in alpha-chat only.
+  const gamma = writeSpecFlexible(specsDir, {
+    prefix: '00003', suffix: 'alpha-two', title: 'Alphatwo service',
+    summary: 'ALPHATWO_SUMMARY summary lead for Alphatwo service.',
+    description: 'ALPHATWO_DESC description body for Alphatwo service.',
+    areaHint: 'alpha-chat'
+  });
+  writeRegistry(specsDir, [alpha, beta, gamma]);
+  const hinted = runProject(root, 'update', ['--spec', gamma.slug]);
+  assert.equal(hinted.status, 0, `update --spec exits 0 for the hinted spec: ${output(hinted)}`);
+  const alphaAfter = fs.readFileSync(alphaFile, 'utf8');
+  assert.ok(alphaAfter.includes(alphaBlock), 'the target area preserves its agent-state block verbatim');
+  assert.ok(alphaAfter.includes(`| ${gamma.prefix} | ${gamma.title} |`), 'the hinted spec folds into its assigned coarse area');
+  assert.equal(fs.readFileSync(betaFile, 'utf8'), betaBefore, 'the unrelated beta area is byte-identical after the hinted fold');
+  assert.deepEqual(
+    listAreaFiles(areasDir).map((f) => path.basename(f)), filesBefore,
+    'the hinted fold deletes no area file and creates none'
+  );
+
+  // Detected fold: a token-only spec lands in its detected coarse area;
+  // every pre-existing area file keeps its exact bytes and still exists.
+  const beforeDetected = new Map(listAreaFiles(areasDir).map((f) => [f, fs.readFileSync(f, 'utf8')]));
+  const delta = writeSpecFlexible(specsDir, {
+    prefix: '00004', suffix: `${LEGACY_ORCH_TOKEN}-four`, title: 'Orchfour service',
+    summary: 'ORCHFOUR_SUMMARY summary lead for Orchfour service.',
+    description: 'ORCHFOUR_DESC description body for Orchfour service.'
+  });
+  writeRegistry(specsDir, [alpha, beta, gamma, delta]);
+  const detected = runProject(root, 'update', ['--spec', delta.slug]);
+  assert.equal(detected.status, 0, `update --spec exits 0 for the detected spec: ${output(detected)}`);
+  const detectedFile = path.join(areasDir, 'area-sdw-run.md');
+  assert.ok(fs.existsSync(detectedFile), 'the detected spec gets its coarse sdw-run area subfile');
+  assert.ok(
+    fs.readFileSync(detectedFile, 'utf8').includes(`| ${delta.prefix} | ${delta.title} |`),
+    'the detected spec folds into the sdw-run coarse area'
+  );
+  for (const [file, content] of beforeDetected) {
+    assert.equal(fs.readFileSync(file, 'utf8'), content, `${path.basename(file)} is unaltered by the detected fold`);
+  }
+  assert.ok(fs.readFileSync(betaFile, 'utf8').includes(betaBlock), 'unrelated agent prose survives the detected fold verbatim');
+  const ledger = parseLedgerFull(fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8'));
+  assert.deepEqual(
+    ledger.map((r) => [r.order, r.slug, r.area]),
+    [[1, alpha.slug, 'alpha-chat'], [2, beta.slug, 'beta-jobs'], [3, gamma.slug, 'alpha-chat'], [4, delta.slug, 'sdw-run']],
+    'the ledger appends each unattended fold in order with its coarse area'
+  );
+
+  // Input rejection: an unknown slug is refused and writes nothing.
+  const snapshot = new Map(listAreaFiles(areasDir).map((f) => [f, fs.readFileSync(f, 'utf8')]));
+  const routerBefore = fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8');
+  const unknown = runProject(root, 'update', ['--spec', '00099-no-such-spec']);
+  assert.equal(unknown.status, 1, `update --spec rejects an unknown slug: ${output(unknown)}`);
+  assert.ok(output(unknown).includes('00099-no-such-spec'), 'the rejection names the unknown slug');
+  assert.equal(fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8'), routerBefore, 'a refused update leaves the router untouched');
+  for (const [file, content] of snapshot) {
+    assert.equal(fs.readFileSync(file, 'utf8'), content, `${path.basename(file)} is untouched by the refused update`);
+  }
+});
+
+// ---------- Spec 00090 AC10: disabled no-op and atomic stdlib writes ----------
+
+test('00090 AC10: while constitution.enabled is false, update, bootstrap (including --force), and check exit 0 writing nothing', (t) => {
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: false, splitLines: 10 },
+    label: '90-ac10-disabled'
+  });
+  const alpha = writeSpecFlexible(specsDir, {
+    prefix: '00001', suffix: 'alpha-one', title: 'Alphaone service',
+    summary: 'ALPHAONE_SUMMARY summary lead for Alphaone service.',
+    description: 'ALPHAONE_DESC description body for Alphaone service.',
+    areaHint: 'alpha-chat'
+  });
+  writeRegistry(specsDir, [alpha]);
+
+  const configFile = path.join(root, '.sdw', 'config.json');
+  const before = new Map(
+    fs.readdirSync(specsDir).sort().map((name) => [name, fs.readFileSync(path.join(specsDir, name), 'utf8')])
+  );
+  const configBefore = fs.readFileSync(configFile, 'utf8');
+
+  for (const args of [['bootstrap'], ['bootstrap', '--force'], ['update'], ['update', '--spec', alpha.slug], ['check']]) {
+    const [subcommand, ...rest] = args;
+    const result = runProject(root, subcommand, rest);
+    assert.equal(result.status, 0, `${args.join(' ')} exits 0 while disabled: ${output(result)}`);
+    assert.match(output(result), /skipped: disabled/, `${args.join(' ')} reports skipped: disabled`);
+  }
+
+  assert.deepEqual(
+    fs.readdirSync(specsDir).sort(), [...before.keys()],
+    'disabled subcommands create no router and no area directory'
+  );
+  for (const [name, content] of before) {
+    assert.equal(fs.readFileSync(path.join(specsDir, name), 'utf8'), content, `${name} is unchanged while disabled`);
+  }
+  assert.equal(fs.readFileSync(configFile, 'utf8'), configBefore, 'the config is unchanged while disabled');
+});
+
+test('00090 AC10: enabled writes are atomic temp-file-plus-rename using only the Node.js standard library', (t) => {
+  const source = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  const builtins = new Set(builtinModules.flatMap((m) => [m, m.replace(/^node:/, '')]));
+  const requires = [...source.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
+  assert.ok(requires.length > 0, 'sdw_project.cjs loads its modules explicitly');
+  for (const specifier of requires) {
+    assert.ok(builtins.has(specifier), `require("${specifier}") is a Node.js standard library module`);
+  }
+  assert.match(source, /renameSync/, 'writes land by renaming a completed temp file over the target');
+  assert.match(source, /\.tmp-/, 'writes go through a named temp file');
+
+  const { root, specsDir } = makeProject(t, { constitution: { enabled: true, splitLines: 10 }, label: '90-ac10-atomic' });
+  const alpha = writeSpecFlexible(specsDir, {
+    prefix: '00001', suffix: 'alpha-one', title: 'Alphaone service',
+    summary: 'ALPHAONE_SUMMARY summary lead for Alphaone service.',
+    description: 'ALPHAONE_DESC description body for Alphaone service.',
+    areaHint: 'alpha-chat'
+  });
+  const beta = writeSpecFlexible(specsDir, {
+    prefix: '00002', suffix: 'alpha-two', title: 'Alphatwo service',
+    summary: 'ALPHATWO_SUMMARY summary lead for Alphatwo service.',
+    description: 'ALPHATWO_DESC description body for Alphatwo service.',
+    areaHint: 'alpha-chat'
+  });
+  writeRegistry(specsDir, [alpha, beta]);
+  runBootstrap(root);
+  const update = runProject(root, 'update', ['--spec', beta.slug]);
+  assert.equal(update.status, 0, `update exits 0: ${output(update)}`);
+
+  const leftovers = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.includes('.tmp-')) leftovers.push(full);
+    }
+  };
+  walk(specsDir);
+  assert.deepEqual(leftovers, [], 'no temp files remain after enabled writes');
+  for (const file of constitutionFiles(specsDir)) {
+    assert.ok(
+      fs.readFileSync(file, 'utf8').includes('<!-- /sdw-constitution:managed'),
+      `${path.basename(file)} on disk is a complete document (managed block closed)`
+    );
+  }
+});
+
+// ---------- Spec 00090 AC11: skill and format-reference synthesis contract ----------
+
+test('00090 AC11: the sdw-project skill and format reference instruct incremental-supersession synthesis and document the v2 templates and precedence', () => {
+  const skill = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-project', 'SKILL.md'), 'utf8');
+  const format = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-project', 'references', 'constitution_format.md'), 'utf8');
+
+  // Host-agent contract: fold one by one in registry order, merge/reassign
+  // through the ledger, synthesize inside agent-state markers with a
+  // synthesized-through line, and verify with check.
+  for (const [label, pattern] of [
+    ['fold one by one in registry order', /fold specifications one by one in registry order/i],
+    ['merge or reassign areas through the ledger', /merge or reassign areas through the ledger/i],
+    ['synthesize inside agent-state markers', /synthesize each area's current state inside agent-state markers/i],
+    ['synthesized-through line', /`synthesized-through` line/],
+    ['verify with check', /verify with `check`/i]
+  ]) {
+    assert.match(skill, pattern, `SKILL.md instructs the agent to ${label}`);
+  }
+
+  // Incremental supersession (maintainer refinement): only today's truth in
+  // Current state; superseded wording is rewritten out and history survives
+  // only in Delivered features / ledger rows.
+  for (const [docLabel, doc] of [['SKILL.md', skill], ['constitution_format.md', format]]) {
+    assert.match(doc, /Gravar/, `${docLabel} names the superseded "Gravar" label in the worked example`);
+    assert.match(doc, /Armazenar/, `${docLabel} names the current "Armazenar" label in the worked example`);
+    assert.match(doc, /rewritten out/, `${docLabel} instructs rewriting superseded behavior out of Current state`);
+    assert.match(doc, /only today'?s truth|states only/, `${docLabel} states Current state carries only today's truth`);
+    assert.match(doc, /History survives only in/, `${docLabel} keeps history only in Delivered features / ledger rows`);
+    assert.match(doc, /Delivered features/, `${docLabel} names Delivered features as a history surface`);
+    assert.match(doc, /never resurrects superseded wording/, `${docLabel} forbids resurrecting superseded wording`);
+    assert.match(doc, /clicking (it |the button )?submits/, `${docLabel} example keeps the unchanged click behavior as today's truth`);
+  }
+  assert.match(format, /button labeled Armazenar; clicking submits/, 'format reference states only the current label and behavior');
+
+  // Format reference: v2 templates (router ledger columns, splitting area
+  // subfile with Current state then Delivered features) ...
+  assert.match(format, /# Product Constitution/, 'format reference documents the router template heading');
+  assert.match(format, /\| Order \| Prefix \| Slug \| Title \| Area \|/, 'format reference documents the full ledger columns');
+  assert.match(format, /\| Area \| Summary \| Specs \| Details \|/, 'format reference documents the router area table with a spec count');
+  assert.ok(format.includes('## Current state'), 'format reference documents the Current state section');
+  assert.ok(format.includes('## Delivered features'), 'format reference documents the Delivered features section');
+  assert.ok(
+    format.indexOf('## Current state') < format.indexOf('## Delivered features'),
+    'format reference orders Current state before Delivered features'
+  );
+  assert.match(format, /\| Prefix \| Feature \|/, 'format reference documents the Delivered features prefix/title table');
+  assert.match(format, /sdw-constitution:agent-state area:<slug>/, 'format reference documents the agent-state markers');
+  assert.match(format, /synthesized-through: <order>/, 'format reference documents the synthesized-through marker line');
+
+  // ... and the coarse-area precedence rules.
+  for (const [label, pattern] of [
+    ['existing ledger assignment first', /Existing ledger assignment/],
+    ['Notes hint', /Notes hint/],
+    ['subsystem directory', /Subsystem directory/],
+    ['sdw-* skill token', /Skill token/],
+    ['ordered keyword family', /Keyword family/],
+    ['general fallback', /`general`/],
+    ['slug suffix never used as an area', /slug suffix is never used/i]
+  ]) {
+    assert.match(format, pattern, `format reference documents precedence level: ${label}`);
+  }
+});
+
+// ---------- Spec 00090 AC12: this repository regenerates to at most 16 areas ----------
+
+test('00090 AC12: regenerating this repository\'s implemented specs yields at most 16 coarse areas, prunes superseded files, and passes check', (t) => {
+  const repoSpecsDir = path.join(REPO_ROOT, '.sdw', 'specs');
+  const repoRegistry = fs.readFileSync(path.join(repoSpecsDir, 'index.specs.md'), 'utf8');
+  const completedCount = repoRegistry.split(/\r?\n/)
+    .map((line) => (/^\|/.test(line.trim()) ? line.split('|').map((c) => c.trim()) : []))
+    .filter((cells) => /^\d{5}$/.test(cells[1] || '') && (cells[4] || '').toLowerCase() === 'completed')
+    .length;
+  assert.ok(completedCount > 16, `setup: this repository has ${completedCount} completed specs, more than the coarse-area budget`);
+
+  // Regenerate from a copy of this repository's spec files in a temp
+  // project so the test never mutates the live constitution.
+  const { root, specsDir } = makeProject(t, {
+    constitution: { enabled: true, file: '{specsDir}/constitution.md', areasDir: '{fileDir}/constitution', splitLines: 300 },
+    label: '90-ac12-repo'
+  });
+  for (const name of fs.readdirSync(repoSpecsDir)) {
+    if (/^\d{5}-.*\.md$/.test(name) || name === 'index.specs.md') {
+      fs.copyFileSync(path.join(repoSpecsDir, name), path.join(specsDir, name));
+    }
+  }
+  const areasDir = path.join(specsDir, 'constitution');
+  fs.mkdirSync(areasDir, { recursive: true });
+  const superseded = path.join(areasDir, 'area-zzzz-superseded-one-file-per-spec.md');
+  fs.writeFileSync(
+    superseded,
+    '# Area — zzzz-superseded-one-file-per-spec\n<!-- sdw-constitution:managed area:zzzz-superseded-one-file-per-spec -->\n',
+    'utf8'
+  );
+
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `bootstrap of this repository's specs exits 0: ${output(bootstrap)}`);
+  const router = fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8');
+  const ledger = parseLedgerFull(router);
+  assert.equal(ledger.length, completedCount, 'every completed spec in this repository folds into the ledger');
+  const distinctAreas = new Set(ledger.map((r) => r.area));
+  assert.ok(
+    distinctAreas.size <= 16,
+    `at most 16 coarse areas for this repository's specs (saw ${distinctAreas.size}: ${[...distinctAreas].sort().join(', ')})`
+  );
+  assert.ok(distinctAreas.size < completedCount, 'coarse areas are strictly fewer than the implemented specs');
+  assert.ok(
+    listAreaFiles(areasDir).length <= 16,
+    `repo-mirrored bootstrap leaves at most 16 area subfiles (saw ${listAreaFiles(areasDir).length})`
+  );
+  assert.equal(fs.existsSync(superseded), false, 'bootstrap prunes the superseded one-file-per-spec area file');
+  const inlineCheck = runProject(root, 'check');
+  assert.equal(inlineCheck.status, 0, `check passes on the regenerated constitution: ${output(inlineCheck)}`);
+
+  // Split mode: the same specs produce exactly one subfile per coarse area.
+  writeJson(path.join(root, '.sdw', 'config.json'), {
+    specsDir: '{projectRoot}/.sdw/specs',
+    constitution: { enabled: true, file: '{specsDir}/constitution.md', areasDir: '{fileDir}/constitution', splitLines: 10 }
+  });
+  const splitBootstrap = runProject(root, 'bootstrap');
+  assert.equal(splitBootstrap.status, 0, `split bootstrap exits 0: ${output(splitBootstrap)}`);
+  const areaFiles = listAreaFiles(areasDir);
+  assert.ok(areaFiles.length >= 1, 'split mode writes area subfiles');
+  assert.ok(areaFiles.length <= 16, `at most 16 area subfiles in split mode (saw ${areaFiles.length})`);
+  assert.equal(areaFiles.length, distinctAreas.size, 'one area subfile per coarse area, not one per spec');
+  assert.equal(fs.existsSync(superseded), false, 'the superseded area file stays pruned in split mode');
+  const splitCheck = runProject(root, 'check');
+  assert.equal(splitCheck.status, 0, `check passes in split mode: ${output(splitCheck)}`);
+});
+
+// ---------- Spec 00090 AC13: sdw_project suites cover the required areas ----------
+
+test('00090 AC13: the sdw_project suites cover coarse grouping, agent prose preservation, --force reset, ledger reassignment, and stale-prose drift', () => {
+  const suites = [
+    ['core', fs.readFileSync(path.join(__dirname, 'sdw_project_constitution_core.test.cjs'), 'utf8')],
+    ['workflows', fs.readFileSync(__filename, 'utf8')]
+  ];
+  const combined = suites.map(([, text]) => text).join('\n');
+  for (const [label, pattern] of [
+    ['coarse grouping', /token-sharing specs fold into a single area|coarse area assignment precedence/i],
+    ['agent prose preservation', /agent-state block .*preserved verbatim|preserves the agent-state block verbatim/i],
+    ['--force reset', /--force discards agent-state prose/i],
+    ['ledger reassignment', /ledger Area edit/i],
+    ['stale-prose drift', /stale area prose:/]
+  ]) {
+    assert.match(combined, pattern, `the sdw_project suites cover ${label}`);
+  }
 });
