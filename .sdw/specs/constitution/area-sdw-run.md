@@ -1,0 +1,58 @@
+# Area — sdw-run
+<!-- sdw-constitution:managed area:sdw-run -->
+## Current state
+
+<!-- sdw-constitution:agent-state area:sdw-run -->
+<!-- synthesized-through: 52 -->
+`sdw-run` executes exactly one specification through an eight-step, state-backed
+pipeline, from ingestion and refinement through implementation, scoring, delivery,
+review, and pull-request shipping.
+
+- Step 1 resolves the project root, creates isolated run state under
+  `.sdw/state/{runId}.state.json`, activates the configured feature branch, and derives
+  an agentic specification only when the input needs derivation.
+- Step 2 resolves decision gaps in a refinement round and persists the technical
+  blueprint artifact; single-spec runs ask the user about remaining ambiguity, while
+  batch runs auto-resolve gaps with recommended defaults.
+- Step 3 decomposes the specification into DAG tasks with context prompts, dependencies,
+  and target files, and persists the DAG artifact for inspection and resume.
+- Step 4 dispatches one ready task at a time to a context-fenced subagent in the default
+  mode, or to the configured command in topological order; each worker executes its
+  prompt file and returns an evidence report for `task finish`.
+- Accepted tasks are corroborated against the dispatch baseline and saved immediately as
+  a scoped checkpoint commit of their `filesChanged`, plus a checkpoint tag, so accepted
+  work survives a crash or reset between tasks.
+- Command-mode execution can use per-task git worktrees when configured, while subagent
+  mode runs in the primary tree with dispatch-baseline corroboration; `--dry-run`
+  validates and prints the plan while executing nothing, and `--sandbox` runs the
+  pipeline in an isolated local clone that never pushes or opens a pull request.
+- Step 5 scores conformance with an LLM judge fenced to the acceptance criteria and the
+  generated diff, Step 6 runs the delivery commit and security gate, and Step 7
+  delegates review to `sdw-code-review` with findings remediated through `sdw-fixer`.
+- The Step 7 reviewer prompt enumerates the accepted severities `critical`, `warning`,
+  and `info`; blocking findings are `critical` and `warning`, with the fix ceiling and
+  residual findings recorded when the ceiling is reached.
+- Step 8 delegates pre-PR gates, branch publishing, pull-request creation or reuse,
+  review convergence, and spec-state sync in the delivery commit to `sdw-ship-pr`, then
+  records the delivery outcome in run state.
+<!-- /sdw-constitution:agent-state -->
+
+## Delivered features
+
+| Prefix | Feature |
+|---|---|
+| 00001 | SDW Implement Orchestrator Skill |
+| 00004 | Rename sdw-implement to sdw-orch (sdw-orchestrator) |
+| 00005 | SDW Orchestrator Multi-Spec Batch Execution |
+| 00010 | SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees |
+| 00013 | SDW Orchestrator Refinement Step & Pre-PR Verification Gates |
+| 00014 | SDW Orchestrator Step Artifacts Persistence |
+| 00015 | SDW Orchestrator Implementation Execution Contract & Evidence Gate |
+| 00028 | SDW Orchestrator Sequential Subagent Implementation Dispatch |
+| 00029 | SDW Orchestrator Sandboxed Execution and Plan-Only Dry Run |
+| 00037 | SDW Run Retrospective Candidates |
+| 00044 | Add .gitattributes and per-task save in sdw-orch DAG |
+| 00070 | Rename the sdw-orch skill to sdw-run |
+| 00071 | sdw-run: sync spec state in the delivery commit, then ship/converge/merge autonomously on success |
+| 00081 | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick |
+<!-- /sdw-constitution:managed -->

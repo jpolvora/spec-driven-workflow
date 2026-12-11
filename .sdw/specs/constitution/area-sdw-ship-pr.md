@@ -2,19 +2,42 @@
 <!-- sdw-constitution:managed area:sdw-ship-pr -->
 ## Current state
 
-The delivery and pull request lifecycle in SDW currently resides directly inside `sdw-orch` Step 8. This couples pre-PR verification gates (`prePrCommand`, `prePrInstructions`, `requiredBuild`, `runAllTests`), remote branch publishing (`pushDelivery`), SCM pull request creation/reuse (`createPullRequest`), and post-PR review convergence loops (`scmCodeReviewEnabled`) to the orchestrator state machine. This coupling inflates `sdw-orch` line count and context overhead, complicates environments where no SCM is configured (`scmProvider: "none"`), and prevents consumers from invoking delivery operations standalone outside of a full 8-step orchestrator run.
+<!-- sdw-constitution:agent-state area:sdw-ship-pr -->
+<!-- synthesized-through: 38 -->
+`sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing,
+pull-request creation or reuse, check polling, review-thread convergence, and merge
+handoff.
 
-This specification refactors the PR preparation, delivery submission, and review convergence features into a dedicated, self-contained skill named `sdw-ship-pr`. The new skill operates both as an independent CLI tool (`node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs` / `/sdw-ship-pr`) callable at any time with dedicated subcommands (`ship`, `list-threads`, `resolve-thread`, `check-status`), and as a delegated execution target consumed by `sdw-orch` Step 8. `sdw-orch` delegates the entire convergence lifecycle cleanly without embedding duplicated convergence, review, or fix instructions.
+- It runs standalone or as the `sdw-run` Step 8 delegate, carrying the active run id and
+  specification slug into its gates and evidence.
+- Pre-PR gates execute configured commands plus build and test requirements, scan the
+  worktree for leaked out-of-scope files, and fail shipping on a failing gate.
+- A run-state gate refuses to ship a run whose conformance score never passed or whose
+  review never ran, reading the run evidence shipping is asked to trust.
+- Prepare obligations discovered in consumer project documentation are surfaced as gates
+  with their evidence, so documented local prerequisites are satisfied before publishing
+  instead of after.
+- When `constitution.enabled` is true, the gate runs `sdw-project update --spec <slug>`
+  and the changed constitution files enter the delivery commit before push; when
+  disabled, the gate writes nothing.
+- Branch publishing and pull-request submission honor `pushDelivery` and `scmProvider`,
+  including the `none` provider, which skips remote creation while still reporting the
+  local gate board.
+- `list-threads` prints full review-thread content (every comment body, author, and
+  timestamp), and the fixer input carries that same full thread content to remediation.
+- Review convergence polls checks and threads, delegates fixes to `sdw-fixer`, posts
+  resolution comments for fixed threads, and converges when tests and review pass with
+  no thread open.
+- The closing-reference gate verifies that the pull-request body carries the imported
+  tracker closing keyword exactly once before the pull request can merge-close its
+  source item.
+<!-- /sdw-constitution:agent-state -->
 
-Furthermore, `sdw-ship-pr` implements a cooperative and proactive review convergence protocol inspired by `ws-fix-pr` and `COOPERATIVE_FIX.md`. Rather than treating reviewer feedback as isolated line edits, the skill identifies the underlying defect class and sweeps across sibling files in the pull request. It enforces a strict order of operations: wait for code reviews and CI checks to complete, fetch all active threads, apply cooperative fixes, verify tests, commit, push to remote, and only then resolve threads with an informative resolution comment citing the fixing commit SHA and defect class. A strict push-before-resolve invariant guarantees that no thread is closed before its fix is pushed to the remote branch.
+## Delivered features
 
-### Design Intent
-
-Preserve lean context budgets and modular separation of concerns. By extracting PR delivery and convergence into a standalone skill, `sdw-orch` remains focused on task decomposition, implementation dispatch, and conformance scoring. Consumers gain the flexibility to ship PRs for ad-hoc branches or existing commits without running the full orchestrator, while environments without remote SCM backends or automated review loops can bypass delivery machinery without carrying unnecessary instructions.
-
-## Delivered by
-
-| Prefix | Slug |
+| Prefix | Feature |
 |---|---|
-| 00024 | 00024-sdw-ship-pr |
+| 00024 | SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence |
+| 00050 | sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations |
+| 00059 | SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer Input |
 <!-- /sdw-constitution:managed -->

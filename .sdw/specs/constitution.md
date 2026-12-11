@@ -1,134 +1,91 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-11 · Specs folded: 58 · Areas: 58
+- Updated: 2026-12-11 · Specs folded: 58 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 58 implemented specification(s) across 58 area(s): sdw-implement-initial-version, sdw-spec-management, sdw-router-skill, rename-sdw-implement-to-sdw-orch, sdw-orch-multi-spec-batch, packaging-installer-updater, sdw-rules-skill, sdw-security-checks, sdw-orch-branch-worktree-strategy, github-actions-integration, scm-provider-selection, sdw-orch-refinement-and-pre-pr-gates, sdw-orch-step-artifacts-persistence, sdw-orch-implementation-execution, sdw-ship-pr, sdw-code-review-skill, ensure-hybrid-mode-compatiblity, llm-judge-conformance-scoring, sdw-orch-sequential-subagent-implementation, sdw-orch-sandboxed-execution, sdw-fixer-skill, sdw-memory-skill, sdw-changelog-delivery-records, sdw-run-retrospective-candidates, sdw-spec-drift-repair, sdw-batch-skill, sdw-branching-strategy, us-20-versioned-spec-files-for-creation, us-18-reduce-repeated-full-test-suite-r, us-16-add-gitattributes-and-per-task-sa, sdw-retro-auto-run, sdw-batch-retro-followup, sdw-retro-session-discovery, sdw-retro-signal-precision, sdw-retro-agnostic-discovery, sdw-ship-pr-native-pre-pr-enforcement-ga, issue-linkage-imported-scm-issues-close, sdw-ship-pr-review-thread-fidelity, orchestrator-checkpoint-commits-must-ver, dag-planning-must-not-invent-target-files, rename-sdw-orch-to-sdw-run, us-81-sdw-run-sync-spec-state-in-the-de, specification-priority-ordering-validate, test-implementation-agent-segregation, enable-testing-features-config-flag, fresh-context-subagent-judge, fresh-context-subagent-code-review-fix-loop, sdw-spec-bugfix-type-and-router-intent, sdw-harness-adapters-and-agent-agnostic-dispatch, sdw-retro-autonomous-candidate-generation-and-pipeline-learning, us-97-always-carry-the-scm-closing-refe, us-99-sdw-run-reviewer-prompt-does-not, us-100-sdw-spec-index-specs-md-round-tr, us-105-feat-llm-model-configuration-per, skill-evals, repair-skill-eval-gate, llm-model-canonical-validation, us-114-feat-product-constitution-option.
+The product is currently delivered by 58 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-implement-initial-version | The `sdw-implement` skill is an end-to-end workflow orchestrator that coordinates spec execution step-by-step. It manages session state persistence, dispatch... | 00001 | [area-sdw-implement-initial-version.md](constitution/area-sdw-implement-initial-version.md) |
-| sdw-spec-management | The `sdw-spec` skill is a specification lifecycle, authoring, synchronization, and formatting manager integrated directly with the `sdw-orch` orchestrator. I... | 00002 | [area-sdw-spec-management.md](constitution/area-sdw-spec-management.md) |
-| sdw-router-skill | The `sdw-router` skill is an always-applied, lightweight skill router designed for consumer projects and developer workspaces. It acts as the central entrypo... | 00003 | [area-sdw-router-skill.md](constitution/area-sdw-router-skill.md) |
-| rename-sdw-implement-to-sdw-orch | The `sdw-implement` orchestrator skill coordinates the end-to-end execution lifecycle of specifications. While "implement" originally reflected task executio... | 00004 | [area-rename-sdw-implement-to-sdw-orch.md](constitution/area-rename-sdw-implement-to-sdw-orch.md) |
-| sdw-orch-multi-spec-batch | The `sdw-orch` orchestrator coordinates the implementation of specifications from derivation through pull request preparation. This specification introduces ... | 00005 | [area-sdw-orch-multi-spec-batch.md](constitution/area-sdw-orch-multi-spec-batch.md) |
-| packaging-installer-updater | The Spec-Driven Workflow (SDW) framework provides a lightweight, token-efficient methodology for specification management, project configuration, and orchest... | 00006 | [area-packaging-installer-updater.md](constitution/area-packaging-installer-updater.md) |
-| sdw-rules-skill | The Spec-Driven Workflow (SDW) emphasizes token efficiency, deterministic execution, and eliminating prompt sediment. However, LLM agents have a tendency tow... | 00008 | [area-sdw-rules-skill.md](constitution/area-sdw-rules-skill.md) |
-| sdw-security-checks | The SDW orchestrator creates git commits at two points in its state machine: the delivery commit (step 6) and the review-fix commit (step 7) inside the orche... | 00009 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
-| sdw-orch-branch-worktree-strategy | Today the orchestrator (`sdw-implement`, renamed to `sdw-orch` by spec 004) always operates directly on whatever branch the user has checked out, inside the ... | 00010 | [area-sdw-orch-branch-worktree-strategy.md](constitution/area-sdw-orch-branch-worktree-strategy.md) |
-| github-actions-integration | The repository currently ships no `.github/` automation: pull requests receive no automated specification validation, no test gate, no review enforcement, an... | 00011 | [area-github-actions-integration.md](constitution/area-github-actions-integration.md) |
-| scm-provider-selection | SCM integration in SDW is currently implicit and permissive. `.sdw/config.json` carries a single `scmCodeReviewEnabled` boolean, `skills/sdw-spec/scripts/scm... | 00012 | [area-scm-provider-selection.md](constitution/area-scm-provider-selection.md) |
-| sdw-orch-refinement-and-pre-pr-gates | The Spec-Driven Workflow (SDW) orchestrator (`sdw-orch`) coordinates end-to-end feature delivery through an 8-step pipeline. In the current implementation, S... | 00013 | [area-sdw-orch-refinement-and-pre-pr-gates.md](constitution/area-sdw-orch-refinement-and-pre-pr-gates.md) |
-| sdw-orch-step-artifacts-persistence | The Spec-Driven Workflow orchestrator (`sdw-orch`) executes an 8-step pipeline: derivation, grilling/refinement, DAG generation, implementation dispatch, con... | 00014 | [area-sdw-orch-step-artifacts-persistence.md](constitution/area-sdw-orch-step-artifacts-persistence.md) |
-| sdw-orch-implementation-execution | The `sdw-orch` 8-step pipeline currently has no implementation execution engine. Step 4 is named "Subagent Context Fencing & Dispatch", but its code only log... | 00015 | [area-sdw-orch-implementation-execution.md](constitution/area-sdw-orch-implementation-execution.md) |
-| sdw-ship-pr | The delivery and pull request lifecycle in SDW currently resides directly inside `sdw-orch` Step 8. This couples pre-PR verification gates (`prePrCommand`, `... | 00024 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
-| sdw-code-review-skill | In the current implementation of Spec-Driven Workflow (SDW), Step 7 of `sdw-orch` embeds automated code review routines directly within `review_runner.cjs` i... | 00025 | [area-sdw-code-review-skill.md](constitution/area-sdw-code-review-skill.md) |
-| ensure-hybrid-mode-compatiblity | The Spec-Driven Workflow (SDW) framework is strictly agent-agnostic and harness-agnostic. SDW skills (`sdw-router`, `sdw-config`, `sdw-spec`, `sdw-orch`, `sd... | 00026 | [area-ensure-hybrid-mode-compatiblity.md](constitution/area-ensure-hybrid-mode-compatiblity.md) |
-| llm-judge-conformance-scoring | Replace the static evidence-count conformance score formula in sdw-orch Step 5 (score_evaluator.cjs: round(verifiedAcs/totalAcs*10)) with an LLM-judge assess... | 00027 | [area-llm-judge-conformance-scoring.md](constitution/area-llm-judge-conformance-scoring.md) |
-| sdw-orch-sequential-subagent-implementation | Step 4 of the `sdw-orch` pipeline is the step that turns a Step 3 DAG plan into working product code. Its original design intent was to hand each DAG task to... | 00028 | [area-sdw-orch-sequential-subagent-implementation.md](constitution/area-sdw-orch-sequential-subagent-implementation.md) |
-| sdw-orch-sandboxed-execution | `sdw-orch` advertises `--dry-run` as "validate specs and display the execution plan without executing", but the flag has no pipeline-level effect. It is pars... | 00029 | [area-sdw-orch-sandboxed-execution.md](constitution/area-sdw-orch-sandboxed-execution.md) |
-| sdw-fixer-skill | Fix remediation in SDW is currently fragmented across three call sites with incompatible contracts. Step 4 verification retries surgical edits inline, Step 7... | 00032 | [area-sdw-fixer-skill.md](constitution/area-sdw-fixer-skill.md) |
-| sdw-memory-skill | Product knowledge (traps, gaps, patterns, errors) was read and written through scattered paths: `sdw-fixer` grepped `.sdw/traps.md` directly plus shelled out... | 00034 | [area-sdw-memory-skill.md](constitution/area-sdw-memory-skill.md) |
-| sdw-changelog-delivery-records | Product delivery history for consumer repositories. This specification adds `sdw-changelog`, an append-only record of a completed task’s prompt, work, and re... | 00036 | [area-sdw-changelog-delivery-records.md](constitution/area-sdw-changelog-delivery-records.md) |
-| sdw-run-retrospective-candidates | Human-invoked review after a completed `sdw-orch` delivery. This specification adds `sdw-retro`, which scans the completed run state and its step artifacts, ... | 00037 | [area-sdw-run-retrospective-candidates.md](constitution/area-sdw-run-retrospective-candidates.md) |
-| sdw-spec-drift-repair | Deterministic repair for specifications overtaken by direct implementation. This specification adds `sdw-spec update`, which compares working-tree, index, an... | 00038 | [area-sdw-spec-drift-repair.md](constitution/area-sdw-spec-drift-repair.md) |
-| sdw-batch-skill | Move multi-specification coordination out of `sdw-orch`. `sdw-orch` keeps one job: execute one specification through the eight-step pipeline (implementation,... | 00039 | [area-sdw-batch-skill.md](constitution/area-sdw-batch-skill.md) |
-| sdw-branching-strategy | SDW assumes a single branch model today. `sdw-orch` creates `feature/{slug}` from the checked-out branch, `sdw-ship-pr` resolves the pull request base from `... | 00040 | [area-sdw-branching-strategy.md](constitution/area-sdw-branching-strategy.md) |
-| us-20-versioned-spec-files-for-creation | Versioned spec files for creation, editing, and drift repair | 00041 | [area-us-20-versioned-spec-files-for-creation.md](constitution/area-us-20-versioned-spec-files-for-creation.md) |
-| us-18-reduce-repeated-full-test-suite-r | Reduce repeated full test suite runs during task implementation | 00042 | [area-us-18-reduce-repeated-full-test-suite-r.md](constitution/area-us-18-reduce-repeated-full-test-suite-r.md) |
-| us-16-add-gitattributes-and-per-task-sa | Add .gitattributes and per-task save in sdw-orch DAG | 00044 | [area-us-16-add-gitattributes-and-per-task-sa.md](constitution/area-us-16-add-gitattributes-and-per-task-sa.md) |
-| sdw-retro-auto-run | `sdw-retro` works but `sdw-orch` never runs it: the orchestrator prints an advisory command after a run completes, so a bad delivery or a bad command sequenc... | 00045 | [area-sdw-retro-auto-run.md](constitution/area-sdw-retro-auto-run.md) |
-| sdw-batch-retro-followup | `sdw-batch` runs a queue unattended, but everything a run learns stays inside that run's artifacts. With spec 00045 the retrospective runs automatically and ... | 00046 | [area-sdw-batch-retro-followup.md](constitution/area-sdw-batch-retro-followup.md) |
-| sdw-retro-session-discovery | Spec 00045 gives the retrospective a `--transcript` input, but nothing tells the agent where the current session transcript lives. That path is host-dependen... | 00047 | [area-sdw-retro-session-discovery.md](constitution/area-sdw-retro-session-discovery.md) |
-| sdw-retro-signal-precision | Spec 00047 made the retrospective read host session transcripts. Measured against the real DeepSeek Harness session for this repository, the scanner produced... | 00048 | [area-sdw-retro-signal-precision.md](constitution/area-sdw-retro-signal-precision.md) |
-| sdw-retro-agnostic-discovery | Spec 00047 taught the retrospective to find the current session transcript by naming three hosts: DeepSeek Harness, Claude Code, and Codex. That violates the... | 00049 | [area-sdw-retro-agnostic-discovery.md](constitution/area-sdw-retro-agnostic-discovery.md) |
-| sdw-ship-pr-native-pre-pr-enforcement-ga | Add two deterministic pre-PR gates to `sdw-ship-pr`, plus one auditable report surface. Today the pre-PR step only executes configuration commands (`prePrCom... | 00050 | [area-sdw-ship-pr-native-pre-pr-enforcement-ga.md](constitution/area-sdw-ship-pr-native-pre-pr-enforcement-ga.md) |
-| issue-linkage-imported-scm-issues-close | `sdw-spec import` already persists the tracker item id (`id`) and provider (`source`) in the specification frontmatter and rejects a second import of the sam... | 00051 | [area-issue-linkage-imported-scm-issues-close.md](constitution/area-issue-linkage-imported-scm-issues-close.md) |
-| sdw-ship-pr-review-thread-fidelity | The scm provider already fetches a review thread in full. `GitHubProvider.listReviewThreads` runs one GraphQL query that requests `reviewThreads(first: 50)` ... | 00059 | [area-sdw-ship-pr-review-thread-fidelity.md](constitution/area-sdw-ship-pr-review-thread-fidelity.md) |
-| orchestrator-checkpoint-commits-must-ver | Orchestrator checkpoint commits must verify the run branch before committing. | 00063 | [area-orchestrator-checkpoint-commits-must-ver.md](constitution/area-orchestrator-checkpoint-commits-must-ver.md) |
-| dag-planning-must-not-invent-target-files | DAG planning must never invent a target file that does not exist in the repository, and must refuse a synthesized slice before dispatching work. | 00069 | [area-dag-planning-must-not-invent-target-files.md](constitution/area-dag-planning-must-not-invent-target-files.md) |
-| rename-sdw-orch-to-sdw-run | The skill that drives one specification through the 8-step pipeline is named `sdw-orch`, a contraction of "orchestrator". Everything around it already speaks... | 00070 | [area-rename-sdw-orch-to-sdw-run.md](constitution/area-rename-sdw-orch-to-sdw-run.md) |
-| us-81-sdw-run-sync-spec-state-in-the-de | A successful delivery currently leaves the run state split across two lifecycles and two manual steps. | 00071 | [area-us-81-sdw-run-sync-spec-state-in-the-de.md](constitution/area-us-81-sdw-run-sync-spec-state-in-the-de.md) |
-| specification-priority-ordering-validate | Priority is currently informal metadata. Four specifications (`00059`, `00063`, `00069`, `00070`) carry `priority: high` in their frontmatter, but nothing re... | 00072 | [area-specification-priority-ordering-validate.md](constitution/area-specification-priority-ordering-validate.md) |
-| test-implementation-agent-segregation | The current SDW orchestrator (`sdw-run`) dispatches a single worker per DAG task that writes both implementation code and verification tests in the same conv... | 00073 | [area-test-implementation-agent-segregation.md](constitution/area-test-implementation-agent-segregation.md) |
-| enable-testing-features-config-flag | In many software development contexts, projects are lightweight, prototyping-focused, or script-based where dedicated test suites, automated unit test genera... | 00074 | [area-enable-testing-features-config-flag.md](constitution/area-enable-testing-features-config-flag.md) |
-| fresh-context-subagent-judge | In Step 5 of the Spec-Driven Workflow orchestrator (`sdw-run`), conformance scoring evaluates whether the implemented codebase satisfies specification accept... | 00075 | [area-fresh-context-subagent-judge.md](constitution/area-fresh-context-subagent-judge.md) |
-| fresh-context-subagent-code-review-fix-loop | In the Spec-Driven Workflow orchestrator (`sdw-run`), Step 7 (Code Review) evaluates code changes following task implementation (Step 4), conformance scoring... | 00076 | [area-fresh-context-subagent-code-review-fix-loop.md](constitution/area-fresh-context-subagent-code-review-fix-loop.md) |
-| sdw-spec-bugfix-type-and-router-intent | The Spec-Driven Workflow (SDW) specification lifecycle currently treats all specifications as standard feature deliverables. When a bug is discovered after t... | 00077 | [area-sdw-spec-bugfix-type-and-router-intent.md](constitution/area-sdw-spec-bugfix-type-and-router-intent.md) |
-| sdw-harness-adapters-and-agent-agnostic-dispatch | A core guarantee of the Spec-Driven Workflow (SDW) is harness and agent agnosticism: nothing in the product depends on a specific vendor, IDE, agent runtime,... | 00078 | [area-sdw-harness-adapters-and-agent-agnostic-dispatch.md](constitution/area-sdw-harness-adapters-and-agent-agnostic-dispatch.md) |
-| sdw-retro-autonomous-candidate-generation-and-pipeline-learning | The Spec-Driven Workflow (SDW) learning loop is anchored by the retrospective skill (`sdw-retro`), which reviews completed orchestrator runs. However, the cu... | 00079 | [area-sdw-retro-autonomous-candidate-generation-and-pipeline-learning.md](constitution/area-sdw-retro-autonomous-candidate-generation-and-pipeline-learning.md) |
-| us-97-always-carry-the-scm-closing-refe | Specs imported through `sdw-spec import --provider github\|azure-devops` must always produce a pull request that closes the originating tracker item. Spec [0... | 00080 | [area-us-97-always-carry-the-scm-closing-refe.md](constitution/area-us-97-always-carry-the-scm-closing-refe.md) |
-| us-99-sdw-run-reviewer-prompt-does-not | The Step 7 reviewer prompt requires a `severity` per finding but never enumerates the allowed values. `review_evaluator.cjs` accepts only `critical\|warning\... | 00081 | [area-us-99-sdw-run-reviewer-prompt-does-not.md](constitution/area-us-99-sdw-run-reviewer-prompt-does-not.md) |
-| us-100-sdw-spec-index-specs-md-round-tr | `spec_index.cjs` escapes pipes when writing index rows but splits on raw `\|` when reading them, so any spec title containing `\|` corrupts the 9-column row ... | 00082 | [area-us-100-sdw-spec-index-specs-md-round-tr.md](constitution/area-us-100-sdw-spec-index-specs-md-round-tr.md) |
-| us-105-feat-llm-model-configuration-per | feat: llm model configuration per agent role (llmConfig) | 00085 | [area-us-105-feat-llm-model-configuration-per.md](constitution/area-us-105-feat-llm-model-configuration-per.md) |
-| skill-evals | SDW ships 14 product skills, each a prompt contract with steps, gates, and prohibitions, but the repository has no executable evaluation cases that describe ... | 00086 | [area-skill-evals.md](constitution/area-skill-evals.md) |
-| repair-skill-eval-gate | Spec 00086 delivered per-skill eval files, a deterministic validator, and a packaging gate, but its review and retro recorded defects that leave the gate wea... | 00087 | [area-repair-skill-eval-gate.md](constitution/area-repair-skill-eval-gate.md) |
-| llm-model-canonical-validation | `llmConfig` accepts any non-empty string as a role model. A request such as "use deepseek 41 at default effort for test and judge" is written into `.sdw/conf... | 00088 | [area-llm-model-canonical-validation.md](constitution/area-llm-model-canonical-validation.md) |
-| us-114-feat-product-constitution-option | Add an **optional Product Constitution** to SDW: an auto-maintained, current-state rollup document of the product, generated from the implemented specificati... | 00089 | [area-us-114-feat-product-constitution-option.md](constitution/area-us-114-feat-product-constitution-option.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 14 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 4 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
+| agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
+| packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
+| sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
+| scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 4 | [area-scm.md](constitution/area-scm.md) |
+| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 3 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
+| review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 16 | [area-general.md](constitution/area-general.md) |
+| sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
+| sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 1 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
+| sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 2 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 5 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 1 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 
 ## Implemented specs
 
 | Order | Prefix | Slug | Title | Area |
 |---|---|---|---|---|
-| 1 | 00001 | 00001-sdw-implement-initial-version | SDW Implement Orchestrator Skill | sdw-implement-initial-version |
-| 2 | 00002 | 00002-sdw-spec-management | SDW Spec Management Skill | sdw-spec-management |
-| 3 | 00003 | 00003-sdw-router-skill | SDW Router Autoload Skill | sdw-router-skill |
-| 4 | 00004 | 00004-rename-sdw-implement-to-sdw-orch | Rename sdw-implement to sdw-orch (sdw-orchestrator) | rename-sdw-implement-to-sdw-orch |
-| 5 | 00005 | 00005-sdw-orch-multi-spec-batch | SDW Orchestrator Multi-Spec Batch Execution | sdw-orch-multi-spec-batch |
-| 6 | 00006 | 00006-packaging-installer-updater | Packaging, Distribution, and Vercel Skills Compatibility | packaging-installer-updater |
-| 7 | 00008 | 00008-sdw-rules-skill | SDW Rules Shared Skill — Simplicity, Scope Enclosure, and Anti-Overengineering | sdw-rules-skill |
+| 1 | 00001 | 00001-sdw-implement-initial-version | SDW Implement Orchestrator Skill | sdw-run |
+| 2 | 00002 | 00002-sdw-spec-management | SDW Spec Management Skill | sdw-spec |
+| 3 | 00003 | 00003-sdw-router-skill | SDW Router Autoload Skill | agent-entrypoints |
+| 4 | 00004 | 00004-rename-sdw-implement-to-sdw-orch | Rename sdw-implement to sdw-orch (sdw-orchestrator) | sdw-run |
+| 5 | 00005 | 00005-sdw-orch-multi-spec-batch | SDW Orchestrator Multi-Spec Batch Execution | sdw-run |
+| 6 | 00006 | 00006-packaging-installer-updater | Packaging, Distribution, and Vercel Skills Compatibility | packaging |
+| 7 | 00008 | 00008-sdw-rules-skill | SDW Rules Shared Skill — Simplicity, Scope Enclosure, and Anti-Overengineering | agent-entrypoints |
 | 8 | 00009 | 00009-sdw-security-checks | SDW Security Checks Skill — Configurable Pre-Commit Secrets & Leak Gate | sdw-security-checks |
-| 9 | 00010 | 00010-sdw-orch-branch-worktree-strategy | SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees | sdw-orch-branch-worktree-strategy |
-| 10 | 00011 | 00011-github-actions-integration | GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution | github-actions-integration |
-| 11 | 00012 | 00012-scm-provider-selection | SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable | scm-provider-selection |
-| 12 | 00013 | 00013-sdw-orch-refinement-and-pre-pr-gates | SDW Orchestrator Refinement Step & Pre-PR Verification Gates | sdw-orch-refinement-and-pre-pr-gates |
-| 13 | 00014 | 00014-sdw-orch-step-artifacts-persistence | SDW Orchestrator Step Artifacts Persistence | sdw-orch-step-artifacts-persistence |
-| 14 | 00015 | 00015-sdw-orch-implementation-execution | SDW Orchestrator Implementation Execution Contract & Evidence Gate | sdw-orch-implementation-execution |
+| 9 | 00010 | 00010-sdw-orch-branch-worktree-strategy | SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees | sdw-run |
+| 10 | 00011 | 00011-github-actions-integration | GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution | scm |
+| 11 | 00012 | 00012-scm-provider-selection | SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable | scm |
+| 12 | 00013 | 00013-sdw-orch-refinement-and-pre-pr-gates | SDW Orchestrator Refinement Step & Pre-PR Verification Gates | sdw-run |
+| 13 | 00014 | 00014-sdw-orch-step-artifacts-persistence | SDW Orchestrator Step Artifacts Persistence | sdw-run |
+| 14 | 00015 | 00015-sdw-orch-implementation-execution | SDW Orchestrator Implementation Execution Contract & Evidence Gate | sdw-run |
 | 15 | 00024 | 00024-sdw-ship-pr | SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence | sdw-ship-pr |
-| 16 | 00025 | 00025-sdw-code-review-skill | SDW Code Review Skill — Deep Working Directory Code Review, Actionable Fix Planning, and Orchestrator Delegation | sdw-code-review-skill |
-| 17 | 00026 | 00026-ensure-hybrid-mode-compatiblity | Ensure Hybrid Mode Compatibility — Global and Local Skills Resolution | ensure-hybrid-mode-compatiblity |
-| 18 | 00027 | 00027-llm-judge-conformance-scoring | LLM-Judge Conformance Scoring | llm-judge-conformance-scoring |
-| 19 | 00028 | 00028-sdw-orch-sequential-subagent-implementation | SDW Orchestrator Sequential Subagent Implementation Dispatch | sdw-orch-sequential-subagent-implementation |
-| 20 | 00029 | 00029-sdw-orch-sandboxed-execution | SDW Orchestrator Sandboxed Execution and Plan-Only Dry Run | sdw-orch-sandboxed-execution |
-| 21 | 00032 | 00032-sdw-fixer-skill | SDW Fixer Skill — Shared Findings Intake, Context-Aware Remediation, and Result Reporting | sdw-fixer-skill |
-| 22 | 00034 | 00034-sdw-memory-skill | SDW Memory Skill — Central Knowledge Wrapper with Pluggable Store Backends | sdw-memory-skill |
-| 23 | 00036 | 00036-sdw-changelog-delivery-records | SDW Changelog Delivery Records | sdw-changelog-delivery-records |
-| 24 | 00037 | 00037-sdw-run-retrospective-candidates | SDW Run Retrospective Candidates | sdw-run-retrospective-candidates |
-| 25 | 00038 | 00038-sdw-spec-drift-repair | SDW Spec Drift Repair | sdw-spec-drift-repair |
-| 26 | 00039 | 00039-sdw-batch-skill | SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs | sdw-batch-skill |
-| 27 | 00040 | 00040-sdw-branching-strategy | SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync | sdw-branching-strategy |
-| 28 | 00041 | 00041-us-20-versioned-spec-files-for-creation | Versioned spec files for creation, editing, and drift repair | us-20-versioned-spec-files-for-creation |
-| 29 | 00042 | 00042-us-18-reduce-repeated-full-test-suite-r | Reduce repeated full test suite runs during task implementation | us-18-reduce-repeated-full-test-suite-r |
-| 30 | 00044 | 00044-us-16-add-gitattributes-and-per-task-sa | Add .gitattributes and per-task save in sdw-orch DAG | us-16-add-gitattributes-and-per-task-sa |
-| 31 | 00045 | 00045-sdw-retro-auto-run | Automatic Retrospective After Delivery and Operational-Slip Detection | sdw-retro-auto-run |
-| 32 | 00046 | 00046-sdw-batch-retro-followup | Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates | sdw-batch-retro-followup |
-| 33 | 00047 | 00047-sdw-retro-session-discovery | Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives | sdw-retro-session-discovery |
-| 34 | 00048 | 00048-sdw-retro-signal-precision | Transcript Signal Precision — Command Shape and Repeated Invocation Matching | sdw-retro-signal-precision |
-| 35 | 00049 | 00049-sdw-retro-agnostic-discovery | Agent-Agnostic Transcript Discovery — Environment Facts and Bounded Search | sdw-retro-agnostic-discovery |
-| 36 | 00050 | 00050-sdw-ship-pr-native-pre-pr-enforcement-ga | sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations | sdw-ship-pr-native-pre-pr-enforcement-ga |
-| 37 | 00051 | 00051-issue-linkage-imported-scm-issues-close- | issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id | issue-linkage-imported-scm-issues-close |
-| 38 | 00059 | 00059-sdw-ship-pr-review-thread-fidelity | SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer Input | sdw-ship-pr-review-thread-fidelity |
-| 39 | 00063 | 00063-orchestrator-checkpoint-commits-must-ver | Orchestrator checkpoint commits must verify the run branch | orchestrator-checkpoint-commits-must-ver |
-| 40 | 00069 | 00069-dag-planning-must-not-invent-target-files | DAG planning must not invent target files | dag-planning-must-not-invent-target-files |
-| 41 | 00070 | 00070-rename-sdw-orch-to-sdw-run | Rename the sdw-orch skill to sdw-run | rename-sdw-orch-to-sdw-run |
-| 42 | 00071 | 00071-us-81-sdw-run-sync-spec-state-in-the-de | sdw-run: sync spec state in the delivery commit, then ship/converge/merge autonomously on success | us-81-sdw-run-sync-spec-state-in-the-de |
-| 43 | 00072 | 00072-specification-priority-ordering-validate | Specification priority ordering: validated priority frontmatter, registry column, and deterministic list ordering | specification-priority-ordering-validate |
-| 44 | 00073 | 00073-test-implementation-agent-segregation | Test and Implementation Agent Segregation in Orchestrator Dispatch | test-implementation-agent-segregation |
-| 45 | 00074 | 00074-enable-testing-features-config-flag | Configurable Testing Features Toggle to Enable or Disable Test Generation, Execution, and Subagent Segregation | enable-testing-features-config-flag |
-| 46 | 00075 | 00075-fresh-context-subagent-judge | Fresh-Context Subagent Judge for Qualitative Conformance and Code Quality Evaluation | fresh-context-subagent-judge |
-| 47 | 00076 | 00076-fresh-context-subagent-code-review-fix-loop | Fresh-Context Subagent Code Review and Local Autonomous Fix Loop | fresh-context-subagent-code-review-fix-loop |
-| 48 | 00077 | 00077-sdw-spec-bugfix-type-and-router-intent | Bugfix Specification Type and Router Intent Support | sdw-spec-bugfix-type-and-router-intent |
-| 49 | 00078 | 00078-sdw-harness-adapters-and-agent-agnostic-dispatch | SDW Harness Adapters and Agent-Agnostic Subagent Dispatch | sdw-harness-adapters-and-agent-agnostic-dispatch |
-| 50 | 00079 | 00079-sdw-retro-autonomous-candidate-generation-and-pipeline-learning | SDW Retro Autonomous Candidate Generation and Pipeline Execution Learning | sdw-retro-autonomous-candidate-generation-and-pipeline-learning |
-| 51 | 00080 | 00080-us-97-always-carry-the-scm-closing-refe | Always carry the SCM closing reference for specs imported from a provider (incl. cross-repo items) | us-97-always-carry-the-scm-closing-refe |
-| 52 | 00081 | 00081-us-99-sdw-run-reviewer-prompt-does-not | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick | us-99-sdw-run-reviewer-prompt-does-not |
-| 53 | 00082 | 00082-us-100-sdw-spec-index-specs-md-round-tr | sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) | us-100-sdw-spec-index-specs-md-round-tr |
-| 54 | 00085 | 00085-us-105-feat-llm-model-configuration-per | feat: llm model configuration per agent role (llmConfig) | us-105-feat-llm-model-configuration-per |
-| 55 | 00086 | 00086-skill-evals | Skill Evals — Per-Skill Evaluation Cases and Validation Gate | skill-evals |
-| 56 | 00087 | 00087-repair-skill-eval-gate | Repair Skill-Eval Gate and Eval Content Defects | repair-skill-eval-gate |
-| 57 | 00088 | 00088-llm-model-canonical-validation | LLM Model Canonical-Name Validation | llm-model-canonical-validation |
-| 58 | 00089 | 00089-us-114-feat-product-constitution-option | feat: product constitution — optional auto-maintained current-state document (sdw-project skill) | us-114-feat-product-constitution-option |
+| 16 | 00025 | 00025-sdw-code-review-skill | SDW Code Review Skill — Deep Working Directory Code Review, Actionable Fix Planning, and Orchestrator Delegation | review-quality |
+| 17 | 00026 | 00026-ensure-hybrid-mode-compatiblity | Ensure Hybrid Mode Compatibility — Global and Local Skills Resolution | packaging |
+| 18 | 00027 | 00027-llm-judge-conformance-scoring | LLM-Judge Conformance Scoring | general |
+| 19 | 00028 | 00028-sdw-orch-sequential-subagent-implementation | SDW Orchestrator Sequential Subagent Implementation Dispatch | sdw-run |
+| 20 | 00029 | 00029-sdw-orch-sandboxed-execution | SDW Orchestrator Sandboxed Execution and Plan-Only Dry Run | sdw-run |
+| 21 | 00032 | 00032-sdw-fixer-skill | SDW Fixer Skill — Shared Findings Intake, Context-Aware Remediation, and Result Reporting | sdw-fixer |
+| 22 | 00034 | 00034-sdw-memory-skill | SDW Memory Skill — Central Knowledge Wrapper with Pluggable Store Backends | sdw-memory |
+| 23 | 00036 | 00036-sdw-changelog-delivery-records | SDW Changelog Delivery Records | sdw-changelog |
+| 24 | 00037 | 00037-sdw-run-retrospective-candidates | SDW Run Retrospective Candidates | sdw-run |
+| 25 | 00038 | 00038-sdw-spec-drift-repair | SDW Spec Drift Repair | sdw-spec |
+| 26 | 00039 | 00039-sdw-batch-skill | SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs | sdw-batch |
+| 27 | 00040 | 00040-sdw-branching-strategy | SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync | general |
+| 28 | 00041 | 00041-us-20-versioned-spec-files-for-creation | Versioned spec files for creation, editing, and drift repair | general |
+| 29 | 00042 | 00042-us-18-reduce-repeated-full-test-suite-r | Reduce repeated full test suite runs during task implementation | general |
+| 30 | 00044 | 00044-us-16-add-gitattributes-and-per-task-sa | Add .gitattributes and per-task save in sdw-orch DAG | sdw-run |
+| 31 | 00045 | 00045-sdw-retro-auto-run | Automatic Retrospective After Delivery and Operational-Slip Detection | sdw-retro |
+| 32 | 00046 | 00046-sdw-batch-retro-followup | Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates | sdw-batch |
+| 33 | 00047 | 00047-sdw-retro-session-discovery | Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives | sdw-retro |
+| 34 | 00048 | 00048-sdw-retro-signal-precision | Transcript Signal Precision — Command Shape and Repeated Invocation Matching | sdw-retro |
+| 35 | 00049 | 00049-sdw-retro-agnostic-discovery | Agent-Agnostic Transcript Discovery — Environment Facts and Bounded Search | sdw-retro |
+| 36 | 00050 | 00050-sdw-ship-pr-native-pre-pr-enforcement-ga | sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations | sdw-ship-pr |
+| 37 | 00051 | 00051-issue-linkage-imported-scm-issues-close- | issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id | scm |
+| 38 | 00059 | 00059-sdw-ship-pr-review-thread-fidelity | SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer Input | sdw-ship-pr |
+| 39 | 00063 | 00063-orchestrator-checkpoint-commits-must-ver | Orchestrator checkpoint commits must verify the run branch | general |
+| 40 | 00069 | 00069-dag-planning-must-not-invent-target-files | DAG planning must not invent target files | general |
+| 41 | 00070 | 00070-rename-sdw-orch-to-sdw-run | Rename the sdw-orch skill to sdw-run | sdw-run |
+| 42 | 00071 | 00071-us-81-sdw-run-sync-spec-state-in-the-de | sdw-run: sync spec state in the delivery commit, then ship/converge/merge autonomously on success | sdw-run |
+| 43 | 00072 | 00072-specification-priority-ordering-validate | Specification priority ordering: validated priority frontmatter, registry column, and deterministic list ordering | general |
+| 44 | 00073 | 00073-test-implementation-agent-segregation | Test and Implementation Agent Segregation in Orchestrator Dispatch | general |
+| 45 | 00074 | 00074-enable-testing-features-config-flag | Configurable Testing Features Toggle to Enable or Disable Test Generation, Execution, and Subagent Segregation | general |
+| 46 | 00075 | 00075-fresh-context-subagent-judge | Fresh-Context Subagent Judge for Qualitative Conformance and Code Quality Evaluation | general |
+| 47 | 00076 | 00076-fresh-context-subagent-code-review-fix-loop | Fresh-Context Subagent Code Review and Local Autonomous Fix Loop | general |
+| 48 | 00077 | 00077-sdw-spec-bugfix-type-and-router-intent | Bugfix Specification Type and Router Intent Support | sdw-spec |
+| 49 | 00078 | 00078-sdw-harness-adapters-and-agent-agnostic-dispatch | SDW Harness Adapters and Agent-Agnostic Subagent Dispatch | general |
+| 50 | 00079 | 00079-sdw-retro-autonomous-candidate-generation-and-pipeline-learning | SDW Retro Autonomous Candidate Generation and Pipeline Execution Learning | sdw-retro |
+| 51 | 00080 | 00080-us-97-always-carry-the-scm-closing-refe | Always carry the SCM closing reference for specs imported from a provider (incl. cross-repo items) | scm |
+| 52 | 00081 | 00081-us-99-sdw-run-reviewer-prompt-does-not | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick | sdw-run |
+| 53 | 00082 | 00082-us-100-sdw-spec-index-specs-md-round-tr | sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) | sdw-spec |
+| 54 | 00085 | 00085-us-105-feat-llm-model-configuration-per | feat: llm model configuration per agent role (llmConfig) | general |
+| 55 | 00086 | 00086-skill-evals | Skill Evals — Per-Skill Evaluation Cases and Validation Gate | general |
+| 56 | 00087 | 00087-repair-skill-eval-gate | Repair Skill-Eval Gate and Eval Content Defects | general |
+| 57 | 00088 | 00088-llm-model-canonical-validation | LLM Model Canonical-Name Validation | general |
+| 58 | 00089 | 00089-us-114-feat-product-constitution-option | feat: product constitution — optional auto-maintained current-state document (sdw-project skill) | sdw-project |
 <!-- /sdw-constitution:managed -->

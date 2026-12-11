@@ -1,0 +1,51 @@
+# Area — sdw-retro
+<!-- sdw-constitution:managed area:sdw-retro -->
+## Current state
+
+<!-- sdw-constitution:agent-state area:sdw-retro -->
+<!-- synthesized-through: 50 -->
+`sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic
+friction signals and evidence-bound improvement candidates from run state, step
+artifacts, and named transcripts.
+
+- When `retro.enabled` is `true`, `sdw-run` runs the retrospective automatically and
+  records the outcome in `state.retro`; a retro failure never changes the completed
+  status or exit code of the run.
+- When `retro.enabled` is `false` or absent, `sdw-run` prints the advisory command only
+  and the operator starts the retrospective explicitly.
+- Inputs are the run state file, the step artifacts it declares, and transcripts named
+  by `retro.transcripts` or `--transcript`, nothing else; unconfigured host transcripts
+  and agent chat logs stay excluded and are reported as excluded inputs.
+- Missing declared artifacts are recorded as absences; the report never synthesizes
+  their content, and it writes both `<runId>.retro.md` and `<runId>.retro.json` inside
+  the run artifact directory.
+- Transcript location resolves configured inputs first, then a bounded environment-facts
+  finder over host session locations, then a captured fallback file written from this
+  session messages; the finder prints JSON metadata only, never transcript content.
+- Configured transcripts are scanned line by line and zstd frames decode in memory; the
+  report cites path and line numbers only and never copies transcript line bodies.
+- The `leftover_run` signal names a sibling run state of the same specification that
+  never reached a terminal status, with its run id, status, and age.
+- The `repeated_run_invocation` signal fires only on actual `sdw-run run` invocations
+  for the same `--spec` with no `resume` between them, so quoted command mentions in
+  agent messages do not count.
+- The `transcript_unreadable` signal records a named transcript that does not exist,
+  cannot be read, or is not decodable text, and the command still exits `0`.
+- Candidates are complete, evidence-cited judgments ordered `critical` to `low` and
+  accepted only by the deterministic candidate validator; a report with signals and no
+  candidates is valid for a smooth delivery.
+- A memory candidate carries an `sdw-memory` record draft and the retrospective never
+  records it; the retrospective applies no changes and never edits `skills/` directly,
+  routing accepted candidates to a specification, a memory record, or an operator edit.
+<!-- /sdw-constitution:agent-state -->
+
+## Delivered features
+
+| Prefix | Feature |
+|---|---|
+| 00045 | Automatic Retrospective After Delivery and Operational-Slip Detection |
+| 00047 | Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives |
+| 00048 | Transcript Signal Precision — Command Shape and Repeated Invocation Matching |
+| 00049 | Agent-Agnostic Transcript Discovery — Environment Facts and Bounded Search |
+| 00079 | SDW Retro Autonomous Candidate Generation and Pipeline Execution Learning |
+<!-- /sdw-constitution:managed -->
