@@ -637,3 +637,45 @@ test('AC8: constitution content derives only from implemented specification file
   assert.ok(!combined.includes('Codeonlytoken'), 'code-only features without a specification stay absent');
   assert.ok(!combined.includes('Quantumxylophone'), 'features no implemented specification delivered stay absent');
 });
+
+// ---------- PR #115 fixer regression: constitution path escape validation ----------
+
+test('PR115 thread PRRT_kwDOVPKGU87DAPyl: rootless validation rejects absolute and backslash escapes while valid token-relative paths pass', () => {
+  const base = { specsDir: '{projectRoot}/.sdw/specs' };
+  for (const file of ['{specsDir}/constitution.md', '{projectRoot}/docs/constitution.md', '{specsDir}/../constitution.md', 'docs/constitution.md']) {
+    const valid = sdwConfig.validateConfigSchema({ ...base, constitution: { enabled: true, file } });
+    assert.equal(valid.valid, true, `rootless validation passes ${file}: ${valid.errors.join('; ')}`);
+  }
+  for (const [label, constitution, pattern] of [
+    ['absolute-file', { enabled: true, file: '/tmp/outside-constitution.md' }, /constitution\.file/],
+    ['backslash-traversal', { enabled: true, file: '..\\outside\\constitution.md' }, /constitution\.file/],
+    ['token-backslash-escape', { enabled: true, file: '{projectRoot}\\..\\outside\\constitution.md' }, /constitution\.file/],
+    ['absolute-areas', { enabled: true, areasDir: '/tmp/outside-areas' }, /constitution\.areasDir/],
+    ['drive-absolute', { enabled: true, file: 'C:\\outside\\constitution.md' }, /constitution\.file/]
+  ]) {
+    const invalid = sdwConfig.validateConfigSchema({ ...base, constitution });
+    assert.equal(invalid.valid, false, `rootless validation rejects ${label}`);
+    assert.ok(invalid.errors.some((e) => pattern.test(e)), `${label}: the failure names the invalid key: ${invalid.errors.join('; ')}`);
+  }
+});
+
+test('PR115 thread PRRT_kwDOVPKGU87DAPyl: rooted validation rejects backslash and absolute escapes while a token-relative parent path inside the root passes', (t) => {
+  const root = makeRoot(t, 'pr115-t3-rooted');
+  const base = { specsDir: '{projectRoot}/.sdw/specs' };
+
+  const valid = sdwConfig.validateConfigSchema(
+    { ...base, constitution: { enabled: true, file: '{specsDir}/../constitution.md' } },
+    root
+  );
+  assert.equal(valid.valid, true, `{specsDir}/../constitution.md resolves inside the root for the default specs dir: ${valid.errors.join('; ')}`);
+
+  for (const [label, file] of [
+    ['backslash-traversal', '..\\outside\\constitution.md'],
+    ['token-backslash-escape', '{projectRoot}\\..\\outside\\constitution.md'],
+    ['absolute-outside', '/tmp/outside-constitution.md']
+  ]) {
+    const invalid = sdwConfig.validateConfigSchema({ ...base, constitution: { enabled: true, file } }, root);
+    assert.equal(invalid.valid, false, `rooted validation rejects ${label}`);
+    assert.ok(invalid.errors.some((e) => /constitution\.file/.test(e)), `${label}: the failure names constitution.file: ${invalid.errors.join('; ')}`);
+  }
+});

@@ -38,6 +38,10 @@ function escapeCell(value) {
 
 function isInsideRoot(rootDir, childPath) {
   const root = path.resolve(rootDir);
+  const childNormalized = String(childPath).replace(/\\/g, '/');
+  const rootNormalized = normalizePath(root);
+  const drive = childNormalized.match(/^[A-Za-z]:/);
+  if (drive && !rootNormalized.toLowerCase().startsWith(drive[0].toLowerCase())) return false;
   const relative = path.relative(root, path.resolve(childPath));
   return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
 }
@@ -82,7 +86,7 @@ function readRawConfig(root) {
 }
 
 function expandTokens(value, root, specsDirAbs, fileDirAbs) {
-  let expanded = String(value).trim();
+  let expanded = String(value).trim().replace(/\\/g, '/');
   if (fileDirAbs) expanded = expanded.replace(/\{fileDir\}/g, normalizePath(fileDirAbs));
   if (specsDirAbs) expanded = expanded.replace(/\{specsDir\}/g, normalizePath(specsDirAbs));
   expanded = expanded.replace(/\{projectRoot\}/g, normalizePath(root));
@@ -91,7 +95,9 @@ function expandTokens(value, root, specsDirAbs, fileDirAbs) {
 }
 
 function resolveAbsolute(value, root) {
-  return path.isAbsolute(value) ? path.normalize(value) : path.resolve(root, value);
+  const normalized = String(value).replace(/\\/g, '/');
+  if (/^[A-Za-z]:(\/|$)/.test(normalized)) return path.posix.normalize(normalized);
+  return path.isAbsolute(normalized) ? path.normalize(normalized) : path.resolve(root, normalized);
 }
 
 // Resolves constitution.* configuration with the AC1 defaults and reports
@@ -101,8 +107,14 @@ function resolveConstitutionConfig(root, rawConfig) {
   const errors = [];
   const raw = isPlainObject(rawConfig) ? rawConfig : {};
   const constitution = isPlainObject(raw.constitution) ? raw.constitution : {};
+  if ('constitution' in raw && !isPlainObject(raw.constitution)) {
+    errors.push('constitution must be an object.');
+  }
   const enabled = constitution.enabled === true;
 
+  if ('specsDir' in raw && (typeof raw.specsDir !== 'string' || !raw.specsDir.trim())) {
+    errors.push('specsDir must be a non-empty string.');
+  }
   const specsRaw = typeof raw.specsDir === 'string' && raw.specsDir.trim() ? raw.specsDir : '{projectRoot}/.sdw/specs';
   const specsDir = resolveAbsolute(expandTokens(specsRaw, root, null, null), root);
 
@@ -115,6 +127,9 @@ function resolveConstitutionConfig(root, rawConfig) {
   }
   if ('enabled' in constitution && typeof constitution.enabled !== 'boolean') {
     errors.push('constitution.enabled must be a boolean.');
+  }
+  if ('splitLines' in constitution && (!Number.isInteger(constitution.splitLines) || constitution.splitLines < 0)) {
+    errors.push('constitution.splitLines must be a non-negative integer.');
   }
   const file = resolveAbsolute(expandTokens(fileRaw, root, specsDir, specsDir), root);
   if (!isInsideRoot(root, file)) {
@@ -387,6 +402,25 @@ function writeIfChanged(filePath, content, force = false) {
   return 'written';
 }
 
+// Removes managed area subfiles absent from the generated set. Only
+// area-<slug>.md regular files under areasDir are managed; every other
+// file is unmanaged and left untouched.
+function pruneStaleAreas(root, areasDir, generatedPaths) {
+  if (!fs.existsSync(areasDir)) return [];
+  const generated = new Set([...generatedPaths].map((filePath) => path.resolve(filePath)));
+  const removed = [];
+  const entries = fs.readdirSync(areasDir, { withFileTypes: true })
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const entry of entries) {
+    if (!/^area-[a-z0-9-]+\.md$/.test(entry.name) || !entry.isFile()) continue;
+    const full = path.join(areasDir, entry.name);
+    if (generated.has(path.resolve(full))) continue;
+    fs.unlinkSync(full);
+    removed.push(normalizePath(path.relative(root, full)));
+  }
+  return removed;
+}
+
 function generate(root, paths, orderedSpecs, force = false) {
   const { files } = buildConstitution({ root, paths, orderedSpecs });
   const written = [];
@@ -401,7 +435,7 @@ function generate(root, paths, orderedSpecs, force = false) {
     const outcome = writeIfChanged(filePath, files.get(filePath), force);
     (outcome === 'written' ? written : unchanged).push(normalizePath(path.relative(root, filePath)));
   }
-  return { written, unchanged };
+  return { written, unchanged, generatedPaths: [...files.keys()] };
 }
 
 function readExistingLedger(paths) {
@@ -436,7 +470,9 @@ function cmdUpdate(root, paths, options) {
     for (const spec of implemented) push(spec);
   }
   const result = generate(root, paths, ordered);
-  return { code: 0, ...result };
+  // Update never renames or deletes an area (spec 00089 area model), so it
+  // never prunes stale subfiles; that cleanup belongs to bootstrap only.
+  return { code: 0, written: result.written, unchanged: result.unchanged, removed: [] };
 }
 
 function cmdBootstrap(root, paths, options) {
@@ -444,7 +480,12 @@ function cmdBootstrap(root, paths, options) {
   // `--force` overwrites existing managed files even when the generated
   // content is identical to what is on disk.
   const result = generate(root, paths, ordered, Boolean(options && options.force));
-  return { code: 0, ...result };
+  // A bootstrap is a full rebuild: stale managed area subfiles absent from
+  // the generated set (for example after raising splitLines, or after an
+  // area's last specification is gone) are removed so the documented clean
+  // state is restored instead of leaving an orphan `check` cannot clear.
+  const removed = pruneStaleAreas(root, paths.areasDir, result.generatedPaths);
+  return { code: 0, written: result.written, unchanged: result.unchanged, removed };
 }
 
 function cmdCheck(root, paths) {
@@ -503,7 +544,7 @@ function main(argv) {
     else result = cmdCheck(root, paths);
 
     if (options.json) {
-      console.log(JSON.stringify({ command: options.subcommand, code: result.code, written: result.written, unchanged: result.unchanged, drift: result.drift || [] }, null, 2));
+      console.log(JSON.stringify({ command: options.subcommand, code: result.code, written: result.written, unchanged: result.unchanged, removed: result.removed || [], drift: result.drift || [] }, null, 2));
     } else if (options.subcommand === 'check') {
       if (result.drift && result.drift.length > 0) {
         for (const line of result.drift) console.log(`drift: ${line}`);
@@ -511,10 +552,12 @@ function main(argv) {
         console.log('constitution check passed');
       }
     } else if (result.code === 0) {
-      if (result.written.length === 0) {
+      const removed = result.removed || [];
+      if (result.written.length === 0 && removed.length === 0) {
         console.log('skipped: unchanged');
       } else {
         for (const file of result.written) console.log(`written: ${file}`);
+        for (const file of removed) console.log(`removed: ${file}`);
       }
     }
     return result.code;

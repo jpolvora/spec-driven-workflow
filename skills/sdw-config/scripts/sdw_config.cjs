@@ -1070,31 +1070,46 @@ In **Hybrid Mode**, skills are installed once globally under \`$HOME/.agents/ski
 // {skillsRoot} tokens. Relative values resolve against the root.
 function resolveConstitutionPath(value, rootDir, specsDirAbs, fileDirAbs) {
   const root = path.resolve(rootDir);
-  let expanded = String(value).trim();
+  let expanded = normalizePath(String(value).trim());
   if (fileDirAbs) expanded = expanded.replace(/\{fileDir\}/g, normalizePath(path.resolve(fileDirAbs)));
   if (specsDirAbs) expanded = expanded.replace(/\{specsDir\}/g, normalizePath(path.resolve(specsDirAbs)));
   expanded = expanded.replace(/\{projectRoot\}/g, normalizePath(root));
   expanded = expanded.replace(/\{skillsRoot\}/g, normalizePath(path.join(root, 'skills')));
+  if (/^[A-Za-z]:(\/|$)/.test(expanded)) return path.posix.normalize(expanded);
   return path.isAbsolute(expanded) ? path.normalize(expanded) : path.resolve(root, expanded);
 }
 
 function isPathInsideRoot(childPath, rootDir) {
   const root = path.resolve(rootDir);
+  const childNormalized = normalizePath(String(childPath));
+  const rootNormalized = normalizePath(root);
+  const drive = childNormalized.match(/^[A-Za-z]:/);
+  if (drive && !rootNormalized.toLowerCase().startsWith(drive[0].toLowerCase())) return false;
   const relative = path.relative(root, path.resolve(childPath));
   return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
 }
 
 // Rootless fallback for callers that validate without a project root: a path
-// escapes when a ".." segment climbs above the token anchor or the root.
+// escapes when it is absolute (POSIX, UNC, or drive-letter form, with either
+// separator, since a bare absolute cannot be proven to sit inside the root)
+// or when a ".." segment (again with either separator) climbs above the
+// anchor. {projectRoot} anchors at depth zero; {specsDir}, {fileDir} and
+// {skillsRoot} each anchor at least one segment below the root, so a single
+// ".." after one of those tokens still resolves inside the root.
 function constitutionPathEscapes(value) {
-  const anchored = String(value)
-    .replace(/\{projectRoot\}/g, '.')
-    .replace(/\{specsDir\}/g, '.')
-    .replace(/\{fileDir\}/g, '.')
-    .replace(/\{skillsRoot\}/g, '.');
+  const normalized = normalizePath(String(value).trim());
+  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized)) return true;
   let depth = 0;
-  for (const segment of anchored.split('/')) {
+  for (const segment of normalized.split('/')) {
     if (segment === '' || segment === '.') continue;
+    if (segment === '{projectRoot}') {
+      depth = 0;
+      continue;
+    }
+    if (segment === '{specsDir}' || segment === '{fileDir}' || segment === '{skillsRoot}') {
+      depth += 1;
+      continue;
+    }
     if (segment === '..') {
       if (depth <= 0) return true;
       depth -= 1;

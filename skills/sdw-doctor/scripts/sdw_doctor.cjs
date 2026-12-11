@@ -255,7 +255,7 @@ function checkWorkspace(root, findings) {
         validator = null;
       }
       if (validator && typeof validator.validateConfigSchema === 'function') {
-        const result = validator.validateConfigSchema(config);
+        const result = validator.validateConfigSchema(config, root);
         for (const error of result.errors || []) {
           findings.push(finding('error', 'workspace-config-schema', '.sdw/config.json', error));
         }

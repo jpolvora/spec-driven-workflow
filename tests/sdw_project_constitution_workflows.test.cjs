@@ -577,3 +577,66 @@ test('AC15: constitution writes are atomic temp-file-plus-rename using only the 
   const router = fs.readFileSync(path.join(specsDir, 'constitution.md'), 'utf8');
   assert.ok(router.includes('<!-- /sdw-constitution:managed -->'), 'the router on disk is complete (managed block closed)');
 });
+
+// ---------- PR #115 fixer regressions ----------
+
+test('PR115 thread PRRT_kwDOVPKGU87DAPwM: check rejects a non-object constitution and invalid splitLines naming the key, before the disabled short-circuit', (t) => {
+  const cases = [
+    ['string-split', { enabled: true, splitLines: '10' }, /constitution\.splitLines/],
+    ['negative-split', { enabled: true, splitLines: -1 }, /constitution\.splitLines/],
+    ['disabled-negative-split', { enabled: false, splitLines: -1 }, /constitution\.splitLines/],
+    ['non-object', 'yes', /constitution must be an object/]
+  ];
+  for (const [label, constitution, pattern] of cases) {
+    const { root } = makeProject(t, { constitution, label: `pr115-t1-${label}` });
+    const result = runProject(root, 'check');
+    assert.equal(result.status, 1, `${label}: check exits 1 on invalid constitution config: ${output(result)}`);
+    assert.match(output(result), pattern, `${label}: the rejection names the invalid key`);
+  }
+
+  // Valid disabled/absent config keeps the AC2 no-op exit 0.
+  const disabled = makeProject(t, { constitution: { enabled: false }, label: 'pr115-t1-disabled-valid' });
+  const disabledResult = runProject(disabled.root, 'check');
+  assert.equal(disabledResult.status, 0, `disabled valid check exits 0: ${output(disabledResult)}`);
+  const absent = makeProject(t, { constitution: undefined, label: 'pr115-t1-absent' });
+  const absentResult = runProject(absent.root, 'check');
+  assert.equal(absentResult.status, 0, `absent constitution check exits 0: ${output(absentResult)}`);
+});
+
+test('PR115 thread PRRT_kwDOVPKGU87DAPxV: bootstrap removes stale managed area subfiles (threshold raise and orphan), spares unmanaged files, and update never deletes', (t) => {
+  const { root, specsDir } = makeProject(t, { constitution: { enabled: true, splitLines: 10 }, label: 'pr115-t2-prune' });
+  const alpha = writeSpec(specsDir, {
+    prefix: '00001', suffix: 'alpha-chat', title: 'Alphacharter chat service',
+    token: 'Alphacharter', area: 'alpha-chat'
+  });
+  writeRegistry(specsDir, [alpha]);
+  runBootstrap(root);
+
+  const areasDir = path.join(specsDir, 'constitution');
+  assert.ok(listAreaFiles(areasDir).length >= 1, 'split bootstrap creates area subfiles below the threshold');
+
+  const unmanaged = path.join(areasDir, 'notes.md');
+  fs.writeFileSync(unmanaged, '# Unmanaged notes\n', 'utf8');
+  const ghost = path.join(areasDir, 'area-ghost.md');
+  fs.writeFileSync(ghost, '# Area — ghost\n', 'utf8');
+
+  // Update never deletes an area, even a stale one.
+  const update = runProject(root, 'update');
+  assert.equal(update.status, 0, `update exits 0: ${output(update)}`);
+  assert.ok(fs.existsSync(ghost), 'update leaves the stale area subfile in place');
+
+  // Raising splitLines above the router size restores the documented clean
+  // state: no subfiles below the threshold.
+  writeJson(path.join(root, '.sdw', 'config.json'), {
+    specsDir: '{projectRoot}/.sdw/specs',
+    constitution: { enabled: true, splitLines: 300 }
+  });
+  const rebuilt = runBootstrap(root);
+  assert.match(output(rebuilt), /removed:.*area-/i, `bootstrap reports the removed stale subfiles: ${output(rebuilt)}`);
+  assert.equal(listAreaFiles(areasDir).length, 0, 'bootstrap removes every stale managed area subfile below the threshold');
+  assert.ok(fs.existsSync(unmanaged), 'bootstrap spares unmanaged files in areasDir');
+  assert.ok(fs.existsSync(path.join(specsDir, 'constitution.md')), 'bootstrap still writes the router');
+
+  const check = runProject(root, 'check');
+  assert.equal(check.status, 0, `check is clean after the pruning bootstrap: ${output(check)}`);
+});
