@@ -7,7 +7,7 @@ sourceIssue: 48
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/48
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-12
 ---
 # Specification — Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop
