@@ -11,6 +11,10 @@ const sandbox = require('../skills/sdw-run/scripts/sandbox.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const implementationRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
 const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
+const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
+const evidenceValidator = require('../skills/sdw-run/scripts/evidence_validator.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 
 function createRepo(options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sandbox-'));
@@ -462,16 +466,32 @@ function createPromoteFixture(options = {}) {
   const sandboxRoot = path.join(os.tmpdir(), unique);
   const runId = options.runId || 'run-promote';
   try {
-    fs.writeFileSync(path.join(dir, '.sdw', 'config.json'), JSON.stringify({
+    const config = {
       specsDir: '{projectRoot}/.sdw/specs',
       sandboxDir: `{temp}/${unique}`,
       scoreMin: 8,
       branching: { strategy: 'trunk', featurePrefix: 'feature/', workBranch: null },
       verification: { buildCommand: null, testCommand: 'npm test' }
-    }, null, 2));
+    };
+    if (options.configOverrides && typeof options.configOverrides === 'object') {
+      for (const [key, value] of Object.entries(options.configOverrides)) {
+        if (value && typeof value === 'object' && !Array.isArray(value)
+          && config[key] && typeof config[key] === 'object' && !Array.isArray(config[key])) {
+          config[key] = { ...config[key], ...value };
+        } else {
+          config[key] = value;
+        }
+      }
+    }
+    if (options.specContent) {
+      fs.writeFileSync(path.join(dir, '.sdw', 'specs', '00001-demo.md'), options.specContent);
+    }
+    fs.writeFileSync(path.join(dir, '.sdw', 'config.json'), JSON.stringify(config, null, 2));
     execSync('git add -A && git commit -qm "fixture config"', { cwd: dir });
     const meta = sandbox.createSandbox({ sourceRoot: dir, runId, slug: PROMOTE_SLUG, sandboxDir: sandboxRoot });
-    if (options.commitSandbox !== false) {
+    if (typeof options.sandboxSetup === 'function') {
+      options.sandboxSetup(meta.absoluteRoot);
+    } else if (options.commitSandbox !== false) {
       fs.writeFileSync(path.join(meta.absoluteRoot, 'feature.txt'), 'sandbox work\n');
       execSync('git add feature.txt && git commit -qm "sandbox work"', { cwd: meta.absoluteRoot });
     }
@@ -802,5 +822,780 @@ test('00093 AC10: promote refuses commit ranges containing excluded paths', () =
     } finally {
       removePromoteFixture(fx);
     }
+  }
+});
+
+// --- Spec 00093: sandbox promote workflows & integration (AC11-AC19, test-authoring / TDD red) ---
+
+const PROMOTE_SPEC_CONTENT = [
+  '# Specification — Demo',
+  '',
+  '## Acceptance Criteria',
+  '- AC1: The system shall land the sandbox work on the feature branch.',
+  '- AC2: The system shall evaluate the merged result before ship-ready.',
+  ''
+].join('\n');
+
+let promotableCounter = 0;
+
+function gitSucceeds(cwd, args) {
+  return spawnSync('git', args, { cwd, encoding: 'utf8' }).status === 0;
+}
+
+function isAncestor(dir, ancestor, descendant) {
+  return gitSucceeds(dir, ['merge-base', '--is-ancestor', ancestor, descendant]);
+}
+
+function writeScript(scriptsDir, name, body) {
+  const scriptPath = path.join(scriptsDir, name);
+  fs.writeFileSync(scriptPath, body, 'utf8');
+  return scriptPath;
+}
+
+function gateScriptBody(mode) {
+  return `'use strict';
+const fs = require('fs');
+const path = require('path');
+try { fs.writeFileSync(path.join(__dirname, 'gate-invoked.txt'), 'ran\\n'); } catch (e) {}
+const MODE = ${JSON.stringify(mode)};
+if (MODE === 'fail') {
+  console.error('verification gate test failed: intentional gate failure');
+  process.exit(1);
+}
+if (MODE === 'flag' && fs.existsSync(path.join(__dirname, 'gate-fail.flag'))) {
+  console.error('verification gate test failed: gate-fail.flag present');
+  process.exit(1);
+}
+process.exit(0);
+`;
+}
+
+function reviewScriptBody(mode) {
+  return `'use strict';
+const fs = require('fs');
+const path = require('path');
+try { fs.writeFileSync(path.join(__dirname, 'review-invoked.txt'), 'ran\\n'); } catch (e) {}
+const MODE = ${JSON.stringify(mode)};
+if (MODE === 'fail') {
+  try {
+    fs.writeFileSync(path.join(__dirname, 'review-report.json'), JSON.stringify({
+      passed: false,
+      blockingCount: 1,
+      findings: [{ id: 'CR-001', defectClass: 'correctness', file: 'feature.txt', line: 1, evidence: 'blocking defect', otherLocations: [], severity: 'critical' }],
+      summary: 'blocking finding recorded by the post-merge review command'
+    }, null, 2));
+  } catch (e) {}
+  console.error('post-merge review failed with a blocking finding');
+  process.exit(1);
+}
+process.exit(0);
+`;
+}
+
+function judgeScriptBody(mode) {
+  return `'use strict';
+const fs = require('fs');
+const path = require('path');
+try { fs.writeFileSync(path.join(__dirname, 'judge-invoked.txt'), 'ran\\n'); } catch (e) {}
+const MODE = ${JSON.stringify(mode)};
+function pick(candidates) {
+  for (const candidate of candidates) {
+    if (candidate && typeof candidate === 'string' && candidate.charAt(0) !== '{' && fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+const verdictFile = pick([process.argv[2], process.env.SDW_JUDGE_VERDICT]);
+const criteriaFile = pick([process.argv[3], process.env.SDW_JUDGE_CRITERIA]);
+const promptFile = pick([process.argv[4], process.env.SDW_JUDGE_PROMPT]);
+let ids = [];
+for (const source of [criteriaFile, promptFile]) {
+  if (!source) continue;
+  const text = fs.readFileSync(source, 'utf8');
+  for (const match of text.matchAll(/^- (AC\\d+):/gm)) {
+    if (!ids.includes(match[1])) ids.push(match[1]);
+  }
+  if (ids.length > 0) break;
+}
+if (ids.length === 0) ids = ['AC1'];
+let verdict;
+if (MODE === 'missing') {
+  verdict = { verdicts: ids.map((id) => ({ id, verdict: 'verified', evidence: 'feature.txt' })) };
+} else if (MODE === 'low') {
+  const verdicts = ids.map((id, index) => ({ id, verdict: index === 0 ? 'verified' : 'failed', evidence: 'feature.txt' }));
+  const verified = verdicts.filter((entry) => entry.verdict === 'verified').length;
+  verdict = {
+    score: Math.round((verified / ids.length) * 10),
+    verdicts,
+    qualitativeFindings: { quality: 'partial', simplicity: 'partial', performance: 'partial' },
+    notes: 'intentionally below threshold'
+  };
+} else {
+  verdict = {
+    score: 10,
+    verdicts: ids.map((id) => ({ id, verdict: 'verified', evidence: 'feature.txt' })),
+    qualitativeFindings: { quality: 'sound', simplicity: 'simple', performance: 'fine' },
+    notes: 'merged result satisfies every criterion'
+  };
+}
+if (verdictFile) fs.writeFileSync(verdictFile, JSON.stringify(verdict, null, 2) + '\\n', 'utf8');
+`;
+}
+
+// A promote fixture whose post-merge gates, judge, and review run synchronously
+// through the existing Step 4/5/7 command-mode contracts (spec Notes: command
+// judge runs inside promote; command review is delegated exactly as Step 7).
+function createPromotableFixture(options = {}) {
+  const scriptsDir = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-promote-scripts-${process.pid}-${++promotableCounter}-`));
+  try {
+    const gateScript = writeScript(scriptsDir, 'gate.cjs', gateScriptBody(options.gateMode || 'pass'));
+    const judgeScript = writeScript(scriptsDir, 'judge.cjs', judgeScriptBody(options.judgeMode || 'pass'));
+    const reviewScript = writeScript(scriptsDir, 'review.cjs', reviewScriptBody(options.reviewMode || 'pass'));
+    const flagPath = path.join(scriptsDir, 'gate-fail.flag');
+    if (options.gateMode === 'flag' && options.gateFlagged !== false) {
+      fs.writeFileSync(flagPath, 'fail\n');
+    }
+    const configOverrides = {
+      verification: { buildCommand: null, testCommand: `node "${gateScript}"` },
+      scoring: {
+        judgeMode: 'command',
+        judgeCommand: `node "${judgeScript}" {verdictFile} {criteriaFile} {promptFile}`
+      },
+      codeReview: { mode: 'command', command: `node "${reviewScript}"`, maxIterations: 1 }
+    };
+    if (options.configOverrides && typeof options.configOverrides === 'object') {
+      for (const [key, value] of Object.entries(options.configOverrides)) {
+        if (value && typeof value === 'object' && !Array.isArray(value)
+          && configOverrides[key] && typeof configOverrides[key] === 'object') {
+          configOverrides[key] = { ...configOverrides[key], ...value };
+        } else {
+          configOverrides[key] = value;
+        }
+      }
+    }
+    const fx = createPromoteFixture({
+      ...options,
+      configOverrides,
+      specContent: options.specContent || PROMOTE_SPEC_CONTENT
+    });
+    return { ...fx, scriptsDir, gateScript, judgeScript, reviewScript, flagPath };
+  } catch (err) {
+    removeRepo(scriptsDir);
+    throw err;
+  }
+}
+
+function removePromotableFixture(fx) {
+  if (!fx) return;
+  removePromoteFixture(fx);
+  removeRepo(fx.scriptsDir);
+}
+
+function readPromoteMetadata(fx) {
+  return sandbox.readMetadata(fx.dir, fx.runId, fx.sandboxRoot);
+}
+
+function assertPendingEvaluation(fx) {
+  const meta = readPromoteMetadata(fx);
+  assert.ok(meta, 'sandbox metadata exists');
+  assert.equal(meta.promoteStatus, 'pending-eval', `promotion must be recorded pending-eval, got: ${JSON.stringify(meta)}`);
+  assert.notEqual(meta.status, 'promoted', 'pending promotion must not be marked promoted');
+  assert.ok(!meta.promotedAt, 'promotedAt must stay unset while pending evaluation');
+  assert.equal(meta.promotedFeatureBranch, PROMOTE_FEATURE_BRANCH, 'pending promotion names the feature branch');
+  assert.ok(meta.prePromoteTip, 'pending promotion records prePromoteTip');
+  return meta;
+}
+
+function assertShipReadyMetadata(fx) {
+  const meta = readPromoteMetadata(fx);
+  assert.ok(meta, 'sandbox metadata exists');
+  assert.equal(meta.status, 'promoted', `metadata status must be promoted, got: ${JSON.stringify(meta)}`);
+  assert.equal(meta.promoteStatus, 'ship-ready', `metadata must be ship-ready, got: ${JSON.stringify(meta)}`);
+  assert.ok(meta.promotedAt, 'promotedAt is recorded');
+  assert.equal(meta.promotedFeatureBranch, PROMOTE_FEATURE_BRANCH);
+  assert.ok(meta.prePromoteTip, 'prePromoteTip is recorded');
+  const head = gitOut(fx.dir, ['rev-parse', 'HEAD']);
+  const recordedTip = meta.promotedCommit || meta.postMergeTip || meta.promoteCommit || meta.promotedTip || meta.finalTip;
+  assert.equal(recordedTip, head, 'recorded promote/post-merge tip equals the feature branch tip');
+  const metaText = JSON.stringify(meta);
+  assert.match(metaText, /10/, 'post-merge score is recorded in the metadata');
+  assert.match(metaText, /passed/, 'post-merge gate results are recorded in the metadata');
+  return meta;
+}
+
+test('00093 AC11: promote creates the absent feature branch from current HEAD, checks it out, fetches and merges the sandbox branch', () => {
+  const fx = createPromotableFixture();
+  try {
+    const originalBranch = gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
+    const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    assert.equal(branchExists(fx.dir, PROMOTE_FEATURE_BRANCH), false, 'feature branch starts absent');
+
+    const result = runPromote(fx.dir, fx.runId);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']), PROMOTE_FEATURE_BRANCH, 'workspace is checked out on the feature branch');
+    assert.notEqual(gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']), originalBranch);
+    assert.ok(branchExists(fx.dir, `sdw-sandbox/${fx.runId}`), 'sandbox branch was fetched into the real repo');
+    assert.equal(gitOut(fx.dir, ['rev-parse', `refs/heads/sdw-sandbox/${fx.runId}`]), sandboxTip, 'fetched sandbox branch tip matches the clone tip (fetch from the shallow clone)');
+    assert.ok(isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'sandbox commits merged into the feature branch');
+    assert.match(fs.readFileSync(path.join(fx.dir, 'feature.txt'), 'utf8'), /sandbox work/);
+    const meta = assertShipReadyMetadata(fx);
+    assert.equal(meta.prePromoteTip, fx.meta.baseCommit, 'feature branch was created from current HEAD (the base commit)');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC11: promote creates the absent feature branch from the configured local work lane tip', () => {
+  const fx = createPromotableFixture({ configOverrides: { branching: { workBranch: 'develop' } } });
+  try {
+    const originalBranch = gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
+    execSync('git switch -qc develop', { cwd: fx.dir });
+    fs.writeFileSync(path.join(fx.dir, 'lane.txt'), 'lane work\n');
+    execSync('git add lane.txt && git commit -qm "lane work"', { cwd: fx.dir });
+    const laneTip = gitOut(fx.dir, ['rev-parse', 'HEAD']);
+    execSync(`git switch -q ${originalBranch}`, { cwd: fx.dir });
+    assert.equal(branchExists(fx.dir, PROMOTE_FEATURE_BRANCH), false, 'feature branch starts absent');
+
+    const result = runPromote(fx.dir, fx.runId);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']), PROMOTE_FEATURE_BRANCH);
+    assert.ok(isAncestor(fx.dir, laneTip, PROMOTE_FEATURE_BRANCH), 'feature branch was created from the work lane tip');
+    assert.ok(isAncestor(fx.dir, gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']), PROMOTE_FEATURE_BRANCH), 'sandbox commits merged into the feature branch');
+    assert.ok(fs.existsSync(path.join(fx.dir, 'lane.txt')), 'work lane content is present on the feature branch');
+    const meta = assertShipReadyMetadata(fx);
+    assert.equal(meta.prePromoteTip, laneTip, 'prePromoteTip is the work lane tip the feature branch was created from');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC11: promote checks out an existing feature branch and merges without losing its own commits', () => {
+  const fx = createPromotableFixture();
+  try {
+    const originalBranch = gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
+    execSync(`git switch -qc ${PROMOTE_FEATURE_BRANCH}`, { cwd: fx.dir });
+    fs.writeFileSync(path.join(fx.dir, 'own.txt'), 'feature own work\n');
+    execSync('git add own.txt && git commit -qm "feature own work"', { cwd: fx.dir });
+    const featureTip = gitOut(fx.dir, ['rev-parse', 'HEAD']);
+    execSync(`git switch -q ${originalBranch}`, { cwd: fx.dir });
+    const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+
+    const result = runPromote(fx.dir, fx.runId);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']), PROMOTE_FEATURE_BRANCH, 'workspace checked out on the existing feature branch');
+    assert.ok(isAncestor(fx.dir, featureTip, PROMOTE_FEATURE_BRANCH), 'pre-existing feature commits are preserved');
+    assert.ok(isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'sandbox commits merged in');
+    const parents = gitOut(fx.dir, ['rev-list', '--parents', '-n', '1', 'HEAD']).split(/\s+/).slice(1);
+    assert.equal(parents.length, 2, 'divergent tips land as a true merge commit');
+    assert.ok(fs.existsSync(path.join(fx.dir, 'own.txt')));
+    assert.ok(fs.existsSync(path.join(fx.dir, 'feature.txt')));
+    const meta = assertShipReadyMetadata(fx);
+    assert.equal(meta.prePromoteTip, featureTip, 'prePromoteTip is the existing feature branch tip before the merge');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC11: a divergent local sdw-sandbox branch halts promotion without overwriting it', () => {
+  const fx = createPromotableFixture();
+  try {
+    const orphan = createOrphanCommit(fx.dir);
+    execSync(`git branch sdw-sandbox/${fx.runId} ${orphan.sha}`, { cwd: fx.dir });
+    const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.ok(result.output.includes(`sdw-sandbox/${fx.runId}`), 'message names the divergent sandbox branch');
+    assert.equal(gitOut(fx.dir, ['rev-parse', `refs/heads/sdw-sandbox/${fx.runId}`]), orphan.sha, 'divergent branch tip was not overwritten');
+    if (branchExists(fx.dir, PROMOTE_FEATURE_BRANCH)) {
+      assert.ok(!isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'no merge landed on the feature branch');
+    }
+    assert.equal(gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']), sandboxTip, 'clone untouched');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC12: a conflicting merge aborts, restores the original branch, and leaves the feature tip and clone untouched', () => {
+  const fx = createPromotableFixture({
+    commitSandbox: false,
+    sandboxSetup(cloneRoot) {
+      fs.writeFileSync(path.join(cloneRoot, 'shared.txt'), 'sandbox line\n');
+      execSync('git add shared.txt && git commit -qm "sandbox shared"', { cwd: cloneRoot });
+    }
+  });
+  try {
+    const originalBranch = gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
+    execSync(`git switch -qc ${PROMOTE_FEATURE_BRANCH}`, { cwd: fx.dir });
+    fs.writeFileSync(path.join(fx.dir, 'shared.txt'), 'feature line\n');
+    execSync('git add shared.txt && git commit -qm "feature shared"', { cwd: fx.dir });
+    const prePromoteTip = gitOut(fx.dir, ['rev-parse', 'HEAD']);
+    execSync(`git switch -q ${originalBranch}`, { cwd: fx.dir });
+    const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const clonePorcelainBefore = gitOut(fx.meta.absoluteRoot, ['status', '--porcelain']);
+
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.ok(result.output.includes('shared.txt'), `message names the conflicting file: ${result.output}`);
+    assert.equal(gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]), prePromoteTip, 'feature branch stays at its pre-promote tip');
+    assert.equal(gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']), originalBranch, 'workspace switched back to its original branch');
+    assert.equal(fs.existsSync(path.join(fx.dir, '.git', 'MERGE_HEAD')), false, 'no merge is left in progress');
+    assert.equal(fs.existsSync(path.join(fx.dir, 'shared.txt')), false, 'original branch working tree restored');
+    assert.equal(gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']), cloneHeadBefore, 'clone HEAD untouched');
+    assert.equal(gitOut(fx.meta.absoluteRoot, ['status', '--porcelain']), clonePorcelainBefore, 'clone working tree untouched');
+    const meta = readPromoteMetadata(fx);
+    assert.ok(!meta || (meta.promoteStatus !== 'ship-ready' && meta.status !== 'promoted'), 'nothing is recorded as promoted on conflict');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC13: a failing post-merge verification gate exits non-zero, records pending evaluation, and keeps the merge', () => {
+  const fx = createPromotableFixture({ gateMode: 'fail' });
+  try {
+    const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /gate/i, 'message names the gate failure');
+    assert.match(result.output, /test/i, 'message names the failed test gate');
+    assert.ok(fs.existsSync(path.join(fx.scriptsDir, 'gate-invoked.txt')), 'the configured gate actually ran on the feature branch');
+    assert.equal(fs.existsSync(path.join(fx.scriptsDir, 'judge-invoked.txt')), false, 'judge does not run after a failed gate (pipeline order)');
+    assertPendingEvaluation(fx);
+    assert.ok(branchExists(fx.dir, PROMOTE_FEATURE_BRANCH), 'merge landed on the feature branch');
+    assert.ok(isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'the merge was not reverted automatically');
+    assert.match(gitOut(fx.dir, ['show', `${PROMOTE_FEATURE_BRANCH}:feature.txt`]), /sandbox work/);
+    assert.ok(fs.existsSync(fx.meta.absoluteRoot), 'clone kept');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC14: a fully passing promotion is recorded ship-ready with report, keeps the clone, proposes clean, and pushes nothing', () => {
+  const fx = createPromotableFixture();
+  try {
+    const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const result = runPromote(fx.dir, fx.runId);
+    assert.equal(result.status, 0, result.output);
+    assert.ok(fs.existsSync(path.join(fx.scriptsDir, 'gate-invoked.txt')), 'real verification gates ran');
+    assert.ok(fs.existsSync(path.join(fx.scriptsDir, 'judge-invoked.txt')), 'post-merge judge ran');
+    assert.ok(fs.existsSync(path.join(fx.scriptsDir, 'review-invoked.txt')), 'post-merge review ran');
+
+    const head = gitOut(fx.dir, ['rev-parse', 'HEAD']);
+    const meta = assertShipReadyMetadata(fx);
+    assert.ok(isAncestor(fx.dir, sandboxTip, head), 'feature branch contains the sandbox commits');
+
+    const reportPath = sandbox.getReportPath(fx.dir, fx.runId, fx.sandboxRoot);
+    assert.ok(fs.existsSync(reportPath), `report exists at ${reportPath}`);
+    const report = fs.readFileSync(reportPath, 'utf8');
+    const promotionIndex = report.indexOf('## Promotion');
+    assert.ok(promotionIndex >= 0, 'report gains a Promotion section');
+    const promotionSection = report.slice(promotionIndex);
+    assert.ok(promotionSection.includes(PROMOTE_FEATURE_BRANCH), 'promotion section names the feature branch');
+    assert.ok(promotionSection.includes(meta.prePromoteTip), 'promotion section records the pre-merge tip');
+    assert.ok(promotionSection.includes(head), 'promotion section records the post-merge tip');
+    assert.ok(promotionSection.includes(sandboxTip) || promotionSection.includes(meta.promotedCommit || ''), 'promotion section records the promote commit');
+    assert.match(promotionSection, /ship-ready/, 'promotion section marks ship-ready');
+    assert.match(promotionSection, /10/, 'promotion section records the post-merge score');
+    assert.match(promotionSection, /passed/, 'promotion section records gate results');
+
+    assert.ok(fs.existsSync(fx.meta.absoluteRoot), 'clone is kept for inspection');
+    assert.ok(result.output.includes(`sandbox clean --run-id ${fx.runId}`), 'output proposes sandbox clean');
+    assert.doesNotMatch(result.output, /created pull request|opened pull request|pushed to/i, 'promotion opens no pull request and pushes nothing');
+    assert.equal(gitOut(fx.dir, ['remote']), '', 'no remote was added or contacted');
+    assert.equal(gitSucceeds(fx.dir, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}']), false, 'feature branch has no upstream (nothing pushed)');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC15: a below-threshold post-merge judge score refuses ship-ready and leaves the merge pending', () => {
+  const fx = createPromotableFixture({ judgeMode: 'low' });
+  try {
+    const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.ok(fs.existsSync(path.join(fx.scriptsDir, 'judge-invoked.txt')), 'post-merge judge evaluated the merged result');
+    assert.match(result.output, /judge|score|Step 5/i, 'message names the judge or score refusal');
+    assert.match(result.output, /5|below|threshold/i, 'message names the score versus threshold');
+    assertPendingEvaluation(fx);
+    assert.ok(isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'merge left in place (no automatic revert)');
+    assert.ok(fs.existsSync(fx.meta.absoluteRoot), 'clone kept');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC15: a missing post-merge judge score refuses ship-ready and leaves the merge pending', () => {
+  const fx = createPromotableFixture({ judgeMode: 'missing' });
+  try {
+    const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.ok(fs.existsSync(path.join(fx.scriptsDir, 'judge-invoked.txt')), 'post-merge judge was invoked');
+    assert.match(result.output, /judge|score|Step 5/i, 'message names the missing score refusal');
+    assertPendingEvaluation(fx);
+    assert.ok(isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'merge left in place (no automatic revert)');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC16: a post-merge review recording a blocking finding refuses ship-ready and leaves the merge pending', () => {
+  const fx = createPromotableFixture({ reviewMode: 'fail' });
+  try {
+    const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.ok(fs.existsSync(path.join(fx.scriptsDir, 'review-invoked.txt')), 'delegated post-merge review ran on the merged result');
+    assert.match(result.output, /review|Step 7|blocking/i, 'message names the review refusal');
+    assertPendingEvaluation(fx);
+    assert.ok(isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'merge left in place (no automatic revert)');
+    assert.ok(fs.existsSync(fx.meta.absoluteRoot), 'clone kept');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC16: an incomplete post-merge review (command mode without a command) refuses ship-ready', () => {
+  const fx = createPromotableFixture({ configOverrides: { codeReview: { mode: 'command', command: null } } });
+  try {
+    const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /review|Step 7/i, 'message names the incomplete review');
+    assertPendingEvaluation(fx);
+    assert.ok(isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'merge left in place (no automatic revert)');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC17: promoting an already ship-ready run reports the existing promotion without merging again', () => {
+  const fx = createPromotableFixture();
+  try {
+    const first = runPromote(fx.dir, fx.runId);
+    assert.equal(first.status, 0, first.output);
+    assertShipReadyMetadata(fx);
+    const tipAfterFirst = gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]);
+    const countAfterFirst = gitOut(fx.dir, ['rev-list', '--count', PROMOTE_FEATURE_BRANCH]);
+
+    const second = runPromote(fx.dir, fx.runId);
+    assert.equal(second.status, 0, second.output);
+    assert.match(second.output, /already|ship-ready|promoted/i, 'second run reports the existing promotion');
+    assert.ok(second.output.includes(fx.runId) || second.output.includes(PROMOTE_FEATURE_BRANCH), 'report names the promoted run or branch');
+    assert.equal(gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]), tipAfterFirst, 'no second merge moved the feature branch');
+    assert.equal(gitOut(fx.dir, ['rev-list', '--count', PROMOTE_FEATURE_BRANCH]), countAfterFirst, 'no second merge commit was created');
+    assertShipReadyMetadata(fx);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC17: promoting a pending-evaluation run resumes evaluation without merging again', () => {
+  const fx = createPromotableFixture({ gateMode: 'flag' });
+  try {
+    const first = runPromote(fx.dir, fx.runId);
+    assert.notEqual(first.status, 0, first.output);
+    assertPendingEvaluation(fx);
+    const tipAfterMerge = gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]);
+    const countAfterMerge = gitOut(fx.dir, ['rev-list', '--count', PROMOTE_FEATURE_BRANCH]);
+    assert.ok(fs.existsSync(fx.flagPath), 'gate flag fixture is in place');
+
+    fs.rmSync(fx.flagPath, { force: true });
+    const second = runPromote(fx.dir, fx.runId);
+    assert.equal(second.status, 0, second.output);
+    assert.match(second.output, /resum|pending|ship-ready|promot/i, 'resume reports the completed promotion');
+    assert.equal(gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]), tipAfterMerge, 'resume did not merge a second time');
+    assert.equal(gitOut(fx.dir, ['rev-list', '--count', PROMOTE_FEATURE_BRANCH]), countAfterMerge, 'resume created no second merge commit');
+    assertShipReadyMetadata(fx);
+    assert.ok(fs.existsSync(fx.meta.absoluteRoot), 'clone kept through resume');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+// --- Spec 00093 AC18: sandbox fence wrapping of every dispatch prompt ---
+
+function assertSandboxFence(text, fx, label) {
+  const cloneRoot = sandbox.normalizePath(fx.meta.absoluteRoot);
+  const sourceRoot = sandbox.normalizePath(fx.dir);
+  assert.ok(text.includes(cloneRoot), `${label} names the absolute clone root`);
+  assert.match(text, /exclusive/i, `${label} names the clone root as exclusive`);
+  assert.match(text, /working director/i, `${label} names the clone root as the working directory`);
+  assert.ok(text.includes(sourceRoot), `${label} names the source workspace`);
+  assert.match(text, /never write|do not write|must not write|forbidden/i, `${label} prohibits writes to the source workspace`);
+  assert.match(text, /node_modules/, `${label} names the linked node_modules entry`);
+  assert.match(text, /(read-only|never write|do not write|prohibit)[^\n]{0,120}node_modules|node_modules[^\n]{0,120}(read-only|never write|do not write|prohibit)/i, `${label} forbids writes through the node_modules junction`);
+  assert.match(text, /outside (the )?(fence|clone|root)|OS|home director|operating system/i, `${label} prohibits writes outside the fence`);
+  return text.indexOf(cloneRoot);
+}
+
+test('00093 AC18: the sandbox task prompt opens with the fence block; the non-sandbox prompt carries none', () => {
+  const fx = createPromoteFixture();
+  try {
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: fx.meta.absoluteRoot,
+      specSlug: PROMOTE_SLUG,
+      runId: 'run-fence-task',
+      task: { id: 'task-1', title: 'Core', coveredAcs: ['AC1'] },
+      specAcs: [{ id: 'AC1', text: 'The system shall work.' }],
+      absolutePaths: true
+    });
+    const prompt = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    assertSandboxFence(prompt, fx, 'task prompt');
+    const fenceIndex = prompt.search(/exclusive/i);
+    assert.ok(fenceIndex >= 0 && fenceIndex < prompt.indexOf('## Description'), 'fence block appears before the task instructions');
+    assert.ok(fenceIndex < prompt.indexOf('## Assigned Acceptance Criteria'), 'fence block appears before the assigned criteria');
+
+    const relative = implementationRunner.renderTaskPrompt({
+      targetRoot: fx.meta.absoluteRoot,
+      specSlug: PROMOTE_SLUG,
+      runId: 'run-fence-task-rel',
+      task: { id: 'task-1', title: 'Core', coveredAcs: ['AC1'] },
+      specAcs: [{ id: 'AC1', text: 'The system shall work.' }]
+    });
+    const relPrompt = fs.readFileSync(relative.promptFileAbs, 'utf8');
+    assert.doesNotMatch(relPrompt, /exclusive write/i, 'non-sandbox prompt carries no sandbox fence');
+    assert.ok(!relPrompt.includes(sandbox.normalizePath(fx.meta.absoluteRoot)), 'non-sandbox prompt does not name the clone root');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC18: the sandbox judge prompt carries the fence block; the non-sandbox judge prompt carries none', () => {
+  const fx = createPromoteFixture();
+  try {
+    const diff = { files: ['feature.txt'], bytes: 12, text: '+sandbox work\n', truncated: false };
+    const acs = [{ id: 'AC1', text: 'The system shall work.' }];
+    const bundled = scoreEvaluator.buildJudgePrompt({
+      slug: PROMOTE_SLUG,
+      acs,
+      diff,
+      sandboxRoot: fx.meta.absoluteRoot,
+      fenceRoot: fx.meta.absoluteRoot,
+      sourceRoot: fx.dir
+    });
+    assertSandboxFence(bundled.prompt, fx, 'judge prompt');
+    assert.ok(bundled.prompt.search(/exclusive/i) < bundled.prompt.indexOf('## Acceptance criteria'), 'fence appears before the judge task content');
+
+    const plain = scoreEvaluator.buildJudgePrompt({ slug: PROMOTE_SLUG, acs, diff });
+    assert.doesNotMatch(plain.prompt, /exclusive write/i, 'non-sandbox judge prompt carries no fence');
+    assert.ok(!plain.prompt.includes(sandbox.normalizePath(fx.meta.absoluteRoot)));
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC18: the sandbox reviewer prompt carries the fence block; the non-sandbox reviewer prompt carries none', () => {
+  const fx = createPromoteFixture();
+  try {
+    const base = {
+      slug: PROMOTE_SLUG,
+      runId: fx.runId,
+      diff: { files: ['feature.txt'], bytes: 12, text: '+sandbox work\n' },
+      touchedFiles: ['feature.txt'],
+      acs: [{ id: 'AC1', text: 'The system shall work.' }]
+    };
+    const sandboxed = reviewEvaluator.buildReviewerPrompt({
+      ...base,
+      sandboxRoot: fx.meta.absoluteRoot,
+      fenceRoot: fx.meta.absoluteRoot,
+      sourceRoot: fx.dir
+    });
+    assertSandboxFence(sandboxed, fx, 'reviewer prompt');
+    assert.ok(sandboxed.search(/exclusive/i) < sandboxed.indexOf('## Code Diff'), 'fence appears before the review brief body');
+
+    const plain = reviewEvaluator.buildReviewerPrompt(base);
+    assert.doesNotMatch(plain, /exclusive write/i, 'non-sandbox reviewer prompt carries no fence');
+    assert.ok(!plain.includes(sandbox.normalizePath(fx.meta.absoluteRoot)));
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC18: the sandbox fixer prompt carries the fence block; the non-sandbox fixer prompt carries none', () => {
+  const fx = createPromoteFixture();
+  try {
+    const base = {
+      slug: PROMOTE_SLUG,
+      runId: fx.runId,
+      findings: [{ id: 'CR-001', defectClass: 'correctness', severity: 'critical', file: 'feature.txt', line: 1, evidence: 'bad line', otherLocations: [] }],
+      targetFiles: ['feature.txt']
+    };
+    const sandboxed = reviewEvaluator.buildFixerPrompt({
+      ...base,
+      sandboxRoot: fx.meta.absoluteRoot,
+      fenceRoot: fx.meta.absoluteRoot,
+      sourceRoot: fx.dir
+    });
+    assertSandboxFence(sandboxed, fx, 'fixer prompt');
+
+    const plain = reviewEvaluator.buildFixerPrompt(base);
+    assert.doesNotMatch(plain, /exclusive write/i, 'non-sandbox fixer prompt carries no sandbox fence');
+    assert.ok(!plain.includes(sandbox.normalizePath(fx.meta.absoluteRoot)));
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC18: sandbox dispatch envelopes repeat the fence (exclusive root plus working directory)', () => {
+  const fx = createPromoteFixture();
+  try {
+    const cloneRoot = sandbox.normalizePath(fx.meta.absoluteRoot);
+    const sandboxOptions = {
+      sandboxRoot: fx.meta.absoluteRoot,
+      fenceRoot: fx.meta.absoluteRoot,
+      sourceRoot: fx.dir
+    };
+    const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({
+      slug: PROMOTE_SLUG,
+      runId: fx.runId,
+      targetRoot: fx.meta.absoluteRoot,
+      ...sandboxOptions
+    });
+    const reviewerEnvelope = reviewEvaluator.buildReviewerEnvelope({
+      slug: PROMOTE_SLUG,
+      runId: fx.runId,
+      targetRoot: fx.meta.absoluteRoot,
+      ...sandboxOptions
+    });
+    const fixerEnvelope = reviewEvaluator.buildFixerEnvelope({
+      slug: PROMOTE_SLUG,
+      runId: fx.runId,
+      targetRoot: fx.meta.absoluteRoot,
+      findings: [{ id: 'CR-001', file: 'feature.txt', otherLocations: [] }],
+      ...sandboxOptions
+    });
+    for (const [label, envelope] of [['judge', judgeEnvelope], ['reviewer', reviewerEnvelope], ['fixer', fixerEnvelope]]) {
+      const serialized = JSON.stringify(envelope);
+      assert.ok(serialized.includes(cloneRoot), `${label} envelope names the absolute clone root`);
+      assert.match(serialized, /exclusive|fence/i, `${label} envelope repeats the fence`);
+      assert.match(serialized, /working|root|cwd/i, `${label} envelope carries the working directory contract`);
+    }
+    const plainJudge = JSON.stringify(scoreEvaluator.buildJudgeEnvelope({
+      slug: PROMOTE_SLUG, runId: fx.runId, targetRoot: fx.meta.absoluteRoot
+    }));
+    assert.ok(!plainJudge.includes(cloneRoot), 'non-sandbox judge envelope carries no fence root');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+// --- Spec 00093 AC19: sandbox-mode evidence fence-escape rejection ---
+
+function linkCloneNodeModules(fx) {
+  const realPkg = path.join(fx.dir, 'node_modules', 'pkg');
+  fs.mkdirSync(realPkg, { recursive: true });
+  fs.writeFileSync(path.join(realPkg, 'index.js'), 'module.exports = 1;\n');
+  const cloneModules = path.join(fx.meta.absoluteRoot, 'node_modules');
+  if (fs.existsSync(cloneModules)) fs.rmSync(cloneModules, { recursive: true, force: true });
+  fs.symlinkSync(path.join(fx.dir, 'node_modules'), cloneModules, process.platform === 'win32' ? 'junction' : 'dir');
+}
+
+function sandboxEvidenceOptions(fx) {
+  return {
+    expectedTaskId: 'task-1',
+    specAcs: [{ id: 'AC1', text: 'The system shall work.' }],
+    projectRoot: fx.meta.absoluteRoot,
+    sandboxRoot: fx.meta.absoluteRoot,
+    fenceRoot: fx.meta.absoluteRoot
+  };
+}
+
+function sandboxEvidence(filesChanged) {
+  return {
+    taskId: 'task-1',
+    status: 'success',
+    acIds: ['AC1'],
+    filesChanged,
+    tests: [],
+    summary: 'sandbox task evidence'
+  };
+}
+
+test('00093 AC19: sandbox-mode evidence validation rejects paths escaping the clone fence and accepts in-fence paths', () => {
+  const fx = createPromoteFixture();
+  try {
+    linkCloneNodeModules(fx);
+    fs.writeFileSync(path.join(fx.dir, 'outside.txt'), 'outside\n');
+    fs.writeFileSync(path.join(fx.meta.absoluteRoot, 'inside.txt'), 'inside\n');
+    const cloneRoot = fx.meta.absoluteRoot;
+    const escapingCases = [
+      { label: 'parent traversal', changedPath: '../outside.txt', needle: '../outside.txt' },
+      { label: 'absolute path in the real source workspace', changedPath: path.join(fx.dir, 'outside.txt'), needle: 'outside.txt' },
+      { label: 'path through the linked node_modules junction', changedPath: 'node_modules/pkg/index.js', needle: 'node_modules/pkg/index.js' },
+      { label: 'absolute path through the linked node_modules junction', changedPath: path.join(cloneRoot, 'node_modules', 'pkg', 'index.js'), needle: 'node_modules' }
+    ];
+    for (const testCase of escapingCases) {
+      const result = evidenceValidator.validateEvidence(
+        sandboxEvidence([testCase.changedPath]),
+        sandboxEvidenceOptions(fx)
+      );
+      assert.equal(result.valid, false, `${testCase.label} must be rejected: ${JSON.stringify(result.errors)}`);
+      assert.ok(result.errors.join('\n').includes(testCase.needle), `${testCase.label} rejection names the escaping path: ${result.errors.join('; ')}`);
+      assert.equal(result.data, null, `${testCase.label} evidence data is withheld`);
+    }
+    const inside = evidenceValidator.validateEvidence(sandboxEvidence(['inside.txt']), sandboxEvidenceOptions(fx));
+    assert.equal(inside.valid, true, `in-fence path stays valid: ${inside.errors.join('; ')}`);
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+function finishCapturingOutput(options) {
+  const messages = [];
+  const originalError = console.error;
+  const originalLog = console.log;
+  console.error = (...args) => messages.push(args.join(' '));
+  console.log = (...args) => messages.push(args.join(' '));
+  try {
+    return { code: sdwRun.cmdTaskFinish(options), output: messages.join('\n') };
+  } finally {
+    console.error = originalError;
+    console.log = originalLog;
+  }
+}
+
+test('00093 AC19: task finish in a sandbox rejects junction-escaping evidence and creates no checkpoint commit', () => {
+  const fx = createPromoteFixture();
+  try {
+    linkCloneNodeModules(fx);
+    const cloneRoot = fx.meta.absoluteRoot;
+    fs.writeFileSync(path.join(cloneRoot, '.sdw', 'specs', '00001-demo.md'), PROMOTE_SPEC_CONTENT);
+    const state = {
+      runId: fx.runId,
+      specSlug: PROMOTE_SLUG,
+      specPath: '.sdw/specs/00001-demo.md',
+      status: 'in_progress',
+      totalSteps: 8,
+      baseCommit: fx.meta.baseCommit,
+      branching: { featureBranch: `sdw-sandbox/${fx.runId}` },
+      dagTasks: [{ id: 'task-1', title: 'Core', coveredAcs: ['AC1'] }],
+      steps: {
+        4: {
+          name: 'implementation',
+          status: 'awaiting_implementation',
+          tasks: {},
+          dispatch: { activeTaskId: 'task-1', sequence: 1, dispatchedAt: new Date().toISOString(), abandonments: [] }
+        }
+      }
+    };
+    const stateDir = path.join(cloneRoot, '.sdw', 'state');
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(path.join(stateDir, `${fx.runId}.state.json`), JSON.stringify(state, null, 2));
+    const evidencePath = path.join(cloneRoot, 'task-1.evidence.json');
+    fs.writeFileSync(evidencePath, JSON.stringify(sandboxEvidence(['node_modules/pkg/index.js']), null, 2));
+    const headBefore = gitOut(cloneRoot, ['rev-parse', 'HEAD']);
+
+    const result = finishCapturingOutput({ root: cloneRoot, runId: fx.runId, taskId: 'task-1', evidencePath });
+    assert.notEqual(result.code, 0, 'escaping evidence exits non-zero');
+    assert.ok(result.output.includes('node_modules/pkg/index.js'), `rejection names the escaping path: ${result.output}`);
+    assert.equal(gitOut(cloneRoot, ['rev-parse', 'HEAD']), headBefore, 'no checkpoint commit was created');
+    assert.equal(gitOut(cloneRoot, ['tag', '--list', 'sdw-checkpoint-*']), '', 'no checkpoint tag was created');
+    const recorded = stateManager.loadRunState(cloneRoot, fx.runId);
+    const taskRecord = recorded.steps[4].tasks['task-1'];
+    assert.ok(!taskRecord || taskRecord.status !== 'completed', 'the escaping task is not accepted');
+  } finally {
+    removePromoteFixture(fx);
   }
 });
