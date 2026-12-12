@@ -4855,8 +4855,39 @@ function cmdSandbox(options) {
       console.error('Error: --run-id is required for "sandbox promote".');
       return 1;
     }
+    // AC5 outcome lines need the feature branch promoteSandbox resolved.
+    // Derive it from sandbox metadata the same way promoteSandbox does
+    // (promoted branch, else featurePrefix + slug); 'unavailable' with no metadata.
+    let outcomeFeaturePrefix = 'feature/';
+    if (loadedConfig && loadedConfig.branching && typeof loadedConfig.branching.featurePrefix === 'string') {
+      outcomeFeaturePrefix = loadedConfig.branching.featurePrefix;
+    }
+    try {
+      const sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+      if (sdwConfig && typeof sdwConfig.resolveBranching === 'function') {
+        outcomeFeaturePrefix = sdwConfig.resolveBranching(loadedConfig).featurePrefix || outcomeFeaturePrefix;
+      }
+    } catch (e) {}
+    const outcomeFeatureBranch = (runId, result) => {
+      if (result && typeof result === 'object') {
+        const fromResult = result.featureBranch || result.promotedFeatureBranch;
+        if (fromResult) return fromResult;
+      }
+      let metadata = null;
+      try { metadata = sandbox.readMetadata(sourceRoot, runId, sandboxDir); } catch (e) {}
+      if (metadata) {
+        const fromMetadata = metadata.promotedFeatureBranch || metadata.featureBranch || (metadata.promotion && metadata.promotion.featureBranch);
+        if (fromMetadata && fromMetadata !== '-') return fromMetadata;
+        if (metadata.slug) return `${outcomeFeaturePrefix}${metadata.slug}`;
+      }
+      return 'unavailable';
+    };
+    const printOutcome = (runId, status, result) => {
+      console.log(`[sandbox] Promotion outcome for run "${runId}" on feature branch "${outcomeFeatureBranch(runId, result)}": ${status}`);
+    };
     const results = [];
-    for (const runId of runIds) {
+    for (let index = 0; index < runIds.length; index++) {
+      const runId = runIds[index];
       try {
         const result = sandbox.promoteSandbox(sourceRoot, runId, sandboxDir, {
           dryRun: Boolean(options.dryRun),
@@ -4868,8 +4899,15 @@ function cmdSandbox(options) {
         } else {
           console.log(`[sandbox] Promotion for run "${runId}" completed.`);
         }
+        if (result && (result.dryRun || result.status === 'dry-run')) {
+          printOutcome(runId, 'dry-run', result);
+        }
       } catch (err) {
         console.error(`[sandbox] ${err.message}`);
+        printOutcome(runId, /pending[- ]eval/i.test(String((err && err.message) || '')) ? 'pending-eval' : 'refused');
+        for (const laterRunId of runIds.slice(index + 1)) {
+          printOutcome(laterRunId, 'not-attempted');
+        }
         return err && err.exitCode ? err.exitCode : 1;
       }
     }
