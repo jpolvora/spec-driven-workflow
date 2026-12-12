@@ -723,7 +723,19 @@ function syncWorkBranchAfterMerge(config, { item, state, options } = {}) {
     return { status: 'skipped', reason: 'not a git repository', workBranch, integrationBranch };
   }
   if (runGit(config, ['remote', 'get-url', 'origin']).ok) {
-    runGit(config, ['fetch', '-q', 'origin', integrationBranch]);
+    // Fetch with an explicit destination refspec: a bare branch-name fetch
+    // only updates FETCH_HEAD, leaving origin/<integrationBranch> stale, and
+    // preferring that stale ref below would declare the work branch synced
+    // to a tip that does not contain the merged queue item (AC3).
+    const fetched = runGit(config, ['fetch', '-q', 'origin', `+refs/heads/${integrationBranch}:refs/remotes/origin/${integrationBranch}`]);
+    if (!fetched.ok) {
+      return {
+        status: 'failed',
+        workBranch,
+        integrationBranch,
+        reason: `cannot fetch integration branch "${integrationBranch}" from origin: ${fetched.stderr || fetched.stdout || 'git fetch failed'}`
+      };
+    }
   }
   let targetRef = null;
   let targetSha = null;

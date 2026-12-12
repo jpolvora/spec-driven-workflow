@@ -642,6 +642,60 @@ test('AC3: syncWorkBranchAfterMerge refuses a dirty tree without switching branc
   }
 });
 
+test('AC3: syncWorkBranchAfterMerge refreshes origin/<integration> instead of trusting a stale remote-tracking ref', () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-ac3-stale-'));
+  const root = path.join(parent, 'repo');
+  const bare = path.join(parent, 'origin.git');
+  fs.mkdirSync(root, { recursive: true });
+  const git = (cwd, ...args) => {
+    const run = spawnSync('git', args, { cwd, encoding: 'utf8' });
+    if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
+    return String(run.stdout || '').trim();
+  };
+  try {
+    git(root, 'init', '-q');
+    git(root, 'config', 'user.email', 'batch-test@example.invalid');
+    git(root, 'config', 'user.name', 'Batch Test');
+    git(root, 'config', 'commit.gpgsign', 'false');
+    fs.writeFileSync(path.join(root, 'base.txt'), 'base\n', 'utf8');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'base');
+    const baseSha = git(root, 'rev-parse', 'HEAD');
+    git(root, 'branch', '-M', 'develop');
+    git(root, 'clone', '-q', '--bare', root, bare);
+    git(root, 'remote', 'add', 'origin', bare);
+    git(root, 'fetch', '-q', 'origin', '+refs/heads/develop:refs/remotes/origin/develop');
+    // Advance origin/develop past the local work branch, then rewind the
+    // remote-tracking ref to the stale base sha.
+    fs.writeFileSync(path.join(root, 'merged.txt'), 'merged queue item\n', 'utf8');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'merged queue item');
+    const mergedSha = git(root, 'rev-parse', 'HEAD');
+    git(root, 'push', '-q', 'origin', 'develop');
+    git(root, 'update-ref', 'refs/remotes/origin/develop', baseSha);
+    git(root, 'update-ref', 'refs/heads/develop', baseSha);
+    git(root, 'reset', '--hard', '-q', baseSha);
+    git(root, 'checkout', '-q', '-b', 'feature/x', baseSha);
+
+    const config = {
+      root,
+      branching: { workBranch: 'develop', integrationBranch: 'develop', syncWorkBranchAfterMerge: true }
+    };
+    const sync = queue.syncWorkBranchAfterMerge(config, {
+      item: { pullRequest: { number: 125, base: 'develop' } },
+      state: { pullRequest: { number: 125, base: 'develop' } },
+      options: {}
+    });
+
+    assert.equal(sync.status, 'synced', `sync must fast-forward past the stale ref: ${JSON.stringify(sync)}`);
+    assert.equal(sync.sha, mergedSha, 'synced sha is the freshly fetched integration tip');
+    assert.equal(git(root, 'rev-parse', 'develop'), mergedSha, 'work branch moved to the fetched tip');
+    assert.equal(git(root, 'rev-parse', 'origin/develop'), mergedSha, 'remote-tracking ref was refreshed by the fetch');
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
+
 test('AC4: failing required checks keep the item awaiting_merge naming the pull request and the blocking reason', () => {
   const reason = 'failing required checks: test';
   const { root, after, calls, result, output, item } = resumeAwaiting({
