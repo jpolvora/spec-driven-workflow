@@ -337,6 +337,35 @@ test('00094 AC3+AC4: resume redispatch brief states the resolved model and effor
   }
 });
 
+test('00093 AC18: resume redispatch brief repeats the sandbox fence when the target carries a sandbox marker', () => {
+  const root = setupGitRepo({
+    specRel: '.sdw/specs/dispatch-demo.md',
+    specBody: COMPLEX_SPEC,
+    config: { harness: { adapter: 'generic' } }
+  });
+  try {
+    const pause = captureConsole(() => pauseAtDispatch(root));
+    assert.equal(pause.result, 4, `Dispatch pauses at Step 4:\n${pause.output}`);
+    const state = stateManager.findLatestRunState(root);
+    const markerDir = path.join(root, '.sdw', 'sandbox');
+    fs.mkdirSync(markerDir, { recursive: true });
+    fs.writeFileSync(path.join(markerDir, '.sandbox-marker.json'), JSON.stringify({ runId: state.runId, sourceRoot: path.dirname(root) }), 'utf8');
+
+    const { result: code, output } = captureConsole(() => sdwRun.cmdResume({
+      root,
+      runId: state.runId,
+      skipReview: true,
+      skipPr: true
+    }));
+    assert.equal(code, 4, `Resume re-emits the in-flight envelope and pauses:\n${output}`);
+    const window = spawnWindow(output, 'Spawn one subagent for this task only. Give it:');
+    assert.match(window, /Sandbox fence: exclusive write directory/, `Resume brief must repeat the sandbox fence:\n${window}`);
+    assert.ok(window.includes('node_modules junction'), `Resume brief must forbid writes through the junction:\n${window}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('00094 AC4: printed judge spawn instruction states the resolved effort', () => {
   const previous = process.env.SDW_JUDGE_COMMAND;
   const root = setupGitRepo({
