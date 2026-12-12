@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, spawnSync } = require('child_process');
 const { parseAcceptanceCriteria } = require('./dag_planner.cjs');
+const sandbox = require('./sandbox.cjs');
 
 const CRITICITY_LEVELS = ['permissive', 'strict', 'perfectionist'];
 const DEFAULT_CRITICITY = 'strict';
@@ -20,6 +21,14 @@ const CRITICITY_RUBRIC = {
 
 function normalizePath(p) {
   return p.replace(/\\/g, '/');
+}
+
+function followUpRootFlag(root) {
+  try {
+    return root && sandbox.readMarker(root) ? ` --root "${normalizePath(path.resolve(root))}"` : '';
+  } catch (_) {
+    return '';
+  }
 }
 
 function getTouchedFiles(baseCommit, projectRoot) {
@@ -229,7 +238,7 @@ function buildJudgeEnvelope(options) {
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.promptFileRel,
     verdictFile: paths.verdictFileRel,
-    submitCommand: `node "${resolvedSkillsRoot}/sdw-run/scripts/sdw_run.cjs" score submit --run-id ${runId} --verdict ${paths.verdictFileRel}`
+    submitCommand: `node "${resolvedSkillsRoot}/sdw-run/scripts/sdw_run.cjs" score submit --run-id ${runId} --verdict ${paths.verdictFileRel}${followUpRootFlag(targetRoot)}`
   };
 }
 
