@@ -1,10 +1,13 @@
 'use strict';
 
-// Spec 00095 AC1-AC4: sdw-batch shall await pull-request convergence and
+// Spec 00095 AC1-AC8: sdw-batch shall await pull-request convergence and
 // merge before starting the next queued spec. An item is not done because
 // its run exited 0; with automation.autoMerge enabled it is done when its
 // pull request landed. The batch records awaiting_merge, pauses, and on
 // resume reconciles the observed pull-request state before advancing.
+// With autoMerge disabled it advances on run completion, recording the
+// open pull request (AC5); Step 8 records the merge outcome in run state
+// (AC6); summary/status show awaiting_merge items (AC7).
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,6 +17,17 @@ const os = require('os');
 const { spawnSync } = require('child_process');
 
 const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const CLI = path.join(__dirname, '..', 'skills', 'sdw-batch', 'scripts', 'sdw_batch.cjs');
+
+// Spec 027: Step 5 delegates scoring to a judge; wire the deterministic stub
+// so the AC6 sdw-run integration test runs unattended past Step 4.
+require('./fixtures/judge_env.cjs').installJudgeEnv();
+const JUDGE_STUB = path.resolve(__dirname, 'fixtures', 'judge_stub.cjs');
+function judgeScoring(mode = 'all') {
+  return { judgeCommand: `node "${JUDGE_STUB}" {promptFile} {verdictFile} ${mode}` };
+}
 
 function writeSpec(root, name, slug) {
   const specsDir = path.join(root, '.sdw', 'specs');
@@ -545,6 +559,375 @@ test('AC4/AC2: an unrecognized observed pull-request state is rejected descripti
       text.includes('SOME_FUTURE_STATE') || /unknown|unrecognized|unexpected|unrecognised/i.test(text),
       'the rejection describes the unrecognized observed state'
     );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC5: with automation.autoMerge disabled the batch advances on run
+// completion as today, recording the open pull request number and state.
+// ---------------------------------------------------------------------------
+
+test('AC5: autoMerge disabled in config advances on run completion with an open pull request, recording its number and state', () => {
+  const { root, specs } = setupProject({ autoMerge: false });
+  try {
+    const calls = [];
+    const { result } = captureAll(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      // Deliberately no options.autoMerge: the disabled config decides.
+      _invoke: ({ runId }) => {
+        calls.push(runId);
+        writeRunState(root, runId, {
+          deliveryCommit: `commit-${calls.length}`,
+          pullRequest: openPr(calls.length === 1 ? 122 : 123, calls.length === 1 ? {} : { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    }));
+
+    assert.equal(result, 0, 'with autoMerge disabled the queue completes on run completion');
+    assert.equal(calls.length, 2, 'the next spec is delegated without waiting for the open pull request');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.status, 'completed');
+    assert.deepEqual(manifest.queue.map(item => item.status), ['completed', 'completed']);
+    assert.equal(itemPrNumber(manifest.queue[0]), '122', 'the advanced item records the open pull request number');
+    assert.equal(itemPrState(manifest.queue[0]), 'OPEN', 'the advanced item records the open pull request state');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC5: autoMerge disabled by option (--no-auto-merge) overrides an enabled config and advances, recording the open pull request', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  try {
+    const calls = [];
+    const { result } = captureAll(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      autoMerge: false,
+      _invoke: ({ runId }) => {
+        calls.push(runId);
+        writeRunState(root, runId, {
+          deliveryCommit: `commit-${calls.length}`,
+          pullRequest: openPr(calls.length === 1 ? 122 : 123, calls.length === 1 ? {} : { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    }));
+
+    assert.equal(result, 0);
+    assert.equal(calls.length, 2, 'no awaiting_merge pause when auto-merge is disabled by option');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.queue[0].status, 'completed');
+    assert.equal(itemPrNumber(manifest.queue[0]), '122');
+    assert.equal(itemPrState(manifest.queue[0]), 'OPEN');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC5: resume with autoMerge disabled clears an awaiting_merge item on its recorded open pull request and advances', () => {
+  const { root, specs } = setupProject({ autoMerge: false });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: openPr(122),
+    merge: mergeRefused()
+  });
+  try {
+    const calls = [];
+    const { result } = captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: false,
+      _invoke: (args) => {
+        calls.push(args);
+        writeRunState(root, args.runId, {
+          deliveryCommit: 'commit-2',
+          pullRequest: openPr(123, { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    }));
+
+    assert.equal(result, 0, 'a disabled autoMerge resume advances instead of waiting for the merge');
+    assert.equal(calls.length, 1, 'only the next spec is delegated; the delivered item is not re-executed');
+    assert.notEqual(calls[0].runId, runId);
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
+    assert.equal(itemPrNumber(after.queue[0]), '122', 'the open pull request number stays recorded');
+    assert.equal(itemPrState(after.queue[0]), 'OPEN', 'the open pull request state stays recorded');
+    assert.equal(after.queue[1].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC6: Step 8 records the merge attempt outcome (requested, attempted,
+// ok, reason) and the observed merged state in run state, and batch
+// reconciliation reads those recorded facts.
+// ---------------------------------------------------------------------------
+
+test('AC6: sdw-run Step 8 records the ship-pr merge outcome and convergence facts in run state', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-ac6-'));
+  const priorArgvFile = process.env.SDW_FAKE_SHIP_ARGV;
+  try {
+    const specDir = path.join(root, '.sdw', 'specs');
+    const stateDir = path.join(root, '.sdw', 'state');
+    fs.mkdirSync(specDir, { recursive: true });
+    fs.mkdirSync(stateDir, { recursive: true });
+    const slug = 'merge-recording';
+    fs.writeFileSync(path.join(specDir, `${slug}.md`), [
+      '---',
+      `slug: ${slug}`,
+      `title: ${slug}`,
+      '---',
+      `# ${slug}`,
+      '',
+      '## Acceptance Criteria',
+      '',
+      '- AC1: The system shall record the merge outcome.',
+      ''
+    ].join('\n'), 'utf8');
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+      automation: { autoShip: true, autoMerge: true },
+      scmProvider: 'none'
+    }, null, 2), 'utf8');
+
+    // Fake skills root: every real skill is linked through, except
+    // sdw-ship-pr, which is replaced by a stub reporting a refused merge
+    // for open PR #122 (the real ship-pr report shape: no PR state field).
+    const realSkillsRoot = path.join(__dirname, '..', 'skills');
+    const fakeRoot = path.join(root, 'fake-skills');
+    fs.mkdirSync(fakeRoot, { recursive: true });
+    for (const entry of fs.readdirSync(realSkillsRoot)) {
+      if (!entry.startsWith('sdw-')) continue;
+      const realEntry = path.join(realSkillsRoot, entry);
+      if (!fs.statSync(realEntry).isDirectory()) continue;
+      if (entry === 'sdw-ship-pr') continue;
+      fs.symlinkSync(realEntry, path.join(fakeRoot, entry), 'dir');
+    }
+    const fakeShipDir = path.join(fakeRoot, 'sdw-ship-pr', 'scripts');
+    fs.mkdirSync(fakeShipDir, { recursive: true });
+    fs.writeFileSync(path.join(fakeRoot, 'sdw-ship-pr', 'SKILL.md'), '# sdw-ship-pr (fake)\n', 'utf8');
+    const argvFile = path.join(root, 'ship-argv.json');
+    process.env.SDW_FAKE_SHIP_ARGV = argvFile;
+    fs.writeFileSync(path.join(fakeShipDir, 'sdw_ship_pr.cjs'), [
+      "'use strict';",
+      "const fs = require('fs');",
+      "if (process.env.SDW_FAKE_SHIP_ARGV) { try { fs.writeFileSync(process.env.SDW_FAKE_SHIP_ARGV, JSON.stringify(process.argv)); } catch (e) {} }",
+      'const report = {',
+      '  success: true,',
+      "  shipStatus: 'delivered',",
+      '  blocking: false,',
+      '  pushed: false,',
+      "  pullRequest: { number: 122, url: 'https://example.invalid/pull/122', head: 'feature/merge-recording', base: 'develop', reused: false, dryRun: false },",
+      "  merge: { requested: true, attempted: true, ok: false, reason: 'merge refused: checks pending', error: 'merge refused: checks pending' },",
+      "  branchingSync: { status: 'skipped', reason: 'pull request not observed as MERGED', workBranch: 'develop', integrationBranch: 'develop' },",
+      "  reviewConvergence: { enabled: true, converged: false, rounds: 1, resolvedThreads: 0, activeThreads: 0, pendingThreads: [], failingChecks: ['test'], issuesFixed: [] }",
+      '};',
+      'console.log(JSON.stringify(report));',
+      ''
+    ].join('\n'), 'utf8');
+
+    const runId = `run-${Date.now()}-${slug}`;
+    const { result: exitCode } = captureAll(() => sdwRun.cmdRun({
+      root,
+      specPath: `.sdw/specs/${slug}.md`,
+      runId,
+      skillsRoot: fakeRoot,
+      minScore: 0,
+      skipReview: true,
+      skipPr: false,
+      implementation: {
+        mode: 'command',
+        segregateTests: false,
+        command: `node -e "const fs = require('fs'); fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify({ taskId: process.env.SDW_TASK_ID, acIds: ['AC1'], filesChanged: ['.sdw/specs/${slug}.md'], summary: 'merge recording done' }));"`
+      },
+      scoring: judgeScoring()
+    }));
+
+    assert.equal(exitCode, 0, 'a single run still reports delivered when its merge attempt was refused (fire-and-forget unchanged)');
+    assert.ok(fs.existsSync(argvFile), 'the fake sdw-ship-pr was invoked through the skills root');
+    const shipArgv = JSON.parse(fs.readFileSync(argvFile, 'utf8'));
+    assert.ok(shipArgv.includes('--merge'), 'autonomous delivery requests the merge from sdw-ship-pr');
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.status, 'completed');
+    const recordedMerge = state.merge;
+    assert.ok(recordedMerge && typeof recordedMerge === 'object', 'run state top level records the Step 8 merge outcome (state.merge)');
+    assert.equal(recordedMerge.requested, true, 'the merge outcome records requested');
+    assert.equal(recordedMerge.attempted, true, 'the merge outcome records attempted');
+    assert.equal(recordedMerge.ok, false, 'the merge outcome records ok=false for a refused merge');
+    assert.match(String(recordedMerge.reason || recordedMerge.error || ''), /merge refused/i, 'the merge outcome records the refusal reason');
+    assert.ok(state.pullRequest, 'run state records the pull request');
+    assert.equal(state.pullRequest.number, 122);
+    const step8Merge = state.steps && state.steps[8] && state.steps[8].output && state.steps[8].output.merge;
+    assert.ok(step8Merge && typeof step8Merge === 'object', 'steps[8] output records the merge outcome');
+    assert.equal(step8Merge.ok, false);
+    assert.equal(step8Merge.requested, true);
+    assert.equal(step8Merge.attempted, true);
+    assert.deepEqual(
+      state.reviewConvergence && state.reviewConvergence.failingChecks,
+      ['test'],
+      'run state top level records the convergence facts batch reconciliation reads'
+    );
+    const observedNotMerged = (state.branchingSync && state.branchingSync.status === 'skipped')
+      || (state.steps[8].output.branchingSync && state.steps[8].output.branchingSync.status === 'skipped')
+      || recordedMerge.ok === false;
+    assert.ok(observedNotMerged, 'run state records that the pull request was not observed as MERGED');
+  } finally {
+    if (priorArgvFile === undefined) delete process.env.SDW_FAKE_SHIP_ARGV;
+    else process.env.SDW_FAKE_SHIP_ARGV = priorArgvFile;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC6: batch reconciliation reads recorded facts with no observer: a recorded refused merge keeps awaiting_merge and names the reason', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: openPr(122),
+    merge: mergeRefused({ reason: 'merge refused: checks pending' }),
+    reviewConvergence: { converged: false, failingChecks: ['test'], activeThreads: 2 },
+    branchingSync: {
+      status: 'skipped',
+      reason: 'pull request not observed as MERGED',
+      workBranch: 'develop',
+      integrationBranch: 'develop'
+    }
+  });
+  try {
+    const calls = [];
+    // No observer seam at all: only the recorded run state can name the block.
+    const { result, output } = captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: (args) => { calls.push(args); return 0; }
+    }));
+
+    assert.notEqual(result, 0);
+    assert.equal(calls.length, 0, 'no spec is delegated on recorded refused facts alone');
+    const after = queue.loadManifest(config, manifest.batchId);
+    const item = after.queue[0];
+    assert.equal(item.status, 'awaiting_merge');
+    assert.equal(after.queue[1].status, 'pending');
+    assert.equal(after.status, 'paused');
+    assert.equal(itemPrNumber(item), '122');
+    const text = combinedText(output, after, item);
+    assert.ok(text.includes('122'), 'the recorded-fact pause names PR #122');
+    assert.match(text, /merge refused/i, 'the pause names the recorded merge refusal');
+    assert.match(text, /test/, 'the pause names the recorded failing check');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC6: batch reconciliation reads recorded facts with no observer: a recorded MERGED state clears the item without re-execution', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: mergedPr(122),
+    merge: { requested: true, attempted: true, ok: true, reason: null },
+    branchingSync: { status: 'synced', workBranch: 'develop', integrationBranch: 'develop' }
+  });
+  try {
+    const calls = [];
+    const { result } = captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: (args) => {
+        calls.push(args);
+        writeRunState(root, args.runId, {
+          deliveryCommit: 'commit-2',
+          pullRequest: mergedPr(123, { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    }));
+
+    assert.equal(result, 0, 'the recorded MERGED fact clears the item and completes the queue');
+    assert.equal(calls.length, 1, 'only the next spec is delegated');
+    assert.notEqual(calls[0].runId, runId, 'the cleared item is never re-executed');
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.ok(['completed', 'merged'].includes(after.queue[0].status));
+    assert.ok(itemShowsMerged(after.queue[0]), 'the cleared item records the observed MERGED state');
+    assert.equal(itemPrNumber(after.queue[0]), '122');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC7: the batch summary and `sdw-batch status` show awaiting_merge items
+// with their pull request number and observed state.
+// ---------------------------------------------------------------------------
+
+function pausedAwaitingProject() {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const { result, output } = captureAll(() => queue.runBatch(specs, {
+    root,
+    noSync: true,
+    autoMerge: true,
+    _invoke: ({ runId }) => {
+      writeRunState(root, runId, {
+        deliveryCommit: 'commit-1',
+        pullRequest: openPr(122),
+        merge: mergeRefused(),
+        branchingSync: {
+          status: 'skipped',
+          reason: 'pull request not observed as MERGED',
+          workBranch: 'develop',
+          integrationBranch: 'develop'
+        }
+      });
+      return 0;
+    }
+  }));
+  assert.notEqual(result, 0, 'fixture: the batch pauses awaiting_merge');
+  const manifest = queue.loadManifest(queue.loadConfig(root));
+  assert.equal(manifest.queue[0].status, 'awaiting_merge', 'fixture: item 1 is awaiting_merge');
+  return { root, manifest, output };
+}
+
+test('AC7: the batch summary shows the awaiting_merge item with its pull request number and observed state', () => {
+  const { root, manifest, output } = pausedAwaitingProject();
+  try {
+    assert.match(output, /SDW Batch Execution Summary/, 'the pause prints the batch summary');
+    const line = output.split('\n').find(l => l.includes('awaiting_merge') && l.includes('00001-alpha'));
+    assert.ok(line, 'the summary has a row for the awaiting_merge item');
+    assert.ok(line.includes('122'), `the summary row names PR #122 (row: ${line})`);
+    assert.ok(line.includes('OPEN'), `the summary row shows the observed state OPEN (row: ${line})`);
+    assert.equal(itemPrNumber(manifest.queue[0]), '122');
+    assert.equal(itemPrState(manifest.queue[0]), 'OPEN');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC7: sdw-batch status shows the awaiting_merge item with its pull request number and observed state', () => {
+  const { root, manifest } = pausedAwaitingProject();
+  try {
+    const run = spawnSync(process.execPath, [CLI, 'status', manifest.batchId, '--root', root], {
+      cwd: root,
+      encoding: 'utf8'
+    });
+    assert.equal(run.status, 0, `sdw-batch status exits 0 (stderr: ${run.stderr})`);
+    const line = String(run.stdout || '').split('\n').find(l => l.includes('awaiting_merge'));
+    assert.ok(line, `status output has a line for the awaiting_merge item (stdout: ${run.stdout})`);
+    assert.ok(line.includes('122'), `the status line names PR #122 (line: ${line})`);
+    assert.ok(line.includes('OPEN'), `the status line shows the observed state OPEN (line: ${line})`);
+    assert.match(String(run.stdout), new RegExp(manifest.batchId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'status names the batch');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
