@@ -3,9 +3,21 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const sandbox = require('./sandbox.cjs');
 
 const VALID_ADAPTERS = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic', 'dsh'];
 const VALID_EFFORTS = ['low', 'medium', 'high'];
+
+// Single sandbox-root flag shared by every follow-up command emitter
+// (sdw_run, score_evaluator, review_evaluator). Emits --root only when
+// root is a sandbox clone (CR-002: one copy, no drift).
+function followUpRootFlag(root) {
+  try {
+    return root && sandbox.readMarker(root) ? ` --root "${sandbox.normalizePath(path.resolve(root))}"` : '';
+  } catch (_) {
+    return '';
+  }
+}
 
 /**
  * Detects the active runtime agent harness by inspecting environment variables and process markers (AC2).
@@ -267,5 +279,6 @@ module.exports = {
   VALID_EFFORTS,
   detectHarness,
   formatDispatch,
-  formatConfirmation
+  formatConfirmation,
+  followUpRootFlag
 };

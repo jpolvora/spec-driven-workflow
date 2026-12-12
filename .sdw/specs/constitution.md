@@ -1,16 +1,16 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-12 · Specs folded: 62 · Areas: 15
+- Updated: 2026-12-12 · Specs folded: 63 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 62 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 63 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 15 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 16 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 4 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -92,4 +92,5 @@ The product is currently delivered by 62 implemented specification(s) across 15 
 | 60 | 00091 | 00091-feat-add-dsh-deepseek-harness-as-an-auto | feat: add dsh harness adapter and refresh official CLI dispatch parameters | general |
 | 61 | 00092 | 00092-sdw-static-site-github-pages | SDW static presentation site (GitHub Pages) mirroring workflow-skills | scm |
 | 62 | 00093 | 00093-sdw-run-sandbox-promote | SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace | sdw-run |
+| 63 | 00094 | 00094-fix-sdw-run-dispatch-envelopes-hide-reso | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root | sdw-run |
 <!-- /sdw-constitution:managed -->

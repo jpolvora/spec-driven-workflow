@@ -91,7 +91,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00091 | 00091-feat-add-dsh-deepseek-harness-as-an-auto | feat: add dsh (DeepSeek Harness) as an auto-detectable and configurable harness adapter | completed | medium | local | 2026-12-11 | PASS | - |
 | 00092 | 00092-sdw-static-site-github-pages | SDW static presentation site (GitHub Pages) mirroring workflow-skills | completed | medium | local | 2026-12-11 | PASS | - |
 | 00093 | 00093-sdw-run-sandbox-promote | SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace | completed | medium | local | 2026-12-11 | PASS | - |
-| 00094 | 00094-fix-sdw-run-dispatch-envelopes-hide-reso | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root | pending | medium | local | 2026-12-11 | PASS | - |
+| 00094 | 00094-fix-sdw-run-dispatch-envelopes-hide-reso | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root | completed | medium | local | 2026-12-11 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

@@ -310,11 +310,7 @@ function normalizePath(p) {
 // Emitted commands must work under any install topology (spec 026 AC10): resolve
 // this CLI from its own location instead of assuming {projectRoot}/skills exists.
 function followUpRootFlag(root) {
-  try {
-    return sandbox.readMarker(root) ? ` --root "${normalizePath(root)}"` : '';
-  } catch (e) {
-    return '';
-  }
+  return harnessAdapters.followUpRootFlag(root);
 }
 
 function runCommandPath() {
@@ -2180,16 +2176,17 @@ function cmdRun(options) {
         if (isSubagent) {
           console.log(`\n[Step 5: Conformance Scoring] Dispatched fresh-context judge subagent [mode: subagent, criticity: ${judgeBundle.criticity}].`);
           console.log(`Judge envelope: ${JSON.stringify(envelope, null, 2)}`);
-          console.log(`Spawn one fresh-context subagent to evaluate conformance against ${judgePaths.promptFileRel}`);
+          const judgeModelEffort = formatModelEffortInstruction((envelope && envelope.model) || judgeMeta.model, (envelope && envelope.effort) || judgeMeta.effort);
+          console.log(`Spawn one fresh-context subagent to evaluate conformance against ${judgePaths.promptFileRel}${judgeModelEffort ? ` ${judgeModelEffort}` : ''}`);
           console.log(`When the judge subagent completes, submit the verdict JSON with:`);
-          console.log(`  node "${runCommandPath()}" score submit --run-id ${state.runId} --verdict ${judgePaths.verdictFileRel}`);
+          console.log(`  node "${runCommandPath()}" score submit --run-id ${state.runId} --verdict ${judgePaths.verdictFileRel}${followUpRootFlag(targetRoot)}`);
         } else {
           console.log(`\n[Step 5: Conformance Scoring] Status: awaiting_judgment (criticity: ${judgeBundle.criticity}).`);
           console.log(`Judge context is fenced to the acceptance criteria and the generated diff only (${judgeBundle.diffBytes} bytes${judgeBundle.diffTruncated ? ', truncated' : ''}).`);
           console.log(`  Prompt:  ${judgePaths.promptFileRel}`);
           console.log(`  Verdict: ${judgePaths.verdictFileRel}`);
           console.log(`\nJudge each criterion against the diff, write the verdict JSON, then submit it with:`);
-          console.log(`  node "${runCommandPath()}" score submit --run-id ${state.runId} --verdict <verdictFile>`);
+          console.log(`  node "${runCommandPath()}" score submit --run-id ${state.runId} --verdict <verdictFile>${followUpRootFlag(targetRoot)}`);
         }
         options._runResult = {
           runId: state.runId,
@@ -2545,7 +2542,7 @@ function cmdRun(options) {
         console.log(`\n[Step 7: Delegated Review] Status: awaiting_review [round: ${currentRound}/${reviewConfig.maxIterations}, mode: subagent]`);
         console.log(`Review report expected at: ${paths.reportFileRel}`);
         console.log(`Submit the review report with:`);
-        console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${paths.reportFileRel}`);
+        console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${paths.reportFileRel}${followUpRootFlag(targetRoot)}`);
         options._runResult = {
           runId: state.runId,
           status: 'awaiting_review',
@@ -2565,7 +2562,7 @@ function cmdRun(options) {
         console.log(`\n[Step 7: Delegated Review] Status: awaiting_review_fix [round: ${currentRound}/${reviewConfig.maxIterations}]`);
         console.log(`Fix evidence expected at: ${paths.fixEvidenceFileRel}`);
         console.log(`Submit fix evidence with:`);
-        console.log(`  node "${runCommandPath()}" review fix-finish --run-id ${state.runId} --evidence ${paths.fixEvidenceFileRel}`);
+        console.log(`  node "${runCommandPath()}" review fix-finish --run-id ${state.runId} --evidence ${paths.fixEvidenceFileRel}${followUpRootFlag(targetRoot)}`);
         options._runResult = {
           runId: state.runId,
           status: 'awaiting_review_fix',
@@ -2655,9 +2652,10 @@ function cmdRun(options) {
 
       console.log(`\n[Step 7: Delegated Review] Dispatched fresh-context reviewer subagent [round: ${currentRound}/${reviewConfig.maxIterations}, mode: subagent]`);
       console.log(`Reviewer envelope: ${JSON.stringify(envelope, null, 2)}`);
-      console.log(`Spawn one fresh-context reviewer subagent to evaluate code changes against ${reviewPaths.promptFileRel}`);
+      const reviewerModelEffort = formatModelEffortInstruction(envelope && envelope.model, envelope && envelope.effort);
+      console.log(`Spawn one fresh-context reviewer subagent to evaluate code changes against ${reviewPaths.promptFileRel}${reviewerModelEffort ? ` ${reviewerModelEffort}` : ''}`);
       console.log(`When review completes, submit report JSON with:`);
-      console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${reviewPaths.reportFileRel}`);
+      console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${reviewPaths.reportFileRel}${followUpRootFlag(targetRoot)}`);
 
       options._runResult = {
         runId: state.runId,
@@ -3214,6 +3212,29 @@ function readSpecAcsForState(targetRoot, state) {
   }
 }
 
+function formatModelEffortInstruction(model, effort) {
+  const parts = [];
+  if (model === 'current') {
+    parts.push('Use model "current": inherit the current host model');
+  } else if (model) {
+    parts.push(`Use model "${model}"`);
+  }
+  if (effort) {
+    parts.push(`use effort "${effort}" (effort/variant where the host harness supports it)`);
+  }
+  return parts.length ? `${parts.join('; ')}.` : '';
+}
+
+// Dispatch-role inference for legacy/hand-authored ids only. Bare planner
+// ids (`task-<n>`, the non-segregated default) carry no role, so they must
+// not acquire the `implementation` llmConfig role by id shape (CR-001).
+function inferTaskRoleFromId(taskId) {
+  if (!taskId || typeof taskId !== 'string') return undefined;
+  if (taskId.endsWith('-impl')) return 'implementation';
+  if (taskId.endsWith('-test')) return 'test_author';
+  return undefined;
+}
+
 /**
  * Dispatches the next ready DAG task (Spec 028 AC4-AC8).
  * Exactly one task may be in flight: a second dispatch is rejected.
@@ -3287,7 +3308,7 @@ function dispatchNextTask(context) {
   const rootFlag = sandboxed ? ` --root "${normalizePath(targetRoot)}"` : '';
 
   const previous = tasks[ready.id] || {};
-  const taskRole = ready.role || (ready.id.endsWith('-impl') ? 'implementation' : (ready.id.endsWith('-test') ? 'test_author' : undefined));
+  const taskRole = ready.role || inferTaskRoleFromId(ready.id);
   dispatch.activeTaskId = ready.id;
   dispatch.sequence = (dispatch.sequence || 0) + 1;
   dispatch.dispatchedAt = new Date().toISOString();
@@ -3296,7 +3317,9 @@ function dispatchNextTask(context) {
   tasks[ready.id] = {
     ...previous,
     id: ready.id,
-    role: taskRole,
+    // Persist only the planner-declared role: `task finish` feeds this value into
+    // evidence validation, where 'implementation' rejects every test-file edit.
+    role: ready.role,
     title: ready.title,
     status: 'dispatched',
     promptPath: displayPrompt,
@@ -3333,11 +3356,16 @@ function dispatchNextTask(context) {
     effort: taskEffort
   }, { config, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || config.availableModels });
 
+  tasks[ready.id].harnessAdapter = dispatchPayload.harness;
+  tasks[ready.id].model = dispatchPayload.model;
+  tasks[ready.id].effort = dispatchPayload.effort;
+  const taskModelEffort = formatModelEffortInstruction(dispatchPayload.model, dispatchPayload.effort);
+
   const envelope = {
     runId: state.runId,
     specSlug,
     taskId: ready.id,
-    role: ready.role,
+    role: taskRole,
     title: ready.title,
     status: 'dispatched',
     sequence: dispatch.sequence,
@@ -3349,7 +3377,7 @@ function dispatchNextTask(context) {
     acIds: ready.coveredAcs || [],
     dependencies: ready.dependencies || [],
     harness: dispatchPayload,
-    subagentBrief: `Spawn one subagent for this task only. Give it: read ${sandboxed ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${sandboxed ? ` Run every command with cwd "${displayWorkingDir}". Sandbox fence: exclusive write directory and working directory "${displayWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
+    subagentBrief: `Spawn one subagent for this task only. Give it: read ${sandboxed ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${taskModelEffort ? ` ${taskModelEffort}` : ''}${sandboxed ? ` Run every command with cwd "${displayWorkingDir}". Sandbox fence: exclusive write directory and working directory "${displayWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
     finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${ready.id} --evidence ${evidenceArg}${rootFlag}`
   };
 
@@ -3377,6 +3405,16 @@ function printDispatchEnvelope(envelope, state, options) {
   console.log(`  Spec:     ${envelope.specPath}`);
   if (envelope.harness) {
     console.log(`  Harness:  ${envelope.harness.harness} (mode: ${envelope.harness.mode})`);
+    if (envelope.harness.model) {
+      console.log(`  Model:    ${envelope.harness.model}`);
+    }
+    if (envelope.harness.effort) {
+      console.log(`  Effort:   ${envelope.harness.effort}`);
+    }
+    const harnessCommand = envelope.harness.command || envelope.harness.instruction;
+    if (harnessCommand) {
+      console.log(`  Harness command: ${harnessCommand}`);
+    }
   }
   console.log(`\nSpawn one subagent for this task only:`);
   console.log(`  ${envelope.subagentBrief}`);
@@ -3914,16 +3952,17 @@ function cmdResume(options) {
             } catch (_) {}
           }
           const resumeAdapter = (resumeConfig && resumeConfig.harness && resumeConfig.harness.adapter) || 'auto';
-          const resumeModel = activeTask.model || resumeSpecFrontmatter.model;
-          const resumeEffort = activeTask.effort || resumeSpecFrontmatter.effort;
+          const resumeModel = activeRecord.model || activeTask.model || resumeSpecFrontmatter.model;
+          const resumeEffort = activeRecord.effort || activeTask.effort || resumeSpecFrontmatter.effort;
           const resumeDispatch = harnessAdapters.formatDispatch(resumeAdapter, {
             taskId: dispatch.activeTaskId,
-            role: activeRecord.role || activeTask.role,
+            role: activeRecord.role || activeTask.role || inferTaskRoleFromId(dispatch.activeTaskId),
             title: activeRecord.title || activeTask.title || dispatch.activeTaskId,
             promptFile: activeRecord.promptPath || null,
             model: resumeModel,
             effort: resumeEffort
           }, { config: resumeConfig, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || resumeConfig.availableModels });
+          const resumeModelEffort = formatModelEffortInstruction(resumeDispatch.model, resumeDispatch.effort);
 
           const envelope = {
             runId: state.runId,
@@ -3940,8 +3979,8 @@ function cmdResume(options) {
             acIds: activeRecord.coveredAcs || activeTask.coveredAcs || [],
             dependencies: activeRecord.dependencies || activeTask.dependencies || [],
             harness: resumeDispatch,
-            subagentBrief: `Spawn one subagent for this task only. Give it: read ${activeRecord.promptPath} and execute it exactly as written, then report back per its report contract.`,
-            finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${dispatch.activeTaskId} --evidence ${sandbox.readMarker(targetRoot) ? `"${activeRecord.evidencePath}"` : activeRecord.evidencePath}${sandbox.readMarker(targetRoot) ? ` --root "${normalizePath(targetRoot)}"` : ''}`
+            subagentBrief: `Spawn one subagent for this task only. Give it: read ${activeRecord.promptPath} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}`,
+            finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${dispatch.activeTaskId} --evidence ${sandbox.readMarker(targetRoot) ? `"${activeRecord.evidencePath}"` : activeRecord.evidencePath}${followUpRootFlag(targetRoot)}`
           };
           printDispatchEnvelope(envelope, state, options);
           console.log(`\n[sdw-run resume] Task "${dispatch.activeTaskId}" is still in flight. If that worker is gone, release it with:`);
@@ -4416,9 +4455,10 @@ function cmdReviewSubmit(options) {
   console.log(`[sdw-run review submit] ${validation.data.blockingCount} blocking finding(s) identified in round ${currentRound}.`);
   console.log(`Initiating remediation round ${currentRound}/${maxIterations}.`);
   console.log(`Fixer envelope: ${JSON.stringify(fixerEnvelope, null, 2)}`);
-  console.log(`Spawn fresh fixer subagent scoped to: ${fixerEnvelope.targetFiles.join(', ')}`);
+  const fixerModelEffort = formatModelEffortInstruction(fixerEnvelope.model, fixerEnvelope.effort);
+  console.log(`Spawn fresh fixer subagent scoped to: ${fixerEnvelope.targetFiles.join(', ')}${fixerModelEffort ? ` ${fixerModelEffort}` : ''}`);
   console.log(`When fix is applied, submit fix evidence with:`);
-  console.log(`  node "${runCommandPath()}" review fix-finish --run-id ${state.runId} --evidence ${paths.fixEvidenceFileRel}`);
+  console.log(`  node "${runCommandPath()}" review fix-finish --run-id ${state.runId} --evidence ${paths.fixEvidenceFileRel}${followUpRootFlag(targetRoot)}`);
   return 0;
 }
 
@@ -4592,7 +4632,7 @@ function cmdReviewFixFinish(options) {
   console.log(`[sdw-run review fix-finish] Advanced to review round ${nextRound}/${maxIterations}.`);
   console.log(`Dispatched fresh reviewer envelope: ${JSON.stringify(nextEnvelope, null, 2)}`);
   console.log(`Re-evaluate updated diff and submit review report with:`);
-  console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${paths.reportFileRel}`);
+  console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${paths.reportFileRel}${followUpRootFlag(targetRoot)}`);
   return 0;
 }
 
