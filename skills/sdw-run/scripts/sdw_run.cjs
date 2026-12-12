@@ -3202,6 +3202,16 @@ function formatModelEffortInstruction(model, effort) {
   return parts.length ? `${parts.join('; ')}.` : '';
 }
 
+// Dispatch-role inference for legacy/hand-authored ids only. Bare planner
+// ids (`task-<n>`, the non-segregated default) carry no role, so they must
+// not acquire the `implementation` llmConfig role by id shape (CR-001).
+function inferTaskRoleFromId(taskId) {
+  if (!taskId || typeof taskId !== 'string') return undefined;
+  if (taskId.endsWith('-impl')) return 'implementation';
+  if (taskId.endsWith('-test')) return 'test_author';
+  return undefined;
+}
+
 /**
  * Dispatches the next ready DAG task (Spec 028 AC4-AC8).
  * Exactly one task may be in flight: a second dispatch is rejected.
@@ -3275,9 +3285,7 @@ function dispatchNextTask(context) {
   const rootFlag = sandboxed ? ` --root "${normalizePath(targetRoot)}"` : '';
 
   const previous = tasks[ready.id] || {};
-  // Planner non-segregated tasks are bare `task-<n>` implementation units with
-  // no explicit role (dag_planner.cjs); other ids stay unroled (CR-006).
-  const taskRole = ready.role || (ready.id.endsWith('-impl') || /^task-\d+$/.test(ready.id) ? 'implementation' : (ready.id.endsWith('-test') ? 'test_author' : undefined));
+  const taskRole = ready.role || inferTaskRoleFromId(ready.id);
   dispatch.activeTaskId = ready.id;
   dispatch.sequence = (dispatch.sequence || 0) + 1;
   dispatch.dispatchedAt = new Date().toISOString();
@@ -3915,7 +3923,7 @@ function cmdResume(options) {
           const resumeEffort = activeRecord.effort || activeTask.effort || resumeSpecFrontmatter.effort;
           const resumeDispatch = harnessAdapters.formatDispatch(resumeAdapter, {
             taskId: dispatch.activeTaskId,
-            role: activeRecord.role || activeTask.role || (dispatch.activeTaskId && (dispatch.activeTaskId.endsWith('-impl') || /^task-\d+$/.test(dispatch.activeTaskId)) ? 'implementation' : (dispatch.activeTaskId && dispatch.activeTaskId.endsWith('-test') ? 'test_author' : undefined)),
+            role: activeRecord.role || activeTask.role || inferTaskRoleFromId(dispatch.activeTaskId),
             title: activeRecord.title || activeTask.title || dispatch.activeTaskId,
             promptFile: activeRecord.promptPath || null,
             model: resumeModel,
@@ -3939,7 +3947,7 @@ function cmdResume(options) {
             dependencies: activeRecord.dependencies || activeTask.dependencies || [],
             harness: resumeDispatch,
             subagentBrief: `Spawn one subagent for this task only. Give it: read ${activeRecord.promptPath} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}`,
-            finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${dispatch.activeTaskId} --evidence ${sandbox.readMarker(targetRoot) ? `"${activeRecord.evidencePath}"` : activeRecord.evidencePath}${sandbox.readMarker(targetRoot) ? ` --root "${normalizePath(targetRoot)}"` : ''}`
+            finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${dispatch.activeTaskId} --evidence ${sandbox.readMarker(targetRoot) ? `"${activeRecord.evidencePath}"` : activeRecord.evidencePath}${followUpRootFlag(targetRoot)}`
           };
           printDispatchEnvelope(envelope, state, options);
           console.log(`\n[sdw-run resume] Task "${dispatch.activeTaskId}" is still in flight. If that worker is gone, release it with:`);

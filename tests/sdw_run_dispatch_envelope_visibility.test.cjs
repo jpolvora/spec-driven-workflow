@@ -181,9 +181,13 @@ test('00094 AC1: non-JSON dispatch print shows adapter, resolved model, resolved
     assert.equal(code, 4, `Dispatch pauses at Step 4:\n${output}`);
     assert.ok(/Harness:.*opencode/.test(output), `Print must name the harness adapter:\n${output}`);
 
+    // Non-segregated planner emits bare `task-1` with no role (dag_planner.cjs),
+    // so dispatch must not infer the `implement` llmConfig role from the id
+    // shape (CR-001 round 3). The already-resolved default (flash/low) prints;
+    // explicit-role implement resolution is covered by the AC2/AC3 tests below.
     const lines = output.split(/\r?\n/);
-    const modelHeader = lines.find(line => /^\s*Model:\s+impl-model-94x\s*$/.test(line));
-    const effortHeader = lines.find(line => /^\s*Effort:\s+high\s*$/.test(line));
+    const modelHeader = lines.find(line => /^\s*Model:\s+flash\s*$/.test(line));
+    const effortHeader = lines.find(line => /^\s*Effort:\s+low\s*$/.test(line));
     assert.ok(modelHeader, `Print must show a Model header line:\n${output}`);
     assert.ok(effortHeader, `Print must show an Effort header line:\n${output}`);
 
@@ -212,6 +216,48 @@ test('00094 AC2: dispatchNextTask persists harness adapter, resolved model, and 
     assert.equal(record.harnessAdapter, 'opencode', 'Task record must persist the harness adapter name');
     assert.equal(record.model, 'impl-model-94x', 'Task record must persist the resolved model');
     assert.equal(record.effort, 'high', 'Task record must persist the resolved effort');
+  } finally {
+    fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00094 AC2: dispatched task record persists harnessAdapter/model/effort in the on-disk run state after cmdTaskNext', () => {
+  const ws = setupWorkspace({
+    harness: { adapter: 'generic' },
+    llmConfig: { implement: { model: 'impl-model-94x', effort: 'high' } }
+  });
+  try {
+    const specsDir = path.join(ws.tmpDir, '.sdw', 'specs');
+    fs.mkdirSync(specsDir, { recursive: true });
+    fs.writeFileSync(path.join(specsDir, 'test.md'), SCORE_SPEC, 'utf8');
+    const runId = 'run-94-ac2';
+    const stateDir = path.join(ws.tmpDir, '.sdw', 'state');
+    fs.mkdirSync(stateDir, { recursive: true });
+    const state = {
+      runId,
+      specSlug: 'test-spec',
+      specPath: '.sdw/specs/test.md',
+      status: 'paused',
+      dagTasks: [{
+        id: 'task-1-impl',
+        role: 'implementation',
+        title: 'Impl task',
+        coveredAcs: ['AC1'],
+        dependencies: []
+      }],
+      steps: { 4: { status: 'pending', tasks: {} } }
+    };
+    fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify(state, null, 2), 'utf8');
+
+    const { result: code, output } = captureConsole(() => sdwRun.cmdTaskNext({ root: ws.tmpDir, runId }));
+    assert.equal(code, 0, `Task next must dispatch:\n${output}`);
+
+    const persisted = stateManager.loadRunState(ws.tmpDir, runId);
+    const rec = persisted.steps[4].tasks['task-1-impl'];
+    assert.ok(rec, 'Persisted run state must carry the dispatched task record');
+    assert.equal(rec.harnessAdapter, 'generic', 'Persisted record must carry the harness adapter name');
+    assert.equal(rec.model, 'impl-model-94x', 'Persisted record must carry the resolved model');
+    assert.equal(rec.effort, 'high', 'Persisted record must carry the resolved effort');
   } finally {
     fs.rmSync(ws.tmpDir, { recursive: true, force: true });
   }
@@ -276,11 +322,14 @@ test('00094 AC3+AC4: resume redispatch brief states the resolved model and effor
     }));
     assert.equal(code, 4, `Resume re-emits the in-flight envelope and pauses:\n${output}`);
 
+    // Bare `task-1` carries no role, so the persisted record carries the
+    // already-resolved default (flash/low), not the unused `implement`
+    // llmConfig value (CR-001 round 3).
     const window = spawnWindow(output, 'Spawn one subagent for this task only. Give it:');
-    assert.ok(window.includes('impl-model-94x'), `Resume brief must include the resolved model:\n${window}`);
+    assert.ok(window.includes('flash'), `Resume brief must include the resolved model:\n${window}`);
     assert.ok(/model/i.test(window), `Resume brief must label the model:\n${window}`);
     assert.ok(
-      window.includes('high') && /(effort|variant)/i.test(window),
+      window.includes('low') && /(effort|variant)/i.test(window),
       `Resume brief must include the resolved effort:\n${window}`
     );
   } finally {
