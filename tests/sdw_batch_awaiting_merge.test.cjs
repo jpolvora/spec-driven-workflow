@@ -498,6 +498,8 @@ test('AC3: after a merge the next spec is delegated from the synchronized work-b
     git('config', 'user.email', 'batch-test@example.invalid');
     git('config', 'user.name', 'Batch Test');
     git('config', 'commit.gpgsign', 'false');
+    // Test artifacts under the repo root are not a dirty tree for the sync.
+    fs.writeFileSync(path.join(root, '.gitignore'), '.stub-bin/\n.sdw/state/\n', 'utf8');
     fs.writeFileSync(path.join(root, 'base.txt'), 'base\n', 'utf8');
     git('add', '-A');
     git('commit', '-q', '-m', 'base');
@@ -582,6 +584,59 @@ test('AC3: after a merge the next spec is delegated from the synchronized work-b
       `next feature branch must start from the synchronized develop tip ${mergedSha} containing the merged item; `
       + `develop at delegation was ${captured.developTip}, containsMerged=${captured.developContainsMerged}`
     );
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
+
+test('AC3: syncWorkBranchAfterMerge refuses a dirty tree without switching branches or moving the work branch', () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-ac3-dirty-'));
+  const root = path.join(parent, 'repo');
+  fs.mkdirSync(root, { recursive: true });
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
+    return String(run.stdout || '').trim();
+  };
+  try {
+    git('init', '-q');
+    git('config', 'user.email', 'batch-test@example.invalid');
+    git('config', 'user.name', 'Batch Test');
+    git('config', 'commit.gpgsign', 'false');
+    fs.writeFileSync(path.join(root, 'base.txt'), 'base\n', 'utf8');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    git('branch', '-M', 'main');
+    git('branch', 'develop');
+    git('checkout', '-q', '-b', 'feature/x');
+    // Advance main so develop could fast-forward to it.
+    git('checkout', '-q', 'main');
+    fs.writeFileSync(path.join(root, 'merged.txt'), 'merged queue item\n', 'utf8');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'merged queue item');
+    const mainSha = git('rev-parse', 'main');
+    const developBefore = git('rev-parse', 'develop');
+    git('checkout', '-q', 'feature/x');
+    // Unowned unstaged edit to a file identical on both lanes: switching
+    // to develop would carry it onto the work branch.
+    fs.writeFileSync(path.join(root, 'base.txt'), 'dirty edit\n', 'utf8');
+
+    const config = {
+      root,
+      branching: { workBranch: 'develop', integrationBranch: 'main', syncWorkBranchAfterMerge: true }
+    };
+    const sync = queue.syncWorkBranchAfterMerge(config, {
+      item: { pullRequest: { number: 122, base: 'main' } },
+      state: { pullRequest: { number: 122, base: 'main' } },
+      options: {}
+    });
+
+    assert.equal(sync.status, 'failed', 'a dirty tree blocks the sync');
+    assert.match(sync.reason, /dirty/, 'the refusal names the dirty tree');
+    assert.equal(git('branch', '--show-current'), 'feature/x', 'the checked-out branch is unchanged');
+    assert.equal(git('rev-parse', 'develop'), developBefore, 'the work branch did not move');
+    assert.notEqual(git('rev-parse', 'develop'), mainSha);
+    assert.equal(fs.readFileSync(path.join(root, 'base.txt'), 'utf8'), 'dirty edit\n', 'the unowned edit stays put');
   } finally {
     fs.rmSync(parent, { recursive: true, force: true });
   }
@@ -789,6 +844,48 @@ test('AC5: resume with autoMerge disabled clears an awaiting_merge item on its r
     assert.equal(itemPrNumber(after.queue[0]), '122', 'the open pull request number stays recorded');
     assert.equal(itemPrState(after.queue[0]), 'OPEN', 'the open pull request state stays recorded');
     assert.equal(after.queue[1].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC5: autoMerge disabled with the real sdw-ship-pr pull request shape observes and records the live pull request state', () => {
+  const { root, specs } = setupProject({ autoMerge: false });
+  try {
+    const calls = [];
+    // sdw-ship-pr records {number,url,head,base,reused,dryRun} with no
+    // state/merged, so only the live stubbed `gh pr view` observation
+    // (MERGED here, while the recorded merge outcome is absent and the
+    // OPEN fallback would otherwise apply) can record the state.
+    const { result } = withGhStub(root, { state: 'MERGED' }, () => captureAll(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      autoMerge: false,
+      _invoke: ({ runId }) => {
+        calls.push(runId);
+        const number = calls.length === 1 ? 122 : 123;
+        writeRunState(root, runId, {
+          deliveryCommit: `commit-${calls.length}`,
+          pullRequest: {
+            number,
+            url: `https://example.invalid/pull/${number}`,
+            head: calls.length === 1 ? 'feature/00001-alpha' : 'feature/00002-beta',
+            base: 'develop',
+            reused: false,
+            dryRun: false
+          }
+        });
+        return 0;
+      }
+    })));
+
+    assert.equal(result, 0, 'with autoMerge disabled the queue completes on run completion');
+    assert.equal(calls.length, 2, 'the next spec is delegated without waiting for the pull request');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(manifest.queue.map(item => item.status), ['completed', 'completed']);
+    assert.equal(itemPrNumber(manifest.queue[0]), '122', 'the advanced item records the pull request number');
+    assert.equal(itemPrState(manifest.queue[0]), 'MERGED', 'the advanced item records the live observed pull request state');
+    assert.equal(manifest.queue[0].prMerged, true, 'the advanced item records the merged flag');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

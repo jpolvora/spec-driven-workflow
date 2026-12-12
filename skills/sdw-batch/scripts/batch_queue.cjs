@@ -747,15 +747,20 @@ function syncWorkBranchAfterMerge(config, { item, state, options } = {}) {
       reason: `cannot fast-forward work branch "${workBranch}" to synchronized "${integrationBranch}" tip ${targetSha}: the work branch has diverged (divergent branch "${workBranch}")`
     };
   }
+  // Never switch branches to sync: with a dirty tree a checkout could
+  // carry unowned modifications onto the work branch (and would strand
+  // the operator there). A dirty tree blocks the sync outright; a clean
+  // tree fast-forwards by ref only, unless the work branch is already
+  // checked out, where a fast-forward merge updates the tree in place.
+  const dirty = runGit(config, ['status', '--porcelain']).stdout;
   const currentBranch = runGit(config, ['branch', '--show-current']).stdout;
   let syncResult;
-  if (currentBranch === workBranch) {
+  if (dirty) {
+    syncResult = { ok: false, stdout: '', stderr: 'working tree is dirty; refusing to switch branches' };
+  } else if (currentBranch === workBranch) {
     syncResult = runGit(config, ['merge', '--ff-only', targetRef]);
   } else {
-    const checkout = runGit(config, ['checkout', workBranch]);
-    syncResult = checkout.ok
-      ? runGit(config, ['merge', '--ff-only', targetRef])
-      : runGit(config, ['update-ref', workRef, targetSha]);
+    syncResult = runGit(config, ['update-ref', workRef, targetSha]);
   }
   if (!syncResult.ok) {
     return {
@@ -998,28 +1003,35 @@ function executeQueue(manifest, config, options) {
         continue;
       }
       applyRunState(item, finalState);
+      // Record the pull request state on every completing item (AC5), with
+      // or without autoMerge: sdw-ship-pr records the pull request without
+      // a state, so a PR whose recorded facts carry no state/merged is
+      // observed live (the injected seam first, then the configured SCM
+      // provider) and recorded on the item for summary/status; with no
+      // observation available the recorded merge outcome decides MERGED
+      // vs OPEN. A recorded state/merged is kept as-is (fast path).
+      let effectivePr = finalState.pullRequest || null;
+      let liveObserved = null;
+      if (effectivePr) {
+        const hasRecordedState = effectivePr.state !== undefined
+          || effectivePr.merged !== undefined || effectivePr.prMerged !== undefined;
+        liveObserved = observePullRequest(options, item, finalState);
+        if (!liveObserved && !hasRecordedState) {
+          liveObserved = readScmPullRequestState(config, prNumberOf(effectivePr));
+        }
+        if (liveObserved) {
+          effectivePr = { ...effectivePr, ...liveObserved };
+          recordPullRequest(item, liveObserved);
+        } else if (!hasRecordedState) {
+          const fallbackState = finalState.merge && finalState.merge.ok === true ? 'MERGED' : 'OPEN';
+          effectivePr = { ...effectivePr, state: fallbackState };
+          recordPullRequest(item, effectivePr);
+        }
+      }
       // With autoMerge enabled an open pull request is not completion: the
       // item pauses as awaiting_merge until resume observes MERGED. A PR
       // already merged at completion advances, after the work-branch sync.
       if (resolveAutoMerge(config, options, manifest)) {
-        // sdw-ship-pr records the pull request without a state, so a PR
-        // whose recorded facts carry no state/merged is observed live (the
-        // injected seam first, then the configured SCM provider) and the
-        // observed state is recorded on the item for summary/status.
-        let effectivePr = finalState.pullRequest || null;
-        let liveObserved = null;
-        if (effectivePr) {
-          liveObserved = observePullRequest(options, item, finalState);
-          if (!liveObserved) {
-            const hasRecordedState = effectivePr.state !== undefined
-              || effectivePr.merged !== undefined || effectivePr.prMerged !== undefined;
-            if (!hasRecordedState) liveObserved = readScmPullRequestState(config, prNumberOf(effectivePr));
-          }
-          if (liveObserved) {
-            effectivePr = { ...effectivePr, ...liveObserved };
-            recordPullRequest(item, liveObserved);
-          }
-        }
         const openPr = effectivePr && !isMergedPr(effectivePr) ? effectivePr : null;
         if (openPr) {
           const reasons = blockingReasons({ observed: liveObserved, state: finalState });

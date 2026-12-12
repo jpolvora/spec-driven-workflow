@@ -3092,11 +3092,10 @@ function cmdRun(options) {
             state.branchingSync = shipResult.branchingSync;
             prPayload.branchingSync = shipResult.branchingSync;
           }
-          // Spec 00095 AC6: record the merge attempt outcome and convergence
-          // facts both in the Step 8 output (prPayload) and at state top
-          // level, so batch reconciliation reads recorded facts.
+          // Spec 00095 AC6: record the merge attempt outcome in the Step 8
+          // output (prPayload); it is re-applied at state top level after
+          // updateStepState below, so batch reconciliation reads it.
           if (shipResult.merge) {
-            state.merge = shipResult.merge;
             prPayload.merge = shipResult.merge;
           }
           if (shipResult.reviewConvergence) {
