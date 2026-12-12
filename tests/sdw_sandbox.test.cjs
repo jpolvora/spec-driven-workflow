@@ -2116,3 +2116,177 @@ test('00098 AC3: single-sandbox eligibility checks and post-merge evaluation are
     removeMultiPromoteFixture(fx);
   }
 });
+
+// --- Spec 00098: sandbox multi-promote dry-run and outcome reporting (AC4-AC5) ---
+
+function countOccurrences(text, needle) {
+  return text.split(needle).length - 1;
+}
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function multiMetadataSnapshot(fx) {
+  const snapshot = {};
+  for (const run of fx.runs) {
+    snapshot[run.runId] = cloneJson(sandbox.readMetadata(fx.dir, run.runId, fx.sandboxRoot));
+  }
+  return snapshot;
+}
+
+function assertOutcomeLine(result, run, statusPattern, label) {
+  const line = (result.output || '').split(/\r?\n/).find((candidate) => (
+    candidate.includes(run.runId)
+    && candidate.includes(run.featureBranch)
+    && statusPattern.test(candidate)
+  ));
+  assert.ok(line, `${label}: expected one outcome line naming run "${run.runId}", feature branch "${run.featureBranch}", and status ${statusPattern}; output:\n${result.output}`);
+  return line;
+}
+
+function assertMultiDryRunMutatedNothing(fx, before, cloneHeadsBefore, clonePorcelainBefore) {
+  assert.deepEqual(promoteSnapshot(fx.dir), before, 'dry run mutated the real workspace');
+  for (const run of fx.runs) {
+    assert.equal(branchExists(fx.dir, run.featureBranch), false, `dry run created feature branch ${run.featureBranch}`);
+    assert.equal(branchExists(fx.dir, `sdw-sandbox/${run.runId}`), false, `dry run fetched sandbox branch for ${run.runId}`);
+    assert.equal(gitOut(run.meta.absoluteRoot, ['rev-parse', 'HEAD']), cloneHeadsBefore[run.runId], `dry run mutated clone HEAD for ${run.runId}`);
+    assert.equal(gitOut(run.meta.absoluteRoot, ['status', '--porcelain']), clonePorcelainBefore[run.runId], `dry run mutated clone for ${run.runId}`);
+  }
+}
+
+test('00098 AC4: repeated --run-id --dry-run prints a promotion plan for every run and merges nothing', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    const before = promoteSnapshot(fx.dir);
+    const metadataBefore = multiMetadataSnapshot(fx);
+    const cloneHeadsBefore = Object.fromEntries(fx.runs.map((run) => [run.runId, gitOut(run.meta.absoluteRoot, ['rev-parse', 'HEAD'])]));
+    const clonePorcelainBefore = Object.fromEntries(fx.runs.map((run) => [run.runId, gitOut(run.meta.absoluteRoot, ['status', '--porcelain'])]));
+
+    const result = runMultiPromote(fx.dir, ['--run-id', runA.runId, '--run-id', runB.runId, '--dry-run']);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(countOccurrences(result.output, 'Dry-run promotion plan for run'), 2, `expected one dry-run plan per run:\n${result.output}`);
+    for (const run of fx.runs) {
+      assert.ok(result.output.includes(`Dry-run promotion plan for run "${run.runId}"`), `plan header for ${run.runId}:\n${result.output}`);
+      assert.ok(result.output.includes(sandbox.normalizePath(run.meta.absoluteRoot)), `plan for ${run.runId} names its clone root`);
+      assert.ok(result.output.includes(run.featureBranch), `plan for ${run.runId} names its feature branch`);
+      assert.ok(result.output.includes(run.file), `plan for ${run.runId} lists its changed file`);
+      assert.ok(result.output.includes(`sandbox work ${run.runId}`), `plan for ${run.runId} lists its sandbox commit`);
+      assert.match(result.output, /merge mode/i, `plan for ${run.runId} names the merge mode`);
+    }
+    assertMultiDryRunMutatedNothing(fx, before, cloneHeadsBefore, clonePorcelainBefore);
+    assert.deepEqual(multiMetadataSnapshot(fx), metadataBefore, 'dry run mutated sandbox metadata');
+    assert.deepEqual(readOrderLines(fx.scriptsDir, 'gate-order.txt'), [], 'dry run ran a post-merge gate');
+    assert.deepEqual(readOrderLines(fx.scriptsDir, 'judge-order.txt'), [], 'dry run ran the post-merge judge');
+    assert.deepEqual(readOrderLines(fx.scriptsDir, 'review-order.txt'), [], 'dry run ran the post-merge review');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00098 AC4: one --run-ids --dry-run prints a promotion plan for every given run in order and merges nothing', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const c = mRun('c', '00003-third');
+  const fx = createMultiPromoteFixture({ runs: [a, b, c] });
+  try {
+    const [runA, runB, runC] = fx.runs;
+    const before = promoteSnapshot(fx.dir);
+    const cloneHeadsBefore = Object.fromEntries(fx.runs.map((run) => [run.runId, gitOut(run.meta.absoluteRoot, ['rev-parse', 'HEAD'])]));
+    const clonePorcelainBefore = Object.fromEntries(fx.runs.map((run) => [run.runId, gitOut(run.meta.absoluteRoot, ['status', '--porcelain'])]));
+    const givenOrder = [runC, runA, runB];
+
+    const result = runMultiPromote(fx.dir, ['--run-ids', givenOrder.map((run) => run.runId).join(','), '--dry-run']);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(countOccurrences(result.output, 'Dry-run promotion plan for run'), 3, `expected one dry-run plan per given run:\n${result.output}`);
+    const planIndexes = givenOrder.map((run) => result.output.indexOf(`Dry-run promotion plan for run "${run.runId}"`));
+    for (const run of givenOrder) {
+      assert.ok(result.output.includes(`Dry-run promotion plan for run "${run.runId}"`), `plan header for ${run.runId}:\n${result.output}`);
+      assert.ok(result.output.includes(run.featureBranch), `plan for ${run.runId} names its feature branch`);
+      assert.ok(result.output.includes(run.file), `plan for ${run.runId} lists its changed file`);
+    }
+    assert.ok(planIndexes.every((index) => index >= 0), 'every given run has a plan');
+    assert.ok(planIndexes[0] < planIndexes[1] && planIndexes[1] < planIndexes[2], `plans are printed in the order given: ${planIndexes.join(', ')}`);
+    assertMultiDryRunMutatedNothing(fx, before, cloneHeadsBefore, clonePorcelainBefore);
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00098 AC5: a finished multi-promote reports each run outcome with its feature branch and ship-ready status', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    const result = runMultiPromote(fx.dir, ['--run-id', runB.runId, '--run-id', runA.runId]);
+    assert.equal(result.status, 0, result.output);
+    assertOutcomeLine(result, runB, /ship-ready/, 'first promoted run');
+    assertOutcomeLine(result, runA, /ship-ready/, 'second promoted run');
+    assertMultiShipReady(fx, runA);
+    assertMultiShipReady(fx, runB);
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00098 AC5: a finished multi-promote --dry-run reports each run outcome with its feature branch and dry-run status', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    const result = runMultiPromote(fx.dir, ['--run-id', runA.runId, '--run-id', runB.runId, '--dry-run']);
+    assert.equal(result.status, 0, result.output);
+    assertOutcomeLine(result, runA, /dry-run/i, 'first dry-run');
+    assertOutcomeLine(result, runB, /dry-run/i, 'second dry-run');
+    assert.equal(branchExists(fx.dir, runA.featureBranch), false, 'dry-run outcome created a feature branch');
+    assert.equal(branchExists(fx.dir, runB.featureBranch), false, 'dry-run outcome created a feature branch');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00098 AC5: a multi-promote stopped by a refusal reports the promoted, refused, and not-attempted run outcomes with feature branches', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second', { mutateState: (state) => { state.status = 'paused'; } });
+  const c = mRun('c', '00003-third');
+  const fx = createMultiPromoteFixture({ runs: [a, b, c] });
+  try {
+    const [runA, runB, runC] = fx.runs;
+    const result = runMultiPromote(fx.dir, ['--run-id', runA.runId, '--run-id', runB.runId, '--run-id', runC.runId]);
+    assert.notEqual(result.status, 0, result.output);
+    assertOutcomeLine(result, runA, /ship-ready/, 'promoted run before the stop');
+    assertOutcomeLine(result, runB, /refused|failed|not promoted|pending-eval/i, 'refused run that stopped the sequence');
+    assertOutcomeLine(result, runC, /not[- ]attempted|skipped|not promoted|stopped/i, 'later run left unattempted by the stop');
+    assertMultiShipReady(fx, runA);
+    assertMultiNotPromoted(fx, runB);
+    assertMultiNotPromoted(fx, runC);
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00098 AC5: a multi-promote stopped by a failed post-merge evaluation reports pending-eval and not-attempted outcomes with feature branches', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const c = mRun('c', '00003-third');
+  const fx = createMultiPromoteFixture({ runs: [a, b, c], gateFailOnRun: 2 });
+  try {
+    const [runA, runB, runC] = fx.runs;
+    const result = runMultiPromote(fx.dir, ['--run-id', runA.runId, '--run-id', runB.runId, '--run-id', runC.runId]);
+    assert.notEqual(result.status, 0, result.output);
+    assertOutcomeLine(result, runA, /ship-ready/, 'promoted run before the stop');
+    assertOutcomeLine(result, runB, /pending-eval|pending evaluation/i, 'run stopped in pending evaluation');
+    assertOutcomeLine(result, runC, /not[- ]attempted|skipped|not promoted|stopped/i, 'later run left unattempted by the stop');
+    assertMultiShipReady(fx, runA);
+    const metaB = sandbox.readMetadata(fx.dir, runB.runId, fx.sandboxRoot);
+    assert.equal(metaB.promoteStatus, 'pending-eval', `failed evaluation stays pending-eval: ${JSON.stringify(metaB)}`);
+    assertMultiNotPromoted(fx, runC);
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
