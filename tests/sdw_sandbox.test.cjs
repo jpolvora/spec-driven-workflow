@@ -943,6 +943,8 @@ if (MODE === 'missing') {
     qualitativeFindings: { quality: 'partial', simplicity: 'partial', performance: 'partial' },
     notes: 'intentionally below threshold'
   };
+} else if (MODE === 'noop') {
+  verdict = null;
 } else {
   verdict = {
     score: 10,
@@ -951,7 +953,7 @@ if (MODE === 'missing') {
     notes: 'merged result satisfies every criterion'
   };
 }
-if (verdictFile) fs.writeFileSync(verdictFile, JSON.stringify(verdict, null, 2) + '\\n', 'utf8');
+if (verdictFile && verdict) fs.writeFileSync(verdictFile, JSON.stringify(verdict, null, 2) + '\\n', 'utf8');
 `;
 }
 
@@ -1247,6 +1249,34 @@ test('00093 AC15: a missing post-merge judge score refuses ship-ready and leaves
     assert.notEqual(result.status, 0, result.output);
     assert.ok(fs.existsSync(path.join(fx.scriptsDir, 'judge-invoked.txt')), 'post-merge judge was invoked');
     assert.match(result.output, /judge|score|Step 5/i, 'message names the missing score refusal');
+    assertPendingEvaluation(fx);
+    assert.ok(isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'merge left in place (no automatic revert)');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC15: a stale command-mode judge verdict from a previous tip is discarded, not accepted for the current tip', () => {
+  const fx = createPromotableFixture({ judgeMode: 'noop' });
+  try {
+    const evalDir = path.join(path.dirname(fx.meta.absoluteRoot), 'promote-eval');
+    fs.mkdirSync(evalDir, { recursive: true });
+    const staleVerdict = {
+      score: 10,
+      verdicts: [
+        { id: 'AC1', verdict: 'verified', evidence: 'feature.txt' },
+        { id: 'AC2', verdict: 'verified', evidence: 'feature.txt' }
+      ],
+      qualitativeFindings: { quality: 'sound', simplicity: 'simple', performance: 'fine' },
+      notes: 'stale verdict written for a previous tip'
+    };
+    fs.writeFileSync(path.join(evalDir, 'promote-judge.verdict.json'), JSON.stringify(staleVerdict, null, 2) + '\n');
+    fs.writeFileSync(path.join(evalDir, 'promote-judge.verdict-tip.txt'), `${fx.meta.baseCommit}\n`);
+    const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.ok(fs.existsSync(path.join(fx.scriptsDir, 'judge-invoked.txt')), 'command-mode judge ran');
+    assert.match(result.output, /judge|score|Step 5/i, 'message names the missing fresh verdict refusal');
     assertPendingEvaluation(fx);
     assert.ok(isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'merge left in place (no automatic revert)');
   } finally {
@@ -1607,8 +1637,11 @@ test('00093 AC18: sandbox dispatch envelopes repeat the fence (exclusive root pl
       assert.match(serialized, /exclusive|fence/i, `${label} envelope repeats the fence`);
       assert.match(serialized, /working|root|cwd/i, `${label} envelope carries the working directory contract`);
     }
+    // Non-sandbox target: the fixture source root carries no sandbox marker,
+    // so neither fence fields nor a --root flag may appear (spec 00094
+    // marker detection would otherwise treat the clone target as sandbox).
     const plainJudge = JSON.stringify(scoreEvaluator.buildJudgeEnvelope({
-      slug: PROMOTE_SLUG, runId: fx.runId, targetRoot: fx.meta.absoluteRoot
+      slug: PROMOTE_SLUG, runId: fx.runId, targetRoot: fx.dir
     }));
     assert.ok(!plainJudge.includes(cloneRoot), 'non-sandbox judge envelope carries no fence root');
   } finally {

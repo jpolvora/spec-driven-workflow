@@ -762,7 +762,14 @@ function evaluatePromotedResult(ctx) {
       if (!judgeConfig.command) {
         throw promoteEvalError(`Step 5 post-merge judge score is missing: scoring.judgeMode is "command" but no judge command is configured (judge score missing, threshold ${threshold})`, facts);
       }
-      if (!fs.existsSync(verdictFileAbs)) fs.writeFileSync(verdictFileAbs, '', 'utf8');
+      // A verdict left by a previous tip is stale: discard it and its tip
+      // binding before running the command, so a command that exits 0
+      // without writing a fresh verdict cannot be read back as a verdict
+      // for the current tip.
+      try { fs.rmSync(verdictFileAbs, { force: true }); } catch (e) {}
+      try { fs.rmSync(verdictTipFileAbs, { force: true }); } catch (e) {}
+      verdictBoundTip = null;
+      fs.writeFileSync(verdictFileAbs, '', 'utf8');
       const judgeRun = scoreEvaluator.runJudgeCommand({
         config,
         judge: judgeConfig,
@@ -781,6 +788,16 @@ function evaluatePromotedResult(ctx) {
         throw promoteEvalError(`Step 5 post-merge judge score is missing: ${judgeRead.error} (threshold ${threshold})`, facts);
       }
       verdict = judgeRead.verdict;
+      if (tryGit(sourceRoot, ['rev-parse', 'HEAD']) !== tipBeforeJudge) {
+        // The tip moved while the judge ran: the verdict judges the old tip.
+        try { fs.rmSync(verdictFileAbs, { force: true }); } catch (e) {}
+        try { fs.rmSync(verdictTipFileAbs, { force: true }); } catch (e) {}
+        verdictBoundTip = null;
+        if (attempt === 1) {
+          throw promoteEvalError(`Step 5 post-merge judge verdict is stale: the feature branch tip moved during evaluation (judge score missing, threshold ${threshold})`, facts);
+        }
+        continue;
+      }
       bindVerdictTip(tipBeforeJudge);
     } else if (fs.existsSync(verdictFileAbs) && (!readVerdictBoundTip() || readVerdictBoundTip() === tipBeforeJudge)) {
       const judgeRead = scoreEvaluator.readVerdictFile(verdictFileAbs);
