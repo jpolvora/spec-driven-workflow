@@ -3286,7 +3286,9 @@ function dispatchNextTask(context) {
   tasks[ready.id] = {
     ...previous,
     id: ready.id,
-    role: taskRole,
+    // Persist only the planner-declared role: `task finish` feeds this value into
+    // evidence validation, where 'implementation' rejects every test-file edit.
+    role: ready.role,
     title: ready.title,
     status: 'dispatched',
     promptPath: displayPrompt,
