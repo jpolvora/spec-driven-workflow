@@ -93,6 +93,9 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00093 | 00093-sdw-run-sandbox-promote | SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace | completed | medium | local | 2026-12-11 | PASS | - |
 | 00094 | 00094-fix-sdw-run-dispatch-envelopes-hide-reso | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root | completed | medium | local | 2026-12-11 | PASS | - |
 | 00095 | 00095-fix-sdw-batch-to-await-pull-request-conv | fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec | completed | medium | local | 2026-12-12 | PASS | - |
+| 00096 | 00096-us-106-fix-ship-convergence-fails-on-ol | fix: ship convergence fails on older gh without `pr checks --json` support | completed | medium | github | 2026-12-12 | PASS | - |
+| 00097 | 00097-us-47-00030-sdw-complexity-gated-dag-pl | [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag | pending | medium | github | 2026-12-12 | PASS | - |
+| 00098 | 00098-us-48-brainstorm-multi-agent-parallel-f | Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop | pending | medium | github | 2026-12-12 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

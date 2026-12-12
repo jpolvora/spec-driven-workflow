@@ -341,6 +341,66 @@ test('AC13, AC14, AC15, AC16 & AC17: Unified SCM Provider Contract & Remote Impo
   }
 });
 
+test('Import dedupe ignores local specs whose sequential id collides with the tracker item number', async () => {
+  const { tmpDir, specsDir } = setupTestWorkspace();
+  try {
+    // A local spec whose sequential id ("47") equals the tracker item number:
+    // source: local must not block importing GitHub issue #47.
+    fs.writeFileSync(path.join(specsDir, '00047-local-spec.md'), `---
+id: "47"
+slug: 00047-local-spec
+title: "Local spec with colliding sequential id"
+source: local
+status: draft
+specDate: 2026-01-01
+---
+# Specification — Local spec
+
+## Description
+
+Locally authored; its id is a sequence number, not a tracker reference.
+`);
+    const mockProvider = {
+      async fetchWorkItem(id) {
+        return {
+          id: String(id),
+          title: 'Tracker item sharing the local sequence number',
+          description: 'Imported tracker item.',
+          acceptanceCriteria: ['The system shall import the tracker item.'],
+          source: 'github',
+          url: `https://github.com/org/repo/issues/${id}`,
+          state: 'open',
+          tags: []
+        };
+      },
+      async queryWorkItems() {
+        return [];
+      }
+    };
+
+    const imported = await importRemoteSpec({
+      root: tmpDir,
+      provider: 'github',
+      id: '47',
+      scmProvider: mockProvider
+    });
+    assert.ok(imported.slug.includes('us-47'), `imported slug names the tracker item: ${imported.slug}`);
+
+    // A second import of the same provider item is still rejected as a duplicate.
+    await assert.rejects(async () => {
+      await importRemoteSpec({
+        root: tmpDir,
+        provider: 'github',
+        id: '47',
+        scmProvider: mockProvider,
+        force: false
+      });
+    }, /already exists on disk.*Overwrite rejected without --force/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('AC18, AC19, AC20, AC21 & AC22: Synchronization & Reconciliation', () => {
   const { tmpDir, specsDir, stateDir } = setupTestWorkspace();
   try {
