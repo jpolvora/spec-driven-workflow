@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execSync, execFileSync } = require('child_process');
+const { execSync, execFileSync, spawnSync } = require('child_process');
 
 const sandbox = require('../skills/sdw-run/scripts/sandbox.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
@@ -402,5 +402,405 @@ test('AC16: sandbox prompts carry absolute working directory and evidence path',
     assert.ok(!relPrompt.includes('--root "'), 'no root flag outside sandbox');
   } finally {
     removeRepo(dir);
+  }
+});
+
+// --- Spec 00093: sandbox promote (AC1-AC10, test-authoring / TDD red) ---
+
+const SDW_RUN_CLI = path.resolve(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_run.cjs');
+const PROMOTE_SLUG = '00001-demo';
+const PROMOTE_FEATURE_BRANCH = `feature/${PROMOTE_SLUG}`;
+let promoteFixtureCounter = 0;
+
+function gitOut(cwd, args) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+}
+
+function branchExists(dir, branch) {
+  const proc = spawnSync('git', ['rev-parse', '--verify', `refs/heads/${branch}`], { cwd: dir, encoding: 'utf8' });
+  return proc.status === 0;
+}
+
+function runPromote(dir, runId, extraArgs = []) {
+  const proc = spawnSync(process.execPath, [SDW_RUN_CLI, 'sandbox', 'promote', '--run-id', runId, '--root', dir, ...extraArgs], {
+    cwd: dir,
+    encoding: 'utf8'
+  });
+  const stdout = proc.stdout || '';
+  const stderr = proc.stderr || '';
+  return { status: proc.status, stdout, stderr, output: `${stdout}\n${stderr}` };
+}
+
+function eligiblePromoteState(runId) {
+  return {
+    runId,
+    status: 'completed',
+    totalSteps: 8,
+    score: 9,
+    scoreThreshold: 8,
+    steps: {
+      4: {
+        name: 'implementation',
+        status: 'completed',
+        tasks: {
+          'task-1': { title: 'Core', status: 'completed', acIds: ['AC1'], filesChanged: ['feature.txt'] }
+        },
+        gates: { tests: { status: 'passed' } }
+      },
+      7: {
+        name: 'code_review',
+        status: 'completed',
+        output: { blockingCount: 0, passed: true }
+      }
+    }
+  };
+}
+
+function createPromoteFixture(options = {}) {
+  const dir = createRepo();
+  const unique = `sdw-promote-${process.pid}-${++promoteFixtureCounter}-${Date.now()}`;
+  const sandboxRoot = path.join(os.tmpdir(), unique);
+  const runId = options.runId || 'run-promote';
+  try {
+    fs.writeFileSync(path.join(dir, '.sdw', 'config.json'), JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      sandboxDir: `{temp}/${unique}`,
+      scoreMin: 8,
+      branching: { strategy: 'trunk', featurePrefix: 'feature/', workBranch: null },
+      verification: { buildCommand: null, testCommand: 'npm test' }
+    }, null, 2));
+    execSync('git add -A && git commit -qm "fixture config"', { cwd: dir });
+    const meta = sandbox.createSandbox({ sourceRoot: dir, runId, slug: PROMOTE_SLUG, sandboxDir: sandboxRoot });
+    if (options.commitSandbox !== false) {
+      fs.writeFileSync(path.join(meta.absoluteRoot, 'feature.txt'), 'sandbox work\n');
+      execSync('git add feature.txt && git commit -qm "sandbox work"', { cwd: meta.absoluteRoot });
+    }
+    const state = eligiblePromoteState(runId);
+    if (typeof options.mutateState === 'function') options.mutateState(state);
+    const stateDir = path.join(meta.absoluteRoot, '.sdw', 'state');
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify(state, null, 2));
+    return { dir, meta, runId, sandboxRoot };
+  } catch (err) {
+    removeRepo(dir);
+    removeRepo(sandboxRoot);
+    throw err;
+  }
+}
+
+function removePromoteFixture(fx) {
+  if (!fx) return;
+  removeRepo(fx.dir);
+  removeRepo(fx.sandboxRoot);
+}
+
+function promoteSnapshot(dir) {
+  return {
+    head: gitOut(dir, ['rev-parse', 'HEAD']),
+    branch: gitOut(dir, ['rev-parse', '--abbrev-ref', 'HEAD']),
+    porcelain: gitOut(dir, ['status', '--porcelain'])
+  };
+}
+
+function assertPromoteRefusedCleanly(fx, before, result) {
+  assert.notEqual(result.status, 0, result.output);
+  assert.deepEqual(promoteSnapshot(fx.dir), before, 'real workspace mutated on refusal');
+  assert.equal(branchExists(fx.dir, PROMOTE_FEATURE_BRANCH), false, 'feature branch created on refusal');
+}
+
+function createOrphanCommit(dir) {
+  const original = gitOut(dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
+  execSync('git switch -q --orphan promote-orphan', { cwd: dir });
+  fs.writeFileSync(path.join(dir, 'orphan.txt'), 'orphan\n');
+  execSync('git add orphan.txt && git commit -qm "orphan"', { cwd: dir });
+  const sha = gitOut(dir, ['rev-parse', 'HEAD']);
+  execSync(`git switch -q ${original}`, { cwd: dir });
+  return { sha, original };
+}
+
+test('00093 AC1: sandbox promote subcommand exists in the sdw-run CLI', () => {
+  assert.equal(typeof sandbox.promoteSandbox, 'function', 'sandbox.cjs exports promoteSandbox(sourceRoot, runId, sandboxDir, options)');
+  const help = spawnSync(process.execPath, [SDW_RUN_CLI, '--help'], { cwd: path.resolve(__dirname, '..'), encoding: 'utf8' });
+  const output = `${help.stdout || ''}\n${help.stderr || ''}`;
+  assert.equal(help.status, 0, output);
+  assert.match(output, /sandbox promote/, 'help names the promote subcommand');
+});
+
+test('00093 AC2: sandbox promote --dry-run prints the plan and mutates nothing', () => {
+  const fx = createPromoteFixture();
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const clonePorcelainBefore = gitOut(fx.meta.absoluteRoot, ['status', '--porcelain']);
+    const result = runPromote(fx.dir, fx.runId, ['--dry-run']);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /dry[- ]?run/i, 'plan is labelled a dry run');
+    assert.ok(result.output.includes(sandbox.normalizePath(fx.meta.absoluteRoot)), `plan names the exclusive fence root ${fx.meta.absoluteRoot}`);
+    assert.ok(result.output.includes(PROMOTE_FEATURE_BRANCH), 'plan names the feature branch to create or check out');
+    assert.match(result.output, /fast-forward/i, 'plan names the fast-forward mode');
+    assert.match(result.output, /sandbox work/, 'plan lists the sandbox commit');
+    assert.ok(result.output.includes('feature.txt'), 'plan lists changed files in baseCommit..HEAD');
+    assert.match(result.output, /gate/i, 'plan names the verification gates that would run');
+    assert.match(result.output, /judge|Step 5/i, 'plan names the judge evaluation that would run');
+    assert.match(result.output, /review|Step 7/i, 'plan names the review evaluation that would run');
+    assert.deepEqual(promoteSnapshot(fx.dir), before, 'dry run mutated the real workspace');
+    assert.equal(branchExists(fx.dir, PROMOTE_FEATURE_BRANCH), false, 'dry run created the feature branch');
+    assert.equal(gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']), cloneHeadBefore, 'dry run mutated the clone HEAD');
+    assert.equal(gitOut(fx.meta.absoluteRoot, ['status', '--porcelain']), clonePorcelainBefore, 'dry run mutated the clone');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC3: promote with an unknown run id exits non-zero naming the run id', () => {
+  const dir = createRepo();
+  try {
+    const result = runPromote(dir, 'missing-run-00093');
+    assert.notEqual(result.status, 0, result.output);
+    assert.ok(result.output.includes('missing-run-00093'), 'message names the unknown run id');
+    assert.doesNotMatch(result.output, /Unknown sandbox action "promote"/, 'promote is a known sandbox action');
+  } finally {
+    removeRepo(dir);
+  }
+});
+
+test('00093 AC3: promote of a cleaned sandbox (missing clone) exits non-zero naming the run id', () => {
+  const fx = createPromoteFixture();
+  try {
+    sandbox.cleanSandbox(fx.dir, fx.runId, fx.sandboxRoot);
+    assert.equal(fs.existsSync(fx.meta.absoluteRoot), false, 'clone removed by clean');
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.ok(result.output.includes(fx.runId), 'message names the cleaned run id');
+    assert.match(result.output, /clean|missing|not found|unknown/i, 'message names the cleaned/missing state');
+    assert.deepEqual(promoteSnapshot(fx.dir), before, 'real workspace mutated on refusal');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC4: promote refuses when the sandbox run state is not completed', () => {
+  const fx = createPromoteFixture({ mutateState: (state) => { state.status = 'paused'; } });
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assertPromoteRefusedCleanly(fx, before, result);
+    assert.match(result.output, /paused|not completed|incomplete/i, 'message names the incomplete run state');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC4: promote refuses when a Step 4 task is not accepted', () => {
+  const fx = createPromoteFixture({ mutateState: (state) => { state.steps[4].tasks['task-1'].status = 'dispatched'; } });
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assertPromoteRefusedCleanly(fx, before, result);
+    assert.ok(result.output.includes('task-1'), 'message names the unaccepted task');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC4: promote refuses when a Step 4 verification gate has not passed', () => {
+  const fx = createPromoteFixture({ mutateState: (state) => { state.steps[4].gates.tests.status = 'failed'; } });
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assertPromoteRefusedCleanly(fx, before, result);
+    assert.ok(result.output.includes('tests'), 'message names the failing gate');
+    assert.match(result.output, /gate|failed|not passed/i, 'message names the gate failure');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC5: promote refuses when the Step 5 score is below threshold', () => {
+  const fx = createPromoteFixture({ mutateState: (state) => { state.score = 5; state.scoreThreshold = 8; } });
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assertPromoteRefusedCleanly(fx, before, result);
+    assert.match(result.output, /5/, 'message names the score');
+    assert.match(result.output, /8/, 'message names the threshold');
+    assert.match(result.output, /score|threshold/i, 'message names score versus threshold');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC5: promote refuses when the Step 5 score is missing', () => {
+  const fx = createPromoteFixture({ mutateState: (state) => { delete state.score; state.scoreThreshold = 8; } });
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assertPromoteRefusedCleanly(fx, before, result);
+    assert.match(result.output, /score/i, 'message names the missing score');
+    assert.match(result.output, /missing|8/i, 'message names the missing score or its threshold');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC6: promote refuses when the Step 7 review is not completed', () => {
+  const fx = createPromoteFixture({
+    mutateState: (state) => {
+      state.steps[7].status = 'awaiting_review';
+      state.steps[7].output = { blockingCount: 0 };
+    }
+  });
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assertPromoteRefusedCleanly(fx, before, result);
+    assert.match(result.output, /review|Step 7/i, 'message names the review');
+    assert.match(result.output, /awaiting_review|not completed|incomplete/i, 'message names the review state');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC6: promote refuses when Step 7 recorded blocking findings', () => {
+  const fx = createPromoteFixture({
+    mutateState: (state) => {
+      state.steps[7].status = 'review_failed';
+      state.steps[7].output = { blockingCount: 2, passed: false };
+    }
+  });
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assertPromoteRefusedCleanly(fx, before, result);
+    assert.match(result.output, /review|Step 7|blocking/i, 'message names the review state');
+    assert.match(result.output, /2|blocking/i, 'message names the blocking findings');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC7: promote refuses an empty baseCommit..HEAD range as nothing to promote', () => {
+  const fx = createPromoteFixture({ commitSandbox: false });
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assertPromoteRefusedCleanly(fx, before, result);
+    assert.match(result.output, /nothing to promote/i, 'message states there is nothing to promote');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC8: promote refuses a dirty real workspace naming the dirty files and mutates nothing', () => {
+  const fx = createPromoteFixture();
+  try {
+    fs.writeFileSync(path.join(fx.dir, 'dirty.txt'), 'uncommitted\n');
+    const before = promoteSnapshot(fx.dir);
+    assert.ok(before.porcelain.includes('dirty.txt'), 'fixture is dirty');
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.ok(result.output.includes('dirty.txt'), 'message names the dirty file');
+    assert.deepEqual(promoteSnapshot(fx.dir), before, 'real workspace mutated on refusal');
+    assert.equal(branchExists(fx.dir, PROMOTE_FEATURE_BRANCH), false, 'feature branch created on refusal');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC8: promote refuses a detached real HEAD naming the detached state and mutates nothing', () => {
+  const fx = createPromoteFixture();
+  try {
+    execSync('git checkout -q --detach HEAD', { cwd: fx.dir });
+    const before = promoteSnapshot(fx.dir);
+    assert.equal(before.branch, 'HEAD', 'fixture HEAD is detached');
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /detached/i, 'message names the detached state');
+    assert.deepEqual(promoteSnapshot(fx.dir), before, 'real workspace mutated on refusal');
+    assert.equal(branchExists(fx.dir, PROMOTE_FEATURE_BRANCH), false, 'feature branch created on refusal');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC9: promote refuses when baseCommit is not an ancestor of an existing feature branch tip', () => {
+  const fx = createPromoteFixture();
+  try {
+    const orphan = createOrphanCommit(fx.dir);
+    execSync(`git branch ${PROMOTE_FEATURE_BRANCH} ${orphan.sha}`, { cwd: fx.dir });
+    execSync('git branch -D promote-orphan', { cwd: fx.dir });
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /git fetch/, 'message names the manual fetch rescue command');
+    assert.ok(result.output.includes(`sdw-sandbox/${fx.runId}`), 'rescue command names the sandbox branch');
+    assert.deepEqual(promoteSnapshot(fx.dir), before, 'real workspace mutated on refusal');
+    assert.equal(gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]), orphan.sha, 'feature branch tip moved on refusal');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC9: promote refuses when baseCommit is not an ancestor of the creation source tip', () => {
+  const fx = createPromoteFixture();
+  try {
+    createOrphanCommit(fx.dir);
+    execSync('git switch -q promote-orphan', { cwd: fx.dir });
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /git fetch/, 'message names the manual fetch rescue command');
+    assert.ok(result.output.includes(`sdw-sandbox/${fx.runId}`), 'rescue command names the sandbox branch');
+    assert.deepEqual(promoteSnapshot(fx.dir), before, 'real workspace mutated on refusal');
+    assert.equal(branchExists(fx.dir, PROMOTE_FEATURE_BRANCH), false, 'feature branch created on refusal');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00093 AC10: promote refuses commit ranges containing excluded paths', () => {
+  const cases = [
+    {
+      excludedPath: '.sdw/state/evil.json',
+      commitInClone(cloneRoot) {
+        fs.writeFileSync(path.join(cloneRoot, '.sdw', 'state', 'evil.json'), '{}\n');
+        execSync('git add .sdw/state/evil.json && git commit -qm "excluded state path"', { cwd: cloneRoot });
+      }
+    },
+    {
+      excludedPath: '.sdw/sandbox/evil.json',
+      commitInClone(cloneRoot) {
+        fs.mkdirSync(path.join(cloneRoot, '.sdw', 'sandbox'), { recursive: true });
+        fs.writeFileSync(path.join(cloneRoot, '.sdw', 'sandbox', 'evil.json'), '{}\n');
+        execSync('git add .sdw/sandbox/evil.json && git commit -qm "excluded sandbox path"', { cwd: cloneRoot });
+      }
+    },
+    {
+      excludedPath: '.sdw/sandbox/.sandbox-marker.json',
+      commitInClone(cloneRoot) {
+        execSync('git add .sdw/sandbox/.sandbox-marker.json && git commit -qm "excluded marker"', { cwd: cloneRoot });
+      }
+    },
+    {
+      excludedPath: 'node_modules/evil.js',
+      commitInClone(cloneRoot) {
+        fs.mkdirSync(path.join(cloneRoot, 'node_modules'), { recursive: true });
+        fs.writeFileSync(path.join(cloneRoot, 'node_modules', 'evil.js'), 'module.exports = 1;\n');
+        execSync('git add -f node_modules/evil.js && git commit -qm "excluded node_modules"', { cwd: cloneRoot });
+      }
+    }
+  ];
+  for (const testCase of cases) {
+    const fx = createPromoteFixture();
+    try {
+      testCase.commitInClone(fx.meta.absoluteRoot);
+      const before = promoteSnapshot(fx.dir);
+      const result = runPromote(fx.dir, fx.runId);
+      assertPromoteRefusedCleanly(fx, before, result);
+      assert.ok(result.output.includes(testCase.excludedPath), `message names the excluded path ${testCase.excludedPath}: ${result.output}`);
+    } finally {
+      removePromoteFixture(fx);
+    }
   }
 });
