@@ -4886,6 +4886,7 @@ function cmdSandbox(options) {
       console.log(`[sandbox] Promotion outcome for run "${runId}" on feature branch "${outcomeFeatureBranch(runId, result)}": ${status}`);
     };
     const results = [];
+    let dryRunFailed = false;
     for (let index = 0; index < runIds.length; index++) {
       const runId = runIds[index];
       try {
@@ -4904,6 +4905,12 @@ function cmdSandbox(options) {
         }
       } catch (err) {
         console.error(`[sandbox] ${err.message}`);
+        if (options.dryRun) {
+          console.log(`[sandbox] Dry-run promotion plan for run "${runId}" (dry run, refused, no mutations): ${err.message}`);
+          printOutcome(runId, /pending[- ]eval/i.test(String((err && err.message) || '')) ? 'pending-eval' : 'refused');
+          dryRunFailed = true;
+          continue;
+        }
         printOutcome(runId, /pending[- ]eval/i.test(String((err && err.message) || '')) ? 'pending-eval' : 'refused');
         for (const laterRunId of runIds.slice(index + 1)) {
           printOutcome(laterRunId, 'not-attempted');
@@ -4911,10 +4918,10 @@ function cmdSandbox(options) {
         return err && err.exitCode ? err.exitCode : 1;
       }
     }
-    return 0;
+    return dryRunFailed ? 1 : 0;
   }
 
-  console.error(`Unknown sandbox action "${action}". Use: sandbox list | sandbox report --run-id <id> | sandbox clean --run-id <id> | sandbox promote --run-id <id>`);
+  console.error(`Unknown sandbox action "${action}". Use: sandbox list | sandbox report --run-id <id> | sandbox clean --run-id <id> | sandbox promote --run-id <id> (repeatable) | --run-ids <id1,id2>`);
   return 1;
 }
 
@@ -4935,11 +4942,12 @@ Subcommands:
   sandbox list           List isolated sandboxes created by --sandbox
   sandbox report         Regenerate and print the report for a sandbox (--run-id)
   sandbox clean          Delete a sandbox clone, keeping its report (--run-id)
-  sandbox promote        Promote a successful sandbox run to its feature branch (--run-id, --dry-run for plan only)
+  sandbox promote        Promote a successful sandbox run to its feature branch (--run-id/--run-ids for multi-promote, --dry-run for plan only)
   help                   Display this help documentation
 
 Options:
-  --run-id <id>          Explicit run identifier (default: auto-generated or latest)
+  --run-id <id>          Explicit run identifier (repeatable for sandbox promote; default: auto-generated or latest)
+  --run-ids <ids>        Comma-separated run identifiers for sandbox promote (multi-promote)
   --new-run              Start a new run even when another run for the same specification is open
   --task <id>            DAG task ID for task next/finish/abandon (alias: --task-id)
   --evidence <path>      Path to evidence JSON file (alias: --evidence-path)
