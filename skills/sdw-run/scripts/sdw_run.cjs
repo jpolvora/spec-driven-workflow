@@ -321,6 +321,24 @@ function runCommandPath() {
   return __filename.replace(/\\/g, '/');
 }
 
+function sandboxFenceOptionsFor(targetRoot, options = {}) {
+  try {
+    const marker = sandbox.readMarker(targetRoot);
+    const meta = (options && options._sandbox) || null;
+    const fenceRoot = meta && (meta.absoluteRoot || meta.root)
+      ? (path.isAbsolute(meta.absoluteRoot || '') ? meta.absoluteRoot : path.resolve(targetRoot, meta.root))
+      : (marker ? path.resolve(targetRoot) : null);
+    if (!fenceRoot) return {};
+    return {
+      sandboxRoot: normalizePath(fenceRoot),
+      fenceRoot: normalizePath(fenceRoot),
+      sourceRoot: (marker && marker.sourceRoot) || (meta && meta.sourceRoot) || null
+    };
+  } catch (e) {
+    return {};
+  }
+}
+
 // Spec 00037 AC15 / spec 00045 AC1-AC3: a successful delivery records the exact
 // retro command. `retro.enabled` decides whether sdw-run also runs it.
 function retroScriptPath(targetRoot) {
@@ -1775,7 +1793,8 @@ function cmdRun(options) {
           specAcs,
           projectRoot: targetRoot,
           taskRole: task.role || (task.id.endsWith('-impl') ? 'implementation' : (task.id.endsWith('-test') ? 'test_author' : undefined)),
-          testPatterns: (config.implementation && config.implementation.testPatterns) || undefined
+          testPatterns: (config.implementation && config.implementation.testPatterns) || undefined,
+          ...sandboxFenceOptionsFor(targetRoot, options)
         });
 
         if (!evValidation.valid) {
@@ -2076,7 +2095,8 @@ function cmdRun(options) {
         diff: judgeDiff,
         criticity: judgeConfig.criticity,
         judge: judgeConfig,
-        skillsRoot: resolvedSkillsRoot
+        skillsRoot: resolvedSkillsRoot,
+        ...sandboxFenceOptionsFor(targetRoot, options)
       });
 
       fs.mkdirSync(judgePaths.dir, { recursive: true });
@@ -2134,7 +2154,8 @@ function cmdRun(options) {
             skillsRoot: resolvedSkillsRoot,
             config,
             llmConfig: config.llmConfig,
-            availableModels: options.availableModels || config.availableModels
+            availableModels: options.availableModels || config.availableModels,
+            ...sandboxFenceOptionsFor(targetRoot, options)
           });
         }
         const continuingSubagentWait = isSubagent
@@ -2599,7 +2620,8 @@ function cmdRun(options) {
         acs: specAcs,
         instructions,
         traps,
-        iteration: currentRound
+        iteration: currentRound,
+        ...sandboxFenceOptionsFor(targetRoot, options)
       });
       fs.writeFileSync(reviewPaths.promptFileAbs, promptText, 'utf8');
 
@@ -2613,7 +2635,8 @@ function cmdRun(options) {
         iteration: currentRound,
         config,
         llmConfig: config.llmConfig,
-        availableModels: options.availableModels || config.availableModels
+        availableModels: options.availableModels || config.availableModels,
+        ...sandboxFenceOptionsFor(targetRoot, options)
       });
 
       codeReviewState.mode = 'subagent';
@@ -3326,9 +3349,18 @@ function dispatchNextTask(context) {
     acIds: ready.coveredAcs || [],
     dependencies: ready.dependencies || [],
     harness: dispatchPayload,
-    subagentBrief: `Spawn one subagent for this task only. Give it: read ${sandboxed ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${sandboxed ? ` Run every command with cwd "${displayWorkingDir}".` : ''}`,
+    subagentBrief: `Spawn one subagent for this task only. Give it: read ${sandboxed ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${sandboxed ? ` Run every command with cwd "${displayWorkingDir}". Sandbox fence: exclusive write directory and working directory "${displayWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
     finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${ready.id} --evidence ${evidenceArg}${rootFlag}`
   };
+
+  if (sandboxed) {
+    const fenceOpts = sandboxFenceOptionsFor(targetRoot, options);
+    const fenceRootValue = fenceOpts.fenceRoot || displayWorkingDir;
+    envelope.fenceRoot = fenceRootValue;
+    envelope.sandboxRoot = fenceRootValue;
+    envelope.cwd = fenceRootValue;
+    envelope.sandboxFence = sandbox.renderSandboxFence({ fenceRoot: fenceRootValue, sourceRoot: fenceOpts.sourceRoot || undefined });
+  }
 
   return { ok: true, state, envelope, sequence: dispatch.sequence };
 }
@@ -3596,7 +3628,8 @@ function cmdTaskFinish(options) {
     projectRoot: targetRoot,
     allowEmptyFilesChanged: Boolean(state.refineMode),
     taskRole,
-    testPatterns
+    testPatterns,
+    ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
   if (!evValidation.valid) {
@@ -4326,7 +4359,8 @@ function cmdReviewSubmit(options) {
     skillsRoot: activeSkillsRoot,
     config,
     llmConfig: config.llmConfig,
-    availableModels: options.availableModels || config.availableModels
+    availableModels: options.availableModels || config.availableModels,
+    ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
   let instructions = '';
@@ -4361,7 +4395,8 @@ function cmdReviewSubmit(options) {
     targetFiles: fixerEnvelope.targetFiles,
     skillsRoot: activeSkillsRoot,
     instructions,
-    traps
+    traps,
+    ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
   fs.mkdirSync(paths.dir, { recursive: true });
@@ -4496,7 +4531,8 @@ function cmdReviewFixFinish(options) {
     iteration: nextRound,
     config,
     llmConfig: config.llmConfig,
-    availableModels: options.availableModels || config.availableModels
+    availableModels: options.availableModels || config.availableModels,
+    ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
   const reviewDiff = scoreEvaluator.collectDiff(targetRoot, state.baseCommit);
@@ -4538,7 +4574,8 @@ function cmdReviewFixFinish(options) {
     acs: specAcs,
     instructions,
     traps,
-    iteration: nextRound
+    iteration: nextRound,
+    ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
   fs.mkdirSync(paths.dir, { recursive: true });
@@ -4634,8 +4671,8 @@ function cmdSandbox(options) {
         dryRun: Boolean(options.dryRun),
         config: loadedConfig
       });
-      if (result && result.plan) {
-        console.log(result.plan);
+      if (result && (result.message || result.plan)) {
+        console.log(result.message || result.plan);
       } else {
         console.log(`[sandbox] Promotion for run "${options.runId}" completed.`);
       }
@@ -4643,7 +4680,7 @@ function cmdSandbox(options) {
       return 0;
     } catch (err) {
       console.error(`[sandbox] ${err.message}`);
-      return 1;
+      return err && err.exitCode ? err.exitCode : 1;
     }
   }
 

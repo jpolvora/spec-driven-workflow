@@ -90,6 +90,46 @@ function readMarker(root) {
   return marker && marker.runId ? marker : null;
 }
 
+function renderSandboxFence(options = {}) {
+  const cloneRaw = options.fenceRoot || options.cloneRoot || options.sandboxRoot || options.root || options.clonePath || null;
+  if (!cloneRaw) return '';
+  const cloneRoot = normalizePath(path.resolve(String(cloneRaw)));
+  let sourceRoot = options.sourceRoot || options.sourceWorkspace || null;
+  if (!sourceRoot) {
+    const marker = readMarker(cloneRoot);
+    if (marker && marker.sourceRoot) sourceRoot = marker.sourceRoot;
+  }
+  const sourceText = sourceRoot
+    ? `\`${normalizePath(path.resolve(String(sourceRoot)))}\``
+    : 'the real source workspace';
+  return [
+    '## Sandbox Fence',
+    `- Exclusive write directory (exclusive fence root): \`${cloneRoot}\``,
+    `- Working directory: \`${cloneRoot}\` (run every command there with \`--root "${cloneRoot}"\`)`,
+    `- Write only inside the fence root above. Never write to the source workspace ${sourceText}, and do not write outside the fence to the sandbox parent, another repository, or any OS location.`,
+    '- The linked `node_modules` junction inside the clone is read-only: never write through `node_modules` into the real tree.',
+    '- Parametrize every output, evidence, artifact, scratch, and TMPDIR path inside the fence; reads outside the fence are limited to explicitly named read-only inputs.',
+    ''
+  ].join('\n');
+}
+
+function sandboxFenceOptions(options = {}) {
+  const cloneRaw = options.fenceRoot || options.cloneRoot || options.sandboxRoot || options.root || null;
+  if (!cloneRaw) return null;
+  const cloneRoot = path.resolve(String(cloneRaw));
+  let sourceRoot = options.sourceRoot || null;
+  if (!sourceRoot) {
+    const marker = readMarker(cloneRoot);
+    if (marker && marker.sourceRoot) sourceRoot = marker.sourceRoot;
+  }
+  return {
+    sandboxRoot: normalizePath(cloneRoot),
+    fenceRoot: normalizePath(cloneRoot),
+    sourceRoot: sourceRoot ? normalizePath(path.resolve(String(sourceRoot))) : null,
+    fenceText: renderSandboxFence({ fenceRoot: cloneRoot, sourceRoot })
+  };
+}
+
 function readMetadata(sourceRoot, runId, sandboxDir) {
   return readJson(getMetadataPath(sourceRoot, runId, sandboxDir));
 }
@@ -418,6 +458,39 @@ function renderReport(sourceRoot, metadata) {
     lines.push('');
   }
 
+  if (metadata.promoteStatus || metadata.promotedFeatureBranch || metadata.promotion) {
+    const promotion = metadata.promotion || {};
+    const featureBranch = metadata.promotedFeatureBranch || promotion.featureBranch || '-';
+    const preTip = metadata.prePromoteTip || promotion.prePromoteTip || '-';
+    const postTip = metadata.promotedCommit || metadata.postMergeTip || promotion.postMergeTip || promotion.promotedCommit || '-';
+    const sandboxTip = metadata.sandboxTip || promotion.sandboxTip || '-';
+    const score = metadata.postMergeScore !== undefined ? metadata.postMergeScore
+      : (promotion.score !== undefined ? promotion.score : (metadata.promotionJudge && metadata.promotionJudge.score));
+    const gates = metadata.promotionGates || metadata.postMergeGates || promotion.gates || {};
+    const gateEntries = Object.entries(gates || {});
+    const review = metadata.promotionReview || metadata.postMergeReview || promotion.review || {};
+    lines.push('## Promotion');
+    lines.push('');
+    lines.push(`- Promote status: **${metadata.promoteStatus || 'pending-eval'}**`);
+    lines.push(`- Feature branch: \`${featureBranch}\``);
+    lines.push(`- Pre-merge tip: \`${preTip}\``);
+    lines.push(`- Post-merge tip: \`${postTip}\``);
+    lines.push(`- Promote commit: \`${postTip}\``);
+    lines.push(`- Sandbox commit: \`${sandboxTip}\``);
+    if (metadata.mergedAt) lines.push(`- Merged at: ${metadata.mergedAt}`);
+    if (metadata.promotedAt) lines.push(`- Promoted at: ${metadata.promotedAt}`);
+    if (score !== undefined && score !== null) lines.push(`- Post-merge judge score: ${score}/10`);
+    if (gateEntries.length > 0) {
+      lines.push(`- Post-merge gates: ${gateEntries.map(([name, gate]) => `${name}: ${(gate && gate.status) || gate}`).join('; ')}`);
+    } else if (metadata.promoteStatus) {
+      lines.push('- Post-merge gates: none configured');
+    }
+    if (review && (review.status || review.passed !== undefined)) {
+      lines.push(`- Post-merge review: ${review.status || (review.passed ? 'passed' : 'failed')}${review.blockingCount !== undefined ? `, blocking findings: ${review.blockingCount}` : ''}`);
+    }
+    lines.push('');
+  }
+
   lines.push('## Commits Since Base');
   lines.push('');
   lines.push('```');
@@ -455,7 +528,9 @@ function writeReport(sourceRoot, runId, sandboxDir) {
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   fs.writeFileSync(reportPath, report, 'utf8');
   const state = readRunState(clonePathFromMetadata(sourceRoot, metadata), runId);
-  const status = state && state.status ? state.status : metadata.status;
+  const status = metadata.promoteStatus === 'ship-ready'
+    ? 'promoted'
+    : (metadata.promoteStatus ? metadata.status : (state && state.status ? state.status : metadata.status));
   updateMetadata(sourceRoot, runId, { status }, sandboxDir);
   return { reportPath, report, metadata: readMetadata(sourceRoot, runId, sandboxDir) };
 }
@@ -568,10 +643,182 @@ function findSandboxMetadata(sourceRoot, runId) {
   return null;
 }
 
-// Spec 00093 AC1-AC10: fail-closed promotion preflight plus the --dry-run plan.
-// A mutating promote (merge and post-merge evaluation, AC11-AC17) is layered on
-// top of this preflight by the follow-up task; until then an eligible
-// non-dry-run invocation refuses without mutating anything.
+function promoteEvalError(message, facts, exitCode = 1) {
+  const err = new Error(message);
+  err.isPromoteEval = true;
+  err.facts = facts || {};
+  err.exitCode = exitCode;
+  return err;
+}
+
+function readPromoteSpecAcs(sourceRoot, cloneRoot, slug, config) {
+  const candidates = [];
+  const specsDir = config && typeof config.specsDir === 'string' ? config.specsDir : '';
+  if (specsDir) {
+    const replaced = specsDir.replace(/\{projectRoot\}/g, sourceRoot);
+    const absDir = path.isAbsolute(replaced) ? replaced : path.resolve(sourceRoot, replaced);
+    candidates.push(path.join(absDir, `${slug}.md`));
+  }
+  candidates.push(path.join(sourceRoot, '.sdw', 'specs', `${slug}.md`));
+  candidates.push(path.join(cloneRoot, '.sdw', 'specs', `${slug}.md`));
+  let dagPlanner = null;
+  try { dagPlanner = require('./dag_planner.cjs'); } catch (e) { dagPlanner = null; }
+  for (const candidate of candidates) {
+    if (!fs.existsSync(candidate)) continue;
+    try {
+      const content = fs.readFileSync(candidate, 'utf8');
+      const acs = dagPlanner && typeof dagPlanner.parseAcceptanceCriteria === 'function'
+        ? dagPlanner.parseAcceptanceCriteria(content)
+        : [];
+      if (Array.isArray(acs) && acs.length > 0) return acs;
+    } catch (e) {}
+  }
+  return [];
+}
+
+function runPromoteGateCommand(sourceRoot, command) {
+  return spawnSync(command, {
+    cwd: sourceRoot,
+    shell: true,
+    encoding: 'utf8',
+    timeout: 600000
+  });
+}
+
+function evaluatePromotedResult(ctx) {
+  const { sourceRoot, cloneRoot, runId, slug, config, threshold } = ctx;
+  const facts = { gates: {}, score: undefined, judge: null, review: null };
+  const verification = (config && config.verification) || {};
+  const gateSpecs = [];
+  if (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) gateSpecs.push(['build', verification.buildCommand]);
+  if (typeof verification.testCommand === 'string' && verification.testCommand.trim()) gateSpecs.push(['test', verification.testCommand]);
+  for (const [gateName, command] of gateSpecs) {
+    const started = Date.now();
+    const proc = runPromoteGateCommand(sourceRoot, command);
+    const durationMs = Date.now() - started;
+    if (proc.status !== 0) {
+      facts.gates[gateName] = { status: 'failed', exitCode: proc.status || 1, durationMs, error: String(proc.stderr || proc.stdout || '').trim() };
+      const detail = String(proc.stderr || proc.stdout || '').trim().split(/\r?\n/).slice(-3).join(' ');
+      throw promoteEvalError(`verification gate "${gateName}" failed on the merged feature branch (gate ${gateName}): ${detail || 'command exited non-zero'}`, facts);
+    }
+    facts.gates[gateName] = { status: 'passed', exitCode: 0, durationMs };
+  }
+  if (gateSpecs.length === 0) {
+    facts.gates = { status: 'none configured' };
+  }
+
+  const scoreEvaluator = require('./score_evaluator.cjs');
+  const reviewEvaluator = require('./review_evaluator.cjs');
+  const judgeConfig = scoreEvaluator.resolveJudgeConfig(config || {});
+  const acs = readPromoteSpecAcs(sourceRoot, cloneRoot, slug, config);
+  if (acs.length === 0) {
+    throw promoteEvalError('Step 5 post-merge judge score is missing: no acceptance criteria could be read for the merged feature-branch result (judge score missing, threshold ' + threshold + ')', facts);
+  }
+
+  const evalDir = path.join(path.dirname(cloneRoot), 'promote-eval');
+  fs.mkdirSync(evalDir, { recursive: true });
+  const promptFileAbs = path.join(evalDir, 'promote-judge.prompt.md');
+  const verdictFileAbs = path.join(evalDir, 'promote-judge.verdict.json');
+  const diffFileAbs = path.join(evalDir, 'promote-judge.diff.txt');
+  const criteriaFileAbs = path.join(evalDir, 'promote-judge.criteria.txt');
+
+  let scoreReport = null;
+  let reviewFacts = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const tipBeforeJudge = tryGit(sourceRoot, ['rev-parse', 'HEAD']);
+    const judgeDiff = scoreEvaluator.collectDiff(sourceRoot, ctx.prePromoteTip);
+    const judgeBundle = scoreEvaluator.buildJudgePrompt({
+      slug,
+      acs,
+      diff: judgeDiff,
+      criticity: judgeConfig.criticity,
+      judge: judgeConfig
+    });
+    fs.writeFileSync(promptFileAbs, judgeBundle.prompt, 'utf8');
+    fs.writeFileSync(diffFileAbs, judgeDiff.text || '', 'utf8');
+    fs.writeFileSync(criteriaFileAbs, judgeBundle.criteriaText, 'utf8');
+
+    let verdict = null;
+    if (judgeConfig.judgeMode === 'command') {
+      if (!judgeConfig.command) {
+        throw promoteEvalError(`Step 5 post-merge judge score is missing: scoring.judgeMode is "command" but no judge command is configured (judge score missing, threshold ${threshold})`, facts);
+      }
+      if (!fs.existsSync(verdictFileAbs)) fs.writeFileSync(verdictFileAbs, '', 'utf8');
+      const judgeRun = scoreEvaluator.runJudgeCommand({
+        config,
+        judge: judgeConfig,
+        promptFileAbs,
+        verdictFileAbs,
+        diffFileAbs,
+        criteriaFileAbs,
+        slug,
+        targetRoot: sourceRoot
+      });
+      if (!judgeRun.success) {
+        throw promoteEvalError(`Step 5 post-merge judge failed (judge score missing, threshold ${threshold}): ${judgeRun.error || 'judge command failed'}`, facts);
+      }
+      const judgeRead = scoreEvaluator.readVerdictFile(verdictFileAbs);
+      if (!judgeRead.ok) {
+        throw promoteEvalError(`Step 5 post-merge judge score is missing: ${judgeRead.error} (threshold ${threshold})`, facts);
+      }
+      verdict = judgeRead.verdict;
+    } else if (fs.existsSync(verdictFileAbs)) {
+      const judgeRead = scoreEvaluator.readVerdictFile(verdictFileAbs);
+      if (!judgeRead.ok) {
+        throw promoteEvalError(`Step 5 post-merge judge score is missing: ${judgeRead.error} (threshold ${threshold})`, facts);
+      }
+      verdict = judgeRead.verdict;
+    } else {
+      facts.judge = { status: 'awaiting_judgment', verdictFile: normalizePath(verdictFileAbs) };
+      throw promoteEvalError(`promotion paused pending a ${judgeConfig.judgeMode || 'subagent'} judge verdict for the merged feature-branch result; write the verdict JSON to ${normalizePath(verdictFileAbs)} and re-run sandbox promote --run-id ${runId}`, facts, 5);
+    }
+
+    const verdictValidation = scoreEvaluator.validateVerdict(verdict, { acs });
+    if (!verdictValidation.valid) {
+      throw promoteEvalError(`Step 5 post-merge judge score is missing or malformed (judge score, threshold ${threshold}): ${verdictValidation.errors.join('; ')}`, facts);
+    }
+    scoreReport = scoreEvaluator.applyVerdict(verdictValidation.data, {
+      acs,
+      minScore: threshold,
+      touchedFiles: judgeDiff.files,
+      judge: { ...judgeConfig, mode: judgeConfig.judgeMode || judgeConfig.mode }
+    });
+    facts.score = scoreReport.score;
+    facts.judge = scoreReport;
+    if (!scoreReport.passed) {
+      throw promoteEvalError(`Step 5 post-merge judge score ${scoreReport.score} is below threshold ${threshold} (judge score vs threshold)`, facts);
+    }
+
+    const reviewConfig = reviewEvaluator.resolveReviewConfig(config || {}, {});
+    if (reviewConfig.mode !== 'command') {
+      facts.review = { status: 'incomplete', mode: reviewConfig.mode };
+      throw promoteEvalError(`Step 7 post-merge review is incomplete (review state: "${reviewConfig.mode}" mode without a delegated command verdict, blocking findings unknown)`, facts, 5);
+    }
+    if (!reviewConfig.command) {
+      facts.review = { status: 'incomplete', mode: 'command' };
+      throw promoteEvalError('Step 7 post-merge review is incomplete: codeReview.mode is "command" but no review command is configured (review state: incomplete)', facts);
+    }
+    const reviewProc = spawnSync(reviewConfig.command, { cwd: sourceRoot, shell: true, encoding: 'utf8', timeout: 600000 });
+    if (reviewProc.status !== 0) {
+      const detail = String(reviewProc.stderr || reviewProc.stdout || '').trim().split(/\r?\n/).slice(-3).join(' ');
+      facts.review = { status: 'failed', mode: 'command', blockingCount: 1, passed: false };
+      throw promoteEvalError(`Step 7 post-merge review failed with blocking findings (review blocking): ${detail || 'review command exited non-zero'}`, facts);
+    }
+    reviewFacts = { mode: 'command', status: 'completed', passed: true, blockingCount: 0 };
+    facts.review = reviewFacts;
+
+    const tipAfterReview = tryGit(sourceRoot, ['rev-parse', 'HEAD']);
+    if (!tipBeforeJudge || !tipAfterReview || tipAfterReview === tipBeforeJudge) break;
+    if (attempt === 1) {
+      throw promoteEvalError('Step 7 post-merge review changed the feature branch tip after the judge verdict (review state: tip moved)', facts);
+    }
+  }
+  return { ...facts, scoreReport, review: reviewFacts };
+}
+
+// Spec 00093 AC1-AC19: fail-closed promotion preflight, fetch/merge onto the
+// feature branch, and post-merge gates/judge/review evaluation recorded in the
+// sandbox metadata. Promotion never pushes and never opens a pull request.
 function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   const sourceRoot = path.resolve(sourceRootInput || process.cwd());
   const runId = String(runIdInput || '').trim();
@@ -590,6 +837,44 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   }
   if (metadata.sourceRoot && normalizePath(path.resolve(metadata.sourceRoot)) !== normalizePath(sourceRoot)) {
     refuse(`sandbox metadata source root "${normalizePath(metadata.sourceRoot)}" does not match the real workspace "${normalizePath(sourceRoot)}".`);
+  }
+
+  const sandboxRunDir = path.dirname(cloneRoot);
+  const metadataFile = path.join(sandboxRunDir, 'sandbox.json');
+  const patchPromotionMetadata = (patch) => {
+    const current = readJson(metadataFile) || metadata;
+    const next = { ...current, ...patch, updatedAt: new Date().toISOString() };
+    writeJson(metadataFile, next);
+    metadata = next;
+    return next;
+  };
+  const writePromotionReport = () => {
+    try {
+      const fresh = readJson(metadataFile) || metadata;
+      const report = renderReport(sourceRoot, fresh);
+      fs.mkdirSync(sandboxRunDir, { recursive: true });
+      fs.writeFileSync(path.join(sandboxRunDir, 'report.md'), report, 'utf8');
+    } catch (e) {}
+  };
+
+  if (metadata.status === 'promoted' && metadata.promoteStatus === 'ship-ready') {
+    const existingBranch = metadata.promotedFeatureBranch || '-';
+    const existingTip = metadata.promotedCommit || metadata.postMergeTip || metadata.promoteCommit || '-';
+    const message = `[sandbox] Promotion already ship-ready for run "${runId}" on feature branch "${existingBranch}" (promoted commit ${existingTip}). No second merge was performed. Clone kept at ${normalizePath(cloneRoot)}. Proposed cleanup: node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id ${runId}`;
+    return {
+      alreadyPromoted: true,
+      status: 'ship-ready',
+      promoteStatus: 'ship-ready',
+      runId,
+      featureBranch: existingBranch,
+      promotedFeatureBranch: existingBranch,
+      promotedCommit: existingTip,
+      prePromoteTip: metadata.prePromoteTip || null,
+      message,
+      plan: message,
+      cloneRoot: normalizePath(cloneRoot),
+      fenceRoot: normalizePath(cloneRoot)
+    };
   }
 
   const state = readRunState(cloneRoot, runId);
@@ -759,8 +1044,215 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   ];
   const plan = planLines.join('\n');
 
+  const runGitCapture = (cwd, args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const promotionFactsFrom = (evalFacts, evalMessage) => {
+    const currentTip = tryGit(sourceRoot, ['rev-parse', 'HEAD']);
+    const gates = (evalFacts && evalFacts.gates) || {};
+    return {
+      featureBranch,
+      prePromoteTip: pendingPrePromoteTip || prePromoteTipValue,
+      postMergeTip: currentTip || promotedCommitValue,
+      promotedCommit: currentTip || promotedCommitValue,
+      promoteCommit: currentTip || promotedCommitValue,
+      sandboxTip,
+      score: evalFacts ? evalFacts.score : undefined,
+      scoreThreshold: threshold,
+      gates,
+      gateResults: gates,
+      judge: evalFacts ? evalFacts.judge : undefined,
+      review: evalFacts ? evalFacts.review : undefined,
+      ...(evalMessage ? { error: evalMessage } : {})
+    };
+  };
+  let pendingPrePromoteTip = null;
+  let promotedCommitValue = null;
+  let prePromoteTipValue = null;
+
+  const finishEvaluation = (evalCtx) => {
+    try {
+      const evalFacts = evaluatePromotedResult(evalCtx);
+      const finalTip = tryGit(sourceRoot, ['rev-parse', 'HEAD']) || evalCtx.promotedCommit;
+      const promotion = {
+        featureBranch,
+        prePromoteTip: evalCtx.prePromoteTip,
+        postMergeTip: finalTip,
+        promotedCommit: finalTip,
+        promoteCommit: finalTip,
+        sandboxTip,
+        score: evalFacts.score,
+        scoreThreshold: threshold,
+        gates: evalFacts.gates,
+        gateResults: evalFacts.gates,
+        judge: evalFacts.judge,
+        review: evalFacts.review
+      };
+      patchPromotionMetadata({
+        status: 'promoted',
+        promoteStatus: 'ship-ready',
+        promotedAt: new Date().toISOString(),
+        promotedFeatureBranch: featureBranch,
+        prePromoteTip: evalCtx.prePromoteTip,
+        promotedCommit: finalTip,
+        promoteCommit: finalTip,
+        postMergeTip: finalTip,
+        sandboxTip,
+        mergedAt: metadata.mergedAt || new Date().toISOString(),
+        postMergeScore: evalFacts.score,
+        promotionGates: evalFacts.gates,
+        postMergeGates: evalFacts.gates,
+        promotionJudge: evalFacts.judge,
+        postMergeJudge: evalFacts.judge,
+        promotionReview: evalFacts.review,
+        postMergeReview: evalFacts.review,
+        promotion
+      });
+      writePromotionReport();
+      return { evalFacts, finalTip, promotion };
+    } catch (err) {
+      if (err && err.isPromoteEval) {
+        const promotion = promotionFactsFrom(err.facts, err.message);
+        patchPromotionMetadata({
+          promoteStatus: 'pending-eval',
+          promotedFeatureBranch: featureBranch,
+          prePromoteTip: promotion.prePromoteTip,
+          promotedCommit: promotion.promotedCommit,
+          promoteCommit: promotion.promoteCommit,
+          postMergeTip: promotion.postMergeTip,
+          sandboxTip,
+          promotionGates: promotion.gates,
+          postMergeGates: promotion.gates,
+          ...(promotion.score !== undefined ? { postMergeScore: promotion.score } : {}),
+          ...(promotion.judge ? { promotionJudge: promotion.judge, postMergeJudge: promotion.judge } : {}),
+          ...(promotion.review ? { promotionReview: promotion.review, postMergeReview: promotion.review } : {}),
+          promotion
+        });
+        writePromotionReport();
+        const wrapped = new Error(`Promotion refused for run "${runId}": ${err.message} Promotion is recorded as pending evaluation; the merge is left on ${featureBranch} and was not reverted automatically.`);
+        wrapped.exitCode = err.exitCode || 1;
+        throw wrapped;
+      }
+      throw err;
+    }
+  };
+
+  if (!options.dryRun && metadata.promoteStatus === 'pending-eval') {
+    pendingPrePromoteTip = metadata.prePromoteTip || null;
+    promotedCommitValue = metadata.promotedCommit || metadata.postMergeTip || null;
+    if (!pendingPrePromoteTip) {
+      refuse('promotion is pending evaluation but sandbox metadata is missing prePromoteTip.');
+    }
+    const currentBranch = tryGit(sourceRoot, ['rev-parse', '--abbrev-ref', 'HEAD']);
+    if (currentBranch !== featureBranch) {
+      const switchProc = runGitCapture(sourceRoot, ['switch', featureBranch]);
+      if (switchProc.status !== 0) {
+        refuse(`cannot resume pending promotion on feature branch "${featureBranch}": ${String(switchProc.stderr || switchProc.stdout || '').trim()}`);
+      }
+    }
+    const resumeTip = tryGit(sourceRoot, ['rev-parse', 'HEAD']) || promotedCommitValue;
+    const { evalFacts, finalTip } = finishEvaluation({
+      sourceRoot, cloneRoot, runId, slug, config, threshold, featureBranch,
+      prePromoteTip: pendingPrePromoteTip, promotedCommit: resumeTip, sandboxTip
+    });
+    const resumeMessage = `[sandbox] Resumed pending promotion for run "${runId}": promotion ship-ready on feature branch "${featureBranch}" (pre-merge ${pendingPrePromoteTip}, post-merge ${finalTip}, sandbox ${sandboxTip}, score ${evalFacts.score}). No second merge was performed. Clone kept at ${normalizePath(cloneRoot)}. Proposed cleanup: node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id ${runId}`;
+    return {
+      status: 'promoted',
+      promoteStatus: 'ship-ready',
+      resumed: true,
+      runId,
+      featureBranch,
+      promotedFeatureBranch: featureBranch,
+      prePromoteTip: pendingPrePromoteTip,
+      promotedCommit: finalTip,
+      promoteCommit: finalTip,
+      postMergeTip: finalTip,
+      sandboxTip,
+      score: evalFacts.score,
+      gates: evalFacts.gates,
+      message: resumeMessage,
+      plan: resumeMessage
+    };
+  }
+
   if (!options.dryRun) {
-    refuse('eligibility preflight passed, but the mutating promotion merge is not implemented in this task (AC11-AC17 are owned by follow-up tasks); nothing was mutated.');
+    const existingSandboxTip = tryGit(sourceRoot, ['rev-parse', '--verify', `refs/heads/${sandboxBranch}`]);
+    if (existingSandboxTip && sandboxTip && existingSandboxTip !== sandboxTip) {
+      refuse(`local branch "${sandboxBranch}" already exists with divergent tip ${existingSandboxTip} (clone tip ${sandboxTip}); refusing to overwrite it. Manual rescue: ${rescueCommand}`);
+    }
+
+    if (featureTip) {
+      const switchProc = runGitCapture(sourceRoot, ['switch', featureBranch]);
+      if (switchProc.status !== 0) {
+        refuse(`cannot check out feature branch "${featureBranch}": ${String(switchProc.stderr || switchProc.stdout || '').trim()}`);
+      }
+      prePromoteTipValue = featureTip;
+    } else {
+      const createProc = runGitCapture(sourceRoot, ['switch', '-c', featureBranch, sourceTip]);
+      if (createProc.status !== 0) {
+        refuse(`cannot create feature branch "${featureBranch}" from ${sourceDescription}: ${String(createProc.stderr || createProc.stdout || '').trim()}`);
+      }
+      prePromoteTipValue = sourceTip;
+    }
+    pendingPrePromoteTip = prePromoteTipValue;
+
+    const fetchProc = runGitCapture(sourceRoot, ['fetch', cloneRoot, `${sandboxBranch}:refs/heads/${sandboxBranch}`]);
+    if (fetchProc.status !== 0) {
+      tryGit(sourceRoot, ['switch', originalBranch]);
+      refuse(`fetch of "${sandboxBranch}" from the sandbox clone failed: ${String(fetchProc.stderr || fetchProc.stdout || '').trim()}. Manual rescue: ${rescueCommand}`);
+    }
+
+    const mergeProc = runGitCapture(sourceRoot, ['merge', '--no-edit', '-m', `promote(${slug}): sandbox run ${runId}`, `refs/heads/${sandboxBranch}`]);
+    if (mergeProc.status !== 0) {
+      const conflictsOut = tryGit(sourceRoot, ['diff', '--name-only', '--diff-filter=U']) || '';
+      const conflicts = conflictsOut.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      if (fs.existsSync(path.join(sourceRoot, '.git', 'MERGE_HEAD')) || conflicts.length > 0) {
+        runGitCapture(sourceRoot, ['merge', '--abort']);
+      }
+      tryGit(sourceRoot, ['switch', originalBranch]);
+      refuse(`merge of "${sandboxBranch}" into "${featureBranch}" conflicts in ${conflicts.length > 0 ? conflicts.join(', ') : 'unknown files'}; merge aborted, feature branch left at ${prePromoteTipValue}, workspace restored to ${originalBranch}, sandbox clone untouched. Manual rescue: ${rescueCommand}`);
+    }
+
+    promotedCommitValue = tryGit(sourceRoot, ['rev-parse', 'HEAD']);
+    patchPromotionMetadata({
+      promoteStatus: 'pending-eval',
+      promotedFeatureBranch: featureBranch,
+      prePromoteTip: prePromoteTipValue,
+      promotedCommit: promotedCommitValue,
+      promoteCommit: promotedCommitValue,
+      postMergeTip: promotedCommitValue,
+      sandboxTip,
+      mergedAt: new Date().toISOString(),
+      promotion: {
+        featureBranch,
+        prePromoteTip: prePromoteTipValue,
+        postMergeTip: promotedCommitValue,
+        promotedCommit: promotedCommitValue,
+        promoteCommit: promotedCommitValue,
+        sandboxTip
+      }
+    });
+    writePromotionReport();
+
+    const { evalFacts, finalTip } = finishEvaluation({
+      sourceRoot, cloneRoot, runId, slug, config, threshold, featureBranch,
+      prePromoteTip: prePromoteTipValue, promotedCommit: promotedCommitValue, sandboxTip
+    });
+    const successMessage = `[sandbox] Promotion ship-ready for run "${runId}" on feature branch "${featureBranch}" (pre-merge ${prePromoteTipValue}, post-merge ${finalTip}, sandbox ${sandboxTip}, score ${evalFacts.score}). Clone kept at ${normalizePath(cloneRoot)}. Proposed cleanup: node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id ${runId}`;
+    return {
+      status: 'promoted',
+      promoteStatus: 'ship-ready',
+      runId,
+      featureBranch,
+      promotedFeatureBranch: featureBranch,
+      prePromoteTip: prePromoteTipValue,
+      promotedCommit: finalTip,
+      promoteCommit: finalTip,
+      postMergeTip: finalTip,
+      sandboxTip,
+      score: evalFacts.score,
+      gates: evalFacts.gates,
+      message: successMessage,
+      plan: successMessage
+    };
   }
 
   return {
@@ -822,6 +1314,8 @@ module.exports = {
   getMetadataPath,
   getReportPath,
   readMarker,
+  renderSandboxFence,
+  sandboxFenceOptions,
   readMetadata,
   updateMetadata,
   createSandbox,
