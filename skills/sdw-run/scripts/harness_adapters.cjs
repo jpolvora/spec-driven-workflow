@@ -3,9 +3,21 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const sandbox = require('./sandbox.cjs');
 
 const VALID_ADAPTERS = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic', 'dsh'];
 const VALID_EFFORTS = ['low', 'medium', 'high'];
+
+// Single sandbox-root flag shared by every follow-up command emitter
+// (sdw_run, score_evaluator, review_evaluator). Emits --root only when
+// root is a sandbox clone (CR-002: one copy, no drift).
+function followUpRootFlag(root) {
+  try {
+    return root && sandbox.readMarker(root) ? ` --root "${sandbox.normalizePath(path.resolve(root))}"` : '';
+  } catch (_) {
+    return '';
+  }
+}
 
 /**
  * Detects the active runtime agent harness by inspecting environment variables and process markers (AC2).
@@ -85,18 +97,6 @@ function resolveDispatchModel(taskContext = {}, options = {}) {
         if (res) {
           resolvedModel = res.model;
           resolvedEffort = res.effort;
-          // loadConfig merges the scaffold harness defaults into every
-          // effective config; when the raw user config set no legacy
-          // defaultModel, that merged value is not a resolved model, so
-          // the dispatch inherits the current host model instead. Direct
-          // (unmerged) configs carry no raw config and keep their legacy.
-          if (res.source === 'legacy'
-              && (llmRole === 'implement' || llmRole === 'test')
-              && resolvedModel
-              && options.config && options.config.raw
-              && !(options.config.raw.harness && options.config.raw.harness.subagent && options.config.raw.harness.subagent.defaultModel)) {
-            resolvedModel = 'current';
-          }
           // Spec 00080 AC8: unavailable configured model falls back to "current".
           const available = options.availableModels
             || (options.config && options.config.availableModels);
@@ -279,5 +279,6 @@ module.exports = {
   VALID_EFFORTS,
   detectHarness,
   formatDispatch,
-  formatConfirmation
+  formatConfirmation,
+  followUpRootFlag
 };

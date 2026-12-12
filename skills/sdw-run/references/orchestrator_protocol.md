@@ -151,7 +151,7 @@ Step 4 turns each DAG task into a dispatched worker. Exactly one task is in flig
   - Rejects a second dispatch while one is in flight, naming the active task.
   - Rejects dispatch when every pending task is blocked, naming the missing dependency.
   - Reports exhaustion (and prints the `resume` command) once every task is `completed`.
-- **Envelope:** `runId`, `specSlug`, `taskId`, `title`, `status`, `sequence`, `promptFile`, `promptBytes`, `evidenceFile`, `specPath`, `workingDir`, `acIds`, `dependencies`, `subagentBrief`, `finishCommand`.
+- **Envelope:** `runId`, `specSlug`, `taskId`, `title`, `status`, `sequence`, `promptFile`, `promptBytes`, `evidenceFile`, `specPath`, `workingDir`, `acIds`, `dependencies`, `harness` (adapter, resolved model, resolved effort), `subagentBrief`, `finishCommand`.
 - **Abandon:** `node skills/sdw-run/scripts/sdw_run.cjs task abandon --run-id <runId> --task <taskId> --reason "<why>"`
   - Returns the task to `pending`, appends to `steps["4"].dispatch.abandonments`, clears the active dispatch.
 
@@ -294,7 +294,7 @@ Re-executes an already delivered specification in refinement mode instead of imp
 - **Execution:** every step runs with the clone as project root. Run state and artifacts live in the clone, so the source `.sdw/state` is untouched and `status`/`resume` on the source never see sandbox runs.
 - **Delivery isolation:** `pushDelivery` and `scmProvider` are forced off in memory, Step 8 invokes `sdw-ship-pr --dry-run` without `--push`, and the removed `origin` blocks accidental pushes. Real verification comes from the Step 4 gates; `sdw-ship-pr` simulates its own pre-PR command/build/test gates under `--dry-run`.
 - **Dirty source:** the clone is cut from the commit, so uncommitted work is excluded; the CLI warns and records `baselineDirty: true`.
-- **Paths:** dispatch envelopes and task prompts print absolute sandbox paths, the working directory is the clone root, and `task finish` / `resume` commands carry `--root <clonePath>`.
+- **Paths:** dispatch envelopes and task prompts print absolute sandbox paths, the working directory is the clone root, and every follow-up command (`task finish`, `resume`, `score submit`, `review submit`, `review fix-finish`) carries `--root <clonePath>`.
 - **Lifecycle:** `sandbox list`, `sandbox report --run-id`, `sandbox clean --run-id`. The report is refreshed after `run`, `resume`, and `task finish`; cleanup is always proposed, never automatic, and keeps `sandbox.json` plus `report.md`. Creation halts when the resolved target directory already exists, naming the `sandbox clean --run-id` command; `sandbox clean` also removes an orphaned target left by an interrupted creation (no metadata).
 - **Limits:** a clone is a filesystem and git boundary, not a security sandbox. Worker commands still run with the host credentials and network.
 

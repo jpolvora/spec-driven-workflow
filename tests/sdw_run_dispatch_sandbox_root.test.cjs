@@ -566,6 +566,7 @@ test('00094 AC7: dispatch print omits the model and harness command lines when t
   assert.equal(code, 0, `Task next must dispatch:\n${output}`);
   assert.ok(/Harness:/.test(output), `Print still names the harness:\n${output}`);
   assert.ok(!/^\s*Model:/m.test(output), `No model line may print without a resolved model:\n${output}`);
+  assert.ok(!/^\s*Effort:/m.test(output), 'No effort line may print without a resolved effort');
   assert.ok(!/Harness command:/.test(output), `No harness command line may print without a command:\n${output}`);
   assert.ok(
     !/(Model|Effort|Harness command):[^\n]*(undefined|null)/.test(output),
@@ -583,6 +584,8 @@ test('00094 AC7: dispatch print shows the model line but omits the harness comma
   assert.equal(code, 0, `Task next must dispatch:\n${output}`);
   const modelLine = output.split(/\r?\n/).find(line => /Model:/.test(line));
   assert.ok(modelLine && modelLine.includes('ac7-model-x'), `Model line must show the resolved model:\n${output}`);
+  const effortHeader = output.split(/\r?\n/).find(line => /^\s*Effort:\s+high\s*$/.test(line));
+  assert.ok(effortHeader, `Print must show an Effort header line:\n${output}`);
   assert.ok(!/Harness command:/.test(output), `No harness command line may print without a command:\n${output}`);
 });
 
@@ -596,6 +599,7 @@ test('00094 AC7: dispatch print shows the harness command line but omits the mod
   });
   assert.equal(code, 0, `Task next must dispatch:\n${output}`);
   assert.ok(!/^\s*Model:/m.test(output), `No model line may print without a resolved model:\n${output}`);
+  assert.ok(!/^\s*Effort:/m.test(output), 'No effort line may print without a resolved effort');
   const commandLine = output.split(/\r?\n/).find(line => /Harness command:/.test(line));
   assert.ok(commandLine && commandLine.includes('opencode run'), `Harness command line must show the command:\n${output}`);
 });

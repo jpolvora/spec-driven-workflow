@@ -182,11 +182,10 @@ test('00094 AC1: non-JSON dispatch print shows adapter, resolved model, resolved
     assert.ok(/Harness:.*opencode/.test(output), `Print must name the harness adapter:\n${output}`);
 
     const lines = output.split(/\r?\n/);
-    const modelLine = lines.find(line => /model/i.test(line) && line.includes('impl-model-94x'));
-    assert.ok(modelLine, `Print must show the resolved model on a model line:\n${output}`);
-
-    const effortLine = lines.find(line => /(effort|variant)/i.test(line) && /\bhigh\b/.test(line));
-    assert.ok(effortLine, `Print must show the resolved effort on an effort/variant line:\n${output}`);
+    const modelHeader = lines.find(line => /^\s*Model:\s+impl-model-94x\s*$/.test(line));
+    const effortHeader = lines.find(line => /^\s*Effort:\s+high\s*$/.test(line));
+    assert.ok(modelHeader, `Print must show a Model header line:\n${output}`);
+    assert.ok(effortHeader, `Print must show an Effort header line:\n${output}`);
 
     assert.ok(
       output.includes('opencode run'),
@@ -240,11 +239,12 @@ test('00094 AC3+AC4: subagentBrief states the concrete resolved model (use it) a
 
 test('00094 AC3: subagentBrief for the "current" sentinel instructs inheriting the current host model', () => {
   const { ws, result } = dispatchDirect({
-    harness: { adapter: 'generic' }
+    harness: { adapter: 'generic' },
+    llmConfig: { implement: 'current' }
   });
   try {
     assert.ok(result.ok, `Dispatch must succeed: ${result.reason || ''}`);
-    assert.equal(result.envelope.harness.model, 'current', 'Default resolution is the current sentinel');
+    assert.equal(result.envelope.harness.model, 'current', 'Explicit llmConfig sentinel resolves to "current"');
     const brief = result.envelope.subagentBrief;
     assert.ok(brief.includes('current'), `Brief must name the current sentinel: ${brief}`);
     assert.ok(/inherit/i.test(brief), `Brief must instruct inheriting the host model: ${brief}`);

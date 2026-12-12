@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const sandbox = require('./sandbox.cjs');
+const { followUpRootFlag } = require('./harness_adapters.cjs');
 
 const DEFAULT_MODE = 'subagent';
 const DEFAULT_MAX_ITERATIONS = 5;
@@ -18,14 +18,6 @@ function normalizeSeverity(value) {
 
 function normalizePath(p) {
   return p ? p.replace(/\\/g, '/') : '';
-}
-
-function followUpRootFlag(root) {
-  try {
-    return root && sandbox.readMarker(root) ? ` --root "${normalizePath(path.resolve(root))}"` : '';
-  } catch (_) {
-    return '';
-  }
 }
 
 function normOpt(val) {

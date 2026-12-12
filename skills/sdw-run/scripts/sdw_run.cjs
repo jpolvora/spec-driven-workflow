@@ -310,11 +310,7 @@ function normalizePath(p) {
 // Emitted commands must work under any install topology (spec 026 AC10): resolve
 // this CLI from its own location instead of assuming {projectRoot}/skills exists.
 function followUpRootFlag(root) {
-  try {
-    return sandbox.readMarker(root) ? ` --root "${normalizePath(root)}"` : '';
-  } catch (e) {
-    return '';
-  }
+  return harnessAdapters.followUpRootFlag(root);
 }
 
 function runCommandPath() {
@@ -3279,7 +3275,9 @@ function dispatchNextTask(context) {
   const rootFlag = sandboxed ? ` --root "${normalizePath(targetRoot)}"` : '';
 
   const previous = tasks[ready.id] || {};
-  const taskRole = ready.role || (ready.id.endsWith('-test') ? 'test_author' : 'implementation');
+  // Planner non-segregated tasks are bare `task-<n>` implementation units with
+  // no explicit role (dag_planner.cjs); other ids stay unroled (CR-006).
+  const taskRole = ready.role || (ready.id.endsWith('-impl') || /^task-\d+$/.test(ready.id) ? 'implementation' : (ready.id.endsWith('-test') ? 'test_author' : undefined));
   dispatch.activeTaskId = ready.id;
   dispatch.sequence = (dispatch.sequence || 0) + 1;
   dispatch.dispatchedAt = new Date().toISOString();
@@ -3911,11 +3909,11 @@ function cmdResume(options) {
             } catch (_) {}
           }
           const resumeAdapter = (resumeConfig && resumeConfig.harness && resumeConfig.harness.adapter) || 'auto';
-          const resumeModel = activeTask.model || resumeSpecFrontmatter.model;
-          const resumeEffort = activeTask.effort || resumeSpecFrontmatter.effort;
+          const resumeModel = activeRecord.model || activeTask.model || resumeSpecFrontmatter.model;
+          const resumeEffort = activeRecord.effort || activeTask.effort || resumeSpecFrontmatter.effort;
           const resumeDispatch = harnessAdapters.formatDispatch(resumeAdapter, {
             taskId: dispatch.activeTaskId,
-            role: activeRecord.role || activeTask.role || (dispatch.activeTaskId && dispatch.activeTaskId.endsWith('-test') ? 'test_author' : 'implementation'),
+            role: activeRecord.role || activeTask.role || (dispatch.activeTaskId && (dispatch.activeTaskId.endsWith('-impl') || /^task-\d+$/.test(dispatch.activeTaskId)) ? 'implementation' : (dispatch.activeTaskId && dispatch.activeTaskId.endsWith('-test') ? 'test_author' : undefined)),
             title: activeRecord.title || activeTask.title || dispatch.activeTaskId,
             promptFile: activeRecord.promptPath || null,
             model: resumeModel,
