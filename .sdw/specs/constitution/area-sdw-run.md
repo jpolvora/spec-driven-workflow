@@ -64,4 +64,5 @@ review, and pull-request shipping.
 | 00081 | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick |
 | 00093 | SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace |
 | 00094 | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root |
+| 00083 | sdw-run: task prompt Evidence Schema omits required tests[] entry shape (name/status), causing first-pass task finish rejections |
 <!-- /sdw-constitution:managed -->
