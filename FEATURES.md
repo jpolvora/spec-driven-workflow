@@ -297,6 +297,6 @@ The following specifications are pending in the registry (`.sdw/specs/index.spec
 - **00084 — DAG Target Files Omit Spec Paths:** Prevent the planner from emitting specification paths as implementation targets.
 - **00095 — Batch Awaits Merge:** Make `sdw-batch` wait for pull-request convergence and merge, from a synced base, before starting the next queued spec.
 
-63 specifications are `completed` and 15 are `archived`; the registry is the single source of truth for lifecycle state.
+64 specifications are `completed` and 15 are `archived`; the registry is the single source of truth for lifecycle state.
 
 
