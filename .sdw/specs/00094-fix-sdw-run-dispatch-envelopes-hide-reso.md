@@ -4,7 +4,7 @@ slug: 00094-fix-sdw-run-dispatch-envelopes-hide-reso
 title: "fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root"
 source: local
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-11
 ---
 # Specification — fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root

@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, spawnSync } = require('child_process');
 const { parseAcceptanceCriteria } = require('./dag_planner.cjs');
+const { followUpRootFlag } = require('./harness_adapters.cjs');
 
 const CRITICITY_LEVELS = ['permissive', 'strict', 'perfectionist'];
 const DEFAULT_CRITICITY = 'strict';
@@ -229,7 +230,7 @@ function buildJudgeEnvelope(options) {
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.promptFileRel,
     verdictFile: paths.verdictFileRel,
-    submitCommand: `node "${resolvedSkillsRoot}/sdw-run/scripts/sdw_run.cjs" score submit --run-id ${runId} --verdict ${paths.verdictFileRel}`
+    submitCommand: `node "${resolvedSkillsRoot}/sdw-run/scripts/sdw_run.cjs" score submit --run-id ${runId} --verdict ${paths.verdictFileRel}${followUpRootFlag(targetRoot)}`
   };
 }
 

@@ -55,4 +55,5 @@ review, and pull-request shipping.
 | 00070 | Rename the sdw-orch skill to sdw-run |
 | 00071 | sdw-run: sync spec state in the delivery commit, then ship/converge/merge autonomously on success |
 | 00081 | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick |
+| 00094 | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root |
 <!-- /sdw-constitution:managed -->

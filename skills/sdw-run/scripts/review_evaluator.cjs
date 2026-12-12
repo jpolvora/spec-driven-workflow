@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { followUpRootFlag } = require('./harness_adapters.cjs');
 
 const DEFAULT_MODE = 'subagent';
 const DEFAULT_MAX_ITERATIONS = 5;
@@ -174,7 +175,7 @@ function buildReviewerEnvelope(options = {}) {
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.promptFileRel,
     reportFile: paths.reportFileRel,
-    submitCommand: `node "${resolvedSkillsRoot}/sdw-run/scripts/sdw_run.cjs" review submit --run-id ${runId} --report ${paths.reportFileRel}`
+    submitCommand: `node "${resolvedSkillsRoot}/sdw-run/scripts/sdw_run.cjs" review submit --run-id ${runId} --report ${paths.reportFileRel}${followUpRootFlag(targetRoot)}`
   };
 }
 
@@ -444,7 +445,7 @@ function buildFixerEnvelope(options = {}) {
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.fixPromptFileRel,
     evidenceFile: paths.fixEvidenceFileRel,
-    finishCommand: `node "${resolvedSkillsRoot}/sdw-run/scripts/sdw_run.cjs" review fix-finish --run-id ${runId} --evidence ${paths.fixEvidenceFileRel}`
+    finishCommand: `node "${resolvedSkillsRoot}/sdw-run/scripts/sdw_run.cjs" review fix-finish --run-id ${runId} --evidence ${paths.fixEvidenceFileRel}${followUpRootFlag(targetRoot)}`
   };
 }
 
