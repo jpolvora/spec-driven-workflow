@@ -620,6 +620,19 @@ test('AC19/AC20: dag preview honors project configuration segregation (PR127 rev
     const defaultPlan = JSON.parse(byDefault.stdout);
     assert.equal(defaultPlan.tasks.length, 6, 'default configuration previews segregated test+impl pairs (3 units x 2 tasks)');
     assert.ok(defaultPlan.tasks.some((t) => t.role === 'test_author'), 'default preview includes test-author tasks');
+    assert.deepStrictEqual(
+      defaultPlan.levels,
+      [
+        ['task-1-test', 'task-1-impl'],
+        ['task-2-test', 'task-2-impl'],
+        ['task-3-test', 'task-3-impl']
+      ],
+      'segregated preview levels name real task ids joined to the tasks array'
+    );
+    const taskIds = new Set(defaultPlan.tasks.map((t) => t.id));
+    for (const pair of [...(defaultPlan.fileDisjointness.disjointPairs || []), ...(defaultPlan.fileDisjointness.overlappingPairs || [])]) {
+      assert.ok(pair.every((id) => taskIds.has(id)), `disjointness pair ${pair.join(',')} references real task ids`);
+    }
 
     writeConfig(false);
     const unsegregated = runCli(root, specArg);

@@ -357,9 +357,16 @@ function generateDagPlan(specContent, options) {
   // false for every chained unit, never used to admit concurrent dispatch.
   const disjointPairs = [];
   const overlappingPairs = [];
+  // Pair entries name real task ids (the unit's implementation task), never
+  // synthesized unit ids that segregated plans do not carry as tasks.
+  const unitRepresentativeIds = units.map((_, index) => {
+    const impl = tasks.find((t) => t.level === index && t.role !== 'test_author');
+    const anyTask = impl || tasks.find((t) => t.level === index);
+    return anyTask ? anyTask.id : `task-${index + 1}`;
+  });
   units.forEach((unit, i) => {
     units.slice(i + 1).forEach((other, offset) => {
-      const pair = [`task-${i + 1}`, `task-${i + 2 + offset}`];
+      const pair = [unitRepresentativeIds[i], unitRepresentativeIds[i + 1 + offset]];
       const shared = unit.prodFiles.filter((file) => other.prodFiles.includes(file));
       (shared.length > 0 ? overlappingPairs : disjointPairs).push(pair);
     });
@@ -390,7 +397,7 @@ function generateDagPlan(specContent, options) {
     execMode: 'sequential',
     taskCount: units.length,
     totalTasks: tasks.length,
-    levels: units.map((_, index) => [`task-${index + 1}`]),
+    levels: units.map((_, index) => tasks.filter((task) => task.level === index).map((task) => task.id)),
     fileDisjointness,
     taskFileDisjointness,
     tasks
