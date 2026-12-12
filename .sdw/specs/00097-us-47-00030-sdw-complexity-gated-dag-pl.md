@@ -7,10 +7,9 @@ sourceIssue: 47
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/47
 type: feature
-status: draft
+status: ready-to-implement
 specDate: 2026-12-12
 ---
-
 # Specification — [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag
 
 ## Description
@@ -165,13 +164,13 @@ Reviewed existing workspace implementations and tracker references prior to spec
 - AC4: If the acceptance count is between five and ten, then the system shall assign standard complexity.
 - AC5: If the acceptance count exceeds ten, then the system shall assign complex complexity.
 - AC6: If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.
-- AC7: When complexity is low, the system shall emit exactly one task for subagent dispatch.
-- AC8: When complexity is standard, the system shall emit exactly two tasks using the foundation-plus-integration split.
-- AC9: When complexity is complex, the system shall emit between three and five tasks.
-- AC10: When complexity is complex, the system shall order acceptance criteria by declaration order with at most four per task.
-- AC11: When complexity is complex, the system shall slice target files by blueprint order with at most three per task.
-- AC12: The system shall assign every acceptance criterion to exactly one task.
-- AC13: If decomposition needs more than five tasks, then the system shall refuse the plan with a non-zero exit.
+- AC7: When complexity is low, the system shall emit exactly one execution unit for subagent dispatch (one task, or one test-author plus one implementation task when test segregation is enabled).
+- AC8: When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).
+- AC9: When complexity is complex, the system shall emit between three and five execution units.
+- AC10: When complexity is complex, the system shall order acceptance criteria by declaration order with at most five per execution unit.
+- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.
+- AC12: The system shall assign every acceptance criterion to exactly one execution unit.
+- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.
 - AC14: When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.
 - AC15: When decomposition completes, the system shall compute file disjointness across task pairs.
 - AC16: The system shall record execMode with wave levels with parallelizable flags in the DAG plan.
@@ -187,6 +186,7 @@ Reviewed existing workspace implementations and tracker references prior to spec
 
 ## Notes
 
+- Refinement (2026-12-12, audit against current code): test segregation (specs 00073/00074) landed after this issue was authored, so counting is defined in execution units (a unit is one task, or a test-author plus implementation pair when segregated). The complex-unit acceptance cap is five (was four) so the unit cap coheres: standard holds at most five criteria per unit, complex holds three to five units, and this 25-criterion specification fits the cap instead of refusing itself. Audit result: classifier thresholds, unit decomposition, cap refusal with split proposal, disjointness, execMode/waves, `dag preview`, out-of-scope evidence rejection, and status queue depth are all absent from the current planner/run code and remain the work.
 - Imported from github as item #47.
 - All helper scripts and tooling anchors must use Node.js CommonJS (.cjs) using standard library modules only.
 - Adhere strictly to the 3-Tier skill authoring standard and EARS acceptance criteria conventions.

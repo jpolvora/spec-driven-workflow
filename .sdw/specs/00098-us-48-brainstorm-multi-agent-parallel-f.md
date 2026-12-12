@@ -7,10 +7,9 @@ sourceIssue: 48
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/48
 type: feature
-status: draft
+status: ready-to-implement
 specDate: 2026-12-12
 ---
-
 # Specification — Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop
 
 ## Description
@@ -46,11 +45,17 @@ Establish deterministic architectural standards, test criteria, and automated ve
 
 ### Prior Work Sweep
 
-Reviewed existing workspace implementations and tracker references prior to specification formulation.
+Refined 2026-12-12 against current code. Single-sandbox promote already exists (spec 00093: eligibility gates, merge into the feature branch, post-merge gates/judge/review re-run, `sandbox list` discovery), so parallel sessions on separate machines or in separate agent sessions already work operationally. The missing coordinator primitive is collecting several finished sandboxes in one operation: promoting them sequentially in a stated order, stopping at the first conflict or failed evaluation, and reporting per-run outcomes. Completion detection stays with the coordinator (`sandbox list`/`sandbox report` polling by the operator or host agent); conflict ownership stays with the operator, who resolves the stopped run before resuming; per-run `sandbox clean` lifecycle is unchanged.
 
 ## Acceptance Criteria
 
-- AC1: The system shall deliver requirements for remote work item #48: Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop
+- AC1: When sandbox promote receives multiple run ids (repeated --run-id flags or one --run-ids list), the system shall promote each eligible sandbox sequentially in the order given.
+- AC2: If a promotion is refused, conflicts, or fails post-merge evaluation, then the system shall stop the sequence, leave earlier promotions in place, attempt no later promotion, and exit non-zero.
+- AC3: The system shall reuse the single-sandbox promotion eligibility checks and post-merge evaluation for every run in a multi-promote, without duplicating promotion logic.
+- AC4: When multi-promote runs with --dry-run, the system shall print the promotion plan for every given run and merge nothing.
+- AC5: When a multi-promote finishes or stops, the system shall report each run outcome with its feature branch and promotion status.
+- AC6: The system shall document the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote, then ship) in the sdw-run skill documentation.
+- AC7: The system shall cover multi-promote ordering, stop-on-failure, and dry-run behavior with tests.
 
 ## Notes
 
