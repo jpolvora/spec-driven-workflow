@@ -40,4 +40,5 @@ outcomes.
 |---|---|
 | 00039 | SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs |
 | 00046 | Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates |
+| 00095 | fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec |
 <!-- /sdw-constitution:managed -->
