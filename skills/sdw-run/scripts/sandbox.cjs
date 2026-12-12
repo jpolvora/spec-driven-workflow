@@ -692,8 +692,10 @@ function evaluatePromotedResult(ctx) {
   const facts = { gates: {}, score: undefined, judge: null, review: null };
   const verification = (config && config.verification) || {};
   const gateSpecs = [];
-  if (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) gateSpecs.push(['build', verification.buildCommand]);
-  if (typeof verification.testCommand === 'string' && verification.testCommand.trim()) gateSpecs.push(['test', verification.testCommand]);
+  const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));
+  const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
+  if (reqBuild) gateSpecs.push(['build', (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build']);
+  if (reqTests) gateSpecs.push(['test', (typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test']);
   for (const [gateName, command] of gateSpecs) {
     const started = Date.now();
     const proc = runPromoteGateCommand(sourceRoot, command);
@@ -788,10 +790,24 @@ function evaluatePromotedResult(ctx) {
       verdict = judgeRead.verdict;
       bindVerdictTip(tipBeforeJudge);
     } else {
+      // A verdict bound to another tip is stale: discard it so the operator's
+      // fresh verdict is accepted on the next run instead of looping exit 5.
+      try { fs.rmSync(verdictFileAbs, { force: true }); } catch (e) {}
+      try { fs.rmSync(verdictTipFileAbs, { force: true }); } catch (e) {}
+      verdictBoundTip = null;
       try {
         const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({ slug, runId, targetRoot: sourceRoot, acs, diff: judgeDiff, judge: judgeConfig, config });
-        fs.writeFileSync(path.join(evalDir, 'promote-judge.envelope.json'), JSON.stringify(judgeEnvelope, null, 2) + '\n', 'utf8');
+        const promoteJudgeEnvelope = {
+          ...judgeEnvelope,
+          promptFile: normalizePath(promptFileAbs),
+          verdictFile: normalizePath(verdictFileAbs),
+          submitCommand: `node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id ${runId}`
+        };
+        fs.writeFileSync(path.join(evalDir, 'promote-judge.envelope.json'), JSON.stringify(promoteJudgeEnvelope, null, 2) + '\n', 'utf8');
       } catch (e) {}
+      // Bind the pending evaluation to the tip it was dispatched for: a tip
+      // move before the verdict lands makes that verdict stale on resume.
+      bindVerdictTip(tipBeforeJudge);
       facts.judge = { status: 'awaiting_judgment', verdictFile: normalizePath(verdictFileAbs), envelope: 'promote-judge.envelope.json' };
       throw promoteEvalError(`promotion paused pending a ${judgeConfig.judgeMode || 'subagent'} judge verdict for the merged feature-branch result; write the verdict JSON to ${normalizePath(verdictFileAbs)} and re-run sandbox promote --run-id ${runId}`, facts, 5);
     }
@@ -819,6 +835,13 @@ function evaluatePromotedResult(ctx) {
     if (attempt > 0) {
       try { if (fs.existsSync(reviewReportFile)) fs.unlinkSync(reviewReportFile); } catch (e) {}
     }
+    const reviewTipFile = path.join(evalDir, 'promote-review.tip.txt');
+    const boundReviewTip = (() => { try { return fs.readFileSync(reviewTipFile, 'utf8').trim(); } catch (e) { return null; } })();
+    if (boundReviewTip && boundReviewTip !== tryGit(sourceRoot, ['rev-parse', 'HEAD'])) {
+      // A report bound to another tip is stale: discard it so a fresh report
+      // for the current tip is required instead of reusing the old review.
+      try { fs.rmSync(reviewReportFile, { force: true }); fs.rmSync(reviewTipFile, { force: true }); } catch (e) {}
+    }
     const validatePromoteReviewReport = () => {
       let parsed;
       try {
@@ -836,15 +859,37 @@ function evaluatePromotedResult(ctx) {
       return { mode: reviewConfig.mode, status: 'completed', passed: true, blockingCount: rv.data.blockingCount };
     };
     if (reviewConfig.mode !== 'command') {
+      const reviewPromptFile = path.join(evalDir, 'promote-review.prompt.md');
+      try {
+        const reviewPrompt = reviewEvaluator.buildReviewerPrompt({
+          slug,
+          runId,
+          diff: judgeDiff,
+          touchedFiles: judgeDiff.files,
+          acs,
+          iteration: attempt + 1
+        });
+        fs.writeFileSync(reviewPromptFile, reviewPrompt, 'utf8');
+      } catch (e) {}
       try {
         const reviewEnvelope = reviewEvaluator.buildReviewerEnvelope({ slug, runId, targetRoot: sourceRoot, reviewConfig, iteration: attempt + 1, config });
-        fs.writeFileSync(path.join(evalDir, 'promote-review.envelope.json'), JSON.stringify(reviewEnvelope, null, 2) + '\n', 'utf8');
+        const promoteReviewEnvelope = {
+          ...reviewEnvelope,
+          promptFile: normalizePath(reviewPromptFile),
+          reportFile: normalizePath(reviewReportFile),
+          submitCommand: `node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id ${runId}`
+        };
+        fs.writeFileSync(path.join(evalDir, 'promote-review.envelope.json'), JSON.stringify(promoteReviewEnvelope, null, 2) + '\n', 'utf8');
       } catch (e) {}
       if (!fs.existsSync(reviewReportFile)) {
+        // Bind the pending review to the tip it was dispatched for: a tip
+        // move before the report lands makes that report stale on resume.
+        try { fs.writeFileSync(reviewTipFile, `${tryGit(sourceRoot, ['rev-parse', 'HEAD'])}\n`, 'utf8'); } catch (e) {}
         facts.review = { status: 'pending', mode: reviewConfig.mode, envelope: 'promote-review.envelope.json', reportFile: normalizePath(reviewReportFile) };
         throw promoteEvalError(`Step 7 post-merge review is pending: write the review report to ${normalizePath(reviewReportFile)} and re-run sandbox promote --run-id ${runId}`, facts, 5);
       }
       reviewFacts = validatePromoteReviewReport();
+      try { fs.writeFileSync(reviewTipFile, `${tryGit(sourceRoot, ['rev-parse', 'HEAD'])}\n`, 'utf8'); } catch (e) {}
       facts.review = reviewFacts;
     } else {
       if (!reviewConfig.command) {
@@ -1075,11 +1120,13 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   }
 
   const verification = (config && config.verification) || {};
-  // The loaded config merges defaults, so a raw-file reread is not needed here:
-  // null build/test commands mean no configured gate.
+  // Mirror Step 4 gate resolution: requiredBuild/runAllTests fall back to the
+  // default npm commands when no explicit command is configured.
+  const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));
+  const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
   const plannedGates = [];
-  if (verification.buildCommand) plannedGates.push(`build: ${verification.buildCommand}`);
-  if (verification.testCommand) plannedGates.push(`test: ${verification.testCommand}`);
+  if (reqBuild) plannedGates.push(`build: ${(typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build'}`);
+  if (reqTests) plannedGates.push(`test: ${(typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test'}`);
   const git = gitFacts(cloneRoot, baseCommit);
   const fenceRoot = normalizePath(cloneRoot);
 

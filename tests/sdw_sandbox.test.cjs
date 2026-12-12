@@ -888,6 +888,20 @@ if (MODE === 'fail') {
   console.error('post-merge review failed with a blocking finding');
   process.exit(1);
 }
+if (MODE === 'commit-once') {
+  const flag = path.join(__dirname, 'review-commit.flag');
+  if (!fs.existsSync(flag)) {
+    fs.writeFileSync(flag, 'committed\\n');
+    try {
+      const { execSync } = require('child_process');
+      fs.writeFileSync('fixer.txt', 'fixer commit from post-merge review\\n');
+      execSync('git add fixer.txt && git commit -qm "post-merge review fixer"', { cwd: process.cwd(), encoding: 'utf8' });
+    } catch (e) {
+      console.error('review commit-once fixture failed: ' + e.message);
+      process.exit(1);
+    }
+  }
+}
 process.exit(0);
 `;
 }
@@ -1309,6 +1323,127 @@ test('00093 AC17: promoting a pending-evaluation run resumes evaluation without 
     assert.equal(gitOut(fx.dir, ['rev-list', '--count', PROMOTE_FEATURE_BRANCH]), countAfterMerge, 'resume created no second merge commit');
     assertShipReadyMetadata(fx);
     assert.ok(fs.existsSync(fx.meta.absoluteRoot), 'clone kept through resume');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+function promoteEvalDir(fx) {
+  return path.join(path.dirname(fx.meta.absoluteRoot), 'promote-eval');
+}
+
+function writePassingPromoteVerdict(verdictFile) {
+  const verdict = {
+    score: 10,
+    verdicts: [
+      { id: 'AC1', verdict: 'verified', evidence: 'feature.txt' },
+      { id: 'AC2', verdict: 'verified', evidence: 'feature.txt' }
+    ],
+    qualitativeFindings: { quality: 'sound', simplicity: 'simple', performance: 'fine' },
+    notes: 'merged result satisfies every criterion'
+  };
+  fs.mkdirSync(path.dirname(verdictFile), { recursive: true });
+  fs.writeFileSync(verdictFile, JSON.stringify(verdict, null, 2) + '\n', 'utf8');
+}
+
+function writePassingPromoteReviewReport(reportFile) {
+  fs.mkdirSync(path.dirname(reportFile), { recursive: true });
+  fs.writeFileSync(reportFile, JSON.stringify({ passed: true, blockingCount: 0, findings: [], summary: 'merged result reviewed clean' }, null, 2) + '\n', 'utf8');
+}
+
+test('00093 CR-001/CR-002: subagent judge envelope names the promote-eval artifacts and a verdict bound to a moved tip is discarded instead of looping', () => {
+  const fx = createPromotableFixture({ reviewMode: 'commit-once', configOverrides: { scoring: { judgeMode: 'subagent', judgeCommand: null } } });
+  try {
+    const evalDir = promoteEvalDir(fx);
+    const expectedPrompt = sandbox.normalizePath(path.join(evalDir, 'promote-judge.prompt.md'));
+    const expectedVerdict = sandbox.normalizePath(path.join(evalDir, 'promote-judge.verdict.json'));
+    const first = runPromote(fx.dir, fx.runId);
+    assert.equal(first.status, 5, first.output);
+    assertPendingEvaluation(fx);
+    const envelopePath = path.join(evalDir, 'promote-judge.envelope.json');
+    assert.ok(fs.existsSync(envelopePath), 'promote judge envelope is written');
+    const envelope = JSON.parse(fs.readFileSync(envelopePath, 'utf8'));
+    assert.equal(envelope.promptFile, expectedPrompt, 'judge envelope promptFile names the promote-eval prompt');
+    assert.equal(envelope.verdictFile, expectedVerdict, 'judge envelope verdictFile names the promote-eval verdict');
+    assert.ok(!envelope.promptFile.includes('.sdw/state'), 'judge envelope must not name the Step 5 run artifacts');
+    assert.ok(!envelope.verdictFile.includes('.sdw/state'), 'judge envelope must not name the Step 5 run artifacts');
+    assert.ok(fs.existsSync(expectedPrompt), 'judge envelope promptFile exists');
+    assert.match(envelope.submitCommand, /sandbox promote/, 'judge envelope submit command resumes promotion');
+    assert.ok(envelope.submitCommand.includes(fx.runId), 'judge envelope submit command names the run id');
+
+    writePassingPromoteVerdict(expectedVerdict);
+    const second = runPromote(fx.dir, fx.runId);
+    assert.equal(second.status, 5, second.output);
+    assertPendingEvaluation(fx);
+    assert.ok(fs.existsSync(path.join(fx.dir, 'fixer.txt')), 'the review fixer commit moved the feature tip');
+    assert.ok(!fs.existsSync(expectedVerdict), 'stale verdict bound to the previous tip is discarded');
+
+    writePassingPromoteVerdict(expectedVerdict);
+    const third = runPromote(fx.dir, fx.runId);
+    assert.equal(third.status, 0, third.output);
+    assertShipReadyMetadata(fx);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 CR-002/CR-003: subagent review envelope names the promote-eval artifacts and a report bound to a moved tip is discarded', () => {
+  const fx = createPromotableFixture({ configOverrides: { codeReview: { mode: 'subagent' } } });
+  try {
+    const evalDir = promoteEvalDir(fx);
+    const expectedPrompt = sandbox.normalizePath(path.join(evalDir, 'promote-review.prompt.md'));
+    const expectedReport = sandbox.normalizePath(path.join(evalDir, 'promote-review.report.json'));
+    const first = runPromote(fx.dir, fx.runId);
+    assert.equal(first.status, 5, first.output);
+    assertPendingEvaluation(fx);
+    const envelopePath = path.join(evalDir, 'promote-review.envelope.json');
+    assert.ok(fs.existsSync(envelopePath), 'promote review envelope is written');
+    const envelope = JSON.parse(fs.readFileSync(envelopePath, 'utf8'));
+    assert.equal(envelope.reportFile, expectedReport, 'review envelope reportFile names the promote-eval report');
+    assert.equal(envelope.promptFile, expectedPrompt, 'review envelope promptFile names the promote-eval prompt');
+    assert.ok(!envelope.reportFile.includes('.sdw/state'), 'review envelope must not name the Step 7 run artifacts');
+    assert.ok(!envelope.promptFile.includes('.sdw/state'), 'review envelope must not name the Step 7 run artifacts');
+    assert.ok(fs.existsSync(expectedPrompt), 'review envelope promptFile exists');
+    assert.match(envelope.submitCommand, /sandbox promote/, 'review envelope submit command resumes promotion');
+    assert.ok(envelope.submitCommand.includes(fx.runId), 'review envelope submit command names the run id');
+
+    writePassingPromoteReviewReport(expectedReport);
+    fs.writeFileSync(path.join(fx.dir, 'manual.txt'), 'manual tip move\n');
+    execSync('git add manual.txt && git commit -qm "manual tip move"', { cwd: fx.dir });
+
+    const second = runPromote(fx.dir, fx.runId);
+    assert.equal(second.status, 5, second.output);
+    assertPendingEvaluation(fx);
+    assert.ok(!fs.existsSync(expectedReport), 'stale review report bound to the previous tip is discarded');
+
+    writePassingPromoteReviewReport(expectedReport);
+    const third = runPromote(fx.dir, fx.runId);
+    assert.equal(third.status, 0, third.output);
+    assertShipReadyMetadata(fx);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 CR-004: promote dry-run plans the Step 4 default gates when requiredBuild/runAllTests set no explicit command', () => {
+  const fx = createPromotableFixture({ configOverrides: { requiredBuild: true, runAllTests: true, verification: { buildCommand: null, testCommand: null } } });
+  try {
+    const result = runPromote(fx.dir, fx.runId, ['--dry-run']);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /build: npm run build/, 'dry-run plans the default build gate');
+    assert.match(result.output, /test: npm test/, 'dry-run plans the default test gate');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 CR-004: post-merge gates honour runAllTests with the default npm test command', () => {
+  const fx = createPromotableFixture({ configOverrides: { runAllTests: true, verification: { buildCommand: null, testCommand: null } } });
+  try {
+    const result = runPromote(fx.dir, fx.runId);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /gate "test" failed/, 'the default test gate runs post-merge and fails without a package.json');
+    assertPendingEvaluation(fx);
   } finally {
     removePromotableFixture(fx);
   }
