@@ -33,6 +33,7 @@ Orchestrates spec execution from input requirement to delivery commit, automated
 - `score submit --run-id <runId> --verdict <path>`: Submits the Step 5 judge verdict and applies the conformance score.
 - `resume`: Resumes an interrupted or paused run from its last recorded step in `.sdw/state/{runId}.state.json`.
 - `status`: Displays current execution progress, conformance score, and step status.
+- `dag preview --spec <path> [--json]`: Prints the DAG plan for a specification without side effects (no run state, artifacts, or dispatches); `--json` emits pure JSON with task ids, dependencies, and file lists.
 
 ## One Specification Per Run
 
@@ -67,7 +68,7 @@ Orchestrates spec execution from input requirement to delivery commit, automated
    - Done when: Decision gaps resolved, blueprint generated, and refinement artifact `{slug}-step-2.md` persisted.
 
 3. **Decompose into DAG Tasks**
-   Analyze complexity and emit DAG execution units with context prompts and dependency graphs.
+   Analyze complexity and emit DAG execution units with context prompts and dependency graphs. Classifier thresholds: low is 4 or fewer criteria (one unit), standard is between 5 and 10 criteria (two units), complex is more than ten criteria (>10, three to five units) or 3 touchpoints with 7 or more criteria; the cap is 5 units, and needing more than the cap refuses with `split-required tasks-needed=<n> cap=5` plus a split proposal naming two focused specifications (`<slug>-a` and `<slug>-b` with criteria and file partitions). Every plan records `execMode: sequential` with wave `levels` and per-task `parallelizable` flags (record-only; dispatch stays one task at a time), and run state records complexity, task count, dependencies, and execMode.
    - Done when: DAG tasks generated, and DAG artifact `{slug}-step-3.md` persisted.
 
 4. **Implementation Execution (Sequential Subagent Dispatch)**

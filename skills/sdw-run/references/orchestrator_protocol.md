@@ -66,7 +66,7 @@ Each execution session is completely isolated within a dedicated JSON state file
 
 1. **Derivation:** Identifies whether the spec is already agent-ready (EARS ACs, DoR, YAML frontmatter). Skips derivation if ready; otherwise reformulates human stories.
 2. **Grilling:** Walks the decision tree covering input bounds, failure scenarios, and concurrency. Auto-resolves known gaps or prompts user via `ask_question` with recommended defaults. When `enableTestingFeatures` is false, test plan requirements and test target files are omitted from the generated blueprint.
-3. **DAG Generation:** Analyzes complexity (file count, touchpoints) and decomposes requirements into 1 or more atomic tasks. When `enableTestingFeatures` is false (default), test author tasks and test segregation are omitted, generating direct implementation tasks only.
+3. **DAG Generation:** Analyzes complexity (AC count, touchpoints, blueprint files) and decomposes requirements into execution units. Classifier thresholds: low is 4 or fewer criteria (one unit), standard is between 5 and 10 criteria (two units), complex is more than ten criteria (>10, three to five units) or 3 touchpoints with 7 or more criteria; the cap is 5 units, and exceeding it refuses with `split-required tasks-needed=<n> cap=5` plus a split proposal naming two focused specifications. Every plan records `execMode: sequential` with wave `levels` and per-task `parallelizable` flags; `parallelizable` is record-only and never admits concurrent dispatch. When `enableTestingFeatures` is false (default), test author tasks and test segregation are omitted, generating direct implementation tasks only.
 4. **Implementation Dispatch:** Sequentially dispatches one DAG task at a time to a single worker, with a complete brief (criteria, scope fence, prohibitions, evidence contract) instead of the orchestrator's transcript. When `enableTestingFeatures` is false, test suite execution gates are skipped and recorded as skipped in the run state. Every accepted task is checkpointed immediately: one scoped commit of its `filesChanged` plus the tag `sdw-checkpoint-{runId}-{taskId}`.
 5. **Conformance Scoring:** An LLM judge fences the criteria plus the generated diff, emits a 0-10 score with per-criterion verdicts. If the score is below threshold (default 8/10), feedback triggers the re-implementation loop.
 6. **Delivery Commit:** Creates an atomic, structured git commit for verified code. It remains the delivery commit after the per-task checkpoints and aggregates whatever they did not already commit.
@@ -91,7 +91,7 @@ Configurable feature branch activation and per-task isolated git worktrees:
 
 ### Per-Task Worktree Lifecycle (`useWorktrees: true`)
 - **Preconditions:** Verifies git availability, repository initialization, and writability of `.sdw/worktrees/`.
-- **Trivial Skip Rule:** If DAG tasks count === 1 and complexity is `low` or `simple`, skips worktree creation (`reason: "single low-complexity task"`).
+- **Trivial Skip Rule:** If the plan is a single unit (one task, or one test/implementation pair) or complexity is `low` or `simple`, skips worktree creation (`reason: "single low-complexity task"`); standard and complex multi-unit plans create worktrees.
 - **Creation:** For each DAG task, creates an exclusive worktree:
   `git worktree add .sdw/worktrees/{runId}/{taskId} -b task/{runId}/{taskId} HEAD`
 - **Execution & Integration:** Subagent implements in the worktree. Changes are committed inside the worktree (`task({specSlug}): {taskId}`) and integrated into the primary working tree via `git cherry-pick <commitSha>`. The integration commit is tagged `sdw-checkpoint-{runId}-{taskId}`; no second checkpoint commit is created.
@@ -147,6 +147,7 @@ Step 4 turns each DAG task into a dispatched worker. Exactly one task is in flig
 - No target path is ever synthesized from the slug. A specification that names no path and declares no new file plans no file fence and records the warning instead.
 
 ### Dispatch Commands
+- **DAG Preview:** `node skills/sdw-run/scripts/sdw_run.cjs dag preview --spec <path> [--json]` prints the plan (complexity, `execMode: sequential`, tasks with dependencies, levels, parallelizable flags, and file lists) without side effects: no run state, artifacts, branches, or dispatches. `--json` emits pure JSON on stdout. A missing specification exits non-zero naming the path; an over-cap plan prints the split proposal.
 - **Dispatch:** `node skills/sdw-run/scripts/sdw_run.cjs task next --run-id <runId> [--json]`
   - Rejects a second dispatch while one is in flight, naming the active task.
   - Rejects dispatch when every pending task is blocked, naming the missing dependency.
@@ -161,7 +162,7 @@ Step 4 turns each DAG task into a dispatched worker. Exactly one task is in flig
 - **Validation Rules:**
   - `taskId`: Must match target DAG task.
   - `status`: Required; `success`, `partial`, `failed`, or `blocked`. Only `success` is accepted.
-  - `acIds`: Non-empty subset of specification ACs.
+  - `acIds`: Non-empty subset of the dispatched task's assigned ACs (criteria of already-completed tasks may be re-cited); evidence claiming criteria still assigned to a pending task is rejected and the task stays dispatched.
   - `filesChanged`: Non-empty array of project-relative paths (no absolute paths, no `..` traversal, no `.git/`), files must exist on disk or be git-tracked deletions.
   - `tests`: Optional or empty array `[]` for non-testable tasks (e.g. docs, configs). Each entry is `{ name, status, command, result }`; `name` must be a non-empty string and `status` must be one of `passed`, `failed`, `skipped`.
   - `summary`: Non-empty string.

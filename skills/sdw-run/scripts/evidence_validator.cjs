@@ -86,6 +86,7 @@ function isGitTracked(root, rel) {
  * @param {object} options - Validation context:
  *   - expectedTaskId {string}: Expected DAG task ID
  *   - specAcs {string[]|object[]}: Known AC IDs from specification
+ *   - assignedAcIds {string[]}: AC IDs the evidence may claim (the dispatched task's assigned ACs, plus any the caller allows); evidence outside this set is rejected (spec 00097 AC22)
  *   - projectRoot {string}: Root directory of project
  * @returns {{ valid: boolean, errors: string[] }}
  */
@@ -96,7 +97,7 @@ function validateEvidence(evidence, options = {}) {
     return { valid: false, errors: ['Evidence must be a JSON object.'] };
   }
 
-  const { expectedTaskId, specAcs, projectRoot, allowEmptyFilesChanged, taskRole, testPatterns, sandboxRoot, fenceRoot } = options;
+  const { expectedTaskId, specAcs, assignedAcIds, projectRoot, allowEmptyFilesChanged, taskRole, testPatterns, sandboxRoot, fenceRoot } = options;
   const root = projectRoot ? path.resolve(projectRoot) : process.cwd();
   const fenceResolved = (fenceRoot || sandboxRoot) ? path.resolve(String(fenceRoot || sandboxRoot)) : null;
   const fenceReal = fenceResolved ? resolveThroughSymlinks(fenceResolved) : null;
@@ -120,6 +121,10 @@ function validateEvidence(evidence, options = {}) {
     }
   }
 
+  const assignedSet = Array.isArray(assignedAcIds) && assignedAcIds.length > 0
+    ? new Set(assignedAcIds.map((a) => String(a).trim()))
+    : null;
+
   if (!Array.isArray(evidence.acIds) || evidence.acIds.length === 0) {
     errors.push('"acIds" must be a non-empty array of acceptance criterion identifiers.');
   } else {
@@ -128,6 +133,8 @@ function validateEvidence(evidence, options = {}) {
         errors.push(`Invalid AC ID in "acIds": must be a non-empty string.`);
       } else if (validAcIds.size > 0 && !validAcIds.has(acId.trim())) {
         errors.push(`Unknown acceptance criterion "${acId}": not found in specification.`);
+      } else if (assignedSet && !assignedSet.has(acId.trim())) {
+        errors.push(`Acceptance criterion "${acId}" is outside the dispatched task's assigned criteria.`);
       }
     }
   }

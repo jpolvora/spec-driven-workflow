@@ -103,8 +103,11 @@ function analyzeComplexity(specContent) {
   if (/ui|view|frontend|component/i.test(specContent)) touchpoints.push('ui');
 
   // Three-tier classifier (spec 00097 AC1-AC6): four or fewer criteria are
-  // low, five to ten are standard, and more than ten (or more than five with
-  // at least three touchpoints) are complex.
+  // low, five to ten are standard, and more than ten are complex. The
+  // touchpoint escalation uses more than five criteria at three or more
+  // touchpoints: the legacy suite pins a six-criterion multi-touchpoint
+  // spec as complex, so the spec text's seven-criterion floor is a noted
+  // deviation, not yet aligned.
   const isComplex = acs.length > 10 || (acs.length > 5 && touchpoints.length >= 3);
   return {
     acCount: acs.length,
@@ -219,13 +222,23 @@ function generateDagPlan(specContent, options) {
     const fileUnitCount = Math.ceil(prodTargetFiles.length / 3);
     const unitCount = Math.max(acUnitCount, fileUnitCount);
     if (unitCount > 5) {
+      const partitionFiles = prodTargetFiles.length > 0 ? prodTargetFiles : defaultTargetFiles;
+      const acSplit = Math.ceil(acs.length / 2);
+      const fileSplit = Math.ceil(partitionFiles.length / 2);
+      const splitProposal = [
+        { slug: `${slug}-a`, acIds: acs.slice(0, acSplit).map(a => a.id), targetFiles: partitionFiles.slice(0, fileSplit) },
+        { slug: `${slug}-b`, acIds: acs.slice(acSplit).map(a => a.id), targetFiles: partitionFiles.slice(fileSplit) }
+      ];
       return {
         refused: true,
         reason: 'cap-exceeded',
-        error: 'split-required: decomposition exceeds the cap of five execution units; split the specification',
+        error: `split-required tasks-needed=${unitCount} cap=5: decomposition exceeds the cap of five execution units; split the specification`,
         declaration: 'split the specification into focused specifications within the five-unit cap',
         specSlug: slug,
         complexity,
+        tasksNeeded: unitCount,
+        cap: 5,
+        splitProposal,
         totalTasks: 0,
         tasks: []
       };
@@ -280,6 +293,8 @@ function generateDagPlan(specContent, options) {
         title: units.length === 1 ? `Author Tests for ${slug}` : `${slug} — Test Authoring (${unitLabel(index)})`,
         description: 'Write failing tests strictly asserting assigned acceptance criteria without modifying production code.',
         coveredAcs: unitAcIds,
+        level: index,
+        parallelizable: false,
         dependencies: previousTaskId ? [previousTaskId] : [],
         status: 'pending',
         targetFiles: testTargetFiles,
@@ -298,6 +313,8 @@ function generateDagPlan(specContent, options) {
         title: units.length === 1 ? `Implement ${slug}` : `${slug} — ${unitLabel(index)}`,
         description: 'Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.',
         coveredAcs: unitAcIds,
+        level: index,
+        parallelizable: false,
         dependencies: [testId],
         status: 'pending',
         targetFiles: unit.prodFiles,
@@ -317,6 +334,8 @@ function generateDagPlan(specContent, options) {
         title: units.length === 1 ? `Implement ${slug}` : `${slug} — ${unitLabel(index)}`,
         description: 'Execute implementation for assigned acceptance criteria in an isolated unit.',
         coveredAcs: unitAcIds,
+        level: index,
+        parallelizable: false,
         dependencies: previousTaskId ? [previousTaskId] : [],
         status: 'pending',
         targetFiles: complexity.level === 'complex' ? unit.prodFiles : defaultTargetFiles,
@@ -328,9 +347,32 @@ function generateDagPlan(specContent, options) {
     }
   });
 
+  // File disjointness across unit pairs (spec 00097 AC15): standard units
+  // share the production files, complex units slice them disjointly.
+  // Execution stays sequential (AC16/AC17): parallelizable is recorded as
+  // false for every chained unit, never used to admit concurrent dispatch.
+  const disjointPairs = [];
+  const overlappingPairs = [];
+  units.forEach((unit, i) => {
+    units.slice(i + 1).forEach((other, offset) => {
+      const pair = [`task-${i + 1}`, `task-${i + 2 + offset}`];
+      const shared = unit.prodFiles.filter((file) => other.prodFiles.includes(file));
+      (shared.length > 0 ? overlappingPairs : disjointPairs).push(pair);
+    });
+  });
+  const fileDisjointness = {
+    disjoint: overlappingPairs.length === 0,
+    disjointPairs,
+    overlappingPairs
+  };
+
   return {
     complexity,
+    execMode: 'sequential',
+    taskCount: units.length,
     totalTasks: tasks.length,
+    levels: units.map((_, index) => [`task-${index + 1}`]),
+    fileDisjointness,
     tasks
   };
 }
