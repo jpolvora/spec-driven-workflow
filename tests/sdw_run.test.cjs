@@ -113,6 +113,7 @@ slug: multi-step
 - AC4: The orchestrator shall prepare pr payload.
 - AC5: The orchestrator shall handle ui events.
 - AC6: The orchestrator shall dispatch subagents.
+- AC7: The orchestrator shall log task outcomes.
 `;
 
   const plan = dagPlanner.generateDagPlan(complexSpec, { slug: 'multi-step' });

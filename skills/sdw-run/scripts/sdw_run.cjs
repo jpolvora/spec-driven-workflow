@@ -90,6 +90,7 @@ function parseArgs(args) {
   const result = {
     subcommand: null,
     specPath: null,
+    spec: null,
     specPaths: [],
     dryRun: false,
     runId: null,
@@ -176,6 +177,8 @@ function parseArgs(args) {
     else if (arg.startsWith('--review-max-iterations=')) result.reviewMaxIterations = parseInt(arg.slice(24), 10);
     else if (arg === '--reason') result.reason = args[++i];
     else if (arg.startsWith('--reason=')) result.reason = arg.slice(9);
+    else if (arg === '--spec') result.spec = args[++i];
+    else if (arg.startsWith('--spec=')) result.spec = arg.slice(7);
     else if (arg === '--step') result.step = parseInt(args[++i], 10);
     else if (arg.startsWith('--step=')) result.step = parseInt(arg.slice(7), 10);
     else if (arg === '--min-score') result.minScore = parseInt(args[++i], 10);
@@ -189,7 +192,8 @@ function parseArgs(args) {
     'task abandon': 'task-abandon',
     'score submit': 'score-submit',
     'review submit': 'review-submit',
-    'review fix-finish': 'review-fix-finish'
+    'review fix-finish': 'review-fix-finish',
+    'dag preview': 'dag-preview'
   };
   const combinedMatch = COMBINED[positional.slice(0, 2).join(' ')];
   if (combinedMatch) {
@@ -197,17 +201,19 @@ function parseArgs(args) {
     const rest = positional.slice(2);
     result.specPaths = [];
     result.specPath = null;
-    if (!result.taskId && rest[0]) result.taskId = rest[0];
+    if (combinedMatch !== 'dag-preview' && !result.taskId && rest[0]) result.taskId = rest[0];
+    if (combinedMatch === 'dag-preview') result.specPath = result.spec || rest[0] || null;
     if (combinedMatch === 'task-finish' && !result.evidencePath && rest[1]) result.evidencePath = rest[1];
     if (combinedMatch === 'task-abandon' && !result.reason && rest[1]) result.reason = rest[1];
     if (combinedMatch === 'review-submit' && !result.reportPath && rest[0]) result.reportPath = rest[0];
     if (combinedMatch === 'review-fix-finish' && !result.evidencePath && rest[0]) result.evidencePath = rest[0];
-  } else if (['task-finish', 'task-next', 'task-abandon', 'score-submit', 'review-submit', 'review-fix-finish'].includes(positional[0])) {
+  } else if (['task-finish', 'task-next', 'task-abandon', 'score-submit', 'review-submit', 'review-fix-finish', 'dag-preview'].includes(positional[0])) {
     result.subcommand = positional[0];
     const rest = positional.slice(1);
     result.specPaths = [];
     result.specPath = null;
-    if (!result.taskId && rest[0]) result.taskId = rest[0];
+    if (result.subcommand === 'dag-preview') result.specPath = result.spec || rest[0] || null;
+    else if (!result.taskId && rest[0]) result.taskId = rest[0];
     if (result.subcommand === 'task-finish' && !result.evidencePath && rest[1]) result.evidencePath = rest[1];
     if (result.subcommand === 'task-abandon' && !result.reason && rest[1]) result.reason = rest[1];
     if (result.subcommand === 'review-submit' && !result.reportPath && rest[0]) result.reportPath = rest[0];
@@ -1036,12 +1042,20 @@ function printRunDryRunPlan(context) {
  * refusal names the bucket rule or the declaration the specification must add.
  */
 function refuseDagPlan(targetRoot, state, plan, options) {
+  const isCapRefusal = plan.reason === 'cap-exceeded';
   const detail = plan.reason === 'missing-target-file'
     ? `fallback rule "${plan.fallbackRule}" names files the repository lacks: ${plan.missingFiles.join(', ')}`
     : `the specification names no implementation file and declares no new file; ${plan.declaration}`;
-  const message = `DAG plan refused (${plan.reason}): ${detail}.`;
+  const message = isCapRefusal
+    ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=5`)
+    : `DAG plan refused (${plan.reason}): ${detail}.`;
   console.error(`[Step 3: DAG Generation] ${message}`);
-  let next = stateManager.updateStepState(targetRoot, state.runId, 3, 'failed', { refused: plan.reason, error: message });
+  if (isCapRefusal) {
+    for (const entry of plan.splitProposal || []) {
+      console.error(`[Step 3: DAG Generation] splitProposal: ${entry.slug} acIds=${(entry.acIds || []).join(',')} files=${(entry.targetFiles || []).join(',')}`);
+    }
+  }
+  let next = stateManager.updateStepState(targetRoot, state.runId, 3, 'failed', { ...plan, refused: plan.reason, error: message, tasks: plan.tasks || [] });
   next.status = 'failed';
   stateManager.saveRunState(targetRoot, next);
   options._runResult = { runId: state.runId, status: 'failed', error: message };
@@ -1636,7 +1650,9 @@ function cmdRun(options) {
       return 1;
     }
 
-    if (useWorktrees && (dagPlan.tasks.length <= 1 || (dagPlan.complexity && !dagPlan.complexity.isComplex))) {
+    const planLevel = dagPlan.complexity && (typeof dagPlan.complexity === 'string' ? dagPlan.complexity : dagPlan.complexity.level);
+    const planUnitCount = new Set((Array.isArray(dagPlan.tasks) ? dagPlan.tasks : []).map((t) => String(t.id).replace(/-(test|impl)$/, ''))).size;
+    if (useWorktrees && (planUnitCount <= 1 || planLevel === 'low' || planLevel === 'simple')) {
       state.worktreeSkipReason = 'single low-complexity task';
       useWorktrees = false;
       state = stateManager.saveRunState(targetRoot, state);
@@ -3674,10 +3690,19 @@ function cmdTaskFinish(options) {
     || (taskId.endsWith('-impl') ? 'implementation' : (taskId.endsWith('-test') ? 'test_author' : undefined));
   const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
 
+  // Evidence fence (spec 00097 AC22): only the dispatched task's own
+  // assigned criteria may be claimed; criteria of completed or pending
+  // tasks assigned elsewhere are outside this task's fence.
+  const baseAssignedAcIds = (Array.isArray(targetTask.coveredAcs) && targetTask.coveredAcs.length > 0)
+    ? targetTask.coveredAcs
+    : (((state.steps[4].tasks[taskId] || {}).coveredAcs) || []);
+  const assignedAcIds = [...new Set([...baseAssignedAcIds])];
+
   // Validate evidence schema & content (AC8, AC28, AC29)
   const evValidation = evidenceValidator.validateEvidenceFile(evidenceFileAbs, {
     expectedTaskId: taskId,
     specAcs,
+    assignedAcIds,
     projectRoot: targetRoot,
     allowEmptyFilesChanged: Boolean(state.refineMode),
     taskRole,
@@ -4070,6 +4095,79 @@ function cmdResume(options) {
   });
 }
 
+function cmdDagPreview(options) {
+  const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
+  const specRel = options.specPath || options.spec;
+  if (!specRel) {
+    console.error('Error: dag preview requires --spec <path>.');
+    return 1;
+  }
+  const specAbs = path.isAbsolute(specRel) ? specRel : path.resolve(targetRoot, specRel);
+  if (!fs.existsSync(specAbs)) {
+    console.error(`Error: Specification file not found: "${specRel}"`);
+    return 1;
+  }
+  const specContent = fs.readFileSync(specAbs, 'utf8');
+  const slugMatch = specContent.match(/slug:\s*([^\r\n]+)/);
+  const slug = slugMatch ? slugMatch[1].trim() : path.basename(specAbs, path.extname(specAbs));
+  const namedFiles = [...new Set([
+    ...specGrilling.extractTargetFiles(specContent),
+    ...specGrilling.extractDeclaredNewFiles(specContent)
+  ])];
+  // Preview must print the plan the configured run would execute, so derive
+  // segregation and test patterns exactly as cmdRun does (spec 00097 AC19/AC20).
+  const config = loadProjectConfig(targetRoot, options);
+  const configuredSegregate = config && config.implementation && config.implementation.segregateTests !== undefined
+    ? Boolean(config.implementation.segregateTests)
+    : true;
+  const segregateTests = options.segregateTests !== undefined
+    ? Boolean(options.segregateTests)
+    : (options.implementation && options.implementation.segregateTests !== undefined
+        ? Boolean(options.implementation.segregateTests)
+        : configuredSegregate);
+  const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
+  const plan = dagPlanner.generateDagPlan(specContent, {
+    slug,
+    blueprint: namedFiles.length > 0 ? { targetFiles: namedFiles } : undefined,
+    targetRoot,
+    segregateTests,
+    testPatterns,
+    config,
+    quiet: true
+  });
+  const previewPlan = {
+    ...plan,
+    tasks: (plan.tasks || []).map((task) => ({
+      ...task,
+      acIds: task.coveredAcs || task.acIds || [],
+      dependencies: task.dependencies || [],
+      targetFiles: task.targetFiles || []
+    }))
+  };
+
+  if (options.json) {
+    console.log(JSON.stringify(previewPlan, null, 2));
+    return plan.refused ? 1 : 0;
+  }
+
+  const level = plan.complexity && (typeof plan.complexity === 'string' ? plan.complexity : plan.complexity.level);
+  console.log(`[dag preview] complexity=${level || 'unknown'} execMode=${plan.execMode || 'sequential'} tasks=${plan.taskCount !== undefined ? plan.taskCount : plan.totalTasks}`);
+  if (plan.refused) {
+    console.log(`[dag preview] ${plan.error || plan.reason || 'refused'}`);
+    for (const entry of plan.splitProposal || []) {
+      console.log(`[dag preview] splitProposal: ${entry.slug} acIds=${(entry.acIds || []).join(',')} files=${(entry.targetFiles || []).join(',')}`);
+    }
+    return 1;
+  }
+  for (const task of previewPlan.tasks) {
+    console.log(`${task.id} | ${(task.acIds || []).join(',')} | deps=${(task.dependencies || []).join(',') || 'none'} | level=${task.level} | parallelizable=${task.parallelizable} | files=${(task.targetFiles || []).join(',')}`);
+  }
+  if (Array.isArray(plan.levels)) {
+    console.log(`[dag preview] levels=${plan.levels.map((wave) => wave.join(',')).join(' | ')}`);
+  }
+  return 0;
+}
+
 function cmdStatus(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   let state = null;
@@ -4105,6 +4203,17 @@ function cmdStatus(options) {
   console.log(`Score:        ${state.score !== null ? `${state.score}/10` : 'Not evaluated yet'}`);
   console.log(`Created:      ${state.createdAt}`);
   console.log(`Updated:      ${state.updatedAt}`);
+  const queueTasks = (Array.isArray(state.dagTasks) && state.dagTasks.length > 0)
+    ? state.dagTasks
+    : ((state.steps[3] && state.steps[3].output && state.steps[3].output.tasks) || []);
+  if (queueTasks.length > 0) {
+    const completedQueueIds = new Set(
+      Object.entries((state.steps[4] && state.steps[4].tasks) || {})
+        .filter(([, record]) => record && record.status === 'completed')
+        .map(([taskId]) => taskId)
+    );
+    console.log(`Queue: ${queueTasks.filter((task) => !completedQueueIds.has(task.id)).length} remaining`);
+  }
   if (state.worktrees && state.worktrees.length > 0) {
     console.log(`\nWorktrees:`);
     state.worktrees.forEach(w => {
@@ -4766,6 +4875,7 @@ Subcommands:
   review submit          Submit code review report for Step 7
   review fix-finish      Submit fix evidence and advance review-and-fix round
   status                 Check status of current or specified run state
+  dag preview --spec <path> [--json]  Print the DAG plan for a specification without side effects
   sandbox list           List isolated sandboxes created by --sandbox
   sandbox report         Regenerate and print the report for a sandbox (--run-id)
   sandbox clean          Delete a sandbox clone, keeping its report (--run-id)
@@ -4857,6 +4967,9 @@ function main() {
     case 'status':
       code = cmdStatus(options);
       break;
+    case 'dag-preview':
+      code = cmdDagPreview(options);
+      break;
     case 'sandbox':
       code = cmdSandbox(options);
       break;
@@ -4895,6 +5008,7 @@ module.exports = {
   cmdReviewSubmit,
   cmdReviewFixFinish,
   cmdSandbox,
+  cmdDagPreview,
   printRunDryRunPlan,
   showHelp,
   loadProjectConfig,
