@@ -4,11 +4,10 @@ slug: 00093-sdw-run-sandbox-promote
 title: "SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-11
 priority: medium
 ---
-
 # Specification — SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace
 
 ## Description

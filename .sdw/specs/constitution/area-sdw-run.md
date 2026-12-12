@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 52 -->
+<!-- synthesized-through: 63 -->
 `sdw-run` executes exactly one specification through an eight-step, state-backed
 pipeline, from ingestion and refinement through implementation, scoring, delivery,
 review, and pull-request shipping.
@@ -26,6 +26,13 @@ review, and pull-request shipping.
   mode runs in the primary tree with dispatch-baseline corroboration; `--dry-run`
   validates and prints the plan while executing nothing, and `--sandbox` runs the
   pipeline in an isolated local clone that never pushes or opens a pull request.
+- Dispatch envelopes print and persist the resolved harness adapter, model, and effort,
+  the subagent brief instructs the orchestrator which model to spawn with (inheriting the
+  host model for `current`), and sandbox follow-up commands carry `--root "<clonePath>"`.
+- `sandbox promote --run-id <runId>` lands a completed sandboxed run on the spec's feature
+  branch by fetch-and-merge, then re-evaluates the merged result with verification gates,
+  judge, and delegated review before marking it ship-ready; sandbox-mode prompts are fenced
+  to the clone root as the exclusive write directory.
 - Step 5 scores conformance with an LLM judge fenced to the acceptance criteria and the
   generated diff, Step 6 runs the delivery commit and security gate, and Step 7
   delegates review to `sdw-code-review` with findings remediated through `sdw-fixer`.
@@ -55,5 +62,6 @@ review, and pull-request shipping.
 | 00070 | Rename the sdw-orch skill to sdw-run |
 | 00071 | sdw-run: sync spec state in the delivery commit, then ship/converge/merge autonomously on success |
 | 00081 | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick |
+| 00093 | SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace |
 | 00094 | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root |
 <!-- /sdw-constitution:managed -->

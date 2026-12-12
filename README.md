@@ -426,6 +426,7 @@ node skills/sdw-run/scripts/sdw_run.cjs run .sdw/specs/<spec-name>.md --second-p
 node skills/sdw-run/scripts/sdw_run.cjs run .sdw/specs/<spec-name>.md --sandbox
 node skills/sdw-run/scripts/sdw_run.cjs sandbox list
 node skills/sdw-run/scripts/sdw_run.cjs sandbox report --run-id <runId>
+node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id <runId> [--dry-run]
 node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id <runId>
 
 # Resume an interrupted single-spec run

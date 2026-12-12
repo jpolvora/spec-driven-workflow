@@ -78,6 +78,14 @@ function renderTaskPrompt(options) {
   prompt += `- **Working Directory:** \`${workingDirDisplay}\`\n`;
   prompt += `- **Evidence File Destination:** \`${evidenceDisplay}\`\n\n`;
 
+  if (absolutePaths) {
+    try {
+      const sandboxMod = require('./sandbox.cjs');
+      const fence = sandboxMod.renderSandboxFence({ fenceRoot: root });
+      if (fence) prompt += `${fence}\n`;
+    } catch (e) {}
+  }
+
   if (refineMode) {
     prompt += `## Second Pass (Refinement) Mode\n`;
     prompt += `This specification is already delivered. Your first job is to close the distance between the specification and the code; simplification comes second.\n`;
