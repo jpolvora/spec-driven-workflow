@@ -2290,3 +2290,108 @@ test('00098 AC5: a multi-promote stopped by a failed post-merge evaluation repor
     removeMultiPromoteFixture(fx);
   }
 });
+
+// --- Spec 00098: AC6 coordinator docs + AC7 coverage gaps (mixed/duplicate ids) ---
+
+test('00098 AC7: mixed repeated --run-id plus --run-ids promotes in the order given on the command line', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const c = mRun('c', '00003-third');
+  const fx = createMultiPromoteFixture({ runs: [a, b, c] });
+  try {
+    const [runA, runB, runC] = fx.runs;
+    const result = runMultiPromote(fx.dir, ['--run-id', runB.runId, '--run-ids', `${runA.runId},${runC.runId}`]);
+    assert.equal(result.status, 0, result.output);
+    assert.deepEqual(introducedMarkers(fx.scriptsDir, 'gate-order.txt'), ['work-b.txt', 'work-a.txt', 'work-c.txt'], 'mixed flags promote in argv order, not grouped by flag kind');
+    assertMultiShipReady(fx, runA);
+    assertMultiShipReady(fx, runB);
+    assertMultiShipReady(fx, runC);
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00098 AC7: mixed repeated --run-id plus --run-ids --dry-run prints plans in argv order and merges nothing', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const c = mRun('c', '00003-third');
+  const fx = createMultiPromoteFixture({ runs: [a, b, c] });
+  try {
+    const [runA, runB, runC] = fx.runs;
+    const before = promoteSnapshot(fx.dir);
+    const cloneHeadsBefore = Object.fromEntries(fx.runs.map((run) => [run.runId, gitOut(run.meta.absoluteRoot, ['rev-parse', 'HEAD'])]));
+    const clonePorcelainBefore = Object.fromEntries(fx.runs.map((run) => [run.runId, gitOut(run.meta.absoluteRoot, ['status', '--porcelain'])]));
+    const givenOrder = [runB, runA, runC];
+
+    const result = runMultiPromote(fx.dir, ['--run-id', runB.runId, '--run-ids', `${runA.runId},${runC.runId}`, '--dry-run']);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(countOccurrences(result.output, 'Dry-run promotion plan for run'), 3, `expected one dry-run plan per given run:\n${result.output}`);
+    const planIndexes = givenOrder.map((run) => result.output.indexOf(`Dry-run promotion plan for run "${run.runId}"`));
+    assert.ok(planIndexes.every((index) => index >= 0), 'every given run has a plan');
+    assert.ok(planIndexes[0] < planIndexes[1] && planIndexes[1] < planIndexes[2], `mixed-flag plans are printed in argv order: ${planIndexes.join(', ')}`);
+    assertMultiDryRunMutatedNothing(fx, before, cloneHeadsBefore, clonePorcelainBefore);
+    assert.deepEqual(readOrderLines(fx.scriptsDir, 'gate-order.txt'), [], 'dry run ran a post-merge gate');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+// Characterization of current code (sandbox.cjs ship-ready early return,
+// orchestrator_protocol.md: re-promoting ship-ready reports the existing
+// promotion): a duplicated run id is promoted once, the repeat reports
+// already ship-ready without a second merge or evaluation, and the
+// sequence continues with the next given run.
+test('00098 AC7: a duplicated run id promotes once, reports already ship-ready on the repeat, and continues the sequence', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    const result = runMultiPromote(fx.dir, ['--run-id', runA.runId, '--run-id', runA.runId, '--run-id', runB.runId]);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /already ship-ready/i, 'the repeated run is reported as already ship-ready, not re-merged');
+    assert.deepEqual(introducedMarkers(fx.scriptsDir, 'gate-order.txt'), ['work-a.txt', 'work-b.txt'], 'post-merge gates ran once per distinct run');
+    assertOutcomeLine(result, runA, /ship-ready/, 'duplicated run outcome');
+    assertOutcomeLine(result, runB, /ship-ready/, 'run after the duplicate');
+    assertMultiShipReady(fx, runA);
+    assertMultiShipReady(fx, runB);
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00098 AC7: a duplicated run id under --dry-run prints a plan per given occurrence and merges nothing', () => {
+  const a = mRun('a', '00001-demo');
+  const fx = createMultiPromoteFixture({ runs: [a] });
+  try {
+    const [runA] = fx.runs;
+    const before = promoteSnapshot(fx.dir);
+    const cloneHeadsBefore = Object.fromEntries(fx.runs.map((run) => [run.runId, gitOut(run.meta.absoluteRoot, ['rev-parse', 'HEAD'])]));
+    const clonePorcelainBefore = Object.fromEntries(fx.runs.map((run) => [run.runId, gitOut(run.meta.absoluteRoot, ['status', '--porcelain'])]));
+
+    const result = runMultiPromote(fx.dir, ['--run-ids', `${runA.runId},${runA.runId}`, '--dry-run']);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(countOccurrences(result.output, `Dry-run promotion plan for run "${runA.runId}"`), 2, `expected one dry-run plan per given occurrence:\n${result.output}`);
+    assertMultiDryRunMutatedNothing(fx, before, cloneHeadsBefore, clonePorcelainBefore);
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00098 AC6: sdw-run skill documentation describes the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote in order with stop-on-failure, then ship)', () => {
+  const docPaths = [
+    path.join(__dirname, '..', 'skills', 'sdw-run', 'SKILL.md'),
+    path.join(__dirname, '..', 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md')
+  ];
+  const corpus = docPaths.map((p) => fs.readFileSync(p, 'utf8')).join('\n\n');
+  const paragraphs = corpus.split(/\n\s*\n/);
+  const paraHas = (...patterns) => paragraphs.some((para) => patterns.every((pattern) => pattern.test(para)));
+
+  assert.ok(paraHas(/parallel|concurrent|separate (agent )?session/i, /sandbox/i), 'docs describe parallel/separate sandbox sessions');
+  assert.ok(paraHas(/sandbox list/i, /sandbox report/i), 'docs name sandbox list (and report) as the coordinator completion discovery step');
+  assert.match(corpus, /multi-promote|--run-ids/i, 'docs name the multi-promote operation for several finished sandboxes');
+  assert.ok(paraHas(/multi-promote|--run-ids/i, /sequential/i, /order/i), 'docs state multi-promote runs sequentially in the order given');
+  assert.ok(paraHas(/multi-promote|--run-ids/i, /stop|halt/i, /fail|refus|conflict|pending-eval/i), 'docs state multi-promote stops at the first refusal, conflict, or failed evaluation');
+  assert.ok(paraHas(/earlier|previous|already promoted/i, /kept|remain|in place|not attempted|no later/i), 'docs state earlier promotions stay in place and no later promotion is attempted after a stop');
+  assert.ok(paraHas(/multi-promote|--run-ids/i, /ship/i), 'docs place ship (ship-ready via sdw-ship-pr) after the multi-promote step');
+});
