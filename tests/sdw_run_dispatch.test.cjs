@@ -14,7 +14,7 @@ const { installJudgeEnv } = require('./fixtures/judge_env.cjs');
 
 installJudgeEnv();
 
-// Two DAG tasks: the planner decomposes on complexity (>5 criteria + cli/state/git touchpoints).
+// Derived to 18 criteria, the planner classifies complex and emits 4 units (task-1..task-4).
 const COMPLEX_SPEC = `---
 slug: dispatch-demo
 ---
@@ -84,6 +84,12 @@ test('AC4-AC8: task next dispatches one ready task, refuses a concurrent dispatc
   try {
     assert.equal(pauseAtDispatch(root), 4);
     const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[3].output.complexity.level, 'complex', 'the derived spec classifies complex');
+    assert.deepEqual(
+      state.dagTasks.map(task => task.id),
+      ['task-1', 'task-2', 'task-3', 'task-4'],
+      'the derived 18-criteria spec decomposes into 4 units, not the legacy 2'
+    );
     assert.equal(state.steps[4].dispatch.sequence, 1, 'Step 4 dispatches the first task');
     const firstTask = state.steps[4].dispatch.activeTaskId;
     assert.ok(firstTask);
@@ -106,8 +112,25 @@ test('AC4-AC8: task next dispatches one ready task, refuses a concurrent dispatc
     assert.equal(afterSecond.steps[4].dispatch.sequence, 2, 'The dispatch sequence increments');
 
     const nextTask = afterSecond.steps[4].dispatch.activeTaskId;
+    assert.equal(nextTask, 'task-2');
     const secondEvidence = submitEvidence(root, nextTask);
     assert.equal(sdwRun.cmdTaskFinish({ root, runId: state.runId, taskId: nextTask, evidencePath: secondEvidence.evidencePath }), 0);
+
+    // Units 3 and 4 remain: each dispatches singly and finishes in turn.
+    assert.equal(sdwRun.cmdTaskNext({ root, runId: state.runId }), 0, 'the third unit dispatches after the second is accepted');
+    const afterThird = stateManager.loadRunState(root, state.runId);
+    assert.equal(afterThird.steps[4].dispatch.sequence, 3, 'The dispatch sequence increments to 3');
+    assert.equal(afterThird.steps[4].dispatch.activeTaskId, 'task-3');
+    const thirdEvidence = submitEvidence(root, 'task-3');
+    assert.equal(sdwRun.cmdTaskFinish({ root, runId: state.runId, taskId: 'task-3', evidencePath: thirdEvidence.evidencePath }), 0);
+    assert.notEqual(stateManager.loadRunState(root, state.runId).steps[4].status, 'completed', 'Step 4 stays open while task-4 remains');
+
+    assert.equal(sdwRun.cmdTaskNext({ root, runId: state.runId }), 0, 'the fourth unit dispatches after the third is accepted');
+    const afterFourth = stateManager.loadRunState(root, state.runId);
+    assert.equal(afterFourth.steps[4].dispatch.sequence, 4, 'The dispatch sequence increments to 4');
+    assert.equal(afterFourth.steps[4].dispatch.activeTaskId, 'task-4');
+    const fourthEvidence = submitEvidence(root, 'task-4');
+    assert.equal(sdwRun.cmdTaskFinish({ root, runId: state.runId, taskId: 'task-4', evidencePath: fourthEvidence.evidencePath }), 0);
 
     // Every task is accepted: dispatching again reports exhaustion, not an error.
     const exhausted = sdwRun.cmdTaskNext({ root, runId: state.runId });
@@ -124,6 +147,11 @@ test('AC3: each accepted task is saved by one scoped commit plus one checkpoint 
   try {
     assert.equal(pauseAtDispatch(root), 4);
     const state = stateManager.findLatestRunState(root);
+    assert.deepEqual(
+      state.dagTasks.map(task => task.id),
+      ['task-1', 'task-2', 'task-3', 'task-4'],
+      'the derived 18-criteria spec decomposes into 4 checkpointed units'
+    );
     const baseline = gitOut(root, 'rev-parse HEAD');
     const firstTask = state.steps[4].dispatch.activeTaskId;
 
@@ -153,10 +181,31 @@ test('AC3: each accepted task is saved by one scoped commit plus one checkpoint 
 
     const afterSecond = stateManager.loadRunState(root, state.runId);
     assert.equal(gitOut(root, `rev-parse sdw-checkpoint-${state.runId}-${secondTask}`), afterSecond.steps[4].tasks[secondTask].commitSha);
-    assert.equal(gitOut(root, `rev-list --count ${baseline}..HEAD`), '2', 'one commit per accepted task');
+    assert.equal(gitOut(root, `rev-list --count ${baseline}..HEAD`), '2', 'one commit per accepted task so far');
+
+    // Units 3 and 4 remain queued: resume re-enters Step 4 between each pair.
+    let lastTask = secondTask;
+    for (const expectedTask of ['task-3', 'task-4']) {
+      assert.equal(sdwRun.cmdResume({ root, runId: state.runId, skipReview: true, skipPr: true }), 4, `resume re-enters Step 4 before ${expectedTask}`);
+      assert.equal(sdwRun.cmdTaskNext({ root, runId: state.runId }), 0, `${expectedTask} dispatches after the checkpoint`);
+      const dispatched = stateManager.loadRunState(root, state.runId).steps[4].dispatch.activeTaskId;
+      assert.equal(dispatched, expectedTask);
+      const evidence = submitEvidence(root, expectedTask);
+      assert.equal(sdwRun.cmdTaskFinish({ root, runId: state.runId, taskId: expectedTask, evidencePath: evidence.evidencePath }), 0);
+      const accepted = stateManager.loadRunState(root, state.runId);
+      assert.equal(
+        gitOut(root, `rev-parse sdw-checkpoint-${state.runId}-${expectedTask}`),
+        accepted.steps[4].tasks[expectedTask].commitSha,
+        `the checkpoint tag points at the ${expectedTask} commit`
+      );
+      lastTask = expectedTask;
+    }
+
+    const afterAll = stateManager.loadRunState(root, state.runId);
+    assert.equal(gitOut(root, `rev-list --count ${baseline}..HEAD`), '4', 'one commit per accepted task across all 4 units');
     assert.deepEqual(
       gitOut(root, `log --format=%s ${baseline}..HEAD`).split(/\r?\n/).sort(),
-      [`task(dispatch-demo): ${firstTask}`, `task(dispatch-demo): ${secondTask}`].sort()
+      ['task-1', 'task-2', 'task-3', 'task-4'].map(taskId => `task(dispatch-demo): ${taskId}`).sort()
     );
 
     // Final delivery state stays authoritative: Step 6 records the accepted history.
@@ -164,7 +213,7 @@ test('AC3: each accepted task is saved by one scoped commit plus one checkpoint 
     const completed = stateManager.loadRunState(root, state.runId);
     assert.equal(completed.status, 'completed');
     assert.equal(completed.steps[6].status, 'completed', 'Step 6 remains the delivery state');
-    assert.equal(completed.deliveryCommit, afterSecond.steps[4].tasks[secondTask].commitSha, 'the delivery state points at the accepted commit when no scoped files remain');
+    assert.equal(completed.deliveryCommit, afterAll.steps[4].tasks[lastTask].commitSha, 'the delivery state points at the accepted commit when no scoped files remain');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
