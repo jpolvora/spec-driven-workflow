@@ -596,6 +596,42 @@ test('AC20: dag preview --json emits task identifiers with dependencies and file
   }
 });
 
+test('AC19/AC20: dag preview honors project configuration segregation (PR127 review thread)', () => {
+  const files = fileList(7, 'src/preview-file');
+  const root = createTempRepo(
+    '.sdw/specs/preview-demo.md',
+    buildSpec(11, { slug: 'preview-demo', files }),
+    { git: false }
+  );
+  try {
+    const specArg = ['dag', 'preview', '--spec', '.sdw/specs/preview-demo.md', '--json'];
+    const writeConfig = (segregateTests) => {
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      fs.writeFileSync(
+        path.join(root, '.sdw', 'config.json'),
+        JSON.stringify({ enableTestingFeatures: true, implementation: { segregateTests } }),
+        'utf8'
+      );
+    };
+
+    writeConfig(true);
+    const byDefault = runCli(root, specArg);
+    assert.equal(byDefault.status, 0, `default preview exits 0 (stderr: ${byDefault.stderr.slice(0, 400)})`);
+    const defaultPlan = JSON.parse(byDefault.stdout);
+    assert.equal(defaultPlan.tasks.length, 6, 'default configuration previews segregated test+impl pairs (3 units x 2 tasks)');
+    assert.ok(defaultPlan.tasks.some((t) => t.role === 'test_author'), 'default preview includes test-author tasks');
+
+    writeConfig(false);
+    const unsegregated = runCli(root, specArg);
+    assert.equal(unsegregated.status, 0, `configured preview exits 0 (stderr: ${unsegregated.stderr.slice(0, 400)})`);
+    const configuredPlan = JSON.parse(unsegregated.stdout);
+    assert.equal(configuredPlan.tasks.length, 3, 'segregateTests:false previews exactly one task per unit');
+    assert.ok(!configuredPlan.tasks.some((t) => t.role === 'test_author'), 'configured preview has no test-author tasks');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // ---------------------------------------------------------------------------
 // AC21: dispatched prompt limited to assigned criteria
 // ---------------------------------------------------------------------------

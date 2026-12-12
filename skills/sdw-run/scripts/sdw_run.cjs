@@ -4114,11 +4114,26 @@ function cmdDagPreview(options) {
     ...specGrilling.extractTargetFiles(specContent),
     ...specGrilling.extractDeclaredNewFiles(specContent)
   ])];
+  // Preview must print the plan the configured run would execute, so derive
+  // segregation and test patterns exactly as cmdRun does (spec 00097 AC19/AC20).
+  const config = loadProjectConfig(targetRoot, options);
+  const configuredSegregate = config && config.implementation && config.implementation.segregateTests !== undefined
+    ? Boolean(config.implementation.segregateTests)
+    : true;
+  const segregateTests = options.segregateTests !== undefined
+    ? Boolean(options.segregateTests)
+    : (options.implementation && options.implementation.segregateTests !== undefined
+        ? Boolean(options.implementation.segregateTests)
+        : configuredSegregate);
+  const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
   const plan = dagPlanner.generateDagPlan(specContent, {
     slug,
     blueprint: namedFiles.length > 0 ? { targetFiles: namedFiles } : undefined,
     targetRoot,
-    segregateTests: false
+    segregateTests,
+    testPatterns,
+    config,
+    quiet: true
   });
   const previewPlan = {
     ...plan,

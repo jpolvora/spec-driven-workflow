@@ -185,7 +185,9 @@ function generateDagPlan(specContent, options) {
     : true;
 
   if (!enableTestingFeatures) {
-    console.log('[Step 3: DAG Generation] Testing features disabled (enableTestingFeatures: false); skipping test task generation.');
+    if (!opts.quiet) {
+      console.log('[Step 3: DAG Generation] Testing features disabled (enableTestingFeatures: false); skipping test task generation.');
+    }
   }
 
   const rawSegregate = opts.segregateTests !== undefined
