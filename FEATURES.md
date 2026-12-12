@@ -294,7 +294,6 @@
 
 The following specifications are pending in the registry (`.sdw/specs/index.specs.md`):
 
-- **00083 — Task Prompt & Evidence Schema:** Tighten the `sdw-run` task dispatch envelope and evidence contract.
 - **00084 — DAG Target Files Omit Spec Paths:** Prevent the planner from emitting specification paths as implementation targets.
 - **00095 — Batch Awaits Merge:** Make `sdw-batch` wait for pull-request convergence and merge, from a synced base, before starting the next queued spec.
 

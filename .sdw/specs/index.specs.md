@@ -80,7 +80,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00080 | 00080-us-97-always-carry-the-scm-closing-refe | Always carry the SCM closing reference for specs imported from a provider (incl. cross-repo items) | completed | medium | github | 2026-11-26 | PASS | - |
 | 00081 | 00081-us-99-sdw-run-reviewer-prompt-does-not | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick | completed | medium | github | 2026-11-30 | PASS | - |
 | 00082 | 00082-us-100-sdw-spec-index-specs-md-round-tr | sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) | completed | medium | github | 2026-11-30 | PASS | - |
-| 00083 | 00083-us-101-sdw-run-task-prompt-evidence-sch | sdw-run: task prompt Evidence Schema omits required tests[] entry shape (name/status), causing first-pass task finish rejections | pending | medium | github | 2026-11-30 | PASS | - |
+| 00083 | 00083-us-101-sdw-run-task-prompt-evidence-sch | sdw-run: task prompt Evidence Schema omits required tests[] entry shape (name/status), causing first-pass task finish rejections | completed | medium | github | 2026-11-30 | PASS | - |
 | 00084 | 00084-us-102-sdw-run-dag-target-files-omit-sp | sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs | pending | medium | github | 2026-11-30 | PASS | - |
 | 00085 | 00085-us-105-feat-llm-model-configuration-per | feat: llm model configuration per agent role (llmConfig) | completed | medium | github | 2026-12-09 | PASS | - |
 | 00086 | 00086-skill-evals | Skill Evals — Per-Skill Evaluation Cases and Validation Gate | completed | medium | local | 2026-12-09 | PASS | - |
