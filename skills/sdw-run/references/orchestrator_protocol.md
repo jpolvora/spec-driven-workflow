@@ -162,7 +162,7 @@ Step 4 turns each DAG task into a dispatched worker. Exactly one task is in flig
 - **Validation Rules:**
   - `taskId`: Must match target DAG task.
   - `status`: Required; `success`, `partial`, `failed`, or `blocked`. Only `success` is accepted.
-  - `acIds`: Non-empty subset of the dispatched task's assigned ACs (criteria of already-completed tasks may be re-cited); evidence claiming criteria still assigned to a pending task is rejected and the task stays dispatched.
+  - `acIds`: Non-empty subset of the dispatched task's assigned ACs; evidence claiming criteria assigned to any other task (pending or completed) is rejected and the task stays dispatched.
   - `filesChanged`: Non-empty array of project-relative paths (no absolute paths, no `..` traversal, no `.git/`), files must exist on disk or be git-tracked deletions.
   - `tests`: Optional or empty array `[]` for non-testable tasks (e.g. docs, configs). Each entry is `{ name, status, command, result }`; `name` must be a non-empty string and `status` must be one of `passed`, `failed`, `skipped`.
   - `summary`: Non-empty string.

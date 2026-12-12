@@ -152,6 +152,9 @@ test('AC6: three touchpoints with seven acceptance criteria assign complex compl
 
   const control = dagPlanner.analyzeComplexity(buildSpec(7, { touchpoints: 2 }));
   assert.equal(levelOf(control), 'standard', 'seven ACs below three touchpoints stay standard');
+
+  const sixDense = dagPlanner.analyzeComplexity(buildSpec(6, { touchpoints: 3 }));
+  assert.equal(levelOf(sixDense), 'standard', 'six ACs with three touchpoints stay standard (AC4 band)');
 });
 
 test('AC7: low complexity emits exactly one execution unit', () => {
@@ -192,6 +195,10 @@ test('AC9: complex complexity emits between three and five execution units', () 
 
   const denseUnits = unitsOf(planFor(7, { touchpoints: 3, files: fileList(9) }));
   assert.ok(denseUnits.length >= 3 && denseUnits.length <= 5, 'touchpoint-complex emits 3-5 units');
+
+  assert.equal(unitsOf(planFor(7, { touchpoints: 3 })).length, 3, 'touchpoint-complex with no files still emits 3 units');
+  assert.equal(unitsOf(planFor(7, { touchpoints: 3, files: fileList(3) })).length, 3, 'touchpoint-complex with 3 files still emits 3 units');
+  assert.equal(unitsOf(planFor(10, { touchpoints: 3 })).length, 3, 'touchpoint-complex with 10 criteria still emits 3 units');
 });
 
 test('AC10: complex units hold criteria in declaration order, at most five each', () => {
@@ -217,6 +224,20 @@ test('AC11: complex units slice production files by blueprint order, at most thr
   for (const task of implTasksOf(segregated)) {
     assert.ok(task.targetFiles.length <= 3, `${task.id} holds at most three files`);
   }
+
+  const sixFiles = fileList(6);
+  assert.deepStrictEqual(
+    implTasksOf(planFor(11, { files: sixFiles })).map((task) => task.targetFiles),
+    [sixFiles.slice(0, 3), sixFiles.slice(3, 5), sixFiles.slice(5)],
+    'six files over three units distribute 3,2,1 with no empty trailing unit'
+  );
+
+  const sevenFiles = fileList(7);
+  assert.deepStrictEqual(
+    implTasksOf(planFor(25, { files: sevenFiles })).map((task) => task.targetFiles),
+    [sevenFiles.slice(0, 3), sevenFiles.slice(3, 4), sevenFiles.slice(4, 5), sevenFiles.slice(5, 6), sevenFiles.slice(6)],
+    'seven files over five units leave no empty trailing unit'
+  );
 });
 
 test('AC12: every acceptance criterion is assigned to exactly one execution unit', () => {

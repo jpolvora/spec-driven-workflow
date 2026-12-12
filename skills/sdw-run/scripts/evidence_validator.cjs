@@ -121,7 +121,8 @@ function validateEvidence(evidence, options = {}) {
     }
   }
 
-  const assignedSet = Array.isArray(assignedAcIds) && assignedAcIds.length > 0
+  // Empty array is an explicit empty fence; only undefined legacy callers skip it.
+  const assignedSet = Array.isArray(assignedAcIds)
     ? new Set(assignedAcIds.map((a) => String(a).trim()))
     : null;
 

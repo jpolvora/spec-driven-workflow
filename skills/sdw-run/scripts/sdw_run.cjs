@@ -3690,17 +3690,13 @@ function cmdTaskFinish(options) {
     || (taskId.endsWith('-impl') ? 'implementation' : (taskId.endsWith('-test') ? 'test_author' : undefined));
   const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
 
-  // Evidence fence (spec 00097 AC22): criteria still assigned to a pending
-  // task are rejected. Criteria of already-completed tasks stay claimable
-  // so a later worker may re-cite finished work; the legacy dispatch
-  // fixtures rely on that, and claiming pending work is the coverage risk.
+  // Evidence fence (spec 00097 AC22): only the dispatched task's own
+  // assigned criteria may be claimed; criteria of completed or pending
+  // tasks assigned elsewhere are outside this task's fence.
   const baseAssignedAcIds = (Array.isArray(targetTask.coveredAcs) && targetTask.coveredAcs.length > 0)
     ? targetTask.coveredAcs
     : (((state.steps[4].tasks[taskId] || {}).coveredAcs) || []);
-  const completedAcIds = dagTasks
-    .filter((task) => ((state.steps[4].tasks[task.id] || {}).status === 'completed'))
-    .flatMap((task) => task.coveredAcs || []);
-  const assignedAcIds = [...new Set([...baseAssignedAcIds, ...completedAcIds])];
+  const assignedAcIds = [...new Set([...baseAssignedAcIds])];
 
   // Validate evidence schema & content (AC8, AC28, AC29)
   const evValidation = evidenceValidator.validateEvidenceFile(evidenceFileAbs, {

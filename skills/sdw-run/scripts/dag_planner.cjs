@@ -104,11 +104,9 @@ function analyzeComplexity(specContent) {
 
   // Three-tier classifier (spec 00097 AC1-AC6): four or fewer criteria are
   // low, five to ten are standard, and more than ten are complex. The
-  // touchpoint escalation uses more than five criteria at three or more
-  // touchpoints: the legacy suite pins a six-criterion multi-touchpoint
-  // spec as complex, so the spec text's seven-criterion floor is a noted
-  // deviation, not yet aligned.
-  const isComplex = acs.length > 10 || (acs.length > 5 && touchpoints.length >= 3);
+  // touchpoint escalation needs seven or more criteria at three or more
+  // touchpoints, so a six-criterion multi-touchpoint spec stays standard.
+  const isComplex = acs.length > 10 || (acs.length >= 7 && touchpoints.length >= 3);
   return {
     acCount: acs.length,
     touchpoints,
@@ -220,7 +218,7 @@ function generateDagPlan(specContent, options) {
   if (complexity.level === 'complex') {
     const acUnitCount = Math.ceil(acs.length / 5);
     const fileUnitCount = Math.ceil(prodTargetFiles.length / 3);
-    const unitCount = Math.max(acUnitCount, fileUnitCount);
+    const unitCount = Math.max(3, acUnitCount, fileUnitCount);
     if (unitCount > 5) {
       const partitionFiles = prodTargetFiles.length > 0 ? prodTargetFiles : defaultTargetFiles;
       const acSplit = Math.ceil(acs.length / 2);
@@ -254,8 +252,12 @@ function generateDagPlan(specContent, options) {
         offset += take;
       }
     }
+    let fileOffset = 0;
     for (let u = 0; u < unitCount; u += 1) {
-      units.push({ acs: acChunks[u] || [], prodFiles: prodTargetFiles.slice(u * 3, u * 3 + 3) });
+      const remaining = prodTargetFiles.slice(fileOffset);
+      const take = remaining.length === 0 ? 0 : Math.min(3, Math.max(1, remaining.length - (unitCount - u - 1)));
+      units.push({ acs: acChunks[u] || [], prodFiles: remaining.slice(0, take) });
+      fileOffset += take;
     }
   } else if (complexity.level === 'standard') {
     const split = Math.ceil(acs.length / 2);
@@ -365,6 +367,21 @@ function generateDagPlan(specContent, options) {
     disjointPairs,
     overlappingPairs
   };
+  // Task-level record (CR-005): segregated test-author tasks share the
+  // test files, so the unit production record above does not cover them.
+  const taskDisjointPairs = [];
+  const taskOverlappingPairs = [];
+  tasks.forEach((task, i) => {
+    tasks.slice(i + 1).forEach((other) => {
+      const shared = (task.targetFiles || []).filter((file) => (other.targetFiles || []).includes(file));
+      (shared.length > 0 ? taskOverlappingPairs : taskDisjointPairs).push([task.id, other.id]);
+    });
+  });
+  const taskFileDisjointness = {
+    disjoint: taskOverlappingPairs.length === 0,
+    disjointPairs: taskDisjointPairs,
+    overlappingPairs: taskOverlappingPairs
+  };
 
   return {
     complexity,
@@ -373,6 +390,7 @@ function generateDagPlan(specContent, options) {
     totalTasks: tasks.length,
     levels: units.map((_, index) => [`task-${index + 1}`]),
     fileDisjointness,
+    taskFileDisjointness,
     tasks
   };
 }

@@ -69,7 +69,7 @@ function submitEvidence(root, taskId, options = {}) {
   const evidence = {
     taskId,
     status: options.status || 'success',
-    acIds: options.acIds || [state.dagTasks[0].coveredAcs[0]],
+    acIds: options.acIds || [(state.dagTasks.find((task) => task.id === taskId) || state.dagTasks[0]).coveredAcs[0]],
     filesChanged: [targetFile],
     tests: options.tests || [],
     summary: options.summary || `${taskId} implemented`
