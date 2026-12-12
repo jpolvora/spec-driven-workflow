@@ -2159,7 +2159,8 @@ function cmdRun(options) {
         if (isSubagent) {
           console.log(`\n[Step 5: Conformance Scoring] Dispatched fresh-context judge subagent [mode: subagent, criticity: ${judgeBundle.criticity}].`);
           console.log(`Judge envelope: ${JSON.stringify(envelope, null, 2)}`);
-          console.log(`Spawn one fresh-context subagent to evaluate conformance against ${judgePaths.promptFileRel}`);
+          const judgeModelEffort = formatModelEffortInstruction((envelope && envelope.model) || judgeMeta.model, (envelope && envelope.effort) || judgeMeta.effort);
+          console.log(`Spawn one fresh-context subagent to evaluate conformance against ${judgePaths.promptFileRel}${judgeModelEffort ? ` ${judgeModelEffort}` : ''}`);
           console.log(`When the judge subagent completes, submit the verdict JSON with:`);
           console.log(`  node "${runCommandPath()}" score submit --run-id ${state.runId} --verdict ${judgePaths.verdictFileRel}`);
         } else {
@@ -2632,7 +2633,8 @@ function cmdRun(options) {
 
       console.log(`\n[Step 7: Delegated Review] Dispatched fresh-context reviewer subagent [round: ${currentRound}/${reviewConfig.maxIterations}, mode: subagent]`);
       console.log(`Reviewer envelope: ${JSON.stringify(envelope, null, 2)}`);
-      console.log(`Spawn one fresh-context reviewer subagent to evaluate code changes against ${reviewPaths.promptFileRel}`);
+      const reviewerModelEffort = formatModelEffortInstruction(envelope && envelope.model, envelope && envelope.effort);
+      console.log(`Spawn one fresh-context reviewer subagent to evaluate code changes against ${reviewPaths.promptFileRel}${reviewerModelEffort ? ` ${reviewerModelEffort}` : ''}`);
       console.log(`When review completes, submit report JSON with:`);
       console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${reviewPaths.reportFileRel}`);
 
@@ -3191,6 +3193,19 @@ function readSpecAcsForState(targetRoot, state) {
   }
 }
 
+function formatModelEffortInstruction(model, effort) {
+  const parts = [];
+  if (model === 'current') {
+    parts.push('Use model "current": inherit the current host model');
+  } else if (model) {
+    parts.push(`Use model "${model}"`);
+  }
+  if (effort) {
+    parts.push(`use effort "${effort}" (effort/variant where the host harness supports it)`);
+  }
+  return parts.length ? `${parts.join('; ')}.` : '';
+}
+
 /**
  * Dispatches the next ready DAG task (Spec 028 AC4-AC8).
  * Exactly one task may be in flight: a second dispatch is rejected.
@@ -3264,7 +3279,7 @@ function dispatchNextTask(context) {
   const rootFlag = sandboxed ? ` --root "${normalizePath(targetRoot)}"` : '';
 
   const previous = tasks[ready.id] || {};
-  const taskRole = ready.role || (ready.id.endsWith('-impl') ? 'implementation' : (ready.id.endsWith('-test') ? 'test_author' : undefined));
+  const taskRole = ready.role || (ready.id.endsWith('-test') ? 'test_author' : 'implementation');
   dispatch.activeTaskId = ready.id;
   dispatch.sequence = (dispatch.sequence || 0) + 1;
   dispatch.dispatchedAt = new Date().toISOString();
@@ -3310,11 +3325,16 @@ function dispatchNextTask(context) {
     effort: taskEffort
   }, { config, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || config.availableModels });
 
+  tasks[ready.id].harnessAdapter = dispatchPayload.harness;
+  tasks[ready.id].model = dispatchPayload.model;
+  tasks[ready.id].effort = dispatchPayload.effort;
+  const taskModelEffort = formatModelEffortInstruction(dispatchPayload.model, dispatchPayload.effort);
+
   const envelope = {
     runId: state.runId,
     specSlug,
     taskId: ready.id,
-    role: ready.role,
+    role: taskRole,
     title: ready.title,
     status: 'dispatched',
     sequence: dispatch.sequence,
@@ -3326,7 +3346,7 @@ function dispatchNextTask(context) {
     acIds: ready.coveredAcs || [],
     dependencies: ready.dependencies || [],
     harness: dispatchPayload,
-    subagentBrief: `Spawn one subagent for this task only. Give it: read ${sandboxed ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${sandboxed ? ` Run every command with cwd "${displayWorkingDir}".` : ''}`,
+    subagentBrief: `Spawn one subagent for this task only. Give it: read ${sandboxed ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${taskModelEffort ? ` ${taskModelEffort}` : ''}${sandboxed ? ` Run every command with cwd "${displayWorkingDir}".` : ''}`,
     finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${ready.id} --evidence ${evidenceArg}${rootFlag}`
   };
 
@@ -3345,6 +3365,16 @@ function printDispatchEnvelope(envelope, state, options) {
   console.log(`  Spec:     ${envelope.specPath}`);
   if (envelope.harness) {
     console.log(`  Harness:  ${envelope.harness.harness} (mode: ${envelope.harness.mode})`);
+    if (envelope.harness.model) {
+      console.log(`  Model:    ${envelope.harness.model}`);
+    }
+    if (envelope.harness.effort) {
+      console.log(`  Effort:   ${envelope.harness.effort}`);
+    }
+    const harnessCommand = envelope.harness.command || envelope.harness.instruction;
+    if (harnessCommand) {
+      console.log(`  Harness command: ${harnessCommand}`);
+    }
   }
   console.log(`\nSpawn one subagent for this task only:`);
   console.log(`  ${envelope.subagentBrief}`);
@@ -3885,12 +3915,13 @@ function cmdResume(options) {
           const resumeEffort = activeTask.effort || resumeSpecFrontmatter.effort;
           const resumeDispatch = harnessAdapters.formatDispatch(resumeAdapter, {
             taskId: dispatch.activeTaskId,
-            role: activeRecord.role || activeTask.role,
+            role: activeRecord.role || activeTask.role || (dispatch.activeTaskId && dispatch.activeTaskId.endsWith('-test') ? 'test_author' : 'implementation'),
             title: activeRecord.title || activeTask.title || dispatch.activeTaskId,
             promptFile: activeRecord.promptPath || null,
             model: resumeModel,
             effort: resumeEffort
           }, { config: resumeConfig, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || resumeConfig.availableModels });
+          const resumeModelEffort = formatModelEffortInstruction(resumeDispatch.model, resumeDispatch.effort);
 
           const envelope = {
             runId: state.runId,
@@ -3907,7 +3938,7 @@ function cmdResume(options) {
             acIds: activeRecord.coveredAcs || activeTask.coveredAcs || [],
             dependencies: activeRecord.dependencies || activeTask.dependencies || [],
             harness: resumeDispatch,
-            subagentBrief: `Spawn one subagent for this task only. Give it: read ${activeRecord.promptPath} and execute it exactly as written, then report back per its report contract.`,
+            subagentBrief: `Spawn one subagent for this task only. Give it: read ${activeRecord.promptPath} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}`,
             finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${dispatch.activeTaskId} --evidence ${sandbox.readMarker(targetRoot) ? `"${activeRecord.evidencePath}"` : activeRecord.evidencePath}${sandbox.readMarker(targetRoot) ? ` --root "${normalizePath(targetRoot)}"` : ''}`
           };
           printDispatchEnvelope(envelope, state, options);
@@ -4381,7 +4412,8 @@ function cmdReviewSubmit(options) {
   console.log(`[sdw-run review submit] ${validation.data.blockingCount} blocking finding(s) identified in round ${currentRound}.`);
   console.log(`Initiating remediation round ${currentRound}/${maxIterations}.`);
   console.log(`Fixer envelope: ${JSON.stringify(fixerEnvelope, null, 2)}`);
-  console.log(`Spawn fresh fixer subagent scoped to: ${fixerEnvelope.targetFiles.join(', ')}`);
+  const fixerModelEffort = formatModelEffortInstruction(fixerEnvelope.model, fixerEnvelope.effort);
+  console.log(`Spawn fresh fixer subagent scoped to: ${fixerEnvelope.targetFiles.join(', ')}${fixerModelEffort ? ` ${fixerModelEffort}` : ''}`);
   console.log(`When fix is applied, submit fix evidence with:`);
   console.log(`  node "${runCommandPath()}" review fix-finish --run-id ${state.runId} --evidence ${paths.fixEvidenceFileRel}`);
   return 0;
