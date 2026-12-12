@@ -7,7 +7,7 @@ sourceIssue: 47
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/47
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-12
 ---
 # Specification — [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag
