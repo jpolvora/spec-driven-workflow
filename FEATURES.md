@@ -257,6 +257,7 @@
 - **Queue Manifest:** `.sdw/state/batch-{batchId}.json` records per-item status, run id, delivery commit, duration, and error; `status` reports progress.
 - **Pause/Resume Continuity:** exit `4`/`5` pauses the queue with the item's run id; `resume` continues that exact run through `sdw-run resume --run-id`, and an already-completed run is reconciled without re-execution.
 - **Failure Policy:** halts by default; `--continue-on-error` records the failure and advances.
+- **Awaiting Merge:** with `automation.autoMerge`, exit `0` with an open pull request records `awaiting_merge` and pauses; `resume` reconciles the observed pull request state (live SCM query, recorded state as fallback), fast-forwards the work branch, then delegates the next spec.
 - **Sequential and Non-Invasive:** one delegated run at a time; the batch prints a per-item summary and never edits code itself.
 
 ### 17. 🔁 `sdw-retro` — Evidence-Bound Run Retrospectives
@@ -295,8 +296,7 @@
 The following specifications are pending in the registry (`.sdw/specs/index.specs.md`):
 
 - **00084 — DAG Target Files Omit Spec Paths:** Prevent the planner from emitting specification paths as implementation targets.
-- **00095 — Batch Awaits Merge:** Make `sdw-batch` wait for pull-request convergence and merge, from a synced base, before starting the next queued spec.
 
-64 specifications are `completed` and 15 are `archived`; the registry is the single source of truth for lifecycle state.
+65 specifications are `completed` and 15 are `archived`; the registry is the single source of truth for lifecycle state.
 
 

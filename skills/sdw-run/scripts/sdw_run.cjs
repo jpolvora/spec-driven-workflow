@@ -3092,6 +3092,12 @@ function cmdRun(options) {
             state.branchingSync = shipResult.branchingSync;
             prPayload.branchingSync = shipResult.branchingSync;
           }
+          // Spec 00095 AC6: record the merge attempt outcome in the Step 8
+          // output (prPayload); it is re-applied at state top level after
+          // updateStepState below, so batch reconciliation reads it.
+          if (shipResult.merge) {
+            prPayload.merge = shipResult.merge;
+          }
           prPayload.reviewConvergence = shipResult.reviewConvergence;
         }
       } catch (shipErr) {
@@ -3106,6 +3112,15 @@ function cmdRun(options) {
     }
 
     state = stateManager.updateStepState(targetRoot, state.runId, 8, 'completed', prPayload);
+    // Spec 00095 AC6: updateStepState reloads run state from disk, discarding
+    // the in-memory Step 8 assignments above; re-apply the recorded facts at
+    // top level so they persist alongside steps[8].output.
+    if (prPayload.pullRequest) state.pullRequest = prPayload.pullRequest;
+    if (prPayload.merge) state.merge = prPayload.merge;
+    if (prPayload.reviewConvergence) state.reviewConvergence = prPayload.reviewConvergence;
+    if (prPayload.branchingSync) state.branchingSync = prPayload.branchingSync;
+    if (prPayload.shipStatus !== undefined) state.shipStatus = prPayload.shipStatus;
+    state = stateManager.saveRunState(targetRoot, state);
     // Spec 00071 AC4: a delivered run must not keep a stale blockedGate marker.
     state = clearBlockedGate(targetRoot, state);
 

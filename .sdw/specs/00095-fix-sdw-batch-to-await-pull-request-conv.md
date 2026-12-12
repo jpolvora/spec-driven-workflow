@@ -4,7 +4,7 @@ slug: 00095-fix-sdw-batch-to-await-pull-request-conv
 title: "fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec"
 source: local
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-12
 ---
 # Specification — fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec
