@@ -3098,9 +3098,6 @@ function cmdRun(options) {
           if (shipResult.merge) {
             prPayload.merge = shipResult.merge;
           }
-          if (shipResult.reviewConvergence) {
-            state.reviewConvergence = shipResult.reviewConvergence;
-          }
           prPayload.reviewConvergence = shipResult.reviewConvergence;
         }
       } catch (shipErr) {

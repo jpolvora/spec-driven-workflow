@@ -405,6 +405,11 @@ function applyRetroFollowUp({ config, manifest, item, options, deps } = {}) {
     if (Array.isArray(previous.processed)) followUp.processed = [...previous.processed];
 
     if (policy === 'record') {
+      // A sync-failure pause after this stage re-enters it on resume; do not
+      // append the same report section twice.
+      if (previous.status === 'recorded' && previous.reportPath === followUp.reportPath) {
+        return record(previous);
+      }
       writeFollowUpReport(config, manifest, item, followUp, candidates);
       return record(followUp);
     }
@@ -930,6 +935,12 @@ function executeQueue(manifest, config, options) {
       }
       const sync = syncWorkBranchAfterMerge(config, { item, state: awaitingState, options });
       item.workBranchSync = sync;
+      // Follow-ups queued in this pass count as next items, so run retro
+      // before the has-next check; sync stays first because creating
+      // follow-up specs would dirty the tree and spuriously fail it.
+      // Candidate-id checkpointing keeps a resume after the pause below
+      // from re-creating them.
+      applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
       const hasNextItem = manifest.queue.slice(i + 1).some(next => next.status !== 'completed' && next.status !== 'already_implemented');
       if (sync.status === 'failed' && hasNextItem) {
         item.status = 'awaiting_merge';
@@ -946,7 +957,6 @@ function executeQueue(manifest, config, options) {
       item.status = 'completed';
       item.error = null;
       item.blockingReason = null;
-      applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
       say(options, `[sdw-batch] Pull request ${prLabel} for "${item.slug}" is MERGED; cleared awaiting_merge without re-executing its run${sync.status === 'synced' ? ` and synchronized work branch "${sync.workBranch}" to ${sync.sha}` : ''}.`);
       saveManifest(config, manifest);
       if (syncIndex) triggerSpecSync(config);
@@ -1031,6 +1041,7 @@ function executeQueue(manifest, config, options) {
       // With autoMerge enabled an open pull request is not completion: the
       // item pauses as awaiting_merge until resume observes MERGED. A PR
       // already merged at completion advances, after the work-branch sync.
+      let retroApplied = false;
       if (resolveAutoMerge(config, options, manifest)) {
         const openPr = effectivePr && !isMergedPr(effectivePr) ? effectivePr : null;
         if (openPr) {
@@ -1050,6 +1061,13 @@ function executeQueue(manifest, config, options) {
         }
         if (effectivePr && isMergedPr(effectivePr)) {
           const sync = syncWorkBranchAfterMerge(config, { item, state: finalState, options });
+          // Follow-ups queued in this pass count as next items, so run
+          // retro before the has-next check; sync stays first because
+          // creating follow-up specs would dirty the tree and spuriously
+          // fail it. Candidate-id checkpointing keeps a resume after the
+          // pause below from re-creating them.
+          applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
+          retroApplied = true;
           const hasNextItem = manifest.queue.slice(i + 1).some(next => next.status !== 'completed' && next.status !== 'already_implemented');
           if (sync.status === 'failed' && hasNextItem) {
             item.status = 'awaiting_merge';
@@ -1070,7 +1088,7 @@ function executeQueue(manifest, config, options) {
       item.status = 'completed';
       item.error = null;
       item.blockingReason = null;
-      applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
+      if (!retroApplied) applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
       const followUp = item.retroFollowUp || {};
       const queued = Array.isArray(followUp.queued) ? followUp.queued.length : 0;
       const failures = Array.isArray(followUp.failures) ? followUp.failures.length : 0;
