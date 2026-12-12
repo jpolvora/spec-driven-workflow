@@ -94,6 +94,7 @@ function parseArgs(args) {
     specPaths: [],
     dryRun: false,
     runId: null,
+    runIds: [],
     root: null,
     minScore: undefined,
     skipReview: false,
@@ -128,6 +129,15 @@ function parseArgs(args) {
   };
 
   const positional = [];
+  const addRunId = (value) => {
+    const id = String(value || '').trim();
+    if (!id) return;
+    result.runIds.push(id);
+    result.runId = id;
+  };
+  const addRunIds = (value) => {
+    for (const id of String(value || '').split(',')) addRunId(id);
+  };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--json') result.json = true;
@@ -158,8 +168,10 @@ function parseArgs(args) {
     else if (arg.startsWith('--root=')) result.root = arg.slice(7);
     else if (arg === '--skills-root') result.skillsRoot = args[++i];
     else if (arg.startsWith('--skills-root=')) result.skillsRoot = arg.slice(14);
-    else if (arg === '--run-id') result.runId = args[++i];
-    else if (arg.startsWith('--run-id=')) result.runId = arg.slice(9);
+    else if (arg === '--run-ids') addRunIds(args[++i]);
+    else if (arg.startsWith('--run-ids=')) addRunIds(arg.slice(10));
+    else if (arg === '--run-id') addRunId(args[++i]);
+    else if (arg.startsWith('--run-id=')) addRunId(arg.slice(9));
     else if (arg === '--task' || arg === '--task-id') result.taskId = args[++i];
     else if (arg.startsWith('--task=')) result.taskId = arg.slice(7);
     else if (arg.startsWith('--task-id=')) result.taskId = arg.slice(10);
@@ -4836,26 +4848,32 @@ function cmdSandbox(options) {
   }
 
   if (action === 'promote') {
-    if (!options.runId) {
+    const runIds = Array.isArray(options.runIds) && options.runIds.length > 0
+      ? options.runIds
+      : (options.runId ? [options.runId] : []);
+    if (runIds.length === 0) {
       console.error('Error: --run-id is required for "sandbox promote".');
       return 1;
     }
-    try {
-      const result = sandbox.promoteSandbox(sourceRoot, options.runId, sandboxDir, {
-        dryRun: Boolean(options.dryRun),
-        config: loadedConfig
-      });
-      if (result && (result.message || result.plan)) {
-        console.log(result.message || result.plan);
-      } else {
-        console.log(`[sandbox] Promotion for run "${options.runId}" completed.`);
+    const results = [];
+    for (const runId of runIds) {
+      try {
+        const result = sandbox.promoteSandbox(sourceRoot, runId, sandboxDir, {
+          dryRun: Boolean(options.dryRun),
+          config: loadedConfig
+        });
+        results.push({ runId, result });
+        if (result && (result.message || result.plan)) {
+          console.log(result.message || result.plan);
+        } else {
+          console.log(`[sandbox] Promotion for run "${runId}" completed.`);
+        }
+      } catch (err) {
+        console.error(`[sandbox] ${err.message}`);
+        return err && err.exitCode ? err.exitCode : 1;
       }
-      if (result && result.dryRun) return 0;
-      return 0;
-    } catch (err) {
-      console.error(`[sandbox] ${err.message}`);
-      return err && err.exitCode ? err.exitCode : 1;
     }
+    return 0;
   }
 
   console.error(`Unknown sandbox action "${action}". Use: sandbox list | sandbox report --run-id <id> | sandbox clean --run-id <id> | sandbox promote --run-id <id>`);
