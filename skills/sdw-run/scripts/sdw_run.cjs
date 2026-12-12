@@ -94,6 +94,7 @@ function parseArgs(args) {
     specPaths: [],
     dryRun: false,
     runId: null,
+    runIds: [],
     root: null,
     minScore: undefined,
     skipReview: false,
@@ -128,6 +129,15 @@ function parseArgs(args) {
   };
 
   const positional = [];
+  const addRunId = (value) => {
+    const id = String(value || '').trim();
+    if (!id) return;
+    result.runIds.push(id);
+    result.runId = id;
+  };
+  const addRunIds = (value) => {
+    for (const id of String(value || '').split(',')) addRunId(id);
+  };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--json') result.json = true;
@@ -158,8 +168,10 @@ function parseArgs(args) {
     else if (arg.startsWith('--root=')) result.root = arg.slice(7);
     else if (arg === '--skills-root') result.skillsRoot = args[++i];
     else if (arg.startsWith('--skills-root=')) result.skillsRoot = arg.slice(14);
-    else if (arg === '--run-id') result.runId = args[++i];
-    else if (arg.startsWith('--run-id=')) result.runId = arg.slice(9);
+    else if (arg === '--run-ids') addRunIds(args[++i]);
+    else if (arg.startsWith('--run-ids=')) addRunIds(arg.slice(10));
+    else if (arg === '--run-id') addRunId(args[++i]);
+    else if (arg.startsWith('--run-id=')) addRunId(arg.slice(9));
     else if (arg === '--task' || arg === '--task-id') result.taskId = args[++i];
     else if (arg.startsWith('--task=')) result.taskId = arg.slice(7);
     else if (arg.startsWith('--task-id=')) result.taskId = arg.slice(10);
@@ -4836,29 +4848,80 @@ function cmdSandbox(options) {
   }
 
   if (action === 'promote') {
-    if (!options.runId) {
+    const runIds = Array.isArray(options.runIds) && options.runIds.length > 0
+      ? options.runIds
+      : (options.runId ? [options.runId] : []);
+    if (runIds.length === 0) {
       console.error('Error: --run-id is required for "sandbox promote".');
       return 1;
     }
-    try {
-      const result = sandbox.promoteSandbox(sourceRoot, options.runId, sandboxDir, {
-        dryRun: Boolean(options.dryRun),
-        config: loadedConfig
-      });
-      if (result && (result.message || result.plan)) {
-        console.log(result.message || result.plan);
-      } else {
-        console.log(`[sandbox] Promotion for run "${options.runId}" completed.`);
-      }
-      if (result && result.dryRun) return 0;
-      return 0;
-    } catch (err) {
-      console.error(`[sandbox] ${err.message}`);
-      return err && err.exitCode ? err.exitCode : 1;
+    // AC5 outcome lines need the feature branch promoteSandbox resolved.
+    // Derive it from sandbox metadata the same way promoteSandbox does
+    // (promoted branch, else featurePrefix + slug); 'unavailable' with no metadata.
+    let outcomeFeaturePrefix = 'feature/';
+    if (loadedConfig && loadedConfig.branching && typeof loadedConfig.branching.featurePrefix === 'string') {
+      outcomeFeaturePrefix = loadedConfig.branching.featurePrefix;
     }
+    try {
+      const sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+      if (sdwConfig && typeof sdwConfig.resolveBranching === 'function') {
+        outcomeFeaturePrefix = sdwConfig.resolveBranching(loadedConfig).featurePrefix || outcomeFeaturePrefix;
+      }
+    } catch (e) {}
+    const outcomeFeatureBranch = (runId, result) => {
+      if (result && typeof result === 'object') {
+        const fromResult = result.featureBranch || result.promotedFeatureBranch;
+        if (fromResult) return fromResult;
+      }
+      let metadata = null;
+      try { metadata = sandbox.readMetadata(sourceRoot, runId, sandboxDir); } catch (e) {}
+      if (metadata) {
+        const fromMetadata = metadata.promotedFeatureBranch || metadata.featureBranch || (metadata.promotion && metadata.promotion.featureBranch);
+        if (fromMetadata && fromMetadata !== '-') return fromMetadata;
+        if (metadata.slug) return `${outcomeFeaturePrefix}${metadata.slug}`;
+      }
+      return 'unavailable';
+    };
+    const printOutcome = (runId, status, result) => {
+      console.log(`[sandbox] Promotion outcome for run "${runId}" on feature branch "${outcomeFeatureBranch(runId, result)}": ${status}`);
+    };
+    const results = [];
+    let dryRunFailed = false;
+    for (let index = 0; index < runIds.length; index++) {
+      const runId = runIds[index];
+      try {
+        const result = sandbox.promoteSandbox(sourceRoot, runId, sandboxDir, {
+          dryRun: Boolean(options.dryRun),
+          config: loadedConfig
+        });
+        results.push({ runId, result });
+        if (result && (result.message || result.plan)) {
+          console.log(result.message || result.plan);
+        } else {
+          console.log(`[sandbox] Promotion for run "${runId}" completed.`);
+        }
+        if (result && (result.dryRun || result.status === 'dry-run')) {
+          printOutcome(runId, 'dry-run', result);
+        }
+      } catch (err) {
+        console.error(`[sandbox] ${err.message}`);
+        if (options.dryRun) {
+          console.log(`[sandbox] Dry-run promotion plan for run "${runId}" (dry run, refused, no mutations): ${err.message}`);
+          printOutcome(runId, /pending[- ]eval/i.test(String((err && err.message) || '')) ? 'pending-eval' : 'refused');
+          dryRunFailed = true;
+          continue;
+        }
+        printOutcome(runId, /pending[- ]eval/i.test(String((err && err.message) || '')) ? 'pending-eval' : 'refused');
+        for (const laterRunId of runIds.slice(index + 1)) {
+          printOutcome(laterRunId, 'not-attempted');
+        }
+        return err && err.exitCode ? err.exitCode : 1;
+      }
+    }
+    return dryRunFailed ? 1 : 0;
   }
 
-  console.error(`Unknown sandbox action "${action}". Use: sandbox list | sandbox report --run-id <id> | sandbox clean --run-id <id> | sandbox promote --run-id <id>`);
+  console.error(`Unknown sandbox action "${action}". Use: sandbox list | sandbox report --run-id <id> | sandbox clean --run-id <id> | sandbox promote --run-id <id> (repeatable) | --run-ids <id1,id2>`);
   return 1;
 }
 
@@ -4879,11 +4942,12 @@ Subcommands:
   sandbox list           List isolated sandboxes created by --sandbox
   sandbox report         Regenerate and print the report for a sandbox (--run-id)
   sandbox clean          Delete a sandbox clone, keeping its report (--run-id)
-  sandbox promote        Promote a successful sandbox run to its feature branch (--run-id, --dry-run for plan only)
+  sandbox promote        Promote a successful sandbox run to its feature branch (--run-id/--run-ids for multi-promote, --dry-run for plan only)
   help                   Display this help documentation
 
 Options:
-  --run-id <id>          Explicit run identifier (default: auto-generated or latest)
+  --run-id <id>          Explicit run identifier (repeatable for sandbox promote; default: auto-generated or latest)
+  --run-ids <ids>        Comma-separated run identifiers for sandbox promote (multi-promote)
   --new-run              Start a new run even when another run for the same specification is open
   --task <id>            DAG task ID for task next/finish/abandon (alias: --task-id)
   --evidence <path>      Path to evidence JSON file (alias: --evidence-path)
