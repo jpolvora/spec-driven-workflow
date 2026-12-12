@@ -71,4 +71,5 @@ dispatch, and model configuration.
 | 00087 | Repair Skill-Eval Gate and Eval Content Defects |
 | 00088 | LLM Model Canonical-Name Validation |
 | 00091 | feat: add dsh harness adapter and refresh official CLI dispatch parameters |
+| 00097 | [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag |
 <!-- /sdw-constitution:managed -->
