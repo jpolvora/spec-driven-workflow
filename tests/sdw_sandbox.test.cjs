@@ -856,7 +856,7 @@ function gateScriptBody(mode) {
   return `'use strict';
 const fs = require('fs');
 const path = require('path');
-try { fs.writeFileSync(path.join(__dirname, 'gate-invoked.txt'), 'ran\\n'); } catch (e) {}
+try { fs.appendFileSync(path.join(__dirname, 'gate-invoked.txt'), 'ran\\n'); } catch (e) {}
 const MODE = ${JSON.stringify(mode)};
 if (MODE === 'fail') {
   console.error('verification gate test failed: intentional gate failure');
@@ -1279,6 +1279,19 @@ test('00093 AC15: a stale command-mode judge verdict from a previous tip is disc
     assert.match(result.output, /judge|score|Step 5/i, 'message names the missing fresh verdict refusal');
     assertPendingEvaluation(fx);
     assert.ok(isAncestor(fx.dir, sandboxTip, PROMOTE_FEATURE_BRANCH), 'merge left in place (no automatic revert)');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00093 AC13: verification gates re-run when the post-merge review moves the tip', () => {
+  const fx = createPromotableFixture({ reviewMode: 'commit-once' });
+  try {
+    const result = runPromote(fx.dir, fx.runId);
+    assert.equal(result.status, 0, result.output);
+    const gateRuns = fs.readFileSync(path.join(fx.scriptsDir, 'gate-invoked.txt'), 'utf8').split('ran').filter(Boolean).length;
+    assert.ok(gateRuns >= 2, `gates re-ran on the new tip after the review fixer commit (runs: ${gateRuns})`);
+    assertShipReadyMetadata(fx);
   } finally {
     removePromotableFixture(fx);
   }

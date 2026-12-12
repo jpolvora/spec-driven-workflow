@@ -696,20 +696,24 @@ function evaluatePromotedResult(ctx) {
   const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
   if (reqBuild) gateSpecs.push(['build', (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build']);
   if (reqTests) gateSpecs.push(['test', (typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test']);
-  for (const [gateName, command] of gateSpecs) {
-    const started = Date.now();
-    const proc = runPromoteGateCommand(sourceRoot, command);
-    const durationMs = Date.now() - started;
-    if (proc.status !== 0) {
-      facts.gates[gateName] = { status: 'failed', exitCode: proc.status || 1, durationMs, error: String(proc.stderr || proc.stdout || '').trim() };
-      const detail = String(proc.stderr || proc.stdout || '').trim().split(/\r?\n/).slice(-3).join(' ');
-      throw promoteEvalError(`verification gate "${gateName}" failed on the merged feature branch (gate ${gateName}): ${detail || 'command exited non-zero'}`, facts);
-    }
-    facts.gates[gateName] = { status: 'passed', exitCode: 0, durationMs };
-  }
-  if (gateSpecs.length === 0) {
+  // Gates run at the top of every evaluation attempt: when the review step
+  // moves the tip (fixer commits), the retry loop re-judges and re-reviews
+  // the new tip, and it must also re-run the gates on it before ship-ready
+  // can be recorded for that tip.
+  const runPromoteGates = () => {
     facts.gates = {};
-  }
+    for (const [gateName, command] of gateSpecs) {
+      const started = Date.now();
+      const proc = runPromoteGateCommand(sourceRoot, command);
+      const durationMs = Date.now() - started;
+      if (proc.status !== 0) {
+        facts.gates[gateName] = { status: 'failed', exitCode: proc.status || 1, durationMs, error: String(proc.stderr || proc.stdout || '').trim() };
+        const detail = String(proc.stderr || proc.stdout || '').trim().split(/\r?\n/).slice(-3).join(' ');
+        throw promoteEvalError(`verification gate "${gateName}" failed on the merged feature branch (gate ${gateName}): ${detail || 'command exited non-zero'}`, facts);
+      }
+      facts.gates[gateName] = { status: 'passed', exitCode: 0, durationMs };
+    }
+  };
 
   const scoreEvaluator = require('./score_evaluator.cjs');
   const reviewEvaluator = require('./review_evaluator.cjs');
@@ -744,6 +748,7 @@ function evaluatePromotedResult(ctx) {
   let scoreReport = null;
   let reviewFacts = null;
   for (let attempt = 0; attempt < 2; attempt++) {
+    runPromoteGates();
     const tipBeforeJudge = tryGit(sourceRoot, ['rev-parse', 'HEAD']);
     const judgeDiff = scoreEvaluator.collectDiff(sourceRoot, ctx.prePromoteTip);
     const judgeBundle = scoreEvaluator.buildJudgePrompt({
