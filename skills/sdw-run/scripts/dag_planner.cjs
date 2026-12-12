@@ -102,11 +102,14 @@ function analyzeComplexity(specContent) {
   if (/pr|pull request|comments/i.test(specContent)) touchpoints.push('pr');
   if (/ui|view|frontend|component/i.test(specContent)) touchpoints.push('ui');
 
-  const isComplex = acs.length > 5 || touchpoints.length >= 3;
+  // Three-tier classifier (spec 00097 AC1-AC6): four or fewer criteria are
+  // low, five to ten are standard, and more than ten (or more than five with
+  // at least three touchpoints) are complex.
+  const isComplex = acs.length > 10 || (acs.length > 5 && touchpoints.length >= 3);
   return {
     acCount: acs.length,
     touchpoints,
-    level: isComplex ? 'complex' : 'simple',
+    level: isComplex ? 'complex' : (acs.length >= 5 ? 'standard' : 'low'),
     isComplex
   };
 }
@@ -205,188 +208,125 @@ function generateDagPlan(specContent, options) {
   const testTargetFiles = defaultTargetFiles.filter(f => isTestFile(f, testPatterns));
   const prodTargetFiles = defaultTargetFiles.filter(f => !isTestFile(f, testPatterns));
 
-  if (!complexity.isComplex || acs.length <= 3) {
-    if (segregateTests) {
-      let testPrompt = `You are authoring tests for the feature "${slug}". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n` +
-        acs.map(a => `- ${a.id}: ${a.text}`).join('\n');
-      if (architecturalApproach) testPrompt += `\n\nArchitectural Approach:\n${architecturalApproach}`;
-      if (testPlan) testPrompt += `\n\nTest Plan:\n${testPlan}`;
-
-      tasks.push({
-        id: 'task-1-test',
-        role: 'test_author',
-        title: `Author Tests for ${slug}`,
-        description: 'Write failing tests strictly asserting assigned acceptance criteria without modifying production code.',
-        coveredAcs: acs.map(a => a.id),
-        dependencies: [],
-        status: 'pending',
-        targetFiles: testTargetFiles,
-        testPatterns,
-        architecturalApproach: architecturalApproach || undefined,
-        testPlan: testPlan || undefined,
-        contextPrompt: testPrompt
-      });
-
-      let implPrompt = `You are implementing the feature "${slug}". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n` +
-        acs.map(a => `- ${a.id}: ${a.text}`).join('\n');
-      if (architecturalApproach) implPrompt += `\n\nArchitectural Approach:\n${architecturalApproach}`;
-      if (testPlan) implPrompt += `\n\nTest Plan:\n${testPlan}`;
-
-      tasks.push({
-        id: 'task-1-impl',
-        role: 'implementation',
-        title: `Implement ${slug}`,
-        description: 'Execute implementation to satisfy the test suite for all specified acceptance criteria without modifying test files.',
-        coveredAcs: acs.map(a => a.id),
-        dependencies: ['task-1-test'],
-        status: 'pending',
-        targetFiles: prodTargetFiles,
-        testPatterns,
-        architecturalApproach: architecturalApproach || undefined,
-        testPlan: testPlan || undefined,
-        contextPrompt: implPrompt
-      });
-    } else {
-      // Single execution unit
-      let prompt = `You are implementing the feature "${slug}". Focus strictly on the following acceptance criteria:\n` +
-        acs.map(a => `- ${a.id}: ${a.text}`).join('\n');
-      if (architecturalApproach) prompt += `\n\nArchitectural Approach:\n${architecturalApproach}`;
-      if (testPlan) prompt += `\n\nTest Plan:\n${testPlan}`;
-
-      tasks.push({
-        id: 'task-1',
-        title: `Implement ${slug}`,
-        description: 'Execute implementation for all specified acceptance criteria in an isolated unit.',
-        coveredAcs: acs.map(a => a.id),
-        dependencies: [],
-        status: 'pending',
-        targetFiles: defaultTargetFiles,
-        architecturalApproach: architecturalApproach || undefined,
-        testPlan: testPlan || undefined,
-        contextPrompt: prompt
-      });
+  // Complexity-gated decomposition (spec 00097 AC7-AC13): low emits one
+  // execution unit, standard two foundation-plus-integration units, and
+  // complex between three and five units chunked by at most five criteria
+  // and three production files. A decomposition needing more than five
+  // units is refused instead of merging criteria into coarse tasks.
+  const units = [];
+  if (complexity.level === 'complex') {
+    const acUnitCount = Math.ceil(acs.length / 5);
+    const fileUnitCount = Math.ceil(prodTargetFiles.length / 3);
+    const unitCount = Math.max(acUnitCount, fileUnitCount);
+    if (unitCount > 5) {
+      return {
+        refused: true,
+        reason: 'cap-exceeded',
+        error: 'split-required: decomposition exceeds the cap of five execution units; split the specification',
+        declaration: 'split the specification into focused specifications within the five-unit cap',
+        specSlug: slug,
+        complexity,
+        totalTasks: 0,
+        tasks: []
+      };
     }
+    const acChunks = [];
+    if (unitCount === acUnitCount) {
+      for (let i = 0; i < acs.length; i += 5) acChunks.push(acs.slice(i, i + 5));
+    } else {
+      let offset = 0;
+      for (let u = 0; u < unitCount; u += 1) {
+        const take = Math.ceil((acs.length - offset) / (unitCount - u));
+        acChunks.push(acs.slice(offset, offset + take));
+        offset += take;
+      }
+    }
+    for (let u = 0; u < unitCount; u += 1) {
+      units.push({ acs: acChunks[u] || [], prodFiles: prodTargetFiles.slice(u * 3, u * 3 + 3) });
+    }
+  } else if (complexity.level === 'standard') {
+    const split = Math.ceil(acs.length / 2);
+    units.push({ acs: acs.slice(0, split), prodFiles: prodTargetFiles });
+    units.push({ acs: acs.slice(split), prodFiles: prodTargetFiles });
   } else {
-    // Multi-task DAG decomposition. Both execution units may touch any file the
-    // specification names: the AC split, not an arbitrary file slice, defines
-    // ownership, and a later task often needs to extend a file the first created.
-    // Task 1: Core foundation / state / data models
-    const t1Acs = acs.slice(0, Math.ceil(acs.length / 2));
-    const t2Acs = acs.slice(Math.ceil(acs.length / 2));
-
-    if (segregateTests) {
-      let tp1 = `You are authoring tests for Task 1 (Core Logic) of "${slug}". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n` +
-        t1Acs.map(a => `- ${a.id}: ${a.text}`).join('\n');
-      if (architecturalApproach) tp1 += `\n\nArchitectural Approach:\n${architecturalApproach}`;
-      if (testPlan) tp1 += `\n\nTest Plan:\n${testPlan}`;
-
-      tasks.push({
-        id: 'task-1-test',
-        role: 'test_author',
-        title: `${slug} — Test Authoring (Core Logic & Foundation)`,
-        description: 'Author failing tests strictly asserting core logic acceptance criteria without modifying production code.',
-        coveredAcs: t1Acs.map(a => a.id),
-        dependencies: [],
-        status: 'pending',
-        targetFiles: testTargetFiles,
-        testPatterns,
-        architecturalApproach: architecturalApproach || undefined,
-        testPlan: testPlan || undefined,
-        contextPrompt: tp1
-      });
-
-      let ip1 = `You are implementing Task 1 (Core Logic) for "${slug}". Satisfy the existing test suite without modifying test files. Focus strictly on:\n` +
-        t1Acs.map(a => `- ${a.id}: ${a.text}`).join('\n');
-      if (architecturalApproach) ip1 += `\n\nArchitectural Approach:\n${architecturalApproach}`;
-
-      tasks.push({
-        id: 'task-1-impl',
-        role: 'implementation',
-        title: `${slug} — Core Logic & Foundation`,
-        description: 'Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.',
-        coveredAcs: t1Acs.map(a => a.id),
-        dependencies: ['task-1-test'],
-        status: 'pending',
-        targetFiles: prodTargetFiles,
-        testPatterns,
-        architecturalApproach: architecturalApproach || undefined,
-        testPlan: testPlan || undefined,
-        contextPrompt: ip1
-      });
-
-      let tp2 = `You are authoring tests for Task 2 (Workflows & Integration) of "${slug}". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n` +
-        t2Acs.map(a => `- ${a.id}: ${a.text}`).join('\n');
-      if (testPlan) tp2 += `\n\nTest Plan:\n${testPlan}`;
-
-      tasks.push({
-        id: 'task-2-test',
-        role: 'test_author',
-        title: `${slug} — Test Authoring (Workflows & Integration)`,
-        description: 'Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.',
-        coveredAcs: t2Acs.map(a => a.id),
-        dependencies: ['task-1-impl'],
-        status: 'pending',
-        targetFiles: testTargetFiles,
-        testPatterns,
-        architecturalApproach: architecturalApproach || undefined,
-        testPlan: testPlan || undefined,
-        contextPrompt: tp2
-      });
-
-      let ip2 = `You are implementing Task 2 (Workflows & Integration) for "${slug}". Satisfy the existing test suite without modifying test files. Focus strictly on:\n` +
-        t2Acs.map(a => `- ${a.id}: ${a.text}`).join('\n');
-      if (testPlan) ip2 += `\n\nTest Plan:\n${testPlan}`;
-
-      tasks.push({
-        id: 'task-2-impl',
-        role: 'implementation',
-        title: `${slug} — Workflows, Verification & PR Integration`,
-        description: 'Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.',
-        coveredAcs: t2Acs.map(a => a.id),
-        dependencies: ['task-2-test'],
-        status: 'pending',
-        targetFiles: prodTargetFiles,
-        testPatterns,
-        architecturalApproach: architecturalApproach || undefined,
-        testPlan: testPlan || undefined,
-        contextPrompt: ip2
-      });
-    } else {
-      let p1 = `You are implementing Task 1 (Core Logic) for "${slug}". Focus strictly on:\n` +
-        t1Acs.map(a => `- ${a.id}: ${a.text}`).join('\n');
-      if (architecturalApproach) p1 += `\n\nArchitectural Approach:\n${architecturalApproach}`;
-
-      tasks.push({
-        id: 'task-1',
-        title: `${slug} — Core Logic & Foundation`,
-        description: 'Implement core modules, state management, and baseline logic.',
-        coveredAcs: t1Acs.map(a => a.id),
-        dependencies: [],
-        status: 'pending',
-        targetFiles: defaultTargetFiles,
-        architecturalApproach: architecturalApproach || undefined,
-        testPlan: testPlan || undefined,
-        contextPrompt: p1
-      });
-
-      let p2 = `You are implementing Task 2 (Workflows & Integration) for "${slug}". Focus strictly on:\n` +
-        t2Acs.map(a => `- ${a.id}: ${a.text}`).join('\n');
-      if (testPlan) p2 += `\n\nTest Plan:\n${testPlan}`;
-
-      tasks.push({
-        id: 'task-2',
-        title: `${slug} — Workflows, Verification & PR Integration`,
-        description: 'Implement downstream workflow loops, reviews, and integrations.',
-        coveredAcs: t2Acs.map(a => a.id),
-        dependencies: ['task-1'],
-        status: 'pending',
-        targetFiles: defaultTargetFiles,
-        architecturalApproach: architecturalApproach || undefined,
-        testPlan: testPlan || undefined,
-        contextPrompt: p2
-      });
-    }
+    units.push({ acs, prodFiles: prodTargetFiles });
   }
+
+  const acLines = (list) => list.map(a => `- ${a.id}: ${a.text}`).join('\n');
+  const withBlueprint = (prompt) => {
+    if (architecturalApproach) prompt += `\n\nArchitectural Approach:\n${architecturalApproach}`;
+    if (testPlan) prompt += `\n\nTest Plan:\n${testPlan}`;
+    return prompt;
+  };
+  const unitLabel = (index) => {
+    if (index === 0) return 'Core Logic & Foundation';
+    if (index === 1) return 'Workflows & Integration';
+    return `Task ${index + 1}`;
+  };
+
+  let previousTaskId = null;
+  units.forEach((unit, index) => {
+    const n = index + 1;
+    const unitAcIds = unit.acs.map(a => a.id);
+    if (segregateTests) {
+      const testId = `task-${n}-test`;
+      const implId = `task-${n}-impl`;
+      const testPrompt = units.length === 1
+        ? `You are authoring tests for the feature "${slug}". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n${acLines(unit.acs)}`
+        : `You are authoring tests for Task ${n} of "${slug}". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n${acLines(unit.acs)}`;
+      tasks.push({
+        id: testId,
+        role: 'test_author',
+        title: units.length === 1 ? `Author Tests for ${slug}` : `${slug} — Test Authoring (${unitLabel(index)})`,
+        description: 'Write failing tests strictly asserting assigned acceptance criteria without modifying production code.',
+        coveredAcs: unitAcIds,
+        dependencies: previousTaskId ? [previousTaskId] : [],
+        status: 'pending',
+        targetFiles: testTargetFiles,
+        testPatterns,
+        architecturalApproach: architecturalApproach || undefined,
+        testPlan: testPlan || undefined,
+        contextPrompt: withBlueprint(testPrompt)
+      });
+
+      const implPrompt = units.length === 1
+        ? `You are implementing the feature "${slug}". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n${acLines(unit.acs)}`
+        : `You are implementing Task ${n} for "${slug}". Satisfy the existing test suite without modifying test files. Focus strictly on:\n${acLines(unit.acs)}`;
+      tasks.push({
+        id: implId,
+        role: 'implementation',
+        title: units.length === 1 ? `Implement ${slug}` : `${slug} — ${unitLabel(index)}`,
+        description: 'Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.',
+        coveredAcs: unitAcIds,
+        dependencies: [testId],
+        status: 'pending',
+        targetFiles: unit.prodFiles,
+        testPatterns,
+        architecturalApproach: architecturalApproach || undefined,
+        testPlan: testPlan || undefined,
+        contextPrompt: withBlueprint(implPrompt)
+      });
+      previousTaskId = implId;
+    } else {
+      const id = `task-${n}`;
+      const prompt = units.length === 1
+        ? `You are implementing the feature "${slug}". Focus strictly on the following acceptance criteria:\n${acLines(unit.acs)}`
+        : `You are implementing Task ${n} for "${slug}". Focus strictly on:\n${acLines(unit.acs)}`;
+      tasks.push({
+        id,
+        title: units.length === 1 ? `Implement ${slug}` : `${slug} — ${unitLabel(index)}`,
+        description: 'Execute implementation for assigned acceptance criteria in an isolated unit.',
+        coveredAcs: unitAcIds,
+        dependencies: previousTaskId ? [previousTaskId] : [],
+        status: 'pending',
+        targetFiles: complexity.level === 'complex' ? unit.prodFiles : defaultTargetFiles,
+        architecturalApproach: architecturalApproach || undefined,
+        testPlan: testPlan || undefined,
+        contextPrompt: withBlueprint(prompt)
+      });
+      previousTaskId = id;
+    }
+  });
 
   return {
     complexity,
