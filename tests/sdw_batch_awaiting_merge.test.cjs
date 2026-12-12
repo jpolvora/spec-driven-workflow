@@ -129,33 +129,74 @@ function captureAll(fn) {
   }
 }
 
-// The batch may expose the observed-state seam under any one of these names
-// (mirroring the existing _invoke/_retroDeps injection pattern); every alias
-// returns the same observed pull-request state.
-function observerOptions(observed) {
-  const observe = () => observed;
-  const merged = observed.state === 'MERGED' || observed.merged === true;
-  const provider = {
-    isPullRequestMerged: () => merged,
-    checkPrStatus: () => ({
-      state: observed.state,
-      merged,
-      number: observed.number,
-      passing: merged,
-      failingChecks: observed.failingChecks || [],
-      activeThreads: observed.activeThreads || 0
-    })
-  };
-  return {
-    _observePullRequest: observe,
-    _observePrState: observe,
-    _getPullRequestState: observe,
-    _pullRequestStateProvider: observe,
-    _prStateProvider: observe,
-    _isPullRequestMerged: () => merged,
-    _scmProvider: provider,
-    _provider: provider
-  };
+// Resume observes the pull request through the production SCM query path:
+// a stub `gh`/`az` CLI on PATH answers `pr view`/`repos pr show` from env
+// vars, so the tests exercise the same command the CLI runs in production.
+const GH_STUB = [
+  '#!/usr/bin/env node',
+  "'use strict';",
+  'const args = process.argv.slice(2);',
+  'if (process.env.SDW_STUB_GH_FAIL) process.exit(1);',
+  "if (args[0] === 'pr' && args[1] === 'view') {",
+  '  const numArg = args.find(a => /^\\d+$/.test(a));',
+  "  const state = process.env.SDW_STUB_GH_STATE || 'OPEN';",
+  '  const number = numArg ? Number(numArg) : 122;',
+  "  console.log(JSON.stringify({ number, state, mergedAt: state === 'MERGED' ? '2026-12-12T00:00:00Z' : null, url: 'https://example.invalid/pull/' + number }));",
+  '  process.exit(0);',
+  '}',
+  'process.exit(1);',
+  ''
+].join('\n');
+
+const AZ_STUB = [
+  '#!/usr/bin/env node',
+  "'use strict';",
+  'const args = process.argv.slice(2);',
+  'if (process.env.SDW_STUB_AZ_FAIL) process.exit(1);',
+  "if (args[0] === 'repos' && args[1] === 'pr' && args[2] === 'show') {",
+  '  const idArg = args.find(a => /^\\d+$/.test(a));',
+  "  const status = process.env.SDW_STUB_AZ_STATUS || 'completed';",
+  '  const number = idArg ? Number(idArg) : 122;',
+  "  console.log(JSON.stringify({ pullRequestId: number, status, url: 'https://example.invalid/pull/' + number }));",
+  '  process.exit(0);',
+  '}',
+  'process.exit(1);',
+  ''
+].join('\n');
+
+function withStubBin(root, files, env, fn) {
+  const binDir = path.join(root, '.stub-bin');
+  fs.mkdirSync(binDir, { recursive: true });
+  for (const [name, script] of Object.entries(files)) {
+    const file = path.join(binDir, name);
+    fs.writeFileSync(file, script, { mode: 0o755 });
+    fs.chmodSync(file, 0o755);
+  }
+  const previous = {};
+  for (const key of Object.keys(env)) previous[key] = process.env[key];
+  const previousPath = process.env.PATH;
+  process.env.PATH = binDir + path.delimiter + (previousPath || '');
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    return fn();
+  } finally {
+    if (previousPath === undefined) delete process.env.PATH;
+    else process.env.PATH = previousPath;
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+function withGhStub(root, { state = 'OPEN', fail = false } = {}, fn) {
+  return withStubBin(root, { gh: GH_STUB }, {
+    SDW_STUB_GH_STATE: state,
+    SDW_STUB_GH_FAIL: fail ? '1' : undefined
+  }, fn);
 }
 
 function itemPrNumber(item) {
@@ -219,11 +260,10 @@ function resumeAwaiting({ observed, stateExtra }) {
     ...stateExtra
   });
   const calls = [];
-  const { result, output } = captureAll(() => queue.resumeBatch(manifest.batchId, {
+  const { result, output } = withGhStub(root, { state: observed.state || 'OPEN' }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
     root,
     noSync: true,
     autoMerge: true,
-    ...observerOptions(observed),
     _invoke: (args) => {
       calls.push(args);
       writeRunState(root, args.runId, {
@@ -232,7 +272,7 @@ function resumeAwaiting({ observed, stateExtra }) {
       });
       return 0;
     }
-  }));
+  })));
   const after = queue.loadManifest(config, manifest.batchId);
   return { root, config, after, calls, result, output, item: after.queue[0] };
 }
@@ -309,19 +349,25 @@ test('AC2: resume reconciles an awaiting_merge item against the observed MERGED 
   const { root, specs } = setupProject({ autoMerge: true });
   const runId = 'run-pr-122';
   const { config, manifest } = awaitingManifest(root, specs, runId);
+  // Real ship-pr shape: the recorded pull request carries no state/merged,
+  // so only the live stubbed `gh pr view` observation can clear the item.
   writeRunState(root, runId, {
     deliveryCommit: 'commit-1',
-    pullRequest: mergedPr(122),
-    merge: { requested: true, attempted: true, ok: true, reason: null },
-    branchingSync: { status: 'synced', workBranch: 'develop', integrationBranch: 'develop' }
+    pullRequest: { number: 122, url: 'https://example.invalid/pull/122', head: 'feature/00001-alpha', base: 'develop', reused: false, dryRun: false },
+    merge: mergeRefused(),
+    branchingSync: {
+      status: 'skipped',
+      reason: 'pull request not observed as MERGED',
+      workBranch: 'develop',
+      integrationBranch: 'develop'
+    }
   });
   try {
     const calls = [];
-    const { result } = captureAll(() => queue.resumeBatch(manifest.batchId, {
+    const { result } = withGhStub(root, { state: 'MERGED' }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
       root,
       noSync: true,
       autoMerge: true,
-      ...observerOptions({ number: 122, state: 'MERGED', merged: true }),
       _invoke: (args) => {
         calls.push(args);
         writeRunState(root, args.runId, {
@@ -330,21 +376,108 @@ test('AC2: resume reconciles an awaiting_merge item against the observed MERGED 
         });
         return 0;
       }
-    }));
+    })));
 
     assert.equal(result, 0, 'the queue advances and completes after the merge is observed');
     assert.equal(calls.length, 1, 'only the next spec is delegated; the merged item is not re-executed');
     assert.notEqual(calls[0].runId, runId, 'the cleared item run is never delegated again');
 
     const after = queue.loadManifest(config, manifest.batchId);
-    assert.ok(
-      ['completed', 'merged'].includes(after.queue[0].status),
-      `the merged item is cleared, got status ${after.queue[0].status}`
-    );
+    assert.equal(after.queue[0].status, 'completed', `the merged item is cleared, got status ${after.queue[0].status}`);
+    assert.equal(itemPrState(after.queue[0]), 'MERGED', 'the live observed state is recorded on the item');
     assert.equal(after.queue[0].runId, runId);
     assert.equal(after.queue[0].deliveryCommit, 'commit-1');
     assert.ok(itemShowsMerged(after.queue[0]), 'the cleared item records the observed MERGED state');
     assert.equal(after.queue[1].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC2: the single synchronous observePullRequest seam overrides the SCM query', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: openPr(122),
+    merge: mergeRefused()
+  });
+  try {
+    const calls = [];
+    // The stubbed SCM CLI fails, so only the seam can clear the item.
+    const { result } = withGhStub(root, { fail: true }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      observePullRequest: () => ({ number: 122, state: 'MERGED', merged: true }),
+      _invoke: (args) => {
+        calls.push(args);
+        writeRunState(root, args.runId, {
+          deliveryCommit: 'commit-2',
+          pullRequest: mergedPr(123, { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    })));
+    assert.equal(result, 0);
+    assert.equal(calls.length, 1, 'only the next spec is delegated');
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
+    assert.equal(itemPrState(after.queue[0]), 'MERGED');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC2: async observer results and legacy observer aliases are ignored in favour of the SCM query', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: openPr(122),
+    merge: mergeRefused()
+  });
+  try {
+    const calls = [];
+    const open = () => ({ number: 122, state: 'OPEN', merged: false });
+    const { result } = withGhStub(root, { state: 'MERGED' }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      observePullRequest: async () => open(),
+      _observePullRequest: open,
+      _isPullRequestMerged: () => false,
+      _scmProvider: { isPullRequestMerged: async () => false },
+      _invoke: (args) => {
+        calls.push(args);
+        writeRunState(root, args.runId, {
+          deliveryCommit: 'commit-2',
+          pullRequest: mergedPr(123, { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    })));
+    assert.equal(result, 0, 'the live SCM observation (MERGED) wins over async/alias results');
+    assert.equal(calls.length, 1, 'only the next spec is delegated');
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
+    assert.equal(itemPrState(after.queue[0]), 'MERGED');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC2: readScmPullRequestState maps an Azure DevOps completed PR to MERGED', () => {
+  const { root } = setupProject({ autoMerge: true });
+  try {
+    const config = { ...queue.loadConfig(root), scmProvider: 'ado' };
+    const observed = withStubBin(root, { az: AZ_STUB }, { SDW_STUB_AZ_STATUS: 'completed' },
+      () => queue.readScmPullRequestState(config, 122));
+    assert.equal(observed.state, 'MERGED');
+    assert.equal(observed.merged, true);
+    assert.equal(observed.number, 122);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -416,18 +549,15 @@ test('AC3: after a merge the next spec is delegated from the synchronized work-b
 
     const calls = [];
     let captured = null;
-    const { result } = captureAll(() => queue.resumeBatch(manifest.batchId, {
+    const { result } = withGhStub(root, { state: 'MERGED' }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
       root,
       noSync: true,
       autoMerge: true,
-      ...observerOptions({ number: 122, state: 'MERGED', merged: true }),
       _invoke: (args) => {
         calls.push(args);
-        const { config: _ignored, ...rest } = args;
         const ancestor = spawnSync('git', ['merge-base', '--is-ancestor', mergedSha, 'develop'], { cwd: root, encoding: 'utf8' });
         captured = {
           specPath: args.specPath,
-          argsText: JSON.stringify(rest),
           developTip: git('rev-parse', 'develop'),
           developContainsMerged: ancestor.status === 0
         };
@@ -437,7 +567,7 @@ test('AC3: after a merge the next spec is delegated from the synchronized work-b
         });
         return 0;
       }
-    }));
+    })));
 
     assert.equal(result, 0);
     assert.equal(calls.length, 1, 'the merged item is cleared without re-execution and only the next spec runs');
@@ -445,12 +575,10 @@ test('AC3: after a merge the next spec is delegated from the synchronized work-b
     assert.ok(captured.specPath.includes('00002-beta'), 'the delegated spec is the next queued item');
 
     const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
     assert.equal(after.queue[1].status, 'completed');
-    const viaGitSync = captured.developContainsMerged && captured.developTip === mergedSha;
-    const viaInvokeBase = captured.argsText.includes(mergedSha);
-    const viaManifestBase = JSON.stringify(after.queue[1]).includes(mergedSha);
     assert.ok(
-      viaGitSync || viaInvokeBase || viaManifestBase,
+      captured.developContainsMerged && captured.developTip === mergedSha,
       `next feature branch must start from the synchronized develop tip ${mergedSha} containing the merged item; `
       + `develop at delegation was ${captured.developTip}, containsMerged=${captured.developContainsMerged}`
     );
@@ -639,7 +767,7 @@ test('AC5: resume with autoMerge disabled clears an awaiting_merge item on its r
   });
   try {
     const calls = [];
-    const { result } = captureAll(() => queue.resumeBatch(manifest.batchId, {
+    const { result } = withGhStub(root, { fail: true }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
       root,
       noSync: true,
       autoMerge: false,
@@ -651,7 +779,7 @@ test('AC5: resume with autoMerge disabled clears an awaiting_merge item on its r
         });
         return 0;
       }
-    }));
+    })));
 
     assert.equal(result, 0, 'a disabled autoMerge resume advances instead of waiting for the merge');
     assert.equal(calls.length, 1, 'only the next spec is delegated; the delivered item is not re-executed');
@@ -787,7 +915,7 @@ test('AC6: sdw-run Step 8 records the ship-pr merge outcome and convergence fact
   }
 });
 
-test('AC6: batch reconciliation reads recorded facts with no observer: a recorded refused merge keeps awaiting_merge and names the reason', () => {
+test('AC6: batch reconciliation reads recorded facts when the SCM CLI is unavailable: a recorded refused merge keeps awaiting_merge and names the reason', () => {
   const { root, specs } = setupProject({ autoMerge: true });
   const runId = 'run-pr-122';
   const { config, manifest } = awaitingManifest(root, specs, runId);
@@ -805,13 +933,14 @@ test('AC6: batch reconciliation reads recorded facts with no observer: a recorde
   });
   try {
     const calls = [];
-    // No observer seam at all: only the recorded run state can name the block.
-    const { result, output } = captureAll(() => queue.resumeBatch(manifest.batchId, {
+    // No observer seam and the SCM CLI fails: only the recorded run state
+    // can name the block (the offline fallback path).
+    const { result, output } = withGhStub(root, { fail: true }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
       root,
       noSync: true,
       autoMerge: true,
       _invoke: (args) => { calls.push(args); return 0; }
-    }));
+    })));
 
     assert.notEqual(result, 0);
     assert.equal(calls.length, 0, 'no spec is delegated on recorded refused facts alone');
@@ -830,7 +959,7 @@ test('AC6: batch reconciliation reads recorded facts with no observer: a recorde
   }
 });
 
-test('AC6: batch reconciliation reads recorded facts with no observer: a recorded MERGED state clears the item without re-execution', () => {
+test('AC6: batch reconciliation reads recorded facts when the SCM CLI is unavailable: a recorded MERGED state clears the item without re-execution', () => {
   const { root, specs } = setupProject({ autoMerge: true });
   const runId = 'run-pr-122';
   const { config, manifest } = awaitingManifest(root, specs, runId);
@@ -842,7 +971,7 @@ test('AC6: batch reconciliation reads recorded facts with no observer: a recorde
   });
   try {
     const calls = [];
-    const { result } = captureAll(() => queue.resumeBatch(manifest.batchId, {
+    const { result } = withGhStub(root, { fail: true }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
       root,
       noSync: true,
       autoMerge: true,
@@ -854,13 +983,13 @@ test('AC6: batch reconciliation reads recorded facts with no observer: a recorde
         });
         return 0;
       }
-    }));
+    })));
 
     assert.equal(result, 0, 'the recorded MERGED fact clears the item and completes the queue');
     assert.equal(calls.length, 1, 'only the next spec is delegated');
     assert.notEqual(calls[0].runId, runId, 'the cleared item is never re-executed');
     const after = queue.loadManifest(config, manifest.batchId);
-    assert.ok(['completed', 'merged'].includes(after.queue[0].status));
+    assert.equal(after.queue[0].status, 'completed');
     assert.ok(itemShowsMerged(after.queue[0]), 'the cleared item records the observed MERGED state');
     assert.equal(itemPrNumber(after.queue[0]), '122');
   } finally {

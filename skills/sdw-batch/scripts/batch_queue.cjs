@@ -58,7 +58,8 @@ function loadConfig(targetRoot) {
     stateDir: expand(raw.stateDir, path.join(root, '.sdw', 'state')),
     retro: raw.retro && typeof raw.retro === 'object' && !Array.isArray(raw.retro) ? raw.retro : {},
     automation: raw.automation && typeof raw.automation === 'object' && !Array.isArray(raw.automation) ? raw.automation : {},
-    branching: raw.branching && typeof raw.branching === 'object' && !Array.isArray(raw.branching) ? raw.branching : {}
+    branching: raw.branching && typeof raw.branching === 'object' && !Array.isArray(raw.branching) ? raw.branching : {},
+    scmProvider: typeof raw.scmProvider === 'string' && raw.scmProvider.trim() ? raw.scmProvider.trim() : 'none'
   };
 }
 
@@ -564,6 +565,8 @@ function recordPullRequest(item, source) {
 
 function normalizeObserved(result, item) {
   if (result === null || result === undefined) return null;
+  // The real SCM providers are async; a Promise here is not an observation.
+  if (typeof result === 'object' && typeof result.then === 'function') return null;
   if (typeof result === 'boolean') {
     return { merged: result, state: result ? 'MERGED' : 'OPEN', number: prNumberOf(item) };
   }
@@ -574,11 +577,13 @@ function normalizeObserved(result, item) {
   return null;
 }
 
-// Observed pull-request state seam (mirrors the _invoke injection pattern):
-// any one alias may supply the live observation; otherwise the recorded run
-// state is the observation fallback in reconcileAwaitingMerge.
+// The single observed pull-request state seam: a synchronous
+// options.observePullRequest(context) returning a state string, a boolean
+// merged flag, or a pull-request-shaped object. Production callers omit it
+// and reconcileAwaitingMerge queries the configured SCM provider instead;
+// the recorded run state stays the fallback when that query is unavailable.
 function observePullRequest(options, item, state) {
-  if (!options || typeof options !== 'object') return null;
+  if (!options || typeof options !== 'object' || typeof options.observePullRequest !== 'function') return null;
   const context = {
     item,
     state: state || null,
@@ -586,48 +591,54 @@ function observePullRequest(options, item, state) {
     prNumber: prNumberOf(item) ?? prNumberOf(state),
     runId: item && item.runId ? item.runId : (state && state.runId) || null
   };
-  const fnNames = [
-    '_observePullRequest', '_observePrState', '_getPullRequestState',
-    '_pullRequestStateProvider', '_prStateProvider',
-    'observePullRequest', 'getPullRequestState'
-  ];
-  for (const name of fnNames) {
-    const fn = options[name];
-    if (typeof fn !== 'function') continue;
-    try {
-      const observed = normalizeObserved(fn(context), item);
-      if (observed) return observed;
-    } catch (e) {
-      // A failing observer alias must not mask the remaining seams.
-    }
+  try {
+    return normalizeObserved(options.observePullRequest(context), item);
+  } catch (e) {
+    return null;
   }
-  if (typeof options._isPullRequestMerged === 'function') {
-    try {
-      const observed = normalizeObserved(options._isPullRequestMerged(context), item);
-      if (observed) return observed;
-    } catch (e) {
-      // Fall through to the provider aliases.
+}
+
+// Production observation: one synchronous query to the configured SCM CLI
+// (gh for github, az for ado). Returns null when the provider is none, the
+// CLI is missing/fails, or the payload carries no state, so callers fall
+// back to the recorded run-state pull request (offline/non-git workspaces).
+function readScmPullRequestState(config, prNumber) {
+  if (!config || prNumber === null || prNumber === undefined) return null;
+  const num = String(prNumber).trim();
+  if (!/^\d+$/.test(num)) return null;
+  const provider = String(config.scmProvider || 'none').trim().toLowerCase();
+  try {
+    if (provider === 'github' || provider === 'gh') {
+      const result = spawnSync('gh', ['pr', 'view', num, '--json', 'number,state,mergedAt,url'], { cwd: config.root, encoding: 'utf8' });
+      if (result.error || result.status !== 0 || !String(result.stdout || '').trim()) return null;
+      const parsed = JSON.parse(String(result.stdout).trim());
+      if (!parsed || typeof parsed !== 'object') return null;
+      const state = normalizePrState(parsed.state);
+      const merged = state === 'MERGED' || parsed.merged === true || Boolean(parsed.mergedAt);
+      if (!state && !merged) return null;
+      const observed = { number: parsed.number ?? Number(num), state: state || 'MERGED', merged, mergedAt: parsed.mergedAt || null };
+      if (parsed.url) observed.url = parsed.url;
+      return observed;
     }
-  }
-  for (const name of ['_scmProvider', '_provider', 'scmProvider', 'provider']) {
-    const provider = options[name];
-    if (!provider || typeof provider !== 'object') continue;
-    try {
-      if (typeof provider.checkPrStatus === 'function') {
-        const observed = normalizeObserved(provider.checkPrStatus(context), item);
-        if (observed) return observed;
-      }
-      if (typeof provider.isPullRequestMerged === 'function') {
-        const observed = normalizeObserved(provider.isPullRequestMerged(context), item);
-        if (observed) return observed;
-      }
-      if (typeof provider.getPullRequestState === 'function') {
-        const observed = normalizeObserved(provider.getPullRequestState(context), item);
-        if (observed) return observed;
-      }
-    } catch (e) {
-      // Try the next provider alias.
+    if (provider === 'ado' || provider === 'azure-devops' || provider === 'azure_devops' || provider === 'az') {
+      const result = spawnSync('az', ['repos', 'pr', 'show', '--id', num, '--output', 'json'], { cwd: config.root, encoding: 'utf8' });
+      if (result.error || result.status !== 0 || !String(result.stdout || '').trim()) return null;
+      const parsed = JSON.parse(String(result.stdout).trim());
+      if (!parsed || typeof parsed !== 'object') return null;
+      const status = String(parsed.status || '').trim().toLowerCase();
+      if (!status) return null;
+      const state = status === 'completed' ? 'MERGED'
+        : status === 'active' || status === 'draft' ? 'OPEN'
+        : status === 'abandoned' ? 'CLOSED'
+        : normalizePrState(status);
+      if (!state) return null;
+      const observed = { number: parsed.pullRequestId ?? parsed.id ?? Number(num), state, merged: state === 'MERGED' };
+      const url = parsed.url || parsed.webUrl;
+      if (url) observed.url = url;
+      return observed;
     }
+  } catch (e) {
+    return null;
   }
   return null;
 }
@@ -649,9 +660,6 @@ function blockingReasons({ observed, state } = {}) {
     if (typeof threads === 'number' && threads > 0) push(`unresolved blocking review threads: ${threads}`);
     else if (typeof threads === 'string' && threads.trim() && threads !== '0') push(`unresolved blocking review threads: ${threads.trim()}`);
     if (source.passing === false && !failing) push('failing required checks');
-    if (source.converged === false && !failing && !(typeof threads === 'number' && threads > 0)) {
-      // Convergence without specifics is recorded by the merge reason below.
-    }
   };
   const collectMerge = merge => {
     if (!merge || typeof merge !== 'object') return;
@@ -768,11 +776,13 @@ function syncWorkBranchAfterMerge(config, { item, state, options } = {}) {
 }
 
 // Reconcile one awaiting_merge item against the observed pull-request state.
-// The observer seam wins when it reports a state; the recorded run state is
-// the fallback. Failing checks, blocking threads, a refused merge, a closed
-// or unrecognized state all keep the item awaiting with a named reason.
+// The injected observer seam wins when it reports a state, otherwise the
+// configured SCM provider is queried live; the recorded run state is the
+// fallback when neither reports. Failing checks, blocking threads, a refused
+// merge, a closed or unrecognized state keep the item awaiting with a reason.
 function reconcileAwaitingMerge({ config, options, item, state }) {
-  const observed = observePullRequest(options, item, state);
+  const prNumber = prNumberOf(item) ?? prNumberOf(state);
+  const observed = observePullRequest(options, item, state) || readScmPullRequestState(config, prNumber);
   if (state) recordPullRequest(item, state);
   if (observed) recordPullRequest(item, observed);
   const mergeObject = state && state.merge ? state.merge : null;
@@ -992,11 +1002,27 @@ function executeQueue(manifest, config, options) {
       // item pauses as awaiting_merge until resume observes MERGED. A PR
       // already merged at completion advances, after the work-branch sync.
       if (resolveAutoMerge(config, options, manifest)) {
-        const openPr = finalState.pullRequest && !isMergedPr(finalState.pullRequest)
-          ? finalState.pullRequest
-          : null;
+        // sdw-ship-pr records the pull request without a state, so a PR
+        // whose recorded facts carry no state/merged is observed live (the
+        // injected seam first, then the configured SCM provider) and the
+        // observed state is recorded on the item for summary/status.
+        let effectivePr = finalState.pullRequest || null;
+        let liveObserved = null;
+        if (effectivePr) {
+          liveObserved = observePullRequest(options, item, finalState);
+          if (!liveObserved) {
+            const hasRecordedState = effectivePr.state !== undefined
+              || effectivePr.merged !== undefined || effectivePr.prMerged !== undefined;
+            if (!hasRecordedState) liveObserved = readScmPullRequestState(config, prNumberOf(effectivePr));
+          }
+          if (liveObserved) {
+            effectivePr = { ...effectivePr, ...liveObserved };
+            recordPullRequest(item, liveObserved);
+          }
+        }
+        const openPr = effectivePr && !isMergedPr(effectivePr) ? effectivePr : null;
         if (openPr) {
-          const reasons = blockingReasons({ observed: null, state: finalState });
+          const reasons = blockingReasons({ observed: liveObserved, state: finalState });
           const reasonText = reasons.length > 0
             ? reasons.join('; ')
             : `pull request #${openPr.number ?? ''} is not merged`;
@@ -1010,7 +1036,7 @@ function executeQueue(manifest, config, options) {
           printSummary(manifest, options);
           return 1;
         }
-        if (finalState.pullRequest && isMergedPr(finalState.pullRequest)) {
+        if (effectivePr && isMergedPr(effectivePr)) {
           const sync = syncWorkBranchAfterMerge(config, { item, state: finalState, options });
           const hasNextItem = manifest.queue.slice(i + 1).some(next => next.status !== 'completed' && next.status !== 'already_implemented');
           if (sync.status === 'failed' && hasNextItem) {
@@ -1020,7 +1046,7 @@ function executeQueue(manifest, config, options) {
             item.workBranchSync = sync;
             manifest.status = 'paused';
             saveManifest(config, manifest);
-            say(options, `[sdw-batch] "${item.slug}" remains awaiting_merge for pull request #${prNumberOf(finalState.pullRequest) ?? ''}: ${sync.reason}.`);
+            say(options, `[sdw-batch] "${item.slug}" remains awaiting_merge for pull request #${prNumberOf(effectivePr) ?? ''}: ${sync.reason}.`);
             say(options, `[sdw-batch] The queue is paused; the next specification is not delegated. Resume with: sdw-batch resume ${manifest.batchId}`);
             printSummary(manifest, options);
             return 1;
@@ -1168,6 +1194,7 @@ module.exports = {
   manifestFilePath,
   observePullRequest,
   printSummary,
+  readScmPullRequestState,
   readRunState,
   reconcileAwaitingMerge,
   recoverFollowUps,
