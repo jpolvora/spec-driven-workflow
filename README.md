@@ -426,6 +426,7 @@ node skills/sdw-run/scripts/sdw_run.cjs run .sdw/specs/<spec-name>.md --second-p
 node skills/sdw-run/scripts/sdw_run.cjs run .sdw/specs/<spec-name>.md --sandbox
 node skills/sdw-run/scripts/sdw_run.cjs sandbox list
 node skills/sdw-run/scripts/sdw_run.cjs sandbox report --run-id <runId>
+node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id <runId> [--dry-run]
 node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id <runId>
 
 # Resume an interrupted single-spec run
@@ -588,15 +589,15 @@ The helper uses the `OPENCODE_API_KEY` from the OS environment through the `open
 
 ## 6. Versioning & Releases
 
-- The packaging version is **0.9.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
+- The packaging version is **0.10.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
 - Delivery history is append-only in [CHANGELOG.md](CHANGELOG.md), written through `sdw-changelog`.
 - Release tags follow `vMAJOR.MINOR.PATCH`. Pushing a `v*.*.*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which re-validates every specification, runs `npm test`, verifies packaging, and then publishes the GitHub Release with generated notes. No build artifacts are produced; skills are consumed from the repository sources.
 - Branches flow `feature/*` → `develop` → `master`. `master` accepts promotions from `develop` plus the explicit `release/*` and `hotfix/*` exceptions; branch protection is declared in [`.github/rulesets/`](.github/rulesets/).
 
 ```bash
 npm test                                   # verification before tagging
-git tag v0.9.0                             # tag the promoted master commit
-git push origin v0.9.0                     # triggers release.yml and publishes the release
+git tag v0.10.0                            # tag the promoted master commit
+git push origin v0.10.0                    # triggers release.yml and publishes the release
 ```
 
 ## 7. License & Contribution

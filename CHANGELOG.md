@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-12 00:54] Agent: muse-ember-1.1-free
+- **Prompt**: Bump version, push, new release via develop to master promotion on GitHub
+- **Done**: Bumped package.json and package-lock.json from 0.9.0 to 0.10.0, refreshed README version and tagging example, regenerated docs site footer; release includes sandbox promote landing spec 00083 in the real workspace (promote-eval judge/review, ship-ready, PR #124), dispatch envelope model/effort visibility with sandbox --root follow-ups (00094, PR #122), sandbox promote command with clone fence and post-merge gates/judge/review (00093, PR #123), and sdw-batch awaiting_merge reconciliation with synced-base delegation and recorded Step 8 merge outcomes (00095, PR #125)
+- **Result**: npm test 905 pass, 0 fail, 1 skipped on Node 22; v0.10.0 promoted develop to master, tagged, and GitHub release published via release.yml
+
 ### [2026-12-11 17:13] Agent: muse-ember-1.1-free
 - **Prompt**: Ship spec 00092 static site and update local review dry run to opencode-v2 Ember defaults
 - **Done**: Replaced pinned opencode-ai 1.19.1 (v1) with @opencode/cli 2.5.1 (opencode2); bin/review-dry-run.cjs defaults to engine opencode-v2, model opencode-go/muse-ember-1.1-free, variant low with pinned v2 binary resolution; README/AGENTS/FEATURES synced

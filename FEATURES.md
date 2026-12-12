@@ -72,7 +72,7 @@
 - **Run State Isolation & Resumption:** Persists active run state in `.sdw/state/{runId}.state.json`, enabling seamless pauses, status inspections, and one-click resumption from interrupted steps.
 - **Configurable Feature Branches & Task Worktrees:** Opt-in branch and worktree isolation (`useFeatureBranches: false`, `useWorktrees: false`). Names feature branches `{branching.featurePrefix}{specSlug}`, starts them from `branching.workBranch` when it is a distinct lane (checked-out branch for the trunk fallback), optionally fetches and fast-forwards the work lane first, tolerates dirty trees, reuses existing branches safely, records the resolved `branching` lanes in run state, dispatches multi-task DAGs into isolated git worktrees (`.sdw/worktrees/{runId}/{taskId}`), integrates worktree changes via linear cherry-pick, safely cleans worktrees, and supports runtime CLI overrides (`--no-worktrees`, `--no-feature-branch`).
 - **Branching Strategy Presets & Post-Merge Sync:** `branching.strategy` presets (`trunk`, `github`, `develop`, `gitflow`, `gitlab`) resolve a work lane and an integration lane, with explicit key overrides. `sdw-ship-pr` bases the pull request on `branching.integrationBranch` and, after an observed merge, fast-forwards the work lane to the integration lane (`branching.syncWorkBranchAfterMerge`), optionally pushes it (`branching.pushSyncedWorkBranch`), and records `branchingSync` in run state; a dirty tree or a diverged lane is reported as `blocked` without moving branches or failing the delivery.
-- **Plan-Only Dry Run & Sandboxed Execution:** `--dry-run` validates the specification and prints the plan without creating state, artifacts, branches, or clones. `--sandbox` executes the entire 8-step pipeline against an isolated shallow single-branch `git clone` of `HEAD` (`{sandboxDir}/{runId}/repo`, branch `sdw-sandbox/{runId}`, `origin` removed). `sandboxDir` is configurable in `.sdw/config.json` (default `{projectRoot}/.sdw/sandbox`, tokens `{projectRoot}`, `{skillsRoot}`, `{temp}`); a custom value must resolve outside the project root. It forces push and SCM delivery off, prints absolute sandbox paths for subagents, and refreshes a step/task/gate/commit report (`sandbox report`). Creation halts when the resolved target already exists (run `sandbox clean --run-id` first), and `sandbox clean` also removes orphaned targets left by an interrupted creation. Cleanup is explicit via `sandbox clean`, which deletes the clone and keeps the report.
+- **Plan-Only Dry Run & Sandboxed Execution:** `--dry-run` validates the specification and prints the plan without creating state, artifacts, branches, or clones. `--sandbox` executes the entire 8-step pipeline against an isolated shallow single-branch `git clone` of `HEAD` (`{sandboxDir}/{runId}/repo`, branch `sdw-sandbox/{runId}`, `origin` removed). `sandboxDir` is configurable in `.sdw/config.json` (default `{projectRoot}/.sdw/sandbox`, tokens `{projectRoot}`, `{skillsRoot}`, `{temp}`); a custom value must resolve outside the project root. It forces push and SCM delivery off, prints absolute sandbox paths for subagents, and refreshes a step/task/gate/commit report (`sandbox report`). Creation halts when the resolved target already exists (run `sandbox clean --run-id` first), and `sandbox clean` also removes orphaned targets left by an interrupted creation. Cleanup is explicit via `sandbox clean`, which deletes the clone and keeps the report. `sandbox promote --run-id <id>` fails closed on unknown/cleaned runs, incomplete clone verdicts, dirty or detached real trees, non-ancestor bases, excluded paths, and divergent local `sdw-sandbox/{runId}` branches; eligible runs fetch and merge `sdw-sandbox/{runId}` into `<featurePrefix><slug>`, then re-run verification gates, the Step 5 judge, and Step 7 review on the merged delta, recording `pending-eval` until all pass and `ship-ready` (`status: promoted`) on success. Re-promoting `pending-eval` resumes evaluation without re-merging; promotion never pushes, opens a pull request, or copies clone run state.
 
 ---
 
@@ -182,7 +182,7 @@
   - `sdw_security_checks.test.cjs`: Secrets scanning, staged diff inspection, redaction hygiene, pragma suppression, fail-closed gate handling, and orchestrator bypass verification.
   - `sdw_fixer.test.cjs`: Findings intake validation, deterministic severity scoring, defect-class sibling sweep, trap and vault hint injection, trivial patch application, dry-run purity, report fields, and learning deduplication.
   - `sdw_memory.test.cjs`: Entry classification rubric, backend routing and offline fallback, duplicate-slug refusal, consolidation counts, and secret rejection.
-  - `sdw_sandbox.test.cjs`: Plan-only dry-run purity, sandbox clone creation, origin removal, spec copying, node_modules linking, report rendering, cleanup, conflicting flags, nested rejection, and absolute dispatch paths.
+  - `sdw_sandbox.test.cjs`: Plan-only dry-run purity, sandbox clone creation, origin removal, spec copying, node_modules linking, report rendering, cleanup, conflicting flags, nested rejection, absolute dispatch paths, and sandbox promote (dry-run purity, fail-closed refusals, feature-branch merge, pending-eval resume without re-merging, ship-ready recording).
 - **Fast Execution:** Entire test suite runs in ~40 seconds with 100% pass rate.
 
 ---
@@ -257,6 +257,7 @@
 - **Queue Manifest:** `.sdw/state/batch-{batchId}.json` records per-item status, run id, delivery commit, duration, and error; `status` reports progress.
 - **Pause/Resume Continuity:** exit `4`/`5` pauses the queue with the item's run id; `resume` continues that exact run through `sdw-run resume --run-id`, and an already-completed run is reconciled without re-execution.
 - **Failure Policy:** halts by default; `--continue-on-error` records the failure and advances.
+- **Awaiting Merge:** with `automation.autoMerge`, exit `0` with an open pull request records `awaiting_merge` and pauses; `resume` reconciles the observed pull request state (live SCM query, recorded state as fallback), fast-forwards the work branch, then delegates the next spec.
 - **Sequential and Non-Invasive:** one delegated run at a time; the batch prints a per-item summary and never edits code itself.
 
 ### 17. 🔁 `sdw-retro` — Evidence-Bound Run Retrospectives
@@ -294,9 +295,8 @@
 
 The following specifications are pending in the registry (`.sdw/specs/index.specs.md`):
 
-- **00083 — Task Prompt & Evidence Schema:** Tighten the `sdw-run` task dispatch envelope and evidence contract.
 - **00084 — DAG Target Files Omit Spec Paths:** Prevent the planner from emitting specification paths as implementation targets.
 
-54 specifications are `completed` and 15 are `archived`; the registry is the single source of truth for lifecycle state.
+65 specifications are `completed` and 15 are `archived`; the registry is the single source of truth for lifecycle state.
 
 
