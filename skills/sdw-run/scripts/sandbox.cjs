@@ -471,6 +471,322 @@ function refreshReportForRoot(root) {
   }
 }
 
+function tryGit(cwd, args) {
+  const proc = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  if (proc.error || proc.status !== 0) return null;
+  return String(proc.stdout || '').trim();
+}
+
+function isAncestorCommit(cwd, ancestor, descendant) {
+  if (!ancestor || !descendant) return false;
+  const proc = spawnSync('git', ['merge-base', '--is-ancestor', ancestor, descendant], { cwd, encoding: 'utf8' });
+  return !proc.error && proc.status === 0;
+}
+
+function parsePorcelainFiles(porcelain) {
+  return String(porcelain || '')
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => {
+      let file = line.slice(3).trim().replace(/^"(.*)"$/, '$1');
+      if (file.includes(' -> ')) file = file.split(' -> ').pop().trim().replace(/^"(.*)"$/, '$1');
+      return normalizePath(file);
+    })
+    .filter(Boolean);
+}
+
+function isExcludedPromotePath(filePath) {
+  const normalized = normalizePath(filePath).replace(/^\.\//, '');
+  const segments = normalized.split('/').filter(Boolean);
+  return normalized === '.sdw/state' || normalized.startsWith('.sdw/state/')
+    || normalized === '.sdw/sandbox' || normalized.startsWith('.sdw/sandbox/')
+    || segments.includes('.sandbox-marker.json')
+    || segments.includes('node_modules');
+}
+
+function loadPromoteConfig(sourceRoot, options) {
+  if (options && options.config && typeof options.config === 'object') return options.config;
+  let sdwConfig = null;
+  try {
+    sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+  } catch (e) {}
+  if (sdwConfig && typeof sdwConfig.loadConfig === 'function') {
+    try {
+      return sdwConfig.loadConfig(sourceRoot);
+    } catch (e) {}
+  }
+  try {
+    return JSON.parse(fs.readFileSync(path.join(sourceRoot, '.sdw', 'config.json'), 'utf8'));
+  } catch (e) {
+    return {};
+  }
+}
+
+function resolvePromoteBranching(config) {
+  let sdwConfig = null;
+  try {
+    sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+  } catch (e) {}
+  if (sdwConfig && typeof sdwConfig.resolveBranching === 'function') {
+    try {
+      return sdwConfig.resolveBranching(config);
+    } catch (e) {}
+  }
+  const branching = (config && config.branching) || {};
+  return {
+    featurePrefix: typeof branching.featurePrefix === 'string' ? branching.featurePrefix : 'feature/',
+    workBranch: branching.workBranch || null
+  };
+}
+
+function firstFiniteNumber(...values) {
+  for (const value of values) {
+    const num = Number(value);
+    if (value !== undefined && value !== null && value !== '' && Number.isFinite(num)) return num;
+  }
+  return undefined;
+}
+
+// The configured sandboxDir is the primary location, but the real worktree may
+// not carry .sdw/config.json at promote time (for example HEAD sits on a branch
+// cut from unrelated history). Fall back to locating the metadata by run id and
+// owning source root under the default in-project sandbox and the OS temp root.
+function findSandboxMetadata(sourceRoot, runId) {
+  const matches = (meta) => meta && meta.runId === runId
+    && (!meta.sourceRoot || normalizePath(path.resolve(meta.sourceRoot)) === normalizePath(sourceRoot));
+  const direct = readJson(path.join(sourceRoot, '.sdw', 'sandbox', runId, 'sandbox.json'));
+  if (matches(direct)) return direct;
+  let entries = [];
+  try {
+    entries = fs.readdirSync(os.tmpdir(), { withFileTypes: true });
+  } catch (e) { return null; }
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const meta = readJson(path.join(os.tmpdir(), entry.name, runId, 'sandbox.json'));
+    if (matches(meta)) return meta;
+  }
+  return null;
+}
+
+// Spec 00093 AC1-AC10: fail-closed promotion preflight plus the --dry-run plan.
+// A mutating promote (merge and post-merge evaluation, AC11-AC17) is layered on
+// top of this preflight by the follow-up task; until then an eligible
+// non-dry-run invocation refuses without mutating anything.
+function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
+  const sourceRoot = path.resolve(sourceRootInput || process.cwd());
+  const runId = String(runIdInput || '').trim();
+  if (!runId) throw new Error('A run id is required to promote a sandbox.');
+  const refuse = (message) => {
+    throw new Error(`Promotion refused for run "${runId}": ${message}`);
+  };
+
+  let metadata = readMetadata(sourceRoot, runId, sandboxDir);
+  if (!metadata) metadata = findSandboxMetadata(sourceRoot, runId);
+  if (!metadata) throw new Error(`Unknown sandbox run id "${runId}".`);
+
+  const cloneRoot = clonePathFromMetadata(sourceRoot, metadata);
+  if (metadata.status === 'cleaned' || !fs.existsSync(cloneRoot) || !fs.existsSync(path.join(cloneRoot, '.git'))) {
+    throw new Error(`Unknown sandbox run id "${runId}": sandbox clone is missing or cleaned (not found at ${normalizePath(cloneRoot)}).`);
+  }
+  if (metadata.sourceRoot && normalizePath(path.resolve(metadata.sourceRoot)) !== normalizePath(sourceRoot)) {
+    refuse(`sandbox metadata source root "${normalizePath(metadata.sourceRoot)}" does not match the real workspace "${normalizePath(sourceRoot)}".`);
+  }
+
+  const state = readRunState(cloneRoot, runId);
+  if (!state) refuse('sandbox run state is missing in the clone (Step 4 incomplete, no run state found).');
+  if (state.status !== 'completed') {
+    refuse(`sandbox run state is not completed (state: "${state.status || 'missing'}", Step 4 incomplete).`);
+  }
+
+  const step4 = (state.steps && (state.steps[4] || state.steps['4'])) || {};
+  const tasks = step4.tasks && typeof step4.tasks === 'object' ? step4.tasks : null;
+  if (!tasks || Object.keys(tasks).length === 0) {
+    refuse('Step 4 tasks are missing (no Step 4 task evidence in the sandbox run state).');
+  }
+  for (const [taskId, task] of Object.entries(tasks)) {
+    const taskStatus = (task && task.status) || 'missing';
+    if (taskStatus !== 'completed' && taskStatus !== 'accepted') {
+      refuse(`Step 4 task "${taskId}" is not accepted (task status: "${taskStatus}").`);
+    }
+  }
+
+  const gates = step4.gates && typeof step4.gates === 'object' ? step4.gates : null;
+  if (!gates || Object.keys(gates).length === 0) {
+    refuse('Step 4 verification gates are missing (gate evidence missing in the sandbox run state).');
+  }
+  for (const [gateName, gate] of Object.entries(gates)) {
+    const gateStatus = (gate && gate.status) || 'missing';
+    if (gateStatus !== 'passed' && gateStatus !== 'skipped') {
+      refuse(`Step 4 verification gate "${gateName}" has not passed (gate status: "${gateStatus}").`);
+    }
+  }
+
+  const config = loadPromoteConfig(sourceRoot, options);
+  const threshold = firstFiniteNumber(state.scoreThreshold, config.scoreMin, 8);
+  const score = firstFiniteNumber(
+    state.score,
+    state.steps && state.steps[5] && state.steps[5].score,
+    state.steps && state.steps[5] && state.steps[5].output && state.steps[5].output.score
+  );
+  if (score === undefined) {
+    refuse(`Step 5 conformance score is missing (score: missing, threshold: ${threshold}).`);
+  }
+  if (score < threshold) {
+    refuse(`Step 5 conformance score ${score} is below threshold ${threshold} (score vs threshold).`);
+  }
+
+  const step7 = (state.steps && (state.steps[7] || state.steps['7'])) || null;
+  if (!step7) {
+    refuse('Step 7 review is missing (review state: "missing", not completed).');
+  }
+  const rounds = step7.output && step7.output.codeReview && Array.isArray(step7.output.codeReview.rounds)
+    ? step7.output.codeReview.rounds
+    : [];
+  const lastRoundReport = rounds.length > 0 ? (rounds[rounds.length - 1].report || {}) : {};
+  let blockingCount = firstFiniteNumber(
+    step7.output && step7.output.blockingCount,
+    step7.blockingCount,
+    step7.output && step7.output.codeReview && step7.output.codeReview.blockingCount,
+    lastRoundReport.blockingCount
+  );
+  if (blockingCount === undefined) {
+    const findings = (step7.output && step7.output.findings) || step7.findings;
+    if (Array.isArray(findings)) {
+      blockingCount = findings.filter((finding) => finding && (finding.blocking === true || finding.severity === 'blocking')).length;
+    }
+  }
+  const reviewPassed = step7.output && typeof step7.output.passed === 'boolean'
+    ? step7.output.passed
+    : (typeof lastRoundReport.passed === 'boolean' ? lastRoundReport.passed : undefined);
+  const reviewStatus = step7.status || 'missing';
+  if (reviewStatus !== 'completed' || reviewPassed === false || (blockingCount !== undefined && blockingCount > 0) || (blockingCount === undefined && reviewPassed !== true)) {
+    refuse(`Step 7 review is not completed (review state: "${reviewStatus}", blocking findings: ${blockingCount === undefined ? 'missing' : blockingCount}).`);
+  }
+
+  const baseCommit = metadata.baseCommit;
+  if (!baseCommit) refuse('sandbox metadata is missing baseCommit, so the promotion range cannot be verified.');
+  const sandboxBranch = metadata.branch || `sdw-sandbox/${runId}`;
+  const rescueCommand = `git fetch ${normalizePath(cloneRoot)} ${sandboxBranch}:refs/heads/${sandboxBranch}`;
+
+  const commitsOut = tryGit(cloneRoot, ['log', '--oneline', `${baseCommit}..HEAD`]);
+  if (commitsOut === null) {
+    refuse(`cannot read commit range ${baseCommit}..HEAD in the sandbox clone. Manual rescue: ${rescueCommand}`);
+  }
+  const commits = commitsOut.split(/\r?\n/).filter((line) => line.trim());
+  if (commits.length === 0) {
+    refuse(`nothing to promote: commit range ${baseCommit}..HEAD is empty for run "${runId}".`);
+  }
+
+  const changedFilesOut = tryGit(cloneRoot, ['diff', '--name-only', `${baseCommit}..HEAD`]);
+  const changedFiles = changedFilesOut ? changedFilesOut.split(/\r?\n/).filter((line) => line.trim()).map(normalizePath) : [];
+  const excluded = changedFiles.filter(isExcludedPromotePath);
+  if (excluded.length > 0) {
+    refuse(`sandbox commit range contains excluded path "${excluded[0]}"${excluded.length > 1 ? ` (also: ${excluded.slice(1).join(', ')})` : ''}; excluded paths under .sdw/state/, .sdw/sandbox/, .sandbox-marker.json, or node_modules are never promoted.`);
+  }
+
+  const originalBranch = tryGit(sourceRoot, ['symbolic-ref', '-q', '--short', 'HEAD']);
+  if (!originalBranch) {
+    refuse('real workspace HEAD is detached (detached HEAD); promotion refused with the real workspace unchanged.');
+  }
+  const porcelain = tryGit(sourceRoot, ['status', '--porcelain']);
+  if (porcelain === null) {
+    refuse('cannot read the real workspace git status; promotion refused.');
+  }
+  if (porcelain) {
+    const dirtyFiles = parsePorcelainFiles(porcelain);
+    refuse(`real workspace is dirty (${dirtyFiles.join(', ')}); commit, stash, or remove the dirty files before promoting. Nothing was mutated.`);
+  }
+
+  const slug = metadata.slug || state.specSlug || null;
+  if (!slug) refuse('sandbox metadata is missing the specification slug, so the feature branch cannot be resolved.');
+  const branching = resolvePromoteBranching(config);
+  const featurePrefix = typeof branching.featurePrefix === 'string' ? branching.featurePrefix : 'feature/';
+  const featureBranch = `${featurePrefix}${slug}`;
+  const featureTip = tryGit(sourceRoot, ['rev-parse', '--verify', `refs/heads/${featureBranch}`]);
+  let sourceTip = featureTip;
+  let sourceDescription;
+  if (featureTip) {
+    sourceDescription = `existing feature branch ${featureBranch} tip ${featureTip}`;
+  } else {
+    const workBranch = typeof branching.workBranch === 'string' && branching.workBranch.trim() ? branching.workBranch.trim() : null;
+    const workTip = workBranch ? tryGit(sourceRoot, ['rev-parse', '--verify', `refs/heads/${workBranch}`]) : null;
+    if (workTip) {
+      sourceTip = workTip;
+      sourceDescription = `configured work lane ${workBranch} tip ${workTip}`;
+    } else {
+      sourceTip = tryGit(sourceRoot, ['rev-parse', 'HEAD']);
+      sourceDescription = workBranch
+        ? `current HEAD ${sourceTip} (work lane ${workBranch} not found locally)`
+        : `current HEAD ${sourceTip}`;
+    }
+  }
+  if (!sourceTip || !isAncestorCommit(sourceRoot, baseCommit, sourceTip)) {
+    refuse(`baseCommit ${baseCommit} is not an ancestor of ${sourceDescription}. History may have been rewritten; promotion refused. Manual rescue: ${rescueCommand}`);
+  }
+
+  const sandboxTip = tryGit(cloneRoot, ['rev-parse', 'HEAD']);
+  let mode = 'merge';
+  if (sourceTip === baseCommit || isAncestorCommit(sourceRoot, sourceTip, baseCommit) || (sandboxTip && isAncestorCommit(cloneRoot, sourceTip, sandboxTip))) {
+    mode = 'fast-forward';
+  }
+
+  const verification = (config && config.verification) || {};
+  // The loaded config merges defaults, so a raw-file reread is not needed here:
+  // null build/test commands mean no configured gate.
+  const plannedGates = [];
+  if (verification.buildCommand) plannedGates.push(`build: ${verification.buildCommand}`);
+  if (verification.testCommand) plannedGates.push(`test: ${verification.testCommand}`);
+  const git = gitFacts(cloneRoot, baseCommit);
+  const fenceRoot = normalizePath(cloneRoot);
+
+  const planLines = [
+    `[sandbox] Dry-run promotion plan for run "${runId}" (dry run, no mutations):`,
+    `- Exclusive fence root (clone root): ${fenceRoot}`,
+    `- Feature branch: ${featureBranch} (${featureTip ? `check out existing branch (tip ${featureTip})` : `create from ${sourceDescription}`})`,
+    `- Merge mode: ${mode} of ${sandboxBranch} into ${featureBranch}`,
+    `- Sandbox branch: ${sandboxBranch} (tip ${sandboxTip || 'unknown'}) fetched from the clone`,
+    `- Base commit: ${baseCommit}`,
+    '- Commits in baseCommit..HEAD:',
+    ...commits.map((line) => `  ${line}`),
+    '- Changed files in baseCommit..HEAD:',
+    ...(changedFiles.length > 0 ? changedFiles.map((file) => `  ${file}`) : ['  (none)']),
+    '- Diff stat:',
+    ...(git.diffStat ? git.diffStat.split(/\r?\n/).map((line) => `  ${line}`) : ['  (no changes)']),
+    `- Verification gates that would run after the merge: ${plannedGates.length > 0 ? plannedGates.join('; ') : 'none configured'}`,
+    `- Step 5 judge evaluation that would run after the merge: judge conformance of the merged result against the specification acceptance criteria (threshold ${threshold})`,
+    '- Step 7 review evaluation that would run after the merge: delegated code review of the merged result (zero blocking findings required)',
+    '- Dry run: nothing was mutated in the real workspace or the clone.'
+  ];
+  const plan = planLines.join('\n');
+
+  if (!options.dryRun) {
+    refuse('eligibility preflight passed, but the mutating promotion merge is not implemented in this task (AC11-AC17 are owned by follow-up tasks); nothing was mutated.');
+  }
+
+  return {
+    dryRun: true,
+    runId,
+    status: 'dry-run',
+    cloneRoot: fenceRoot,
+    fenceRoot,
+    featureBranch,
+    featureBranchExists: Boolean(featureTip),
+    mode,
+    sandboxBranch,
+    sandboxTip,
+    baseCommit,
+    sourceTip,
+    originalBranch,
+    commits,
+    changedFiles,
+    diffStat: git.diffStat,
+    plannedGates,
+    score,
+    scoreThreshold: threshold,
+    plan
+  };
+}
+
 function cleanSandbox(sourceRoot, runId, sandboxDir) {
   const metadata = readMetadata(sourceRoot, runId, sandboxDir);
   if (!metadata) {
@@ -514,5 +830,6 @@ module.exports = {
   suggestSandboxFixes,
   writeReport,
   refreshReportForRoot,
+  promoteSandbox,
   cleanSandbox
 };

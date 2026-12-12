@@ -4563,8 +4563,10 @@ function cmdSandbox(options) {
   const sourceRoot = options.root ? path.resolve(options.root) : process.cwd();
   const action = String((options.specPaths && options.specPaths[0]) || options.target || 'list').trim().split(/\s+/)[0] || 'list';
   let sandboxDir = null;
+  let loadedConfig = null;
   try {
-    sandboxDir = resolveSandboxDir(loadProjectConfig(sourceRoot, options), sourceRoot);
+    loadedConfig = loadProjectConfig(sourceRoot, options);
+    sandboxDir = resolveSandboxDir(loadedConfig, sourceRoot);
   } catch (err) {
     console.error(`[sandbox] ${err.message}`);
     return 1;
@@ -4622,7 +4624,30 @@ function cmdSandbox(options) {
     }
   }
 
-  console.error(`Unknown sandbox action "${action}". Use: sandbox list | sandbox report --run-id <id> | sandbox clean --run-id <id>`);
+  if (action === 'promote') {
+    if (!options.runId) {
+      console.error('Error: --run-id is required for "sandbox promote".');
+      return 1;
+    }
+    try {
+      const result = sandbox.promoteSandbox(sourceRoot, options.runId, sandboxDir, {
+        dryRun: Boolean(options.dryRun),
+        config: loadedConfig
+      });
+      if (result && result.plan) {
+        console.log(result.plan);
+      } else {
+        console.log(`[sandbox] Promotion for run "${options.runId}" completed.`);
+      }
+      if (result && result.dryRun) return 0;
+      return 0;
+    } catch (err) {
+      console.error(`[sandbox] ${err.message}`);
+      return 1;
+    }
+  }
+
+  console.error(`Unknown sandbox action "${action}". Use: sandbox list | sandbox report --run-id <id> | sandbox clean --run-id <id> | sandbox promote --run-id <id>`);
   return 1;
 }
 
@@ -4642,6 +4667,7 @@ Subcommands:
   sandbox list           List isolated sandboxes created by --sandbox
   sandbox report         Regenerate and print the report for a sandbox (--run-id)
   sandbox clean          Delete a sandbox clone, keeping its report (--run-id)
+  sandbox promote        Promote a successful sandbox run to its feature branch (--run-id, --dry-run for plan only)
   help                   Display this help documentation
 
 Options:
