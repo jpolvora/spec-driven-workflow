@@ -74,4 +74,5 @@ dispatch, and model configuration.
 | 00097 | [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag |
 | 00098 | Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop |
 | 00103 | Fixer brief omits verification.passed evidence schema required by fix-finish |
+| 00102 | Review-fix fence rejects regression test files omitted from fixer envelope |
 <!-- /sdw-constitution:managed -->

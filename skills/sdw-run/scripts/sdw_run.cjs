@@ -4606,6 +4606,7 @@ function cmdReviewSubmit(options) {
     skillsRoot: activeSkillsRoot,
     instructions,
     traps,
+    testPatterns: config.implementation && config.implementation.testPatterns,
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
@@ -4684,14 +4685,16 @@ function cmdReviewFixFinish(options) {
     ? evidence.modifiedFiles
     : getStatusFiles(targetRoot);
 
-  const scopeValidation = reviewEvaluator.validateFixScope(modifiedFiles, targetFiles);
+  const config = loadProjectConfig(targetRoot, options);
+  const scopeValidation = reviewEvaluator.validateFixScope(modifiedFiles, targetFiles, {
+    testPatterns: config.implementation && config.implementation.testPatterns
+  });
   if (!scopeValidation.allowed) {
     console.error(`Error: Fixer modified files outside target scope fence:`);
     scopeValidation.violations.forEach(v => console.error(`  - ${v}`));
     return 1;
   }
 
-  const config = loadProjectConfig(targetRoot, options);
   if (Boolean(config.securityChecksEnabled) && !options.skipSecurity) {
     console.log(`[Step 7: Security Gate] Running pre-commit leak scan before review fix commit...`);
     const scanResult = runSecurityGate(targetRoot, { staged: false });
