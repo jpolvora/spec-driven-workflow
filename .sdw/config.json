@@ -85,14 +85,14 @@
   "reviewFixCommand": "",
   "maxPreemptions": 10,
   "llmConfig": {
-    "orch": { "model": "current" },
+    "orch": { "model": "opencode-go/muse-ember-1.1-free", "effort": "high" },
     "refine": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "high" },
     "implement": { "model": "opencode-go/muse-ember-1.1-free", "effort": "high" },
-    "test": { "model": "opencode-go/glm-5.3-flash", "effort": "low" },
+    "test": { "model": "opencode-go/mimo-2.6-flash", "effort": "high" },
     "fixer": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "medium" },
     "reviewer": { "model": "opencode-go/muse-spark-1.3-contributor", "effort": "high" },
     "judge": { "model": "opencode-go/muse-spark-1.3-contributor", "effort": "low" },
-    "ship": { "model": "current" },
+    "ship": { "model": "opencode-go/mimo-2.6-flash", "effort": "high" },
     "retro": { "model": "opencode-go/muse-ember-1.1-free", "effort": "high" }
   },
   "availableModels": [
