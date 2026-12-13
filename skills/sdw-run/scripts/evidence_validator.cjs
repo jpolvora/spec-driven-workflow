@@ -142,15 +142,15 @@ function validateEvidence(evidence, options = {}) {
 
   // 3. filesChanged (a second-pass refinement may honestly change nothing;
   // spec 00123: a non-refine task may also finish with filesChanged: [] when
-  // it explicitly claims noChange with a non-empty noChangeReason, a
-  // passing named verifying test, and no non-success status)
+  // it explicitly claims noChange with a non-empty noChangeReason and a
+  // passing named verifying test; fail closed on a missing or null status:
+  // only an explicit "success" status may claim no change)
   const isNoChangeClaim = evidence.noChange === true;
   const noChangeReasonValid = typeof evidence.noChangeReason === 'string' && evidence.noChangeReason.trim().length > 0;
   const hasPassingNamedTest = Array.isArray(evidence.tests) && evidence.tests.some((t) => (
     t && typeof t === 'object' && typeof t.name === 'string' && t.name.trim().length > 0 && t.status === 'passed'
   ));
-  const noChangeStatusOk = evidence.status === undefined || evidence.status === null
-    || String(evidence.status).trim().toLowerCase() === 'success';
+  const noChangeStatusOk = String(evidence.status || '').trim().toLowerCase() === 'success';
   if (isNoChangeClaim) {
     if (!noChangeReasonValid) {
       errors.push('"noChangeReason" must be a non-empty string when "noChange" is true: state why the criteria were already satisfied.');

@@ -1904,8 +1904,11 @@ function cmdRun(options) {
         const evidenceData = evValidation.data;
 
         // Verify changes exist (AC14, AC15); spec 00123 noChange evidence
-        // was already validated and needs no corroborated edits.
+        // was already validated (reason, named passing test, explicit
+        // "success" status) and needs no corroborated edits. The status is
+        // re-checked here so this path never relies on the validator alone.
         const commandNoChange = evidenceData.noChange === true
+          && String(evidenceData.status || '').trim().toLowerCase() === 'success'
           && Array.isArray(evidenceData.filesChanged)
           && evidenceData.filesChanged.length === 0;
         const hasChanges = commandNoChange || implementationRunner.checkTaskChanges(
@@ -1951,6 +1954,23 @@ function cmdRun(options) {
             return 1;
           }
         } else {
+          // Spec 00123 (CR-002): a no-change completion skips integration, so
+          // its worktree and branch are cleaned up (or recorded for pruning)
+          // instead of leaking until the run ends.
+          if (useWorktrees && wtInfo && commandNoChange) {
+            const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
+              worktreeRel: wtInfo.worktreeRel,
+              branches: [wtInfo.branch]
+            });
+            state.worktrees = state.worktrees || [];
+            state.worktrees.push({
+              taskId: task.id,
+              path: wtInfo.worktreeRel,
+              branch: wtInfo.branch,
+              status: cleaned.worktreeRemoved ? 'removed_no_change' : 'prune_required_no_change',
+              noChange: true
+            });
+          }
           commitSha = getBaseCommit(targetRoot);
         }
 
@@ -3697,6 +3717,32 @@ function cmdTaskAbandon(options) {
   return 0;
 }
 
+// Spec 00123 (CR-002): a no-change completion never integrates its task
+// worktree, so the worktree and task branch must not leak: remove them (or
+// record them for pruning when git refuses, e.g. stray untracked files) and
+// leave a run-state record either way. Uncommitted-but-real edits are never
+// force-discarded; `git worktree remove` without --force refuses instead.
+function cleanupNoChangeTaskWorktree(targetRoot, { worktreeRel, branches }) {
+  const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
+  const rel = String(worktreeRel || '');
+  const branchList = Array.isArray(branches) ? branches.filter(Boolean) : [];
+  const result = { worktreeRel: rel, worktreeRemoved: false, branchesDeleted: [], pruneRequired: false };
+  if (rel) {
+    const rmProc = spawnSync('git', ['worktree', 'remove', rel], { cwd: root, stdio: 'ignore' });
+    if (rmProc.status === 0) {
+      result.worktreeRemoved = true;
+    } else {
+      result.pruneRequired = true;
+      console.warn(`[sdw-run] Warning: no-change task worktree ${rel} could not be removed; recorded for manual pruning.`);
+    }
+  }
+  for (const branch of branchList) {
+    const delProc = spawnSync('git', ['branch', '-D', branch], { cwd: root, stdio: 'ignore' });
+    if (delProc.status === 0) result.branchesDeleted.push(branch);
+  }
+  return result;
+}
+
 function cmdTaskFinish(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   let state = null;
@@ -3882,8 +3928,11 @@ function cmdTaskFinish(options) {
     && evidenceData.filesChanged.length === 0;
 
   // Spec 00123: an explicit evidence noChange completion (already validated
-  // above) likewise needs no corroborated edits, checkpoint, or integration.
+  // above: reason, named passing test, explicit "success" status) likewise
+  // needs no corroborated edits, checkpoint, or integration. The status is
+  // re-checked here so this path never relies on the validator alone.
   const noChangeCompletion = evidenceData.noChange === true
+    && String(evidenceData.status || '').trim().toLowerCase() === 'success'
     && Array.isArray(evidenceData.filesChanged)
     && evidenceData.filesChanged.length === 0;
 
@@ -3927,6 +3976,22 @@ function cmdTaskFinish(options) {
 
   // Integrate worktree if used (AC10, AC11)
   let checkpointTag = null;
+  if (effectiveUseWorktrees && noChangeCompletion) {
+    // Spec 00123 (CR-002): no integration runs for a no-change completion, so
+    // clean up the task worktree and branch (or record them for pruning).
+    const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
+      worktreeRel: taskWorktreeRel,
+      branches: [`task/${state.runId}/${taskId}`, `sdw-${state.runId}-${taskId}`]
+    });
+    state.worktrees = state.worktrees || [];
+    state.worktrees.push({
+      taskId,
+      path: taskWorktreeRel,
+      branch: `task/${state.runId}/${taskId}`,
+      status: cleaned.worktreeRemoved ? 'removed_no_change' : 'prune_required_no_change',
+      noChange: true
+    });
+  }
   if (effectiveUseWorktrees && !noChangeCompletion) {
     try {
       const intRes = implementationRunner.integrateTaskWorktree({
@@ -5322,6 +5387,7 @@ module.exports = {
   failedDeliveryGates,
   recordBlockedGate,
   clearBlockedGate,
+  cleanupNoChangeTaskWorktree,
   syncSpecHeaderImplemented,
   stageAndCommitOnly,
   getStatusFiles,

@@ -10,8 +10,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+const { execSync } = require('child_process');
 
 const { validateEvidence } = require('../skills/sdw-run/scripts/evidence_validator.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -80,6 +84,36 @@ test('failure-after-completion: non-success status still fails closed even with 
   assert.equal(result.valid, false, 'failed evidence must never finish a task, no-change or not');
 });
 
+// CR-001 regression: the no-change allowance is fail-closed on the status
+// field itself. A missing, null, or empty status is NOT a success and must
+// reject the no-change claim (and with it the empty filesChanged).
+test('rejects no-change completion when status is missing (fail-open shape)', () => {
+  const evidence = noChangeEvidence();
+  delete evidence.status;
+  const result = validate(evidence);
+  assert.equal(result.valid, false, 'missing status must not count as success for a no-change claim');
+  assert.ok(
+    result.errors.some((e) => /"status" must be "success"/.test(e)),
+    `expected the status-required error, got: ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('rejects no-change completion when status is null or empty', () => {
+  for (const status of [null, '']) {
+    const result = validate(noChangeEvidence({ status }));
+    assert.equal(result.valid, false, `status ${JSON.stringify(status)} must reject a no-change claim`);
+    assert.ok(
+      result.errors.some((e) => /"status" must be "success"/.test(e)),
+      `expected the status-required error for ${JSON.stringify(status)}, got: ${JSON.stringify(result.errors)}`
+    );
+  }
+});
+
+test('accepts case- and whitespace-normalized explicit success status', () => {
+  const result = validate(noChangeEvidence({ status: 'SUCCESS ' }));
+  assert.equal(result.valid, true, `normalized success must stay valid: ${result.errors.join('; ')}`);
+});
+
 test('legacy records predating the no-change marker still validate unchanged', () => {
   const legacy = {
     taskId: 'task-2-impl',
@@ -112,4 +146,145 @@ test('consumer contract: task finish allowance considers refineMode and no-chang
     /noChange/i,
     'task finish wires the no-change allowance (evidence.noChange) into evidence validation'
   );
+});
+
+// ---------------------------------------------------------------------------
+// CR-002/CR-004 behavioral coverage: the worktree cleanup helper and the
+// `task finish` no-change path end to end.
+// ---------------------------------------------------------------------------
+
+const E2E_SPEC = `---
+slug: no-change-demo
+---
+# No Change Demo
+## Description
+A specification whose criteria are already satisfied.
+## Acceptance Criteria
+- AC1: The system shall read the input.
+- AC2: The system shall report the result.
+`;
+
+const E2E_CONFIG = {
+  scmProvider: 'none',
+  useFeatureBranches: false,
+  useWorktrees: true,
+  runAllTests: false,
+  requiredBuild: false,
+  securityChecksEnabled: false,
+  pushDelivery: false
+};
+
+function setupFinishRepo() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-nochange-'));
+  fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'specs', 'no-change-demo.md'), E2E_SPEC, 'utf8');
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(E2E_CONFIG, null, 2) + '\n', 'utf8');
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+  fs.writeFileSync(path.join(root, 'app.cjs'), '// existing implementation\n');
+  execSync('git add .sdw app.cjs', { cwd: root, stdio: 'ignore' });
+  execSync('git commit -qm "feat(no-change-demo): baseline"', { cwd: root, stdio: 'ignore' });
+
+  const state = stateManager.createRunState({ root, specPath: '.sdw/specs/no-change-demo.md' });
+  state.dagTasks = [
+    { id: 'task-1-impl', title: 'Implement AC1', role: 'implementation', coveredAcs: ['AC1'], dependencies: [] },
+    { id: 'task-2-impl', title: 'Implement AC2', role: 'implementation', coveredAcs: ['AC2'], dependencies: ['task-1-impl'] }
+  ];
+  state.steps[4] = { name: 'implementation', status: 'awaiting_implementation', tasks: {}, gates: {}, dispatch: { activeTaskId: 'task-1-impl', sequence: 1, dispatchedAt: new Date().toISOString(), abandonments: [] } };
+  stateManager.saveRunState(root, state);
+  return { root, runId: state.runId };
+}
+
+function createTaskWorktreeFor(root, runId, taskId) {
+  const rel = `.sdw/worktrees/${runId}/${taskId}`;
+  execSync(`git worktree add "${rel}" -b "task/${runId}/${taskId}" HEAD`, { cwd: root, stdio: 'ignore' });
+  return { worktreeRel: rel, worktreeAbs: path.join(root, rel), branch: `task/${runId}/${taskId}` };
+}
+
+function branchExists(root, branch) {
+  const r = require('child_process').spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], { cwd: root });
+  return r.status === 0;
+}
+
+function noChangeEvidenceFor(taskId, overrides = {}) {
+  const evidence = {
+    taskId,
+    status: 'success',
+    acIds: [taskId === 'task-1-impl' ? 'AC1' : 'AC2'],
+    filesChanged: [],
+    noChange: true,
+    noChangeReason: 'Criteria were already satisfied by the baseline implementation; verified by tests.',
+    tests: [
+      { name: 'criteria already satisfied', status: 'passed', command: 'node --test tests/sdw_run_no_change_finish.test.cjs', result: 'exit 0' }
+    ],
+    summary: 'No production change needed: criteria already satisfied, verified by named tests.'
+  };
+  return { ...evidence, ...overrides };
+}
+
+test('cleanupNoChangeTaskWorktree removes the task worktree and branch', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    const wt = createTaskWorktreeFor(root, runId, 'task-1-impl');
+    assert.equal(fs.existsSync(wt.worktreeAbs), true, 'precondition: worktree exists');
+    assert.equal(branchExists(root, wt.branch), true, 'precondition: task branch exists');
+
+    const cleaned = sdwRun.cleanupNoChangeTaskWorktree(root, { worktreeRel: wt.worktreeRel, branches: [wt.branch] });
+    assert.equal(cleaned.worktreeRemoved, true);
+    assert.deepEqual(cleaned.branchesDeleted, [wt.branch]);
+    assert.equal(cleaned.pruneRequired, false);
+    assert.equal(fs.existsSync(wt.worktreeAbs), false, 'worktree must be removed');
+    assert.equal(branchExists(root, wt.branch), false, 'task branch must be deleted');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('task finish accepts no-change evidence end to end and cleans up worktree + branch', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    const wt = createTaskWorktreeFor(root, runId, 'task-1-impl');
+    const evidencePath = path.join(root, 'task-1-impl.evidence.json');
+    fs.writeFileSync(evidencePath, JSON.stringify(noChangeEvidenceFor('task-1-impl'), null, 2), 'utf8');
+
+    const code = sdwRun.cmdTaskFinish({ root, runId, taskId: 'task-1-impl', evidencePath, worktrees: true });
+    assert.equal(code, 0, 'no-change evidence must finish the task');
+
+    const state = stateManager.loadRunState(root, runId);
+    const record = state.steps[4].tasks['task-1-impl'];
+    assert.equal(record.status, 'completed');
+    assert.equal(record.noChange, true, 'the task record must carry the no-change marker');
+    assert.equal(record.checkpointTag, null, 'a no-change completion creates no checkpoint tag');
+    assert.equal(fs.existsSync(wt.worktreeAbs), false, 'the skipped integration must not leak the worktree');
+    assert.equal(branchExists(root, wt.branch), false, 'the skipped integration must not leak the task branch');
+    assert.ok(
+      Array.isArray(state.worktrees) && state.worktrees.some((w) => w.taskId === 'task-1-impl' && w.status === 'removed_no_change'),
+      `run state must record the no-change cleanup, got: ${JSON.stringify(state.worktrees)}`
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('task finish rejects no-change evidence with missing status and keeps the task dispatched', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    const wt = createTaskWorktreeFor(root, runId, 'task-1-impl');
+    const evidencePath = path.join(root, 'task-1-impl.evidence.json');
+    const evidence = noChangeEvidenceFor('task-1-impl');
+    delete evidence.status;
+    fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2), 'utf8');
+
+    const code = sdwRun.cmdTaskFinish({ root, runId, taskId: 'task-1-impl', evidencePath, worktrees: true });
+    assert.equal(code, 1, 'missing status must fail the finish');
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].dispatch.activeTaskId, 'task-1-impl', 'the task stays dispatched');
+    assert.equal(state.steps[4].tasks['task-1-impl'] && state.steps[4].tasks['task-1-impl'].status, undefined, 'no completion is recorded');
+    assert.equal(fs.existsSync(wt.worktreeAbs), true, 'a rejected task keeps its worktree for retry');
+    assert.equal(branchExists(root, wt.branch), true, 'a rejected task keeps its branch for retry');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
