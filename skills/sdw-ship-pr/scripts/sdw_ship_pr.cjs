@@ -1967,9 +1967,9 @@ async function runShipPr(options = {}, customExecutor = null) {
           const mergeProvider = providerEarly || scmContract.createScmProvider(scmProviderName, { executor });
           const isGitHubProvider = ['github', 'gh'].includes(String(scmProviderName || '').toLowerCase());
           const mergePollIntervalMs = options.mergePollIntervalMs !== undefined && Number.isFinite(Number(options.mergePollIntervalMs))
-            ? Math.max(0, Number(options.mergePollIntervalMs))
+            ? Math.max(1000, Number(options.mergePollIntervalMs))
             : (options.pollIntervalMs !== undefined && Number.isFinite(Number(options.pollIntervalMs))
-              ? Math.max(0, Number(options.pollIntervalMs))
+              ? Math.max(1000, Number(options.pollIntervalMs))
               : 20000);
           const mergeSettleTimeoutMs = options.mergeSettleTimeoutMs !== undefined && Number.isFinite(Number(options.mergeSettleTimeoutMs))
             ? Math.max(0, Number(options.mergeSettleTimeoutMs))

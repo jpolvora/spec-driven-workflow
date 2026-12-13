@@ -305,3 +305,73 @@ test('00108 AC1: required checks that never settle within the bound map to await
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// CR-002 regression: a zero (or sub-second) merge poll interval is floored
+// to 1000ms, mirroring the convergence confirmation settle, so the merge
+// gate cannot hot-loop `gh pr checks` calls for the whole settle window.
+test('00108 CR-002: explicit mergePollIntervalMs 0 is floored to 1000ms (no hot poll loop)', { timeout: 30000 }, async () => {
+  const script = [
+    [LINT_PASS],               // convergence round
+    [LINT_PASS],               // confirmation snapshot -> converged
+    [LINT_PASS, TEST_PENDING]  // merge gate: required check never settles (clamped)
+  ];
+  const { tmpDir, config, mergeEvents, fakeExecutor } = setupScriptedWorkspace(script, { prState: 'OPEN' });
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      merge: true,
+      mergePollIntervalMs: 0,
+      mergeSettleTimeoutMs: 2500
+    }, fakeExecutor);
+
+    assert.strictEqual(mergeEvents.length, 1, 'The floored settle gate still attempts the --auto merge once');
+    // 2 convergence polls + 3 floored merge-gate polls (t=0, 1000, 2000)
+    // fit a 2500ms window; a 0ms hot loop would poll hundreds of times.
+    assert.ok(
+      mergeEvents[0].checksCalls <= 6,
+      `mergePollIntervalMs 0 is floored so the gate polls at most a few times in 2500ms (issued after ${mergeEvents[0].checksCalls} check poll(s))`
+    );
+    assert.strictEqual(report.merge.status, 'awaiting_merge', 'Unsettled required checks at the bound are awaiting_merge');
+    assert.strictEqual(report.shipStatus, 'awaiting_merge');
+    assert.strictEqual(report.success, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00108 CR-002: pollIntervalMs 0 fallback is floored to 1000ms for the merge gate', { timeout: 30000 }, async () => {
+  const script = [
+    [LINT_PASS],               // convergence round
+    [LINT_PASS],               // confirmation snapshot -> converged
+    [LINT_PASS, TEST_PENDING]  // merge gate: required check never settles (clamped)
+  ];
+  const { tmpDir, config, mergeEvents, fakeExecutor } = setupScriptedWorkspace(script, { prState: 'OPEN' });
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      merge: true,
+      mergeSettleTimeoutMs: 2500
+    }, fakeExecutor);
+
+    assert.strictEqual(mergeEvents.length, 1, 'The floored fallback settle gate still attempts the --auto merge once');
+    assert.ok(
+      mergeEvents[0].checksCalls <= 6,
+      `pollIntervalMs 0 fallback is floored so the gate polls at most a few times in 2500ms (issued after ${mergeEvents[0].checksCalls} check poll(s))`
+    );
+    assert.strictEqual(report.merge.status, 'awaiting_merge', 'Unsettled required checks at the bound are awaiting_merge');
+    assert.strictEqual(report.shipStatus, 'awaiting_merge');
+    assert.strictEqual(report.success, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
