@@ -258,3 +258,89 @@ test('AC1 regression: semicolon-separated clauses resolve per clause', () => {
   assert.ok(!files.includes('AGENTS.md'), 'AGENTS.md in the semicolon-negated clause is not a target');
   assert.ok(files.includes('README.md'), 'README.md in the following clause is a target');
 });
+
+test('AC1 regression: a negated comma-separated list excludes every listed doc', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall not update `AGENTS.md`, `README.md`.'
+  ]);
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(!files.includes('AGENTS.md'), 'AGENTS.md in the negated list is not a target');
+  assert.ok(!files.includes('README.md'), 'README.md later in the negated list is not a target');
+});
+
+test('AC1 regression: a fronted doc subject with a negated modal is not fenced', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: `README.md` shall not be updated.'
+  ]);
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(!files.includes('README.md'), 'README.md as a negated fronted subject is not a target');
+});
+
+test('AC1 regression: a plain comma-separated list includes every listed doc', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall update `README.md`, `FEATURES.md`.'
+  ]);
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(files.includes('README.md'), 'README.md in a positive comma list is a target');
+  assert.ok(files.includes('FEATURES.md'), 'FEATURES.md later in a positive comma list is a target');
+});
+
+test('AC1 regression: coordinated fronted clauses resolve per clause in either order', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: `AGENTS.md` shall not be updated and `README.md` shall be updated.',
+    '- AC3: `FEATURES.md` shall be updated and `AGENTS.md` shall not be updated.'
+  ]);
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(!files.includes('AGENTS.md'), 'AGENTS.md in a negated fronted clause is not a target');
+  assert.ok(files.includes('README.md'), 'README.md in the following positive fronted clause is a target');
+  assert.ok(files.includes('FEATURES.md'), 'FEATURES.md in a positive fronted clause before a negated one is a target');
+});
+
+test('AC1 regression: a fronted list shares its negated predicate', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: `AGENTS.md` and `README.md` shall not be updated.'
+  ]);
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(!files.includes('AGENTS.md'), 'first doc in a negated fronted list is not a target');
+  assert.ok(!files.includes('README.md'), 'second doc in a negated fronted list is not a target');
+});

@@ -103,26 +103,62 @@ function extractSpecNamedTargetFiles(specContent, targetRoot) {
         // "shall not duplicate it in `AGENTS.md`" names the file to leave alone.
         if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)
           && fs.existsSync(path.join(targetRoot, candidate))
-          && !isProhibitedByClause(ac.text, match.index)) files.add(candidate);
+          && !isProhibitedByClause(ac.text, match.index, match.index + match[0].length)) files.add(candidate);
       }
     }
   }
   return [...files];
 }
 
-/** True when the clause ending at the token negates the edit ("not ... `AGENTS.md`"). */
-function isProhibitedByClause(text, tokenIndex) {
-  const before = text.slice(0, tokenIndex);
-  let start = Math.max(before.lastIndexOf(';') + 1, before.lastIndexOf(',') + 1);
-  // A sentence period opens a new clause; requiring trailing whitespace keeps
-  // the dot in a preceding `README.md` token from doing so.
-  for (const match of before.matchAll(/\.\s+/g)) start = Math.max(start, match.index + match[0].length);
-  // A coordinating clause ("and shall update ...") governs the token, so only
-  // negation inside that clause counts; a following "not" stays in the slice.
-  for (const match of before.matchAll(/\b(?:and|but)\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
-    start = Math.max(start, match.index);
+/**
+ * True when the clause governing the token negates the edit, before or after it.
+ * Commas do not open a clause, so a negated list ("shall not update `AGENTS.md`,
+ * `README.md`") governs every item; semicolons, sentence periods, and coordinating
+ * modal clauses ("and shall update ...", also ", and shall ...") reset it. A
+ * comma or fronted file ("and `README.md` shall ...") opens a new clause only
+ * when the clause so far already carries a modal, otherwise it continues the
+ * current one (a fronted list's shared predicate, "`README.md`, shall not ..."
+ * after a fronted subject).
+ */
+function isProhibitedByClause(text, tokenIndex, tokenEnd) {
+  const modal = /\b(?:shall|must|will|should)\b/i;
+  const boundaries = [0];
+  for (const match of text.matchAll(/;/g)) boundaries.push(match.index + 1);
+  // Requiring trailing whitespace keeps the dot in a `README.md` token from
+  // opening a clause.
+  for (const match of text.matchAll(/\.\s+/g)) boundaries.push(match.index + match[0].length);
+  for (const match of text.matchAll(/\b(?:and|but)\s*,?\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
+    boundaries.push(match.index);
   }
-  return /\b(not|never|avoid|without|no)\b/i.test(before.slice(start));
+  const priorModal = (index) => {
+    const prior = Math.max(...boundaries.filter((boundary) => boundary <= index));
+    return modal.test(text.slice(prior, index));
+  };
+  for (const match of text.matchAll(/,\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
+    if (priorModal(match.index)) boundaries.push(match.index);
+  }
+  for (const match of text.matchAll(/\b(?:and|but)\s*,?\s+`[^`\n]+`\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
+    if (priorModal(match.index)) boundaries.push(match.index);
+  }
+  boundaries.sort((a, b) => a - b);
+  let start = 0;
+  let end = text.length;
+  for (const boundary of boundaries) {
+    if (boundary <= tokenIndex) start = boundary;
+    else { end = boundary; break; }
+  }
+
+  const before = text.slice(start, tokenIndex);
+  if (/\b(not|never|avoid|without|no)\b/i.test(before)) return true;
+  if (tokenEnd === undefined) return false;
+
+  // A fronted subject ("`README.md` shall not be updated") carries its negation
+  // after the token, so inspect the rest of its clause.
+  const after = text.slice(tokenEnd, end);
+  if (/^\s*,?\s*(?:the\s+system\s+)?(?:shall|must|will|should)\s+(?:not|never)\b/i.test(after)) return true;
+  // Without a modal before the token it is a fronted subject, so a later
+  // "not be" negates it; an object token is already governed by its own modal.
+  return !modal.test(before) && /\b(?:not|never)\s+be\b/i.test(after);
 }
 
 function parseAcceptanceCriteria(specContent) {
