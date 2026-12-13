@@ -7,7 +7,7 @@ sourceIssue: 145
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/145
 type: bugfix
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip
