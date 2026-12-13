@@ -104,6 +104,21 @@ function synthesizeCanonicalSpec(options) {
     ? `\n### Prior Work Sweep\n\nReviewed existing workspace implementations and tracker references prior to specification formulation.\n`
     : '';
 
+  // Spec 00105 AC1: imported specs scaffold the Invariants & Edge Cases
+  // section with a prompt per topic, so authoring validation passes once the
+  // prompts are kept or replaced with explicit n/a because <reason> entries.
+  const invariantsSection = isTracker
+    ? `
+## Invariants & Edge Cases
+
+- Producers: name every known producer of each touched field, symbol, or state file (including other skills), or state \`n/a because ...\` when none applies.
+- Consumers: name every known consumer of each touched field, symbol, or state file (including other skills), or state \`n/a because ...\` when none applies.
+- Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state \`n/a because ...\`.
+- Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state \`n/a because ...\`.
+- Multi-attempt and failure-after-success sequences: describe multi-attempt sequences, failure after success/completion, and read-only inputs, or state \`n/a because ...\`.
+`
+    : '';
+
   // Spec 00051 AC2: an imported specification names its source item in Notes.
   const importNote = id !== null && source && source !== 'local'
     ? `- Imported from ${source} as item #${id}.\n`
@@ -142,7 +157,7 @@ ${priorWorkSweep}
 ## Acceptance Criteria
 
 ${acLines}
-
+${invariantsSection}
 ## Notes
 
 ${importNote}- All helper scripts and tooling anchors must use Node.js CommonJS (.cjs) using standard library modules only.
