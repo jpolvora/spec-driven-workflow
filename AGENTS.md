@@ -164,7 +164,7 @@ npm run review:dry
 |---|---|
 | `AGENTIC_CODE_REVIEWERS_ENGINE` | `opencode-v2` |
 | `AGENTIC_CODE_REVIEWERS_MODEL` | `opencode-go/muse-ember-1.1-free` |
-| `AGENTIC_CODE_REVIEWERS_VARIANT` | `low` |
+| `AGENTIC_CODE_REVIEWERS_VARIANT` | `high` |
 | `AGENTIC_CODE_REVIEWERS_TARGET_BRANCH` | `refs/heads/master` |
 | `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN` | pinned `@opencode/cli@2.5.1` binary (`opencode2`) |
 | `AGENTIC_CODE_REVIEWERS_TIMEOUT_MS` | `180000` |

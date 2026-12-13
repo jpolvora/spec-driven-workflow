@@ -580,7 +580,7 @@ npm test         # node --test tests/*.test.cjs
 
 ### Local Agentic Code Review Dry Run
 
-Runs the same `agentic-code-reviewers` recipe as the PR code review in CI ([`.github/workflows/agentic-code-review.yml`](.github/workflows/agentic-code-review.yml): engine `opencode-v2`, model `opencode-go/muse-ember-1.1-free`, variant `low`) against the current branch (`develop` → `master`) without publishing PR threads:
+Runs the same `agentic-code-reviewers` recipe as the PR code review in CI ([`.github/workflows/agentic-code-review.yml`](.github/workflows/agentic-code-review.yml): engine `opencode-v2`, model `opencode-go/muse-ember-1.1-free`, variant `high`) against the current branch (`develop` → `master`) without publishing PR threads:
 
 ```bash
 npm install          # installs the pinned @opencode/cli@2.5.1 dev dependency (OpenCode 2 binary: opencode2)
