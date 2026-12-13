@@ -60,6 +60,7 @@ A valid specification must contain the following section hierarchy in order:
    - Covers producers, consumers, ordering keys, legacy data, and multi-attempt/failure-after-success sequences where applicable.
    - An empty section, a bare `n/a`, or a section naming only some topics fails authoring validation; state `n/a because <reason>` when the section truly does not apply.
    - `sdw-spec import` scaffolds this section with one prompt per topic for every imported spec.
+   - Retro candidates may carry optional `invariantsTouched` and `knownConsumers` hints; on `sdw-spec import`, import lifts those retro hints verbatim into this section.
 7. `## Notes`
    - Implementation constraints, schema details, interface signatures.
 8. `## Out of Scope`

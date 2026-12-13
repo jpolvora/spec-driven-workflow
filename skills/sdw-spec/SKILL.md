@@ -25,7 +25,7 @@ Specification lifecycle, authoring, synchronization, and formatting manager inte
 - `init`: Bootstraps `{specsDir}/index.specs.md` with standard tables and status definitions.
 - `list`: Displays registered specifications with statuses and validation health.
 - `new <text> [--type bugfix|feature|task]`: Synthesizes a canonical specification with autoincremented numerical prefix; defaults to `feature`; header status `draft`.
-- `import`: Imports remote tracker items from GitHub issues or Azure DevOps work items using unified SCM contract.
+- `import`: Imports remote tracker items from GitHub issues or Azure DevOps work items using unified SCM contract, scaffolding an `## Invariants & Edge Cases` section; optional retro `invariantsTouched` and `knownConsumers` hints are lifted verbatim into that section on import.
 - `sync`: Reconciles `index.specs.md` against on-disk specification files and orchestrator run state files.
 - `validate <specPath>`: Enforces validation against YAML frontmatter, section hierarchy, and EARS syntax rules.
 - `status <slug> <status>`: Changes the spec header status through the defined transitions.

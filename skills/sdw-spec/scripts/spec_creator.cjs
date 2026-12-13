@@ -78,6 +78,15 @@ function toEarsCriterion(text) {
   return `The system shall ${cleanedAction}`;
 }
 
+// Spec 00105 AC5: retro invariant/consumer hints are optional arrays of
+// non-empty strings; anything else contributes no hint lines.
+function hintLines(value, label) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item) => typeof item === 'string' && item.trim() !== '')
+    .map((item) => `- ${label}: ${item.trim()}`);
+}
+
 function synthesizeCanonicalSpec(options) {
   const {
     id = null,
@@ -93,6 +102,8 @@ function synthesizeCanonicalSpec(options) {
     specDate = new Date().toISOString().slice(0, 10),
     description = '',
     acceptanceCriteria = [],
+    invariantsTouched = [],
+    knownConsumers = [],
     isTracker = false
   } = options;
 
@@ -107,6 +118,12 @@ function synthesizeCanonicalSpec(options) {
   // Spec 00105 AC1: imported specs scaffold the Invariants & Edge Cases
   // section with a prompt per topic, so authoring validation passes once the
   // prompts are kept or replaced with explicit n/a because <reason> entries.
+  // Spec 00105 AC5: retro hints lift verbatim into the section, after the
+  // per-topic prompts, so hint-free imports keep the AC1 template unchanged.
+  const retroHintLines = [
+    ...hintLines(invariantsTouched, 'Invariants touched (retro hint)'),
+    ...hintLines(knownConsumers, 'Known consumers (retro hint)')
+  ];
   const invariantsSection = isTracker
     ? `
 ## Invariants & Edge Cases
@@ -116,7 +133,7 @@ function synthesizeCanonicalSpec(options) {
 - Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state \`n/a because ...\`.
 - Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state \`n/a because ...\`.
 - Multi-attempt and failure-after-success sequences: describe multi-attempt sequences, failure after success/completion, and read-only inputs, or state \`n/a because ...\`.
-`
+${retroHintLines.length > 0 ? retroHintLines.join('\n') + '\n' : ''}`
     : '';
 
   // Spec 00051 AC2: an imported specification names its source item in Notes.
@@ -459,6 +476,17 @@ async function importRemoteSpec(options = {}) {
     ? item.acceptanceCriteria
     : [`The system shall deliver requirements for remote work item #${item.id}: ${item.title}`];
 
+  // Spec 00105 AC5: lift retro hints from the retro candidate, the fetched
+  // work item, or explicit import options, whichever source carries them.
+  const dedupeHints = (...sources) => [...new Set(
+    sources.flatMap((value) => (Array.isArray(value) ? value : []))
+      .filter((entry) => typeof entry === 'string' && entry.trim() !== '')
+      .map((entry) => entry.trim())
+  )];
+  const candidateHints = (options.candidate && typeof options.candidate === 'object') ? options.candidate : {};
+  const invariantsTouched = dedupeHints(candidateHints.invariantsTouched, item.invariantsTouched, options.invariantsTouched);
+  const knownConsumers = dedupeHints(candidateHints.knownConsumers, item.knownConsumers, options.knownConsumers);
+
   const specContent = synthesizeCanonicalSpec({
     id: String(item.id),
     slug,
@@ -471,6 +499,8 @@ async function importRemoteSpec(options = {}) {
     sourceUrl: item.url || null,
     description: item.description || `Imported remote item #${item.id} from ${item.source}.`,
     acceptanceCriteria,
+    invariantsTouched,
+    knownConsumers,
     isTracker: true
   });
 
