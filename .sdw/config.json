@@ -86,12 +86,12 @@
   "llmConfig": {
     "orch": { "model": "current", "effort": "high" },
     "implement": { "model": "current", "effort": "high" },
-    "test": { "model": "current", "effort": "low" },
+    "test": { "model": "opencode-go/glm-5.3-flash", "effort": "low" },
     "judge": { "model": "opencode-go/muse-spark-1.3-contributor", "effort": "high" },
     "reviewer": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "low" },
-    "fixer": { "model": "current", "effort": "low" },
+    "fixer": { "model": "opencode-go/glm-5.3-flash", "effort": "low" },
     "ship": { "model": "current", "effort": "low" },
-    "retro": { "model": "current", "effort": "high" },
+    "retro": { "model": "opencode-go/gemini-4-argon", "effort": "high" },
     "refine": { "model": "current", "effort": "medium" }
   },
   "retro": {
