@@ -97,7 +97,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00097 | 00097-us-47-00030-sdw-complexity-gated-dag-pl | [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag | completed | medium | github | 2026-12-12 | PASS | - |
 | 00098 | 00098-us-48-brainstorm-multi-agent-parallel-f | Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop | completed | medium | github | 2026-12-12 | PASS | - |
 | 00099 | 00099-us-129-sdw-ship-pr-convergence-declares | sdw-ship-pr convergence declares success before CI checks finish | pending | medium | github | 2026-12-13 | PASS | - |
-| 00100 | 00100-us-130-sdw-run-step-8-cannot-forward-ac | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) | pending | medium | github | 2026-12-13 | PASS | - |
+| 00100 | 00100-us-130-sdw-run-step-8-cannot-forward-ac | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) | completed | medium | github | 2026-12-13 | PASS | - |
 | 00101 | 00101-us-131-run-state-status-stays-failed-af | Run state status stays failed after successful direct ship and merge | pending | medium | github | 2026-12-13 | PASS | - |
 | 00102 | 00102-us-132-review-fix-fence-rejects-regress | Review-fix fence rejects regression test files omitted from fixer envelope | pending | medium | github | 2026-12-13 | PASS | - |
 | 00103 | 00103-us-133-fixer-brief-omits-verification-p | Fixer brief omits verification.passed evidence schema required by fix-finish | pending | medium | github | 2026-12-13 | PASS | - |
