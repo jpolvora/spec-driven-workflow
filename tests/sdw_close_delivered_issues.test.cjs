@@ -145,6 +145,63 @@ test('00109 AC1: GitHub closeIssue dry-run never invokes the executor', async ()
   assert.strictEqual(String(result.issueId), '147');
 });
 
+// Round-1 regression (CR-001): the already-closed pre-check must inspect the
+// repository that owns the issue, the same coordinate closeIssue receives.
+test('00109 round1 CR-001: GitHub fetchWorkItem qualifies the view with --repo and keeps the legacy shape without one', async () => {
+  const issued = [];
+  const payload = JSON.stringify({
+    number: 147,
+    title: 'Retro RETRO-003',
+    body: '',
+    url: `https://github.com/${SOURCE_REPO}/issues/147`,
+    state: 'OPEN',
+    labels: []
+  });
+  const provider = createScmProvider('github', { executor: (cmd) => { issued.push(cmd); return payload; } });
+
+  const item = await provider.fetchWorkItem('147', { repo: SOURCE_REPO });
+  assert.strictEqual(item.state, 'open');
+  assert.strictEqual(issued.length, 1);
+  assert.ok(issued[0].startsWith('gh issue view 147'), 'the view targets the persisted issue id');
+  assert.ok(issued[0].includes(`--repo ${SOURCE_REPO}`), 'the pre-check reads the owning repository, not the shipping cwd repo');
+
+  issued.length = 0;
+  await provider.fetchWorkItem('97');
+  assert.strictEqual(issued.length, 1);
+  assert.ok(!issued[0].includes('--repo'), 'legacy single-argument fetch invents no repository coordinate');
+});
+
+// Round-1 regression (CR-003): a repo coordinate carrying shell metacharacters
+// must be rejected before any command is built, on both close and fetch.
+test('00109 round1 CR-003: shell-metacharacter repo coordinates are rejected without issuing commands', async () => {
+  const issued = [];
+  const provider = createScmProvider('github', { executor: (cmd) => { issued.push(cmd); return ''; } });
+
+  for (const repo of ['$(id)/b', 'owner/$(id)', 'owner/repo;id', 'owner name/repo', 'owner/repo/extra']) {
+    await assert.rejects(
+      () => provider.closeIssue({ issueId: 147, repo }),
+      /repo must be in owner\/repo form/,
+      `closeIssue rejects ${repo}`
+    );
+    await assert.rejects(
+      () => provider.fetchWorkItem('147', { repo }),
+      /repo must be in owner\/repo form/,
+      `fetchWorkItem rejects ${repo}`
+    );
+  }
+  assert.deepStrictEqual(issued, [], 'a rejected repository coordinate never reaches the CLI');
+
+  const valid = createScmProvider('github', {
+    executor: (cmd) => (cmd.startsWith('gh issue view')
+      ? JSON.stringify({ number: 147, title: 't', body: '', url: 'https://github.com/my-org/my.repo_1/issues/147', state: 'OPEN', labels: [] })
+      : '')
+  });
+  const fetched = await valid.fetchWorkItem('147', { repo: 'my-org/my.repo_1' });
+  assert.strictEqual(fetched.state, 'open', 'dots, hyphens, and underscores remain valid repository coordinates');
+  const closed = await valid.closeIssue({ issueId: 147, repo: 'my-org/my.repo_1' });
+  assert.strictEqual(closed.closed, true);
+});
+
 // ---------------------------------------------------------------------------
 // sdw-ship-pr reconciliation on observed MERGED
 // ---------------------------------------------------------------------------
@@ -213,6 +270,10 @@ function setupShipWorkspace(options = {}) {
     }
     if (cmd.startsWith('gh issue view')) {
       if (options.missingIssue) throw cliError(notFound);
+      if (options.repoAwareIssueView) {
+        const repoMatch = cmd.match(/--repo\s+(\S+)/);
+        if (!repoMatch || repoMatch[1] !== SOURCE_REPO) throw cliError(notFound);
+      }
       if (cmd.includes('--jq')) return issueState;
       const numMatch = cmd.match(/gh issue view\s+(\d+)/);
       return JSON.stringify({
@@ -220,10 +281,23 @@ function setupShipWorkspace(options = {}) {
         title: 'Retro RETRO-003',
         body: '',
         url: `https://github.com/${SOURCE_REPO}/issues/${numMatch ? numMatch[1] : 147}`,
-        state: issueState,
+        state: options.repoIssueState || issueState,
         labels: []
       });
     }
+    if (cmd.startsWith('az boards work-item show')) {
+      return JSON.stringify({
+        id: 512,
+        fields: {
+          'System.Title': 'ADO delivered item',
+          'System.State': options.adoIssueState || 'Active',
+          'System.TeamProject': 'Platform'
+        },
+        _links: { html: { href: 'https://dev.azure.com/contoso/Platform/_workitems/edit/512' } },
+        url: 'https://dev.azure.com/contoso/Platform/_apis/wit/workItems/512'
+      });
+    }
+    if (cmd.startsWith('az boards work-item update')) return '';
     if (cmd.includes('gh pr view') && cmd.includes('--json state')) return options.prState || 'MERGED';
     if (cmd.includes('gh pr view') && cmd.includes('body')) return JSON.stringify({ body: '' });
     if (cmd.includes('gh pr view')) {
@@ -254,6 +328,7 @@ function setupShipWorkspace(options = {}) {
     calls,
     fakeExecutor,
     closeCalls: () => calls.filter((cmd) => cmd.startsWith('gh issue close')),
+    azCloseCalls: () => calls.filter((cmd) => cmd.startsWith('az boards work-item update')),
     runShip: (extra = {}) => sdwShipPr.runShipPr({
       projectRoot: tmpDir,
       config,
@@ -467,6 +542,78 @@ test('00109 AC1: a legacy spec predating sourceIssue/sourceRepo closes through i
       prNumber: PR_NUMBER,
       reason: null
     });
+  } finally {
+    cleanupShip(ws);
+  }
+});
+
+// Round-1 regression (CR-001): the pre-check must read the owning repository.
+// The fake view resolves only with `--repo SOURCE_REPO`; without the coordinate
+// it throws the same "Could not resolve" a missing current-repo issue produces.
+test('00109 round1 CR-001: cross-repository pre-check reads the owning repo and still closes the open source issue', async () => {
+  const ws = setupShipWorkspace({ repoAwareIssueView: true });
+  try {
+    const report = await ws.runShip();
+
+    assert.strictEqual(report.success, true);
+    const viewCalls = ws.calls.filter((cmd) => cmd.startsWith('gh issue view 147'));
+    assert.ok(viewCalls.length >= 1, 'the already-closed pre-check ran');
+    assert.ok(viewCalls.some((cmd) => cmd.includes(`--repo ${SOURCE_REPO}`)), 'the pre-check qualifies the owning repository');
+    assert.deepStrictEqual(report.issueClosure, {
+      status: 'closed',
+      issueId: '147',
+      provider: 'github',
+      prNumber: PR_NUMBER,
+      reason: null
+    }, 'an open issue in the owning repo is closed, not recorded missing from the shipping repo');
+    assert.strictEqual(ws.closeCalls().length, 1);
+    assert.ok(ws.closeCalls()[0].includes(`--repo ${SOURCE_REPO}`));
+  } finally {
+    cleanupShip(ws);
+  }
+});
+
+test('00109 round1 CR-001: a closed issue in the owning repo is already_closed even when the shipping repo issue is open', async () => {
+  const ws = setupShipWorkspace({ repoAwareIssueView: true, repoIssueState: 'CLOSED' });
+  try {
+    const report = await ws.runShip();
+
+    assert.strictEqual(report.success, true);
+    assert.deepStrictEqual(report.issueClosure, {
+      status: 'already_closed',
+      issueId: '147',
+      provider: 'github',
+      prNumber: PR_NUMBER,
+      reason: null
+    });
+    assert.deepStrictEqual(ws.closeCalls(), [], 'no duplicate close is issued against either repository');
+  } finally {
+    cleanupShip(ws);
+  }
+});
+
+// Round-1 regression (CR-002): the closure targets the spec's tracker, not the
+// workspace SCM provider. The PR lane stays GitHub (config); the source item
+// is Azure DevOps (spec frontmatter), so only the `az` work-item update may run.
+test('00109 round1 CR-002: an azure-devops source issue closes through ADO in a github workspace', async () => {
+  const ws = setupShipWorkspace({
+    spec: { id: '512', source: 'azure-devops', sourceIssue: '512', sourceRepo: null }
+  });
+  try {
+    const report = await ws.runShip();
+
+    assert.strictEqual(report.merge.ok, true, 'premise: the integration-branch merge is observed');
+    assert.deepStrictEqual(report.issueClosure, {
+      status: 'closed',
+      issueId: '512',
+      provider: 'ado',
+      prNumber: PR_NUMBER,
+      reason: null
+    }, 'the record names the spec tracker provider, not the configured SCM provider');
+    assert.strictEqual(ws.azCloseCalls().length, 1, 'the Azure work item is completed exactly once');
+    assert.ok(ws.azCloseCalls()[0].includes('--id 512'));
+    assert.ok(ws.azCloseCalls()[0].includes('--state Closed'));
+    assert.deepStrictEqual(ws.closeCalls(), [], 'no gh issue close is issued against the shipping repository');
   } finally {
     cleanupShip(ws);
   }
@@ -693,6 +840,75 @@ test('00109 AC1: batch resume while the PR is still open records the exact skipp
     assert.ok(!log.split('\n').some((line) => line.startsWith('issue close')), 'no tracker mutation while the PR is open');
     assert.strictEqual(calls.length, 0, 'the next spec is not delegated');
   } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Round-1 regression (CR-002, batch sibling): batch reconciliation must close
+// through the spec's tracker provider even when config.scmProvider differs.
+// The stubs log argv and answer the ADO view/update only; a GitHub close would
+// be visible in the log and leave the ADO item untouched.
+test('00109 round1 CR-002: batch closure targets the spec azure-devops tracker in a github workspace', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-close-ado-'));
+  const binDir = path.join(root, '.stub-bin');
+  fs.mkdirSync(binDir, { recursive: true });
+  const azStub = [
+    '#!/usr/bin/env node',
+    "'use strict';",
+    'const fs = require("fs");',
+    'const args = process.argv.slice(2);',
+    'if (process.env.SDW_STUB_AZ_LOG) fs.appendFileSync(process.env.SDW_STUB_AZ_LOG, "az " + args.join(" ") + "\\n");',
+    "if (args[0] === 'boards' && args[1] === 'work-item' && args[2] === 'show') {",
+    '  console.log(JSON.stringify({ id: 512, fields: { "System.State": "Active" } }));',
+    '  process.exit(0);',
+    '}',
+    "if (args[0] === 'boards' && args[1] === 'work-item' && args[2] === 'update') process.exit(0);",
+    'process.exit(1);',
+    ''
+  ].join('\n');
+  const ghStub = [
+    '#!/usr/bin/env node',
+    "'use strict';",
+    'const fs = require("fs");',
+    'const args = process.argv.slice(2);',
+    'if (process.env.SDW_STUB_AZ_LOG) fs.appendFileSync(process.env.SDW_STUB_AZ_LOG, "gh " + args.join(" ") + "\\n");',
+    "if (args[0] === 'issue' && args[1] === 'view') { console.log(JSON.stringify({ number: 512, state: 'OPEN' })); process.exit(0); }",
+    'process.exit(0);',
+    ''
+  ].join('\n');
+  for (const [name, body] of [['az', azStub], ['gh', ghStub]]) {
+    const stubFile = path.join(binDir, name);
+    fs.writeFileSync(stubFile, body, { mode: 0o755 });
+    fs.chmodSync(stubFile, 0o755);
+  }
+  const logFile = path.join(root, 'scm-calls.log');
+  const previousPath = process.env.PATH;
+  const previousLog = process.env.SDW_STUB_AZ_LOG;
+  process.env.PATH = binDir + path.delimiter + (previousPath || '');
+  process.env.SDW_STUB_AZ_LOG = logFile;
+  try {
+    const record = queue.reconcileBatchIssueClosure({
+      config: { root, scmProvider: 'github' },
+      item: {},
+      state: { issueLink: { id: '512', provider: 'azure-devops', sourceIssue: '512' } },
+      merged: true,
+      prNumber: BATCH_PR,
+      prUrl: `https://github.com/fake-owner/fake-repo/pull/${BATCH_PR}`
+    });
+    const log = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '';
+
+    assert.deepStrictEqual(record, {
+      status: 'closed',
+      issueId: '512',
+      provider: 'ado',
+      prNumber: BATCH_PR,
+      reason: null
+    });
+    assert.ok(log.includes('az boards work-item update --id 512'), 'the batch closure completes the ADO work item');
+    assert.ok(!log.includes('gh issue close'), 'the batch closure never closes a GitHub issue for an ADO source');
+  } finally {
+    if (previousPath === undefined) delete process.env.PATH; else process.env.PATH = previousPath;
+    if (previousLog === undefined) delete process.env.SDW_STUB_AZ_LOG; else process.env.SDW_STUB_AZ_LOG = previousLog;
     fs.rmSync(root, { recursive: true, force: true });
   }
 });

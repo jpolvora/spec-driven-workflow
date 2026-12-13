@@ -26,7 +26,7 @@ class ScmProvider {
     });
   }
 
-  async fetchWorkItem(itemId) {
+  async fetchWorkItem(itemId, options = {}) {
     throw new Error('fetchWorkItem must be implemented by provider.');
   }
 
@@ -99,7 +99,7 @@ function validateCloseIssueInput(options = {}) {
   let repoValue = null;
   if (repo !== undefined && repo !== null && String(repo).trim() !== '') {
     repoValue = String(repo).trim();
-    if (!/^[^\s#/?]+\/[^\s#/?]+$/.test(repoValue)) {
+    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repoValue)) {
       throw new Error(`repo must be in owner/repo form for closeIssue: ${repo}`);
     }
   }

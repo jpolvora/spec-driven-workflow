@@ -736,7 +736,7 @@ function reconcileBatchIssueClosure({ config, item, state, merged, prNumber, prU
     if (!issueId || !trackerProvider) {
       return record('skipped', null, null, 'specification has no tracker-backed source issue');
     }
-    const providerLabel = closureProviderLabel(config && config.scmProvider) || trackerProvider;
+    const providerLabel = trackerProvider;
     if (!merged) {
       return record('skipped', issueId, providerLabel, 'pull request not observed as MERGED');
     }

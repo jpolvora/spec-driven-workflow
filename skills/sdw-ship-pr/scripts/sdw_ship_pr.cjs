@@ -187,23 +187,26 @@ async function reconcileIssueClosure({ issueLink, scmProviderName, prNumber, prU
     if (!issueId || !trackerProvider) {
       return record('skipped', null, null, 'specification has no tracker-backed source issue');
     }
-    const providerLabel = normalizeClosureProvider(scmProviderName) || trackerProvider;
+    const providerLabel = trackerProvider;
     if (dryRun) {
       return record('skipped', issueId, providerLabel, 'dry-run');
     }
     if (!merged) {
       return record('skipped', issueId, providerLabel, 'pull request not observed as MERGED');
     }
-    let closureProvider = provider || null;
-    if (!closureProvider && typeof createProvider === 'function') {
-      try { closureProvider = createProvider(); } catch (e) { closureProvider = null; }
+    const repo = trackerProvider === 'github' ? (issueLink.sourceRepo || undefined) : undefined;
+    let closureProvider = null;
+    if (typeof createProvider === 'function') {
+      try { closureProvider = createProvider(providerLabel); } catch (e) { closureProvider = null; }
+    } else {
+      closureProvider = provider || null;
     }
     if (!closureProvider || typeof closureProvider.closeIssue !== 'function') {
       return record('failed', issueId, providerLabel, `closeIssue is not available for provider "${providerLabel}"`);
     }
     if (typeof closureProvider.fetchWorkItem === 'function') {
       try {
-        const item = await closureProvider.fetchWorkItem(issueId);
+        const item = await closureProvider.fetchWorkItem(issueId, { repo });
         const state = String((item && item.state) || '').trim().toLowerCase();
         if (state === 'closed') {
           return record('already_closed', issueId, providerLabel, null);
@@ -218,7 +221,6 @@ async function reconcileIssueClosure({ issueLink, scmProviderName, prNumber, prU
     const comment = prUrl
       ? `Delivered by ${prUrl}`
       : `Delivered by pull request #${prNumber}`;
-    const repo = trackerProvider === 'github' ? (issueLink.sourceRepo || undefined) : undefined;
     try {
       await closureProvider.closeIssue({ issueId, repo, comment });
       return record('closed', issueId, providerLabel, null);
@@ -229,7 +231,7 @@ async function reconcileIssueClosure({ issueLink, scmProviderName, prNumber, prU
   } catch (err) {
     const rawIssueId = issueLink && (issueLink.sourceIssue || issueLink.id);
     const issueId = rawIssueId && /^\d+$/.test(String(rawIssueId).trim()) ? String(rawIssueId).trim() : null;
-    const providerLabel = issueId ? (normalizeClosureProvider(scmProviderName) || normalizeClosureProvider(issueLink && issueLink.provider)) : null;
+    const providerLabel = issueId ? normalizeClosureProvider(issueLink && issueLink.provider) : null;
     return record('failed', issueId, providerLabel, err && err.message ? err.message : String(err));
   }
 }
@@ -2196,9 +2198,9 @@ async function runShipPr(options = {}, customExecutor = null) {
         prUrl: report.pullRequest.url || null,
         dryRun,
         merged: Boolean(mergeAccepted || prMerged),
-        provider: providerEarly || mergeObserver || null,
-        createProvider: () => (scmContract && typeof scmContract.createScmProvider === 'function' && scmProviderName && scmProviderName !== 'none')
-          ? scmContract.createScmProvider(scmProviderName, { executor })
+        provider: null,
+        createProvider: (name) => (scmContract && typeof scmContract.createScmProvider === 'function' && name)
+          ? scmContract.createScmProvider(name, { executor })
           : null
       });
     }

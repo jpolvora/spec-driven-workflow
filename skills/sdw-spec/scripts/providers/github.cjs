@@ -21,14 +21,18 @@ function repoFromIssueUrl(url) {
 }
 
 class GitHubProvider extends ScmProvider {
-  async fetchWorkItem(itemId) {
+  async fetchWorkItem(itemId, options = {}) {
     if (!itemId || !/^\d+$/.test(String(itemId).trim())) {
       throw new Error(`Item identifier must be a valid numeric ID for GitHub fetchWorkItem: ${itemId}`);
     }
+    // Cross-repository reads qualify with --repo like closeIssue; validate
+    // the coordinate with the shared contract so it never reaches the shell.
+    const { repo } = validateCloseIssueInput({ issueId: itemId, repo: options && options.repo });
 
     try {
       const safeId = String(itemId).trim();
-      const cmd = `gh issue view ${safeId} --json number,title,body,url,state,labels`;
+      const repoArg = repo ? ` --repo ${repo}` : '';
+      const cmd = `gh issue view ${safeId}${repoArg} --json number,title,body,url,state,labels`;
       const stdout = this.executor(cmd);
       const data = JSON.parse(stdout);
 
