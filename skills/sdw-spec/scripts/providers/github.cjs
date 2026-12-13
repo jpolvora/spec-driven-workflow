@@ -619,11 +619,18 @@ class GitHubProvider extends ScmProvider {
   }
 
   /**
-   * Merges a pull request with the GitHub CLI. Callers treat the outcome as
-   * advisory: permissions and branch protection are outside this contract.
+   * Merges a pull request with the GitHub CLI, optionally enabling GitHub
+   * auto-merge (`auto: true` appends `--auto`). Callers verify the result
+   * with isPullRequestMerged: an accepted command is not proof of a merge.
    */
   async mergePullRequest(options = {}) {
-    const { prNumber, method = 'merge', deleteBranch = false, dryRun = false } = options;
+    const { prNumber, method = 'merge', deleteBranch = false, auto = false, dryRun = false } = options;
+    if (typeof auto !== 'boolean') {
+      throw new Error(`auto must be a boolean for GitHub merge: ${auto}`);
+    }
+    if (!['merge', 'squash', 'rebase'].includes(method)) {
+      throw new Error(`Invalid merge method "${method}": expected "merge", "squash", or "rebase".`);
+    }
     if (!prNumber) {
       throw new Error('prNumber is required to merge a GitHub pull request.');
     }
@@ -632,12 +639,13 @@ class GitHubProvider extends ScmProvider {
     }
     const strategy = method === 'squash' ? '--squash' : (method === 'rebase' ? '--rebase' : '--merge');
     if (dryRun) {
-      return { merged: true, dryRun: true, prNumber: Number(prNumber), method };
+      return { merged: true, dryRun: true, prNumber: Number(prNumber), method, auto };
     }
+    const autoFlag = auto ? ' --auto' : '';
     const deleteFlag = deleteBranch ? ' --delete-branch' : '';
     try {
-      this.executor(`gh pr merge ${prNumber} ${strategy}${deleteFlag}`);
-      return { merged: true, dryRun: false, prNumber: Number(prNumber), method };
+      this.executor(`gh pr merge ${prNumber} ${strategy}${autoFlag}${deleteFlag}`);
+      return { merged: true, dryRun: false, prNumber: Number(prNumber), method, auto };
     } catch (err) {
       throw cliFailure('GitHub mergePullRequest', err);
     }
