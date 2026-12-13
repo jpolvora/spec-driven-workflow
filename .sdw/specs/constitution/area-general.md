@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 95 -->
+<!-- synthesized-through: 96 -->
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
 owns: branching, specification metadata, test discipline, quality evaluation, harness
 dispatch, and model configuration.
@@ -73,6 +73,8 @@ dispatch, and model configuration.
   across schemas, the validator, and dispatch envelopes.
 - Ship convergence tolerates older `gh` versions without `pr checks --json` support
   through fallback polling.
+- Task dispatch prompts carry spec-prefixed task ids (00126), so a rendered
+  prompt file stays self-describing outside its run context.
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features

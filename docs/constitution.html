@@ -76,6 +76,7 @@
 <li>autoCleanUpFeatureBranchesAfterMergedPR deletes merged feature branches after the post-merge sync, never protected branches.</li>
 <li>llmConfig efforts accept low, medium, high, xhigh, max, and default across schemas, the validator, and dispatch envelopes.</li>
 <li>Ship convergence tolerates older gh versions without pr checks --json support through fallback polling.</li>
+<li>Task dispatch prompts carry spec-prefixed task ids (00126), so a rendered prompt file stays self-describing outside its run context.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -281,6 +282,7 @@
 <li>DAG target files include spec-named production and documentation files required by documentation acceptance criteria, alongside inferred and test paths.</li>
 <li>Step 8 forwards --ack-prepare, so prePrDiscovery: block obligations are completable through sdw-run instead of only standalone shipping.</li>
 <li>Plain resume of a review_pending run re-drives ship convergence and merge once checks settle, instead of stranding the delivery in pending review.</li>
+<li>Dispatch prompt texts live as section fragments under templates/*.md, loaded at render time fail-closed with byte-identical rendering (00127); the split-judge completion protocol is an on-demand reference linked from the orchestrator protocol, loaded only for truncated judge diffs.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -320,6 +322,7 @@
 <li>The closing-reference gate verifies that the pull-request body carries the imported tracker closing keyword exactly once before the pull request can merge-close its source item.</li>
 <li>Convergence never declares success or merges before CI checks reach a terminal state; a passing snapshot while checks are still running is not success.</li>
 <li>Resolution comments attribute the acting agent&#39;s canonical model, resolved through the shared role/envelope resolution; when no identity is detected the footer renders LLM model: unknown - maybe &lt;id&gt; (detected in config.json), never a skill sentinel and never omitted.</li>
+<li>The GitHub native check watch derives Actions runs from the check rollup and bounds every watch with a timeout, falling back to bounded polling when no run watches successfully (00128); Azure DevOps always uses the bounded poll fallback, and Gitea is not a supported provider.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>

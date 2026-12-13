@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 90 -->
+<!-- synthesized-through: 97 -->
 `sdw-run` executes exactly one specification through an eight-step, state-backed
 pipeline, from ingestion and refinement through implementation, scoring, delivery,
 review, and pull-request shipping.
@@ -50,6 +50,10 @@ review, and pull-request shipping.
   completable through `sdw-run` instead of only standalone shipping.
 - Plain `resume` of a `review_pending` run re-drives ship convergence and merge once
   checks settle, instead of stranding the delivery in pending review.
+- Dispatch prompt texts live as section fragments under `templates/*.md`, loaded
+  at render time fail-closed with byte-identical rendering (00127); the
+  split-judge completion protocol is an on-demand reference linked from the
+  orchestrator protocol, loaded only for truncated judge diffs.
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
