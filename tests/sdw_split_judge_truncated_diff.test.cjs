@@ -1103,3 +1103,369 @@ test('CR-001 round 2 regression: sdw_run Step 5 emits the uncapped diff artifact
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Round 3 regression coverage (CR-001 / CR-002 / CR-003 same-class sweep):
+// primary-verdict disjointness (sliced full-coverage primary and re-emitted
+// head-subset primary), supplementary prompt qualitative instructions, and
+// stale judgeUncappedDiffPath across score iterations.
+// ---------------------------------------------------------------------------
+
+const { JUDGE_STUB: ROUND3_JUDGE_STUB } = require('./fixtures/judge_env.cjs');
+
+test('CR-001 round 3 regression: protocol pins primary disjointness, the slice anchor, and the stale-uncapped rule', () => {
+  const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
+  const protocol = fs.readFileSync(protocolPath, 'utf8');
+  const step5 = protocol.slice(protocol.indexOf('LLM-Judge Conformance Scoring (Step 5'),
+    protocol.indexOf('Delivery Commit Guard'));
+  assertMatch(step5, /full-coverage primary verdict is never merged as-is beside a supplementary part/,
+    'protocol states the full-coverage primary verdict is never merged as-is');
+  assertMatch(step5, /score_evaluator\.cjs slice --in <step-5-judge\.verdict\.json>/, 'protocol anchors the deterministic slice CLI');
+  assertMatch(step5, /sliceVerdictToIds\(verdict, ids\)/, 'protocol anchors the exported slice helper');
+  assertMatch(step5, /step-5-judge-subset-primary\.verdict\.json/, 'protocol names the sliced/re-emitted primary part file');
+  assertMatch(step5, /--label primary --ids <visible ids> --files <visible files>/, 'protocol documents re-emitting the head subset as its own labelled part');
+  assertMatch(step5, /slicing only drops entries and never edits a verdict value/, 'protocol states slicing never edits verdict values');
+  assertMatch(step5, /partial overlap between supplementary subsets/, 'protocol states supplementary-versus-supplementary overlap is still rejected');
+  assertMatch(step5, /supplementary-first is valid/, 'protocol states supplementary-first part ordering is valid with aligned --diffs');
+  assertMatch(step5, /deletes any stale `step-5-judge-uncapped\.diff\.txt`/, 'protocol states a non-truncated iteration deletes the stale uncapped artifact');
+  assertMatch(step5, /records no `judgeUncappedDiffPath`/, 'protocol states a non-truncated iteration records no uncapped path');
+  assertMatch(step5, /Qualitative evaluation instructions \(sdw-rules harness\)/, 'protocol requires the qualitative instructions in the supplementary prompt');
+});
+
+test('CR-001 round 3 regression: full-coverage primary plus AC-tail supplementary merges through the slice and merge CLIs', () => {
+  const scriptPath = path.resolve(__dirname, '../skills/sdw-run/scripts/score_evaluator.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-split-primary-slice-'));
+  try {
+    const specPath = path.join(root, 'split-judge-spec.md');
+    fs.writeFileSync(specPath, SPEC_BODY);
+    // The shape Step 5 actually emits: the primary judge covers every
+    // criterion and fails the truncated tail from the visible diff alone.
+    const primaryFull = {
+      score: 7,
+      notes: 'primary judge: full coverage on the truncated diff',
+      qualitativeFindings: { quality: 'sound head' },
+      verdicts: [
+        ...['AC1', 'AC2', 'AC3', 'AC4'].map(id => verdictEntry(id, 'verified', `app.cjs:1 evidence for ${id}`)),
+        verdictEntry('AC5', 'failed', 'AC5 behaviour is not visible in the truncated diff'),
+        verdictEntry('AC6', 'failed', 'AC6 behaviour is not visible in the truncated diff')
+      ]
+    };
+    const suppTail = {
+      score: 10,
+      notes: 'supplementary judge: AC tail subset',
+      qualitativeFindings: { performance: 'fast tail' },
+      verdicts: ['AC5', 'AC6'].map(id => verdictEntry(id, 'verified', `tail.cjs:10 evidence for ${id}`))
+    };
+    const primaryPath = path.join(root, 'step-5-judge.verdict.json');
+    const suppPath = path.join(root, 'step-5-judge-subset-supp-tail.verdict.json');
+    fs.writeFileSync(primaryPath, JSON.stringify(primaryFull, null, 2));
+    fs.writeFileSync(suppPath, JSON.stringify(suppTail, null, 2));
+    const primaryDiff = path.join(root, 'primary.diff.txt');
+    fs.writeFileSync(primaryDiff, TRUNCATED_APP_DIFF);
+    const tailDiff = path.join(root, 'tail.diff.txt');
+    fs.writeFileSync(tailDiff, TAIL_SECTION);
+    const uncappedPath = path.join(root, 'step-5-judge-uncapped.diff.txt');
+    fs.writeFileSync(uncappedPath, APP_SECTION + TAIL_SECTION);
+    const outPath = path.join(root, 'merged-verdict.json');
+    const runMerge = (parts, diffs) => spawnSync(process.execPath,
+      [scriptPath, 'merge', '--spec', specPath, '--parts', parts, '--diffs', diffs, '--uncapped-diff', uncappedPath, '--out', outPath],
+      { encoding: 'utf8' });
+
+    // Unsliced: the full-coverage primary beside the supplementary tail is
+    // rejected and removes a stale merged verdict.
+    fs.writeFileSync(outPath, '{"score":10,"stale":true}\n');
+    const unsliced = runMerge(`${primaryPath},${suppPath}`, `${primaryDiff},${tailDiff}`);
+    assert.equal(unsliced.status, 1, `unsliced full-coverage primary merge exits 1 (stderr: ${unsliced.stderr || ''})`);
+    assert.ok(/AC5/.test(unsliced.stderr || '') && /(more than once|duplicate)/i.test(unsliced.stderr || ''),
+      `unsliced rejection names the duplicated tail criterion (got: ${unsliced.stderr || ''})`);
+    assert.ok(!fs.existsSync(outPath), 'stale merged verdict does not survive the unsliced rejection');
+
+    // Programmatic slice: entries drop, values never edit, source untouched.
+    const slicedProgrammatic = scoreEvaluator.sliceVerdictToIds(primaryFull, ['AC1', 'AC2', 'AC3', 'AC4']);
+    assert.equal(slicedProgrammatic.valid, true, `sliceVerdictToIds succeeds (errors: ${(slicedProgrammatic.errors || []).join('; ')})`);
+    assert.deepEqual(slicedProgrammatic.data.verdicts, primaryFull.verdicts.slice(0, 4),
+      'sliced entries are the untouched head entries in source order');
+    assert.equal(primaryFull.verdicts.length, 6, 'slicing does not mutate the source verdict');
+    assert.equal(slicedProgrammatic.data.notes, primaryFull.notes, 'sliced notes carry through unchanged');
+    assert.deepEqual(slicedProgrammatic.data.qualitativeFindings, { quality: 'sound head' }, 'sliced findings carry through unchanged');
+    for (const [label2, ids] of [['absent id', ['AC1', 'AC99']], ['duplicate id', ['AC1', 'AC1']], ['empty ids', []]]) {
+      const badSlice = scoreEvaluator.sliceVerdictToIds(primaryFull, ids);
+      assert.equal(badSlice.valid, false, `${label2}: programmatic slice rejected`);
+      assert.equal(badSlice.data, null, `${label2}: exact fallback data is null`);
+    }
+
+    // Documented slice CLI, then the merge CLI over the sliced primary.
+    const slicedPath = path.join(root, 'step-5-judge-subset-primary.verdict.json');
+    const sliceRun = spawnSync(process.execPath,
+      [scriptPath, 'slice', '--in', primaryPath, '--ids', 'AC1,AC2,AC3,AC4', '--out', slicedPath],
+      { encoding: 'utf8' });
+    assert.equal(sliceRun.status, 0, `slice CLI exits 0 (stderr: ${sliceRun.stderr || ''})`);
+    const slicedFile = JSON.parse(fs.readFileSync(slicedPath, 'utf8'));
+    assert.deepEqual(slicedFile.verdicts.map(v => v.id), ['AC1', 'AC2', 'AC3', 'AC4'], 'slice CLI file keeps only the head ids');
+
+    // Slice CLI failure shapes remove a stale sliced output.
+    fs.writeFileSync(slicedPath, '{"stale":true}\n');
+    const sliceBad = spawnSync(process.execPath,
+      [scriptPath, 'slice', '--in', primaryPath, '--ids', 'AC1,AC99', '--out', slicedPath],
+      { encoding: 'utf8' });
+    assert.equal(sliceBad.status, 1, `slice CLI with an absent id exits 1 (stderr: ${sliceBad.stderr || ''})`);
+    assert.ok(!fs.existsSync(slicedPath), 'stale sliced verdict does not survive a rejected re-slice');
+    const sliceUnreadable = spawnSync(process.execPath,
+      [scriptPath, 'slice', '--in', path.join(root, 'missing.verdict.json'), '--ids', 'AC1', '--out', slicedPath],
+      { encoding: 'utf8' });
+    assert.equal(sliceUnreadable.status, 2, `slice CLI with unreadable input exits 2 (stderr: ${sliceUnreadable.stderr || ''})`);
+
+    const reSliced = spawnSync(process.execPath,
+      [scriptPath, 'slice', '--in', primaryPath, '--ids', 'AC1,AC2,AC3,AC4', '--out', slicedPath],
+      { encoding: 'utf8' });
+    assert.equal(reSliced.status, 0, 'slice CLI re-slice succeeds after the failures');
+
+    const mergedRun = runMerge(`${slicedPath},${suppPath}`, `${primaryDiff},${tailDiff}`);
+    assert.equal(mergedRun.status, 0, `sliced-primary merge CLI exits 0 (stderr: ${mergedRun.stderr || ''})`);
+    const mergedData = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+    assert.equal(mergedData.score, 10, 'sliced full-coverage primary plus AC-tail supplementary derives exactly 10');
+    assert.deepEqual(mergedData.verdicts.map(v => v.id), AC_IDS, 'merged verdicts cover every criterion once in criterion order');
+    assert.deepEqual(mergedData.verdicts.find(v => v.id === 'AC5'),
+      { id: 'AC5', verdict: 'verified', evidence: 'tail.cjs:10 evidence for AC5' },
+      'tail criteria come from the supplementary judge, not the sliced-away primary failures');
+    assert.deepEqual(mergedData.qualitativeFindings, { quality: 'sound head', performance: 'fast tail' },
+      'findings from the sliced primary and the supplementary tail both carry through');
+    assert.equal(scoreEvaluator.validateVerdict(mergedData, { acs: ACS }).valid, true,
+      'sliced-primary merged verdict passes the score-submit validation contract');
+
+    // Supplementary-first ordering: same coverage and score, diffs aligned.
+    const suppFirst = runMerge(`${suppPath},${slicedPath}`, `${tailDiff},${primaryDiff}`);
+    assert.equal(suppFirst.status, 0, `supplementary-first merge CLI exits 0 (stderr: ${suppFirst.stderr || ''})`);
+    const suppFirstData = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+    assert.equal(suppFirstData.score, 10, 'supplementary-first merge derives the same score');
+    assert.deepEqual(suppFirstData.verdicts.map(v => v.id), AC_IDS, 'supplementary-first merged verdicts stay in criterion order');
+
+    // Partial overlap between supplementary parts is still rejected: slicing
+    // the primary never cures supplementary-versus-supplementary overlap.
+    const overlapSupp = {
+      verdicts: ['AC4', 'AC5', 'AC6'].map(id => verdictEntry(id, 'verified', `tail.cjs:10 evidence for ${id}`))
+    };
+    const overlap = scoreEvaluator.mergeSplitVerdicts([slicedProgrammatic.data, overlapSupp], { acs: ACS });
+    assert.equal(overlap.valid, false, 'a supplementary part overlapping the sliced primary ids is rejected');
+    assert.equal(overlap.data, null, 'exact fallback on partial overlap: data is null');
+    assert.ok((overlap.errors || []).some(e => /AC4/.test(e) && /(more than once|duplicate)/i.test(e)),
+      `partial-overlap error names AC4 (got: ${(overlap.errors || []).join('; ')})`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CR-001 round 3 regression: re-emitted head-subset primary plus two supplementary parts merges as a three-part split', () => {
+  const scriptPath = path.resolve(__dirname, '../skills/sdw-run/scripts/score_evaluator.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-split-head-primary-'));
+  try {
+    const specPath = path.join(root, 'split-judge-spec.md');
+    fs.writeFileSync(specPath, SPEC_BODY);
+    const uncappedPath = path.join(root, 'step-5-judge-uncapped.diff.txt');
+    fs.writeFileSync(uncappedPath, ROUND2_UNCAPPED);
+    const outDir = path.join(root, 'run');
+    const runSubset = (label2, ids, files) => spawnSync(process.execPath,
+      [scriptPath, 'subset', '--spec', specPath, '--uncapped', uncappedPath, '--label', label2, '--ids', ids, '--files', files, '--skills-root', 'custom-skills', '--out-dir', outDir],
+      { encoding: 'utf8' });
+
+    const primaryEmit = runSubset('primary', 'AC2,AC1', 'app.cjs');
+    assert.equal(primaryEmit.status, 0, `head-subset primary emit exits 0 (stderr: ${primaryEmit.stderr || ''})`);
+    const primaryCriteria = fs.readFileSync(path.join(outDir, 'step-5-judge-subset-primary.criteria.txt'), 'utf8');
+    assert.ok(primaryCriteria.includes('- AC1:') && primaryCriteria.includes('- AC2:'), 'head-subset criteria carry only the visible ids');
+    assert.ok(!primaryCriteria.includes('- AC3:'), 'head-subset criteria carry no supplementary ids');
+    const primaryPrompt = fs.readFileSync(path.join(outDir, 'step-5-judge-subset-primary.prompt.md'), 'utf8');
+    assertMatch(primaryPrompt, /primary \(head\) subset/, 'head-subset prompt names the primary subset role');
+    assertMatch(primaryPrompt, /## Qualitative evaluation instructions \(sdw-rules harness\)/, 'head-subset prompt carries the qualitative instructions');
+    assert.ok(primaryPrompt.includes('`custom-skills/sdw-rules/SKILL.md`'), 'subset CLI --skills-root reaches the emitted prompt');
+    assert.equal(runSubset('supp-a', 'AC3,AC4', 'tail.cjs').status, 0, 'supp-a subset emit exits 0');
+    assert.equal(runSubset('supp-b', 'AC5,AC6', 'other.cjs').status, 0, 'supp-b subset emit exits 0');
+
+    const writePart = (label2, ids, evidence) => {
+      const p = path.join(outDir, `step-5-judge-subset-${label2}.verdict.json`);
+      fs.writeFileSync(p, JSON.stringify({ verdicts: ids.map(id => verdictEntry(id, 'verified', evidence(id))) }));
+      return p;
+    };
+    const parts = [
+      writePart('primary', ['AC1', 'AC2'], id => `app.cjs:1 evidence for ${id}`),
+      writePart('supp-a', ['AC3', 'AC4'], id => `tail.cjs:10 evidence for ${id}`),
+      writePart('supp-b', ['AC5', 'AC6'], id => `other.cjs:1 evidence for ${id}`)
+    ];
+    const diffs = ['primary', 'supp-a', 'supp-b'].map(l => path.join(outDir, `step-5-judge-subset-${l}.diff.txt`));
+    const outPath = path.join(root, 'merged-verdict.json');
+    const mergedRun = spawnSync(process.execPath,
+      [scriptPath, 'merge', '--spec', specPath, '--parts', parts.join(','), '--diffs', diffs.join(','), '--uncapped-diff', uncappedPath, '--out', outPath],
+      { encoding: 'utf8' });
+    assert.equal(mergedRun.status, 0, `three-part head-subset merge exits 0 (stderr: ${mergedRun.stderr || ''})`);
+    const mergedData = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+    assert.equal(mergedData.score, 10, 'three-part split derives exactly 10');
+    assert.deepEqual(mergedData.verdicts.map(v => v.id), AC_IDS, 'three-part merged verdicts cover every criterion once');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CR-003 round 3 regression: supplementary prompt carries the qualitative evaluation instructions and wires skillsRoot', () => {
+  const subsetAcs = ACS.slice(2, 4); // AC3, AC4 only
+  const bundle = scoreEvaluator.buildSupplementaryJudgePrompt({
+    slug: 'split-judge-spec',
+    label: 'supp-a',
+    acs: subsetAcs,
+    diff: { text: APP_SECTION, files: ['app.cjs'], bytes: Buffer.byteLength(APP_SECTION), truncated: false },
+    criticity: 'strict',
+    skillsRoot: 'custom-skills'
+  });
+  assertMatch(bundle.prompt, /## Qualitative evaluation instructions \(sdw-rules harness\)/, 'supplementary prompt carries the qualitative instructions section');
+  assert.ok(bundle.prompt.includes('`custom-skills/sdw-rules/SKILL.md`'), 'supplementary prompt cites sdw-rules under the supplied skillsRoot');
+  assert.ok(bundle.prompt.includes('`custom-skills/sdw-rules/references/anti_patterns.md`'), 'supplementary prompt cites the anti-patterns reference under the supplied skillsRoot');
+  assertMatch(bundle.prompt, /Code quality, correctness, and implementation soundness/, 'supplementary prompt lists the quality dimension');
+  assertMatch(bundle.prompt, /Best practices, idioms, and design consistency/, 'supplementary prompt lists the best-practices dimension');
+  assertMatch(bundle.prompt, /Performance efficiency/, 'supplementary prompt lists the performance dimension');
+  assertMatch(bundle.prompt, /Redundancy, duplicated logic/, 'supplementary prompt lists the redundancy dimension');
+  assertMatch(bundle.prompt, /Simplicity and anti-overengineering \(enforce YAGNI/, 'supplementary prompt lists the simplicity/YAGNI dimension');
+  assertMatch(bundle.prompt, /File organization and modular structure/, 'supplementary prompt lists the file-organization dimension');
+  assertMatch(bundle.prompt, /for this subset only/, 'supplementary prompt scopes the qualitative assessment to the subset');
+
+  const defaulted = scoreEvaluator.buildSupplementaryJudgePrompt({
+    slug: 'split-judge-spec',
+    label: 'supp-a',
+    acs: subsetAcs,
+    diff: { text: APP_SECTION, files: ['app.cjs'] },
+    criticity: 'strict'
+  });
+  assert.ok(defaulted.prompt.includes('`skills/sdw-rules/SKILL.md`'), 'supplementary prompt falls back to the default skills root');
+
+  const built = scoreEvaluator.buildSplitSubsetArtifacts({
+    slug: 'split-judge-spec',
+    label: 'supp-a',
+    acs: ACS,
+    criterionIds: ['AC3'],
+    uncappedDiffText: ROUND2_UNCAPPED,
+    files: ['app.cjs'],
+    criticity: 'strict',
+    skillsRoot: 'custom-skills'
+  });
+  assert.equal(built.valid, true, `subset artifacts build with a skillsRoot (errors: ${(built.errors || []).join('; ')})`);
+  assert.ok(built.data.prompt.includes('`custom-skills/sdw-rules/SKILL.md`'),
+    'buildSplitSubsetArtifacts forwards skillsRoot into the emitted prompt (no dead option)');
+  assertMatch(built.data.prompt, /## Qualitative evaluation instructions \(sdw-rules harness\)/, 'emitted subset prompt carries the qualitative instructions');
+});
+
+test('CR-002 round 3 regression: stale uncapped artifact is neither kept nor advertised across score iterations', () => {
+  const previousEnv = process.env.SDW_JUDGE_COMMAND;
+  const commandJudge = { judgeCommand: `node "${ROUND3_JUDGE_STUB}" {promptFile} {verdictFile} all` };
+  const setupRepo = () => {
+    const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-split-stale-uncapped-'));
+    const specsDir = path.join(repoRoot, '.sdw', 'specs');
+    fs.mkdirSync(specsDir, { recursive: true });
+    fs.writeFileSync(path.join(specsDir, 'split-judge-spec.md'), SPEC_BODY);
+    execSync('git init -q', { cwd: repoRoot, stdio: 'ignore' });
+    execSync('git config user.email "test@example.com"', { cwd: repoRoot, stdio: 'ignore' });
+    execSync('git config user.name "SDW Test"', { cwd: repoRoot, stdio: 'ignore' });
+    fs.writeFileSync(path.join(repoRoot, 'app.cjs'), '// baseline\n');
+    execSync('git add .sdw app.cjs', { cwd: repoRoot, stdio: 'ignore' });
+    execSync('git commit -qm "baseline"', { cwd: repoRoot, stdio: 'ignore' });
+    return repoRoot;
+  };
+  const implCommand = (appendCode) => {
+    const script = [
+      "const fs = require('fs');",
+      `fs.appendFileSync('app.cjs', ${appendCode});`,
+      'fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify({',
+      "  taskId: process.env.SDW_TASK_ID,",
+      "  status: 'success',",
+      `  acIds: ${JSON.stringify(AC_IDS)},`,
+      "  filesChanged: ['app.cjs'],",
+      '  tests: [],',
+      "  summary: 'round 3 stale uncapped fixture'",
+      '}));'
+    ].join(' ');
+    return `node -e "${script.replace(/"/g, '\\"')}"`;
+  };
+  const runPaused = (repoRoot, appendCode) => {
+    clearJudgeEnv();
+    const exitCode = sdwRun.cmdRun({
+      root: repoRoot,
+      specPath: '.sdw/specs/split-judge-spec.md',
+      skipReview: true,
+      skipPr: true,
+      implementation: { mode: 'command', segregateTests: false, command: implCommand(appendCode) }
+    });
+    assert.equal(exitCode, 5, 'first iteration pauses awaiting judgment');
+    return stateManager.findLatestRunState(repoRoot);
+  };
+  const uncappedAbsIn = (repoRoot, state) => path.join(
+    path.dirname(path.resolve(repoRoot, state.steps[5].output.judgePromptPath)),
+    'step-5-judge-uncapped.diff.txt');
+
+  // Truncated iteration, then a non-truncated iteration in command mode:
+  // the scored output must not advertise the earlier iteration's artifact,
+  // and the stale file itself must be gone.
+  const rootA = setupRepo();
+  try {
+    const stateA1 = runPaused(rootA, `'x'.repeat(150000) + '\\n+AC6 tail beyond truncation\\n'`);
+    assert.equal(stateA1.steps[5].output.judge.diffTruncated, true, 'iteration 1 diff is truncated');
+    assert.ok(typeof stateA1.steps[5].output.judgeUncappedDiffPath === 'string'
+      && stateA1.steps[5].output.judgeUncappedDiffPath.endsWith('step-5-judge-uncapped.diff.txt'),
+      'iteration 1 records its fresh uncapped artifact');
+    const uncappedAbsA = uncappedAbsIn(rootA, stateA1);
+    assert.ok(fs.existsSync(uncappedAbsA), 'iteration 1 uncapped artifact exists on disk');
+    assert.ok(fs.readFileSync(uncappedAbsA, 'utf8').includes('AC6 tail beyond truncation'),
+      'iteration 1 uncapped artifact contains the beyond-cap tail');
+
+    fs.writeFileSync(path.join(rootA, 'app.cjs'), '// baseline\n+small change\n');
+    const exitA2 = sdwRun.cmdRun({
+      root: rootA,
+      runId: stateA1.runId,
+      specPath: '.sdw/specs/split-judge-spec.md',
+      step: 5,
+      skipReview: true,
+      skipPr: true,
+      scoring: commandJudge
+    });
+    assert.equal(exitA2, 0, 'non-truncated command-mode iteration completes');
+    const stateA2 = stateManager.loadRunState(rootA, stateA1.runId);
+    assert.equal(stateA2.steps[5].output.judge.diffTruncated, false, 'iteration 2 diff is not truncated');
+    assert.ok(!('judgeUncappedDiffPath' in stateA2.steps[5].output),
+      'iteration 2 scored output does not advertise the stale uncapped path');
+    assert.ok(!fs.existsSync(uncappedAbsA), 'stale uncapped artifact from iteration 1 is deleted');
+  } finally {
+    fs.rmSync(rootA, { recursive: true, force: true });
+  }
+
+  // Vice versa: a non-truncated iteration, then a truncated iteration in
+  // command mode: the fresh artifact is written and advertised.
+  const rootB = setupRepo();
+  try {
+    const stateB1 = runPaused(rootB, `'+small change\\n'`);
+    assert.equal(stateB1.steps[5].output.judge.diffTruncated, false, 'iteration 1 diff is not truncated');
+    assert.ok(!('judgeUncappedDiffPath' in stateB1.steps[5].output),
+      'non-truncated iteration 1 records no uncapped path');
+    const uncappedAbsB = uncappedAbsIn(rootB, stateB1);
+    assert.ok(!fs.existsSync(uncappedAbsB), 'non-truncated iteration 1 writes no uncapped artifact');
+
+    fs.appendFileSync(path.join(rootB, 'app.cjs'), 'x'.repeat(150000) + '\n+AC6 tail beyond truncation\n');
+    clearJudgeEnv();
+    const exitB2 = sdwRun.cmdRun({
+      root: rootB,
+      runId: stateB1.runId,
+      specPath: '.sdw/specs/split-judge-spec.md',
+      step: 5,
+      skipReview: true,
+      skipPr: true,
+      scoring: commandJudge
+    });
+    assert.equal(exitB2, 0, 'truncated command-mode iteration completes');
+    const stateB2 = stateManager.loadRunState(rootB, stateB1.runId);
+    assert.equal(stateB2.steps[5].output.judge.diffTruncated, true, 'iteration 2 diff is truncated');
+    assert.ok(typeof stateB2.steps[5].output.judgeUncappedDiffPath === 'string'
+      && stateB2.steps[5].output.judgeUncappedDiffPath.endsWith('step-5-judge-uncapped.diff.txt'),
+      'truncated iteration 2 advertises the artifact it just wrote');
+    assert.ok(fs.existsSync(uncappedAbsB), 'iteration 2 uncapped artifact exists on disk');
+    assert.ok(fs.readFileSync(uncappedAbsB, 'utf8').includes('AC6 tail beyond truncation'),
+      'iteration 2 uncapped artifact contains the beyond-cap tail from this capture');
+  } finally {
+    if (previousEnv !== undefined) process.env.SDW_JUDGE_COMMAND = previousEnv;
+    else clearJudgeEnv();
+    fs.rmSync(rootB, { recursive: true, force: true });
+  }
+});

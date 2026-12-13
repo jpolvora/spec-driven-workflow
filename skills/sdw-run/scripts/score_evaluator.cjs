@@ -552,10 +552,13 @@ function buildSupplementaryJudgePrompt(options) {
   const truncated = Boolean(diff.truncated) || /\[diff truncated at \d+ bytes\]/.test(diff.text);
   const names = subsetArtifactNames(label);
 
+  const rolePhrase = label === 'primary'
+    ? 'a fresh-context judge for the primary (head) subset'
+    : 'a supplementary fresh-context judge';
   const lines = [];
   lines.push(`# Conformance judge (split-judge subset) — ${slug} (${label})`);
   lines.push('');
-  lines.push(`You are a supplementary fresh-context judge for one disjoint criterion subset of a truncated Step 5 diff. Decide, for every criterion supplied below, whether the provided subset diff satisfies it. Judge only the criteria and the subset diff supplied to you.`);
+  lines.push(`You are ${rolePhrase} for one disjoint criterion subset of a truncated Step 5 diff. Decide, for every criterion supplied below, whether the provided subset diff satisfies it. Judge only the criteria and the subset diff supplied to you.`);
   lines.push('');
   const fenceOpts = sandboxFenceFor(opts);
   if (fenceOpts) {
@@ -579,6 +582,19 @@ function buildSupplementaryJudgePrompt(options) {
   lines.push('```diff');
   lines.push(diff.text || '(empty diff)');
   lines.push('```');
+  lines.push('');
+  const resolvedSkillsRoot = opts.skillsRoot || 'skills';
+  lines.push('## Qualitative evaluation instructions (sdw-rules harness)');
+  lines.push(`Load and apply the \`sdw-rules\` skill (located at \`${resolvedSkillsRoot}/sdw-rules/SKILL.md\` or \`.agents/skills/sdw-rules/SKILL.md\`) and its anti-patterns reference (\`${resolvedSkillsRoot}/sdw-rules/references/anti_patterns.md\`).`);
+  lines.push('Conduct an in-depth qualitative evaluation across the following dimensions:');
+  lines.push('1. Strict Acceptance Criteria verification against actual diff and touched files (verify each criterion independently with concrete file and diff citations).');
+  lines.push('2. Code quality, correctness, and implementation soundness.');
+  lines.push('3. Best practices, idioms, and design consistency.');
+  lines.push('4. Performance efficiency and unnecessary computational overhead.');
+  lines.push('5. Redundancy, duplicated logic, and repeated function calls.');
+  lines.push('6. Simplicity and anti-overengineering (enforce YAGNI; flag excessive abstractions or single-use patterns per sdw-rules).');
+  lines.push('7. File organization and modular structure.');
+  lines.push('Assess these dimensions for this subset only.');
   lines.push('');
   lines.push('## Output contract');
   lines.push('Reply with JSON only, no prose around it, written to the subset verdict file:');
@@ -705,6 +721,62 @@ function buildSplitSubsetArtifacts(options) {
       ...names
     }
   };
+}
+
+/**
+ * Slices a full-coverage verdict to the listed criterion ids (Spec 00119
+ * round 3): the primary Step 5 verdict covers every criterion, so before it
+ * can be merged beside supplementary subset parts the entries those parts
+ * supplied must be dropped from it. Slicing only removes entries, in source
+ * order; it never edits a verdict value, evidence, or any other field, and
+ * the deep-cloned remainder (notes, qualitativeFindings, score) carries
+ * through the merge unchanged. Unknown, duplicate, or absent ids, duplicate
+ * ids inside the source verdict, and malformed shapes fail closed with
+ * `data: null`.
+ */
+function sliceVerdictToIds(verdict, criterionIds) {
+  const fail = (errors) => ({ valid: false, errors, data: null });
+  if (!verdict || typeof verdict !== 'object' || Array.isArray(verdict)) {
+    return fail(['sliceVerdictToIds requires a verdict object with a verdicts array.']);
+  }
+  if (!Array.isArray(verdict.verdicts) || verdict.verdicts.length === 0) {
+    return fail(['sliceVerdictToIds requires a verdict with a non-empty verdicts array.']);
+  }
+  const errors = [];
+  const sourceIds = new Set();
+  verdict.verdicts.forEach((entry, index) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      errors.push(`verdicts[${index}] must be an object.`);
+      return;
+    }
+    const id = typeof entry.id === 'string' ? entry.id.trim() : '';
+    if (!id) {
+      errors.push(`verdicts[${index}].id must be a non-empty acceptance criterion id.`);
+    } else if (sourceIds.has(id)) {
+      errors.push(`verdicts[${index}] (${id}) judges ${id} more than once (duplicate) in the source verdict.`);
+    }
+    sourceIds.add(id);
+  });
+  const wanted = new Set();
+  const ids = Array.isArray(criterionIds) ? criterionIds : [];
+  if (ids.length === 0) {
+    errors.push('sliceVerdictToIds requires at least one criterion id to keep.');
+  }
+  ids.forEach(rawId => {
+    const id = typeof rawId === 'string' ? rawId.trim() : '';
+    if (!id) {
+      errors.push('slice criterion ids must be non-empty strings.');
+    } else if (wanted.has(id)) {
+      errors.push(`slice criterion id "${id}" appears more than once (duplicate).`);
+    } else if (!sourceIds.has(id)) {
+      errors.push(`slice criterion id "${id}" is not present in the source verdict.`);
+    }
+    wanted.add(id);
+  });
+  if (errors.length > 0) return fail(errors);
+  const data = JSON.parse(JSON.stringify(verdict));
+  data.verdicts = data.verdicts.filter(entry => wanted.has(String(entry.id).trim()));
+  return { valid: true, errors: [], data };
 }
 
 /**
@@ -1305,7 +1377,8 @@ function readVerdictFile(verdictFileAbs) {
 }
 
 const MERGE_CLI_USAGE = 'Usage: node skills/sdw-run/scripts/score_evaluator.cjs merge --spec <specFile> --parts <a.json>,<b.json> [--parts <c.json>] [--diffs <a.diff.txt>,<b.diff.txt> [--uncapped-diff <uncapped.diff.txt>]] --out <verdictFile>';
-const SUBSET_CLI_USAGE = 'Usage: node skills/sdw-run/scripts/score_evaluator.cjs subset --spec <specFile> --uncapped <uncapped.diff.txt> --label <slug> --ids <AC1,AC2> [--files <f1,f2>] [--criticity <level>] --out-dir <dir>';
+const SUBSET_CLI_USAGE = 'Usage: node skills/sdw-run/scripts/score_evaluator.cjs subset --spec <specFile> --uncapped <uncapped.diff.txt> --label <slug> --ids <AC1,AC2> [--files <f1,f2>] [--criticity <level>] [--skills-root <dir>] --out-dir <dir>';
+const SLICE_CLI_USAGE = 'Usage: node skills/sdw-run/scripts/score_evaluator.cjs slice --in <verdict.json> --ids <AC1,AC2> --out <subset-verdict.json>';
 
 function scanLastFlagValue(args, flag) {
   let value = null;
@@ -1390,7 +1463,7 @@ function subsetCliMain(argv) {
     removeStaleArtifacts();
     return code;
   };
-  const parsed = parseFlagArgs(args.slice(1), ['--spec', '--uncapped', '--label', '--ids', '--files', '--criticity', '--out-dir']);
+  const parsed = parseFlagArgs(args.slice(1), ['--spec', '--uncapped', '--label', '--ids', '--files', '--criticity', '--skills-root', '--out-dir']);
   if (parsed.error) return failWith(2, `${parsed.error} ${SUBSET_CLI_USAGE}`);
   const values = parsed.values;
   const specFile = lastFlag(values, '--spec');
@@ -1420,7 +1493,8 @@ function subsetCliMain(argv) {
     criterionIds: allFlagValues(values, '--ids'),
     uncappedDiffText,
     files: allFlagValues(values, '--files'),
-    criticity: criticity || undefined
+    criticity: criticity || undefined,
+    skillsRoot: lastFlag(values, '--skills-root') || undefined
   });
   if (!built.valid) return failWith(1, built.errors.join('\n'));
   try {
@@ -1432,6 +1506,61 @@ function subsetCliMain(argv) {
     return failWith(2, `subset: ${err.message}`);
   }
   console.log(`Wrote split-judge subset ${label} (${built.data.acIds.join(', ')}) to ${outDir}: ${built.data.criteriaFileName}, ${built.data.diffFileName}, ${built.data.promptFileName}.`);
+  return 0;
+}
+
+/**
+ * Deterministic host anchor for slicing a full-coverage verdict to a
+ * disjoint subset (Spec 00119 round 3): reads one verdict JSON, drops every
+ * entry whose criterion id is not listed in `--ids`, and writes the sliced
+ * verdict for the merge CLI. Verdict values and evidence are never edited.
+ * Exit codes: 0 written, 1 slice rejected (unknown/duplicate/absent ids or
+ * a malformed verdict shape), 2 usage, unreadable input, or malformed JSON.
+ * On any failure a pre-existing `--out` file is removed (unless it aliases
+ * the `--in` input and the input has not been read yet), so a stale sliced
+ * verdict never survives a rejected re-slice.
+ */
+function sliceCliMain(argv) {
+  const args = Array.isArray(argv) ? argv : [];
+  const knownOut = scanLastFlagValue(args, '--out');
+  const knownIn = scanLastFlagValue(args, '--in');
+  let inputsRead = false;
+  const removeKnownOut = () => {
+    if (!knownOut) return;
+    if (!inputsRead && knownIn && path.resolve(knownOut) === path.resolve(knownIn)) return;
+    removeStaleFile(knownOut, 'slice');
+  };
+  const failWith = (code, message) => {
+    if (message) console.error(message);
+    removeKnownOut();
+    return code;
+  };
+  const parsed = parseFlagArgs(args.slice(1), ['--in', '--ids', '--out']);
+  if (parsed.error) return failWith(2, `${parsed.error} ${SLICE_CLI_USAGE}`);
+  const values = parsed.values;
+  const inFile = lastFlag(values, '--in');
+  const outFile = lastFlag(values, '--out');
+  const ids = allFlagValues(values, '--ids');
+  if (!inFile || !outFile || ids.length === 0) {
+    return failWith(2, SLICE_CLI_USAGE);
+  }
+  let verdict;
+  try {
+    verdict = JSON.parse(fs.readFileSync(inFile, 'utf8'));
+  } catch (err) {
+    return failWith(2, `slice: ${err.message}`);
+  }
+  inputsRead = true;
+  const sliced = sliceVerdictToIds(verdict, ids);
+  if (!sliced.valid) {
+    return failWith(1, sliced.errors.join('\n'));
+  }
+  try {
+    fs.writeFileSync(outFile, JSON.stringify(sliced.data, null, 2) + '\n');
+  } catch (err) {
+    return failWith(2, `slice: ${err.message}`);
+  }
+  console.log(`Sliced verdict to ${sliced.data.verdicts.map(v => String(v.id).trim()).join(', ')} in ${outFile}.`);
   return 0;
 }
 
@@ -1475,8 +1604,9 @@ function mergeCliMain(argv) {
     return code;
   };
   if (args[0] === 'subset') return subsetCliMain(args);
+  if (args[0] === 'slice') return sliceCliMain(args);
   if (args[0] !== 'merge') {
-    return failWith(2, `${MERGE_CLI_USAGE}\n${SUBSET_CLI_USAGE}`);
+    return failWith(2, `${MERGE_CLI_USAGE}\n${SUBSET_CLI_USAGE}\n${SLICE_CLI_USAGE}`);
   }
   const parsed = parseFlagArgs(args.slice(1), ['--spec', '--parts', '--out', '--diffs', '--uncapped-diff']);
   if (parsed.error) return failWith(2, `${parsed.error} ${MERGE_CLI_USAGE}`);
@@ -1544,10 +1674,12 @@ module.exports = {
   buildSupplementaryJudgePrompt,
   buildSplitSubsetArtifacts,
   subsetArtifactNames,
+  sliceVerdictToIds,
   validateVerdict,
   mergeSplitVerdicts,
   mergeCliMain,
   subsetCliMain,
+  sliceCliMain,
   cliMain: mergeCliMain,
   applyVerdict,
   runJudgeCommand,

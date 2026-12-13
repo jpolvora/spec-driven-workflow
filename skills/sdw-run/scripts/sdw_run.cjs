@@ -2060,6 +2060,14 @@ function cmdRun(options) {
     });
     const scoringTouchedFiles = scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot);
 
+    // Spec 00119 round 3 (CR-002): judgeUncappedDiffPath is advertised only
+    // for the uncapped artifact written by THIS Step 5 capture. A fresh
+    // non-truncated capture clears both variables (and deletes any stale
+    // artifact from an earlier iteration); a verdict reused from a prior
+    // capture keeps that capture's recorded path in the scored output.
+    let uncappedDiffRel = null;
+    let uncappedCapturedThisRun = false;
+
     const failClosedScoring = (message, judgeMeta, extra = {}) => {
       const failedReport = {
         score: 0,
@@ -2086,6 +2094,7 @@ function cmdRun(options) {
           diffTruncated: judgeMeta ? Boolean(judgeMeta.diffTruncated) : false
         },
         feedback: `Conformance scoring failed closed: ${message}`,
+        ...(uncappedDiffRel ? { judgeUncappedDiffPath: uncappedDiffRel } : {}),
         ...extra
       };
       const failedArtifact = artifactWriter.writeStep5Artifact({
@@ -2199,11 +2208,17 @@ function cmdRun(options) {
       // full uncapped diff beside it at Step 5 capture time so subset
       // diffs are carved from this artifact instead of a later
       // regeneration that could drift with HEAD or the worktree.
-      let uncappedDiffRel = null;
+      uncappedCapturedThisRun = true;
       if (judgeBundle.diffTruncated && typeof scoreEvaluator.collectUncappedDiff === 'function') {
         const uncappedDiff = scoreEvaluator.collectUncappedDiff(targetRoot, state.baseCommit);
         fs.writeFileSync(judgePaths.uncappedDiffFileAbs, uncappedDiff.text || '', 'utf8');
         uncappedDiffRel = judgePaths.uncappedDiffFileRel;
+      } else {
+        // Non-truncated capture: no uncapped artifact belongs to this
+        // iteration, so remove any stale artifact an earlier truncated
+        // iteration left in this run directory and advertise none.
+        fs.rmSync(judgePaths.uncappedDiffFileAbs, { force: true });
+        uncappedDiffRel = null;
       }
       fs.writeFileSync(judgePaths.criteriaFileAbs, judgeBundle.criteriaText, 'utf8');
 
@@ -2347,7 +2362,9 @@ function cmdRun(options) {
       judgeResolution,
       judgePromptPath: judgePaths.promptFileRel,
       judgeVerdictPath: judgePaths.verdictFileRel,
-      ...(fs.existsSync(judgePaths.uncappedDiffFileAbs) ? { judgeUncappedDiffPath: judgePaths.uncappedDiffFileRel } : {}),
+      ...(uncappedCapturedThisRun
+        ? (uncappedDiffRel ? { judgeUncappedDiffPath: uncappedDiffRel } : {})
+        : (priorScoring && priorScoring.judgeUncappedDiffPath ? { judgeUncappedDiffPath: priorScoring.judgeUncappedDiffPath } : {})),
       judgeAcIds: judgeCriteria.map(ac => ac.id),
       judgedAt: new Date().toISOString()
     };
