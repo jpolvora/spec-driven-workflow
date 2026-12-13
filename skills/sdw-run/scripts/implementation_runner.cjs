@@ -68,10 +68,13 @@ function renderTaskPrompt(options) {
   const dependencies = Array.isArray(task.dependencies) ? task.dependencies : [];
   const acceptedById = (taskStates && typeof taskStates === 'object') ? taskStates : {};
 
-  let prompt = `# Implementation Task Prompt: ${task.id} (${specSlug})\n\n`;
+  const specNumberMatch = String(specSlug || '').match(/^(\d+)(?:-|$)/);
+  const displayTaskId = specNumberMatch ? `${specNumberMatch[1]}-${task.id}` : task.id;
+
+  let prompt = `# Implementation Task Prompt: ${displayTaskId} (${specSlug})\n\n`;
 
   prompt += `## Task Context\n`;
-  prompt += `- **Task ID:** ${task.id}\n`;
+  prompt += `- **Task ID:** ${displayTaskId}\n`;
   prompt += `- **Task Title:** ${task.title || task.id}\n`;
   prompt += `- **Specification:** ${specPath ? normalizePath(specPath) : '(not recorded)'}\n`;
   prompt += `- **Specification Slug:** ${specSlug}\n`;
