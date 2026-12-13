@@ -7,7 +7,7 @@ sourceIssue: 174
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/174
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks

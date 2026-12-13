@@ -120,7 +120,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00120 | 00120-us-171-retro-retro-102-sdw-run-resume-m | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs | completed | medium | github | 2026-12-13 | PASS | - |
 | 00121 | 00121-us-172-retro-retro-103-update-pr-descri | Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation) | completed | medium | github | 2026-12-13 | PASS | - |
 | 00122 | 00122-us-173-retro-retro-104-pin-worker-envir | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts | completed | medium | github | 2026-12-13 | PASS | - |
-| 00123 | 00123-us-174-retro-retro-105-allow-no-change | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks | pending | medium | github | 2026-12-13 | PASS | - |
+| 00123 | 00123-us-174-retro-retro-105-allow-no-change | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks | completed | medium | github | 2026-12-13 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
