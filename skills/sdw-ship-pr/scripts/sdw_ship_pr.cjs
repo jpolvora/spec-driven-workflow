@@ -690,7 +690,7 @@ function evaluateRunStateGate(projectRoot, runId, specSlug, config = {}, options
   gate.steps = { 4: statusOf(4), 6: statusOf(6) };
   if (gate.codeReviewRequired) gate.steps[7] = statusOf(7);
   gate.score = Number.isFinite(Number(state.score)) ? Number(state.score) : null;
-  gate.scoreMin = Number.isFinite(Number(config.scoreMin)) ? Number(config.scoreMin) : 8;
+  gate.scoreMin = Number.isFinite(Number(config.scoreMin)) ? Number(config.scoreMin) : 9;
 
   const failures = [];
   if (gate.steps[4] !== 'completed') failures.push(`step 4 is "${gate.steps[4] || 'missing'}" (expected "completed")`);

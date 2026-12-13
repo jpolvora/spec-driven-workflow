@@ -379,7 +379,7 @@ const DEFAULT_CONFIG = {
   $schema: './config.schema.json',
   specsDir: '{projectRoot}/.sdw/specs',
   enableTestingFeatures: false,
-  scoreMin: 8,
+  scoreMin: 9,
   scoring: {
     judgeMode: 'subagent',
     judgeTimeoutMs: 600000,
@@ -512,7 +512,7 @@ const DEFAULT_SCHEMA = {
       "description": "Minimum conformance score (0-10) required before creating delivery commits.",
       "minimum": 0,
       "maximum": 10,
-      "default": 8
+      "default": 9
     },
     "scoring": {
       "type": "object",

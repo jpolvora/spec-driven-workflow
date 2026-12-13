@@ -56,7 +56,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "description": "Minimum conformance score (0-10) required before creating delivery commits.",
       "minimum": 0,
       "maximum": 10,
-      "default": 8
+      "default": 9
     },
     "retro": {
       "type": "object",
@@ -289,7 +289,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 |:---|:---|:---|:---|
 | `$schema` | `string` | `"./config.schema.json"` | Schema definition reference for editor autocomplete and validation |
 | `specsDir` | `string` | `"{projectRoot}/.sdw/specs"` | Path to specifications directory (supports `{projectRoot}` and `{skillsRoot}`) |
-| `scoreMin` | `integer` | `8` | Minimum acceptable conformance score (range: 0–10) |
+| `scoreMin` | `integer` | `9` | Minimum acceptable conformance score (range: 0–10) |
 | `scoring.judgeCommand` | `string \| null` | `null` | Optional judge command that writes the Step 5 verdict JSON. Supports `{promptFile}`, `{verdictFile}`, `{diffFile}`, `{criteriaFile}`, `{slug}`, `{targetRoot}`. When unset, the current agent model instance judges via `score submit`. Env fallback: `SDW_JUDGE_COMMAND` |
 | `scoring.judgeModel` | `string \| null` | `null` | Judge model identifier passed to the judge command or host agent |
 | `scoring.judgeProvider` | `string \| null` | `null` | Judge provider identifier passed to the judge command or host agent |
@@ -352,7 +352,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 {
   "$schema": "./config.schema.json",
   "specsDir": "{projectRoot}/.sdw/specs",
-  "scoreMin": 8,
+  "scoreMin": 9,
   "scmCodeReviewEnabled": false,
   "pushDelivery": false,
   "changelogEnabled": true,
