@@ -617,3 +617,242 @@ test('00114 AC1: generator rejects an unknown option with exit 1 and a descripti
     `rejection output must name the exact unknown argument, got: ${output}`
   );
 });
+
+// --- Spec 00114: constitution structure preservation and dependency gate (AC4-AC5) ---
+// AC4 pins the rendered page to the Markdown subset present in the
+// sdw-project-maintained sources: heading levels/text/order, area section
+// order (main document first, then sorted area-*.md), table cells/rows, and
+// list groups/items are derived from the sources and compared exactly
+// against docs/constitution.html. The fixture test pins the same structure
+// with exact expected tag sequences on synthetic content. AC5 pins zero
+// runtime npm dependencies (empty package.json dependencies, stdlib-only
+// generator); the full-suite pass is recorded with the npm test run.
+
+function tagTexts(html, tag) {
+  const re = new RegExp(`<${tag}(?=[\\s>])[^>]*>([\\s\\S]*?)</${tag}>`, 'g');
+  return [...html.matchAll(re)].map((match) => htmlToText(match[1]));
+}
+
+function tagCount(html, tag) {
+  return (html.match(new RegExp(`<${tag}(?=[\\s>])`, 'g')) || []).length;
+}
+
+function constitutionSplitTableRow(line) {
+  const cells = String(line).trim().split('|').map((cell) => cell.trim());
+  if (cells[0] === '') cells.shift();
+  if (cells[cells.length - 1] === '') cells.pop();
+  return cells;
+}
+
+function constitutionIsTableSeparator(line) {
+  const cells = constitutionSplitTableRow(line);
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+}
+
+test('00114 AC4: rendered headings match constitution source headings in level, text, and order', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC4 headings)');
+  const sourceHeadings = [];
+  for (const sourceFile of constitutionSourceFiles()) {
+    let inFence = false;
+    for (const rawLine of fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (/^(`{3,}|~{3,})/.test(line)) { inFence = !inFence; continue; }
+      if (inFence) continue;
+      const match = line.match(/^(#{1,6})\s+(.*)$/);
+      if (match) sourceHeadings.push({ level: match[1].length, text: markdownLineToText(line) });
+    }
+  }
+  assert.ok(sourceHeadings.some((heading) => heading.level === 1), 'constitution sources must declare at least one level-1 heading');
+  assert.ok(sourceHeadings.length > 1, 'constitution sources must declare headings beyond the main title');
+  const renderedHeadings = [...page.matchAll(/<h([1-6])(?=[\s>])[^>]*>([\s\S]*?)<\/h\1>/g)]
+    .map((match) => ({ level: Number(match[1]), text: htmlToText(match[2]) }));
+  assert.deepEqual(renderedHeadings, sourceHeadings, 'rendered heading levels, texts, and order must match the constitution sources exactly');
+});
+
+test('00114 AC4: area sections render in sdw-project producer order (main document first, then sorted area files)', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC4 area order)');
+  const renderedHeadingTexts = [...page.matchAll(/<h([1-6])(?=[\s>])[^>]*>([\s\S]*?)<\/h\1>/g)]
+    .map((match) => htmlToText(match[2]));
+  let previousIndex = -1;
+  for (const sourceFile of constitutionSourceFiles()) {
+    const rel = path.relative(repoRoot, sourceFile);
+    const firstHeadingLine = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/)
+      .map((line) => line.trim()).find((line) => /^#{1,6}\s+/.test(line));
+    assert.ok(firstHeadingLine, `${rel} must declare an opening heading (sdw-project producer)`);
+    const expected = markdownLineToText(firstHeadingLine);
+    const at = renderedHeadingTexts.indexOf(expected);
+    assert.ok(at !== -1, `docs/constitution.html must render the opening heading of ${rel}: ${expected}`);
+    assert.ok(at > previousIndex, `docs/constitution.html must render ${rel} after the previous source section (producer order: main document, then sorted area-*.md)`);
+    previousIndex = at;
+  }
+});
+
+test('00114 AC4: source tables render as HTML tables with matching header cells, data cells, and row counts', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC4 tables)');
+  const expectedHeaderCells = [];
+  const expectedDataCells = [];
+  let expectedTables = 0;
+  let expectedRows = 0;
+  for (const sourceFile of constitutionSourceFiles()) {
+    const lines = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/);
+    let inFence = false;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (/^(`{3,}|~{3,})/.test(line)) { inFence = !inFence; continue; }
+      if (inFence) continue;
+      if (!line.includes('|') || i + 1 >= lines.length || !constitutionIsTableSeparator(lines[i + 1])) continue;
+      expectedTables++;
+      expectedRows++;
+      for (const cell of constitutionSplitTableRow(line)) expectedHeaderCells.push(markdownLineToText(cell));
+      i += 2;
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|')) {
+        expectedRows++;
+        for (const cell of constitutionSplitTableRow(lines[i])) expectedDataCells.push(markdownLineToText(cell));
+        i++;
+      }
+      i--;
+    }
+  }
+  assert.ok(expectedTables > 0, 'constitution sources must contain at least one table');
+  assert.equal(tagCount(page, 'table'), expectedTables, 'rendered <table> count must match the source table count exactly');
+  assert.equal(tagCount(page, 'tr'), expectedRows, 'rendered <tr> count must match source header rows plus data rows exactly');
+  assert.deepEqual(tagTexts(page, 'th'), expectedHeaderCells, 'rendered header cell texts must match the source table headers exactly, in order');
+  const renderedDataCells = tagTexts(page, 'td');
+  assert.deepEqual(renderedDataCells, expectedDataCells, 'rendered data cell texts must match the source table cells exactly, in order');
+  assert.ok(
+    !renderedDataCells.some((text) => /^:?-{3,}:?$/.test(text)),
+    'table separator rows must not render as data cells (exact fallback: header cells plus data cells only)'
+  );
+});
+
+test('00114 AC4: source lists render as HTML lists with matching group counts and item order', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC4 lists)');
+  const expectedItems = [];
+  let expectedUlGroups = 0;
+  let expectedOlGroups = 0;
+  const ulRe = /^[-*+]\s+(.*)$/;
+  const olRe = /^\d+[.)]\s+(.*)$/;
+  const headingRe = /^#{1,6}\s+/;
+  const fenceRe = /^(`{3,}|~{3,})/;
+  const hrRe = /^([-*_]\s*){3,}$/;
+  for (const sourceFile of constitutionSourceFiles()) {
+    const lines = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/);
+    let currentList = null;
+    let inFence = false;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (fenceRe.test(line)) { inFence = !inFence; currentList = null; continue; }
+      if (inFence) continue;
+      if (!line || line.startsWith('<!--')) { currentList = null; continue; }
+      const isUlItem = ulRe.test(line);
+      const isOlItem = olRe.test(line);
+      if (isUlItem || isOlItem) {
+        const type = isUlItem ? 'ul' : 'ol';
+        if (type !== currentList) {
+          if (type === 'ul') expectedUlGroups++; else expectedOlGroups++;
+          currentList = type;
+        }
+        expectedItems.push(markdownLineToText(line));
+        continue;
+      }
+      const isTableStart = line.includes('|') && i + 1 < lines.length && constitutionIsTableSeparator(lines[i + 1]);
+      if (headingRe.test(line) || hrRe.test(line) || line.startsWith('>') || isTableStart) currentList = null;
+    }
+  }
+  assert.ok(expectedItems.length > 0, 'constitution sources must contain list items');
+  assert.equal(tagCount(page, 'ul'), expectedUlGroups, 'rendered <ul> group count must match the source unordered list groups exactly');
+  assert.equal(tagCount(page, 'ol'), expectedOlGroups, 'rendered <ol> group count must match the source ordered list groups exactly');
+  const renderedItems = tagTexts(page, 'li');
+  assert.equal(renderedItems.length, expectedItems.length, 'rendered <li> count must match the source list item count exactly');
+  expectedItems.forEach((expectedText, index) => {
+    assert.ok(
+      renderedItems[index].includes(expectedText),
+      `rendered list item ${index + 1} must contain the source item text: ${expectedText}`
+    );
+  });
+});
+
+test('00114 AC4: generator renders the Markdown subset as exact HTML structure in a scratch fixture', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution.md'),
+    [
+      '# Fixture Constitution Title',
+      '',
+      'Intro paragraph with fixture token.',
+      '',
+      '## Fixture Section Heading',
+      '',
+      '- fixture bullet one',
+      '- fixture bullet two',
+      '',
+      '1. fixture numbered one',
+      '2. fixture numbered two',
+      '',
+      '| Fixture Col A | Fixture Col B |',
+      '| --- | --- |',
+      '| fixture cell a1 | fixture cell b1 |',
+      '| fixture cell a2 | fixture cell b2 |',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution', 'area-fixture-alpha.md'),
+    [
+      '## Fixture Area Alpha Heading',
+      '',
+      '- fixture alpha bullet',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.rmSync(path.join(specsDir, 'constitution', 'area-fixture-beta.md'));
+
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the structure fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const page = fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8');
+
+  assert.deepEqual(tagTexts(page, 'h1'), ['Fixture Constitution Title'], 'fixture level-1 heading must render exactly');
+  assert.deepEqual(
+    tagTexts(page, 'h2'),
+    ['Fixture Section Heading', 'Fixture Area Alpha Heading'],
+    'fixture level-2 headings must render exactly, main document before the area file'
+  );
+  assert.equal(tagCount(page, 'ul'), 2, 'fixture must render exactly two unordered list groups (main bullets, area bullet)');
+  assert.equal(tagCount(page, 'ol'), 1, 'fixture must render exactly one ordered list group');
+  assert.deepEqual(
+    tagTexts(page, 'li'),
+    ['fixture bullet one', 'fixture bullet two', 'fixture numbered one', 'fixture numbered two', 'fixture alpha bullet'],
+    'fixture list items must render exactly, in source order'
+  );
+  assert.equal(tagCount(page, 'table'), 1, 'fixture must render exactly one table');
+  assert.equal(tagCount(page, 'tr'), 3, 'fixture table must render exactly one header row plus two data rows');
+  assert.deepEqual(tagTexts(page, 'th'), ['Fixture Col A', 'Fixture Col B'], 'fixture header cells must render exactly');
+  assert.deepEqual(
+    tagTexts(page, 'td'),
+    ['fixture cell a1', 'fixture cell b1', 'fixture cell a2', 'fixture cell b2'],
+    'fixture data cells must render exactly (separator row excluded)'
+  );
+});
+
+test('00114 AC5: package.json declares no runtime dependencies and the site generator uses Node stdlib only', () => {
+  const pkg = JSON.parse(readRequired(packageJsonPath, 'package.json (00114 AC5)'));
+  assert.deepEqual(
+    pkg.dependencies ?? {},
+    {},
+    'package.json must declare no runtime dependencies (zero runtime npm dependencies)'
+  );
+  const source = readRequired(generatorPath, 'scripts/build-site.cjs (00114 AC5)');
+  const { builtinModules } = require('node:module');
+  const builtins = new Set(builtinModules.map((name) => name.replace(/^node:/, '')));
+  const requires = [...source.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((match) => match[1]);
+  assert.ok(requires.length > 0, 'generator must load its Node standard library modules');
+  for (const required of requires) {
+    assert.ok(
+      builtins.has(required.replace(/^node:/, '')),
+      `generator must use Node standard library only; found non-stdlib require: ${required}`
+    );
+  }
+});
