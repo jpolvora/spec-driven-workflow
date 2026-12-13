@@ -2427,3 +2427,142 @@ test('00098 AC6: sdw-run skill documentation describes the coordinator workflow 
   assert.ok(paraHas(/earlier|previous|already promoted/i, /kept|remain|in place|not attempted|no later/i), 'docs state earlier promotions stay in place and no later promotion is attempted after a stop');
   assert.ok(paraHas(/multi-promote|--run-ids/i, /ship/i), 'docs place ship (ship-ready via sdw-ship-pr) after the multi-promote step');
 });
+
+// --- Spec 00112: after promoting a sandboxed run, ask whether to remove the
+// promoted sandbox files (AC1-AC3, test-authoring / TDD red) ---
+// Contract pinned here: on a successful promote recording ship-ready, the CLI
+// asks interactively whether to remove that run's sandbox clone (default no).
+// Confirmation deletes the clone exactly like `sandbox clean --run-id <id>`
+// (metadata/report retained). Non-interactive contexts (no TTY, or the
+// existing --unattended flag consumed by sdw-run parseArgs) never prompt and
+// never block: files are kept and the exact `sandbox clean` follow-up prints.
+// Interactive prompting is driven with the existing --interactive flag plus a
+// piped answer line, so a TTY is not required to exercise the prompt; without
+// --interactive a piped answer is ignored (no-TTY skip).
+
+function runPromoteWithInput(dir, runId, options = {}) {
+  const input = typeof options.input === 'string' ? options.input : '';
+  const extraArgs = Array.isArray(options.extraArgs) ? options.extraArgs : [];
+  const proc = spawnSync(process.execPath, [SDW_RUN_CLI, 'sandbox', 'promote', '--run-id', runId, '--root', dir, ...extraArgs], {
+    cwd: dir,
+    encoding: 'utf8',
+    input,
+    timeout: 60000
+  });
+  const stdout = proc.stdout || '';
+  const stderr = proc.stderr || '';
+  return { status: proc.status, error: proc.error || null, stdout, stderr, output: `${stdout}\n${stderr}` };
+}
+
+function assertRemovalPromptShown(result, runId) {
+  assert.ok(result.output.includes(runId), `prompt output names the promoted run id: ${result.output}`);
+  assert.match(result.output, /remove[^\n?]*\?/i, `a removal question is asked on ship-ready: ${result.output}`);
+  assert.match(result.output, /(\[\s*y\s*\/\s*N\s*\]|default[:\s]+no\b)/i, `prompt shows the default answer is no: ${result.output}`);
+}
+
+function assertRemovalPromptNotShown(result) {
+  assert.doesNotMatch(result.output, /remove[^\n?]*\?/i, `no removal question is asked in a non-interactive context: ${result.output}`);
+}
+
+function assertCloneKeptExactly(fx) {
+  const meta = assertShipReadyMetadata(fx);
+  assert.equal(meta.status, 'promoted', 'declined/default removal keeps metadata status promoted (not cleaned)');
+  assert.ok(!meta.cleanedAt, 'declined/default removal records no cleanedAt');
+  assert.equal(fs.existsSync(fx.meta.absoluteRoot), true, 'clone directory is kept exactly (fallback value)');
+  assert.equal(fs.existsSync(path.join(fx.meta.absoluteRoot, '.git')), true, 'kept clone is intact');
+  const reportPath = path.join(fx.sandboxRoot, fx.runId, 'report.md');
+  assert.ok(fs.existsSync(reportPath), 'sandbox report is retained');
+  return meta;
+}
+
+test('00112 AC1+AC2: interactive confirm on ship-ready deletes the clone and retains metadata/report like sandbox clean', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `promote must not hang or time out: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptShown(result, fx.runId);
+    assert.equal(fs.existsSync(fx.meta.absoluteRoot), false, 'confirmed removal deletes the clone directory');
+    const meta = readPromoteMetadata(fx);
+    assert.ok(meta, 'sandbox metadata is retained after confirmed removal');
+    assert.equal(meta.status, 'cleaned', 'confirmed removal matches sandbox clean metadata status');
+    assert.ok(meta.cleanedAt, 'confirmed removal records cleanedAt like sandbox clean');
+    assert.equal(meta.promoteStatus, 'ship-ready', 'promotion fact is retained after removal');
+    assert.equal(meta.promotedFeatureBranch, PROMOTE_FEATURE_BRANCH, 'promoted feature branch is retained after removal');
+    const reportPath = path.join(fx.sandboxRoot, fx.runId, 'report.md');
+    assert.ok(fs.existsSync(reportPath), 'sandbox report is retained after confirmed removal');
+    const report = fs.readFileSync(reportPath, 'utf8');
+    assert.match(report, /ship-ready/i, 'retained report still records the ship-ready promotion');
+    assert.match(result.output, /removed[^\n]*(clone|sandbox|run)/i, `output prints what was removed: ${result.output}`);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC1: interactive empty answer takes the default no and keeps the clone exactly', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: '\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `promote must not hang or time out: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptShown(result, fx.runId);
+    assertCloneKeptExactly(fx);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC1: interactive decline keeps the clone exactly', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'n\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `promote must not hang or time out: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptShown(result, fx.runId);
+    assertCloneKeptExactly(fx);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC1: an invalid prompt answer falls back to the exact default no (clone kept, promotion still ship-ready)', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'maybe\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `promote must not hang or time out on an invalid answer: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptShown(result, fx.runId);
+    assertCloneKeptExactly(fx);
+    assert.doesNotMatch(result.output, /removed[^\n]*(clone|sandbox)/i, 'invalid answer must not claim the clone was removed');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC3: without a TTY the prompt is skipped, a piped yes is ignored, files are kept, and the sandbox clean follow-up prints', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: [] });
+    assert.equal(result.error, null, `non-interactive promote must not block on a prompt: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptNotShown(result);
+    assertCloneKeptExactly(fx);
+    assert.ok(result.output.includes(`sandbox clean --run-id ${fx.runId}`), `exact sandbox clean follow-up command is printed: ${result.output}`);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC3: --unattended never prompts, keeps the files, and prints the sandbox clean follow-up', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--unattended'] });
+    assert.equal(result.error, null, `unattended promote must not block on a prompt: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptNotShown(result);
+    assertCloneKeptExactly(fx);
+    assert.ok(result.output.includes(`sandbox clean --run-id ${fx.runId}`), `exact sandbox clean follow-up command is printed: ${result.output}`);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
