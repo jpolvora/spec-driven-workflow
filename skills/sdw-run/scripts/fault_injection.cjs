@@ -24,11 +24,13 @@ Faults are applied only in an isolated copy of --root; the original
 working tree is never mutated, including dirty or untracked files.
 The isolated copy excludes .git, node_modules, and .sdw/state /
 .sdw/sandbox, so a test command that loads an installed dependency
-fails to load in the copy. A load-time failure (SyntaxError, Cannot
-find module / ERR_MODULE_NOT_FOUND / MODULE_NOT_FOUND,
-ERR_REQUIRE_ESM, ERR_UNSUPPORTED_DIR_IMPORT, or a top-level
-ReferenceError) that names the test file, not a test, is undetected,
-never detected.
+fails to load in the copy. A module-resolution failure (Cannot find
+module / ERR_MODULE_NOT_FOUND / MODULE_NOT_FOUND), at load or inside a
+test body, is undetected, never detected. Any other file-level
+failure that names the test file, not a test (SyntaxError,
+ERR_REQUIRE_ESM, ERR_UNSUPPORTED_DIR_IMPORT, a top-level
+ReferenceError, a generic throw, or a process exit), is also
+undetected, never detected.
 
 Exit codes:
   0  all faults detected
@@ -288,28 +290,31 @@ function runOneFault(root, fault, defaultTimeoutMs) {
     base.exitCode = exitCode;
     base.failingTests = failingTests;
 
-    // A load-time failure names the test file, not a test: a syntax error,
-    // module-resolution error, or other import-time throw (top-level
-    // ReferenceError, ERR_REQUIRE_ESM, ERR_UNSUPPORTED_DIR_IMPORT) proves
-    // only that the file failed to load, never that the fault was detected.
-    // Require the conjunction: a file-level TAP failure (failing name is a
-    // file path) combined with load-error output. A genuine named test
-    // failure (real test name, not a path) still counts as detected.
+    // Detection rests on named test failures only. A module-resolution
+    // failure is never a named test failure, at file load or inside a
+    // test body: any such output forces undetected for this fault, even
+    // when a named test records the failure (e.g. a test requiring an
+    // excluded node_modules dependency inside its body). A file-level
+    // TAP failure (failing name is a file path) means the test file
+    // failed to load or run to completion, for any error class
+    // (SyntaxError, top-level ReferenceError, ERR_REQUIRE_ESM,
+    // ERR_UNSUPPORTED_DIR_IMPORT, generic throw, process exit): it never
+    // counts itself, but a genuine named failure in another test still
+    // counts. A genuine named test failure (real test name, not a path)
+    // is what counts as detected.
     const moduleResolutionFailure = /Cannot find module|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND/.test(output);
-    const loadErrorOutput = moduleResolutionFailure
-      || /SyntaxError|ERR_REQUIRE_ESM|ERR_UNSUPPORTED_DIR_IMPORT|ReferenceError/.test(output);
     const fileLevelFailures = failingTests.filter(isFilePathTestName);
     const namedFailures = failingTests.filter((n) => !isFilePathTestName(n));
-    const loadTimeFailure = loadErrorOutput && fileLevelFailures.length > 0;
-    const effectiveFailingTests = loadTimeFailure ? namedFailures : failingTests;
+    const loadTimeFailure = fileLevelFailures.length > 0;
+    const effectiveFailingTests = moduleResolutionFailure ? [] : namedFailures;
     let detected = exitCode !== null && exitCode !== 0 && effectiveFailingTests.length > 0;
     if (detected && fault.expectTest) {
       detected = effectiveFailingTests.some((n) => n.includes(fault.expectTest));
     }
-    if (!detected && loadTimeFailure && namedFailures.length === 0) {
-      base.error = moduleResolutionFailure
-        ? `undetected fault "${fault.id}": module-resolution failure is not a named test failure (file ${fault.file})`
-        : `undetected fault "${fault.id}": load-time failure is not a named test failure (file ${fault.file})`;
+    if (!detected && moduleResolutionFailure) {
+      base.error = `undetected fault "${fault.id}": module-resolution failure is not a named test failure (file ${fault.file})`;
+    } else if (!detected && loadTimeFailure && namedFailures.length === 0) {
+      base.error = `undetected fault "${fault.id}": load-time failure is not a named test failure (file ${fault.file})`;
     }
     if (proc.error && exitCode === null) {
       // Timeout / spawn failure: no named test failure can be proven.

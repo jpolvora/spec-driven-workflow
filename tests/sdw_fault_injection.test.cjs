@@ -344,6 +344,56 @@ test('dependency loads', () => { assert.equal(dep.value, 42); });
   }
 });
 
+// Regression (PR #161, third thread): a module-resolution failure raised
+// inside a named test body (not at file load) records a named TAP failure
+// plus 'Cannot find module' in the output. It is still never a named test
+// failure: with an unrelated fault target it must be undetected, exit 1.
+test('00116 regression: module-resolution failure inside a named test body is undetected, not detected', () => {
+  const fault = {
+    id: 'unused-label-dep-in-body',
+    file: 'unused.js',
+    anchor: "'original'",
+    replacement: "'mutated'",
+    testCommand: 'node --test dep-body.test.cjs'
+  };
+  const fx = createFixture([fault]);
+  try {
+    const depBodyTest = `'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+test('dependency loads inside test body', () => {
+  const dep = require('tinydep');
+  assert.equal(dep.value, 42);
+});
+`;
+    fs.writeFileSync(path.join(fx.dir, 'dep-body.test.cjs'), depBodyTest, 'utf8');
+    const depDir = path.join(fx.dir, 'node_modules', 'tinydep');
+    fs.mkdirSync(depDir, { recursive: true });
+    fs.writeFileSync(path.join(depDir, 'package.json'),
+      JSON.stringify({ name: 'tinydep', version: '1.0.0', main: 'index.js' }) + '\n', 'utf8');
+    fs.writeFileSync(path.join(depDir, 'index.js'), "'use strict';\nmodule.exports = { value: 42 };\n", 'utf8');
+
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 1, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'unused-label-dep-in-body');
+    assert.equal(entries[0].status, 'undetected');
+    assert.equal(entries[0].detected, false);
+    assert.equal(entries[0].exitCode, 1, 'the copy test command fails inside the test body, yet proves nothing');
+    assert.ok(
+      entries[0].failingTests.includes('dependency loads inside test body'),
+      `fixture sanity: the named test failed on the missing module: ${JSON.stringify(entries[0].failingTests)}`
+    );
+    assert.equal(entries[0].restored, true);
+    assert.deepEqual(report.summary, { detected: 0, undetected: 1, invalid: 0, total: 1 });
+    assert.match(entries[0].error || '', /module-resolution failure/, `error names the module-resolution failure: ${entries[0].error}`);
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
 // Regression (post-CR-001): a fault that breaks syntax in the mutated
 // file makes node --test report the test file itself as failed
 // (`not ok 1 - lib.test.cjs`) with a SyntaxError, not a named test
@@ -382,6 +432,75 @@ test('00116 regression: syntax-breaking fault is undetected and names the requir
     assert.match(entries[0].error || '', /load-time failure/, `error names the load-time failure: ${entries[0].error}`);
     assert.ok(result.output.includes(requirement), `report names the requirement: ${result.output}`);
     assert.match(result.output, /unverified/i, `report names the requirement as unverified: ${result.output}`);
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+// Regression (PR #161 sweep): a generic top-level throw in the mutated
+// file makes node --test report only the test file itself as failed
+// (`not ok 1 - lib.test.cjs`), with no SyntaxError/ReferenceError/module
+// text. A file-level failure is not a named test failure for any error
+// class, so it must be undetected, never detected.
+test('00116 regression: generic file-level load/run failure is undetected, not detected', () => {
+  const fault = {
+    id: 'generic-load-boom',
+    file: 'lib.js',
+    anchor: 'score >= min',
+    replacement: 'score < min',
+    testCommand: 'node --test lib.test.cjs'
+  };
+  const fx = createFixture([fault]);
+  try {
+    fs.writeFileSync(path.join(fx.dir, 'lib.js'), `'use strict';
+throw new Error('load boom');
+function isAllowed(score, min) { return score >= min; }
+module.exports = { isAllowed };
+`, 'utf8');
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 1, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'generic-load-boom');
+    assert.equal(entries[0].status, 'undetected');
+    assert.equal(entries[0].detected, false);
+    assert.equal(entries[0].exitCode, 1, 'the copy test command fails to load, yet proves nothing');
+    assert.ok(
+      entries[0].failingTests.length > 0 && entries[0].failingTests.every((n) => /\.cjs$/.test(n)),
+      `failing entry is the test file itself, not a named test: ${JSON.stringify(entries[0].failingTests)}`
+    );
+    assert.match(entries[0].error || '', /load-time failure/, `error names the load-time failure: ${entries[0].error}`);
+    assert.deepEqual(report.summary, { detected: 0, undetected: 1, invalid: 0, total: 1 });
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+// Regression (PR #161 sweep): a generic file-level failure in one test
+// file must not suppress a genuine named failure in another: detection
+// rests on the named failure alone.
+test('00116 regression: genuine named failure is still detected alongside a generic file-level failure', () => {
+  const fault = {
+    ...DETECTED_FAULT,
+    id: 'invert-gate-mixed-failure',
+    testCommand: 'node --test lib.test.cjs broken.test.cjs'
+  };
+  const fx = createFixture([fault]);
+  try {
+    fs.writeFileSync(path.join(fx.dir, 'broken.test.cjs'),
+      "'use strict';\nthrow new Error('broken load');\n", 'utf8');
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 0, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'invert-gate-mixed-failure');
+    assert.equal(entries[0].status, 'detected');
+    assert.equal(entries[0].detected, true);
+    assert.ok(entries[0].failingTests.includes('gate allows equal score'), `failingTests names the genuine failure: ${JSON.stringify(entries[0].failingTests)}`);
+    assert.ok(entries[0].failingTests.some((n) => /\.cjs$/.test(n)), `failingTests also carries the file-level entry: ${JSON.stringify(entries[0].failingTests)}`);
+    assert.deepEqual(report.summary, { detected: 1, undetected: 0, invalid: 0, total: 1 });
   } finally {
     removeTree(fx.dir);
   }
