@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-project -->
-<!-- synthesized-through: 59 -->
+<!-- synthesized-through: 61 -->
 `sdw-project` maintains the optional Product Constitution: a mutable, always-current
 rollup of the product, generated from the implemented specifications alone and kept
 synchronized with every delivery.

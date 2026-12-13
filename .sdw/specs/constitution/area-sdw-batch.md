@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 32 -->
+<!-- synthesized-through: 84 -->
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run`
 as an independent single-specification run; the batch only queues, waits, and records
 outcomes.
@@ -32,6 +32,13 @@ outcomes.
   item without halting the queue.
 - `sdw-batch` never implements, reviews, or commits code itself; implementation,
   scoring, delivery, review, and shipping stay entirely in `sdw-run` and its delegates.
+- An item is settled only after its delegated run's pull-request convergence and merge
+  complete; the next queued spec never starts on an unsettled delivery.
+- `resume` reconciles a paused item's run before applying the already-implemented
+  registry skip, so a paused run is never stranded behind a completed registry row.
+- When a completed item changes harness files, the batch records a harness-change
+  notice and reload record before delegating the next item, so the next run starts
+  from the reloaded harness.
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features

@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 63 -->
+<!-- synthesized-through: 90 -->
 `sdw-run` executes exactly one specification through an eight-step, state-backed
 pipeline, from ingestion and refinement through implementation, scoring, delivery,
 review, and pull-request shipping.
@@ -42,6 +42,14 @@ review, and pull-request shipping.
 - Step 8 delegates pre-PR gates, branch publishing, pull-request creation or reuse,
   review convergence, and spec-state sync in the delivery commit to `sdw-ship-pr`, then
   records the delivery outcome in run state.
+- Task prompt evidence schemas spell out the required `tests[]` entry shape
+  (`name`/`status`), so worker evidence is accepted at first `task finish`.
+- DAG target files include spec-named production and documentation files required by
+  documentation acceptance criteria, alongside inferred and test paths.
+- Step 8 forwards `--ack-prepare`, so `prePrDiscovery: block` obligations are
+  completable through `sdw-run` instead of only standalone shipping.
+- Plain `resume` of a `review_pending` run re-drives ship convergence and merge once
+  checks settle, instead of stranding the delivery in pending review.
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
@@ -62,10 +70,10 @@ review, and pull-request shipping.
 | 00070 | Rename the sdw-orch skill to sdw-run |
 | 00071 | sdw-run: sync spec state in the delivery commit, then ship/converge/merge autonomously on success |
 | 00081 | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick |
+| 00083 | sdw-run: task prompt Evidence Schema omits required tests[] entry shape (name/status), causing first-pass task finish rejections |
+| 00084 | sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs |
 | 00093 | SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace |
 | 00094 | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root |
-| 00083 | sdw-run: task prompt Evidence Schema omits required tests[] entry shape (name/status), causing first-pass task finish rejections |
 | 00100 | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) |
-| 00084 | sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs |
 | 00120 | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs |
 <!-- /sdw-constitution:managed -->

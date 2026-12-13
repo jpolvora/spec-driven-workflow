@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-retro -->
-<!-- synthesized-through: 50 -->
+<!-- synthesized-through: 93 -->
 `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic
 friction signals and evidence-bound improvement candidates from run state, step
 artifacts, and named transcripts.
@@ -37,6 +37,21 @@ artifacts, and named transcripts.
 - A memory candidate carries an `sdw-memory` record draft and the retrospective never
   records it; the retrospective applies no changes and never edits `skills/` directly,
   routing accepted candidates to a specification, a memory record, or an operator edit.
+- Verified-delivered tracker issues close when the delivering pull request merges
+  into the integration branch.
+- Review-loop exhaustion recovery is documented in the run and batch protocols: a
+  run paused at the review ceiling resumes with `--review-max-iterations`.
+- Worker dispatch prompts pin environment determinism: Node 22 via nvm, a clean
+  `NODE_TEST_CONTEXT` for nested test runs, and memo PATH presence (recorded skip
+  when absent), so worker evidence is reproducible across hosts.
+- A truncated Step 5 judge diff completes through the formalized split-judge:
+  subset criteria/diff/verdict artifacts carved from the uncapped diff, with the
+  capped diff never reused as a subset source.
+- Pull-request descriptions are updated through the REST pulls endpoint after the
+  GraphQL Projects deprecation.
+- `task finish` accepts an evidenced no-change completion (success status, empty
+  `filesChanged`, non-empty `noChangeReason`, unchanged tree verified against the
+  dispatch baseline) for tasks already satisfied before dispatch.
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
@@ -49,10 +64,10 @@ artifacts, and named transcripts.
 | 00049 | Agent-Agnostic Transcript Discovery — Environment Facts and Bounded Search |
 | 00079 | SDW Retro Autonomous Candidate Generation and Pipeline Execution Learning |
 | 00109 | Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge |
-| 00111 | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols |
 | 00110 | Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change) |
-| 00122 | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts |
+| 00111 | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols |
 | 00119 | Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs |
 | 00121 | Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation) |
+| 00122 | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts |
 | 00123 | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks |
 <!-- /sdw-constitution:managed -->
