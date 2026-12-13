@@ -373,6 +373,14 @@ function buildJudgePrompt(options) {
   lines.push('- `evidence` cites a file path from the diff; when failing, state the missing behaviour instead.');
   lines.push('- Judge the criteria and the diff only. Never assume work that is not visible in the diff.');
   lines.push('- When the diff is truncated, judge only what is visible and say so in `notes`.');
+  if (diff.truncated) {
+    lines.push('');
+    lines.push('## Split-judge completion for a truncated diff (diffTruncated)');
+    lines.push('- When `diffTruncated` is true, use split-judge completion: the host may dispatch supplementary fresh-context judge(s) fenced to disjoint criterion subsets, each supplementary judge receiving only its subset diff.');
+    lines.push('- The host must merge the subset verdicts mechanically before `score submit` with `mergeSplitVerdicts`, and each criterion is judged exactly once by a fresh judge across the disjoint subsets.');
+    lines.push('- No criterion may be host-judged: the host must not host-judge any criterion, and no criterion may be judged from outside its subset diff.');
+    lines.push('- Record the split in the merged verdict `notes` (the split note must record the split in `notes`), and judge only what is visible in the diff supplied to you.');
+  }
   lines.push('');
 
   const judgeMeta = [];
@@ -476,6 +484,113 @@ function validateVerdict(raw, options) {
         : null,
       notes: typeof raw.notes === 'string' ? raw.notes : null
     } : null
+  };
+}
+
+/**
+ * Mechanically merges disjoint split-judge subset verdicts into one verdict
+ * for `score submit` (Spec 00119): each criterion judged exactly once by a
+ * fresh judge, score derived from the merged verdicts, split recorded in
+ * `notes`. Derived score through production code only; overlaps, missing or
+ * unknown criteria, and malformed entries fail closed with `data: null`.
+ * Legacy parts carrying only `verdicts` (no score, no notes) merge the same way.
+ */
+function mergeSplitVerdicts(parts, options) {
+  const fail = (errors) => ({ valid: false, errors, data: null });
+  const acs = options && options.acs;
+  if (!Array.isArray(acs) || acs.length === 0) {
+    return fail(['mergeSplitVerdicts requires options.acs: a non-empty array of acceptance criteria.']);
+  }
+  const acIds = [];
+  const knownIds = new Set();
+  for (const ac of acs) {
+    const id = ac && typeof ac.id === 'string' ? ac.id.trim() : '';
+    if (!id) {
+      return fail(['mergeSplitVerdicts requires every criterion in options.acs to carry a non-empty string id.']);
+    }
+    if (knownIds.has(id)) {
+      return fail([`mergeSplitVerdicts requires unique criteria in options.acs: "${id}" appears more than once (duplicate).`]);
+    }
+    knownIds.add(id);
+    acIds.push(id);
+  }
+  if (!Array.isArray(parts) || parts.length === 0) {
+    return fail(['mergeSplitVerdicts requires parts: a non-empty array of subset verdicts, each with a non-empty verdicts array.']);
+  }
+
+  const errors = [];
+  const byId = new Map();
+  const partNotes = [];
+  parts.forEach((part, partIndex) => {
+    const label = `parts[${partIndex}]`;
+    if (!part || typeof part !== 'object' || Array.isArray(part)) {
+      errors.push(`${label} must be an object with a verdicts array.`);
+      return;
+    }
+    if (part.notes !== undefined && part.notes !== null && typeof part.notes !== 'string') {
+      errors.push(`${label}.notes must be a string when present.`);
+    }
+    if (part.qualitativeFindings !== undefined && part.qualitativeFindings !== null
+      && (typeof part.qualitativeFindings !== 'object' || Array.isArray(part.qualitativeFindings))) {
+      errors.push(`${label}.qualitativeFindings must be an object when present.`);
+    }
+    if (!Array.isArray(part.verdicts) || part.verdicts.length === 0) {
+      errors.push(`${label}.verdicts must be a non-empty array of verdict entries.`);
+      return;
+    }
+    if (typeof part.notes === 'string' && part.notes.trim()) partNotes.push(part.notes.trim());
+    part.verdicts.forEach((entry, entryIndex) => {
+      const entryLabel = `${label}.verdicts[${entryIndex}]`;
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        errors.push(`${entryLabel} must be an object.`);
+        return;
+      }
+      const id = typeof entry.id === 'string' ? entry.id.trim() : '';
+      if (!id) {
+        errors.push(`${entryLabel}.id must be a non-empty acceptance criterion id.`);
+        return;
+      }
+      const named = `${entryLabel} (${id})`;
+      if (!knownIds.has(id)) {
+        errors.push(`${named}.id "${id}" is not an acceptance criterion of this specification.`);
+      } else if (byId.has(id)) {
+        errors.push(`${named} judges ${id} more than once (duplicate): each criterion must be judged exactly once across the split subsets.`);
+      } else {
+        byId.set(id, entry);
+      }
+      const verdict = typeof entry.verdict === 'string' ? entry.verdict.trim().toLowerCase() : '';
+      if (!VERDICT_VALUES.includes(verdict)) {
+        errors.push(`${named}.verdict must be one of: ${VERDICT_VALUES.join(', ')} (received: ${JSON.stringify(entry.verdict)}).`);
+      }
+      const evidence = typeof entry.evidence === 'string' ? entry.evidence.trim() : '';
+      if (!evidence) {
+        errors.push(`${named}.evidence must be a non-empty string citing the diff or the missing behaviour.`);
+      }
+    });
+  });
+  for (const id of acIds) {
+    if (!byId.has(id)) {
+      errors.push(`Missing verdict for acceptance criterion ${id}: ${id} is missing from every split subset.`);
+    }
+  }
+  if (errors.length > 0) return fail(errors);
+
+  const verdicts = acIds.map(id => {
+    const entry = byId.get(id);
+    return {
+      id,
+      verdict: String(entry.verdict).trim().toLowerCase(),
+      evidence: entry.evidence.trim()
+    };
+  });
+  const verifiedCount = verdicts.filter(v => v.verdict === 'verified').length;
+  const score = Math.max(0, Math.min(10, Math.round((verifiedCount / acIds.length) * 10)));
+  const notes = ['split-judge merge: disjoint subset verdicts merged mechanically, each criterion judged exactly once by a fresh judge',
+    ...partNotes].join(' | ');
+  return {
+    valid: true,
+    errors: [],
+    data: { score, verdicts, qualitativeFindings: null, notes }
   };
 }
 
@@ -655,6 +770,7 @@ module.exports = {
   collectDiff,
   buildJudgePrompt,
   validateVerdict,
+  mergeSplitVerdicts,
   applyVerdict,
   runJudgeCommand,
   readVerdictFile,

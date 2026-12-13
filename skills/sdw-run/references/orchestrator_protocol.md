@@ -230,6 +230,12 @@ Prohibitions carried by every prompt: no `git commit`/`push`/`branch`/`checkout`
 - **Criticity:** `scoring.judgeCriticity` = `permissive` | `strict` | `perfectionist` (default `strict`), quoted in the judge prompt with its rubric.
 - **Fail closed:** 0 criteria scores 0/10 without invoking the judge; an unavailable judge command, a missing verdict file, or a malformed verdict scores 0/10 with an actionable error and exit code 2.
 - Diff context is capped at 120000 bytes with an explicit truncation marker.
+- **Split-judge completion for truncated diffs (`diffTruncated: true`, Spec 00119):**
+  - When `diffTruncated` is true, the host may dispatch supplementary fresh-context judge(s) fenced to disjoint criterion subsets, each supplementary judge receiving only its subset diff.
+  - Merge the subset verdicts mechanically before `score submit` with `scoreEvaluator.mergeSplitVerdicts(parts, { acs })`, deriving the score from the merged per-criterion verdicts instead of trusting any subset score.
+  - Each criterion is judged exactly once by a fresh judge across the disjoint subsets, and the merge rejects overlaps, missing coverage, unknown ids, and malformed entries with `data: null`.
+  - No criterion may be host-judged: the host must not host-judge any criterion, including criteria whose hunks sit beyond the truncation point.
+  - Record the split in the merged verdict `notes` (the split note must record the split in `notes`), and submit the merged verdict through the normal `score submit` contract so `validateVerdict`/`applyVerdict` remain the only scoring derivation.
 
 
 ### Delivery Commit Guard (Step 6)
