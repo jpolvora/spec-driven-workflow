@@ -58,9 +58,11 @@ Each execution session is completely isolated within a dedicated JSON state file
     "7": { "name": "code_review", "status": "completed", "output": {} },
     "8": { "name": "pr_preparation", "status": "completed", "output": {} }
   },
-  "errors": []
+  "errors": []   // entries: { step, timestamp, error, stepFailure?, warning? }; a completed/skipped step supersedes only its own step failures recorded at or before its completedAt
 }
 ```
+
+Completion reconcile: when every step is `completed`/`skipped`, `reconcileCompletedState` and `updateStepState` set the terminal `status` to `completed`, clear `blockedGate`, and drop superseded step errors (pinned step errors, and `stepFailure` entries whose `timestamp` is at or before the step `completedAt`). A tagged `stepFailure` recorded after `completedAt` is not superseded; `sdw-ship-pr` records such a later failed attempt by downgrading `steps[8].status` and the run `status` to `failed`, so the entry stays visible. `status` persists this reconcile without changing `updatedAt` or the file mtime. Warning entries are preserved.
 
 ## 2. 8-Step State Machine
 

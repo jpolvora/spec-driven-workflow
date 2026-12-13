@@ -32,7 +32,7 @@ Orchestrates spec execution from input requirement to delivery commit, automated
 - `task abandon --run-id <runId> --task <taskId> --reason <text>`: Returns the dispatched task to the queue after a lost or failed worker.
 - `score submit --run-id <runId> --verdict <path>`: Submits the Step 5 judge verdict and applies the conformance score.
 - `resume`: Resumes an interrupted or paused run from its last recorded step in `.sdw/state/{runId}.state.json`.
-- `status`: Displays current execution progress, conformance score, and step status.
+- `status`: Displays current execution progress, conformance score, and step status. When every step is completed/skipped it reconciles the terminal status to `completed`, clears superseded step errors (a tagged `stepFailure` recorded after the step `completedAt` is not superseded) and `blockedGate`, records `retroCommand`, and persists that state without changing `updatedAt` or the file mtime.
 - `dag preview --spec <path> [--json]`: Prints the DAG plan for a specification without side effects (no run state, artifacts, or dispatches); `--json` emits pure JSON with task ids, dependencies, and file lists.
 
 ## One Specification Per Run

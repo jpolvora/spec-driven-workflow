@@ -2033,11 +2033,13 @@ async function runShipPr(options = {}, customExecutor = null) {
           const hasActivePr = Boolean(report.pullRequest && (report.pullRequest.url || report.pullRequest.number));
           const isStepCompleted = report.success || (hasActivePr && report.shipStatus === 'review_pending');
           const existingStep8 = stateData.steps[8] || {};
+          const nowIso = new Date().toISOString();
           stateData.steps[8] = {
             step: 8,
             name: 'pr_preparation',
             status: isStepCompleted ? 'completed' : 'failed',
-            timestamp: new Date().toISOString(),
+            timestamp: nowIso,
+            completedAt: isStepCompleted ? nowIso : (existingStep8.completedAt || null),
             artifact: existingStep8.artifact !== undefined ? existingStep8.artifact : null,
             output: {
               ...(existingStep8.output || {}),
@@ -2057,6 +2059,17 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (report.branchingSync) stateData.branchingSync = report.branchingSync;
           if (report.merge && report.merge.ok === true) {
             stateData.status = 'completed';
+            // CR-001 (round 4): a successful ship/merge supersedes earlier
+            // Step 8 ship failures (tagged or pre-tag untagged), so status
+            // no longer advertises the stale gate error. Preserve warnings
+            // and the untagged 'git push failed:' advisory from sdw-run.
+            if (Array.isArray(stateData.errors)) {
+              stateData.errors = stateData.errors.filter((e) => {
+                if (!e) return false;
+                if (e.warning || Number(e.step) !== 8) return true;
+                return typeof e.error === 'string' && e.error.startsWith('git push failed:');
+              });
+            }
             if (config && config.retro && config.retro.enabled) {
               try {
                 let retroModule = null;
@@ -2111,10 +2124,20 @@ async function runShipPr(options = {}, customExecutor = null) {
         try {
           const stateData = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
           if (!stateData.errors) stateData.errors = [];
+          stateData.status = 'failed';
+          stateData.steps = stateData.steps || {};
+          stateData.steps[8] = {
+            ...(stateData.steps[8] || {}),
+            step: 8,
+            name: 'pr_preparation',
+            status: 'failed',
+            error: err.message
+          };
           stateData.errors.push({
             step: 8,
             timestamp: new Date().toISOString(),
-            error: err.message
+            error: err.message,
+            stepFailure: true
           });
           fs.writeFileSync(stateFilePath, JSON.stringify(stateData, null, 2), 'utf8');
         } catch (e) {}
