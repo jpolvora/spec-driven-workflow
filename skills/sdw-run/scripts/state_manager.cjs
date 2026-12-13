@@ -205,6 +205,35 @@ function recordStepArtifact(targetRoot, runId, stepNum, artifactRelPath) {
   return saveRunState(targetRoot, state);
 }
 
+// Spec 00101 (issue #131): when every step is completed/skipped, the run is
+// delivered regardless of an earlier recorded error for a step that was later
+// redelivered. Reconcile the terminal status to 'completed' and clear the
+// superseded errors (and stale step errors) for completed/skipped steps.
+// Warning entries are history and are preserved. Returns true when the
+// state is terminal-completed (whether or not anything changed).
+function reconcileCompletedState(state) {
+  if (!state || !state.steps) return false;
+  const totalSteps = state.totalSteps || 8;
+  for (let s = 1; s <= totalSteps; s++) {
+    const stepObj = state.steps[s];
+    if (!stepObj || (stepObj.status !== 'completed' && stepObj.status !== 'skipped')) {
+      return false;
+    }
+  }
+  state.status = 'completed';
+  for (let s = 1; s <= totalSteps; s++) {
+    if (state.steps[s].error) delete state.steps[s].error;
+  }
+  if (Array.isArray(state.errors)) {
+    state.errors = state.errors.filter((entry) => {
+      if (!entry || entry.warning) return true;
+      const stepObj = state.steps[entry.step];
+      return !(stepObj && (stepObj.status === 'completed' || stepObj.status === 'skipped'));
+    });
+  }
+  return true;
+}
+
 function updateStepState(targetRoot, runId, stepNum, status, outputData, error, options) {
   const state = loadRunState(targetRoot, runId);
   const now = new Date().toISOString();
@@ -248,6 +277,12 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
     stepObj.error = error;
     state.errors.push({ step: stepNum, timestamp: now, error: String(error) });
     state.status = 'failed';
+  } else {
+    // A step that now completes supersedes any earlier error recorded on it.
+    if ((status === 'completed' || status === 'skipped') && stepObj.error) {
+      delete stepObj.error;
+    }
+    reconcileCompletedState(state);
   }
 
   state.currentStep = stepNum;
@@ -289,6 +324,7 @@ module.exports = {
   recordError,
   recordWarning,
   recordStepArtifact,
+  reconcileCompletedState,
   updateStepState,
   updateTaskState,
   updateGateState
