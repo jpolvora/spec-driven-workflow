@@ -1,11 +1,14 @@
 'use strict';
 
-// Spec 00113 (issue 153), AC1-AC3: sdw-batch records a harness digest per
+// Spec 00113 (issue 153), AC1-AC5: sdw-batch records a harness digest per
 // delegation, detects harness-surface changes between a completed item and
 // the next delegation, prints a reload notice, and records `harnessReload`
 // on the next manifest item, its delegation handoff, its run state, and its
 // Step 2 artifact. The batch and orchestrator protocols must state the
-// host reload obligation in host-driven mode.
+// host reload obligation in host-driven mode. An unchanged harness surface
+// emits no notice and no `harnessReload` record field (AC4), and a
+// harness-changing fake item followed by normal items fires exactly once
+// (AC5).
 //
 // Red-phase contract for the implementation task: tests assert the public
 // behavior only (manifest fields, notice line, delegation seam, sdw-run
@@ -571,5 +574,128 @@ test('00113 AC3: both protocols state the host reload obligation in host-driven 
       obligationLines.some(line => line.includes('host-driven') && /re-read|reload/i.test(line)),
       `${path.basename(file)} states that in host-driven mode the host must re-read/reload before the next delegation`
     );
+  }
+});
+
+test('00113 AC4: an unchanged harness surface across three items emits no notice and no harnessReload record', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    const contexts = [];
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: (context) => {
+        contexts.push(context);
+        writeState(root, context.runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+
+    // Exact silence: no harness-change notice anywhere in the whole run,
+    // across every delegation boundary in the three-item sequence.
+    assert.deepEqual(harnessNotices(logs), []);
+    assert.deepEqual(logs.filter(line => line.includes('reload before next delegation')), []);
+    assert.deepEqual(contexts.map(context => context.harnessReload), [undefined, undefined, undefined]);
+
+    const manifest = readManifest(root);
+    assert.equal(manifest.queue.length, 3);
+    for (const item of manifest.queue) {
+      assert.equal(item.harnessReload, undefined, `${item.slug} carries the exact fallback: no harnessReload field`);
+      assert.equal(
+        Object.prototype.hasOwnProperty.call(item, 'harnessReload'),
+        false,
+        `${item.slug} has no harnessReload property at all when the surface is unchanged`
+      );
+      assert.equal(typeof item.harnessDigest, 'string', `${item.slug} still records its delegation digest`);
+    }
+    assert.equal(manifest.queue[1].harnessDigest, manifest.queue[0].harnessDigest, 'beta reuses the unchanged digest');
+    assert.equal(manifest.queue[2].harnessDigest, manifest.queue[0].harnessDigest, 'gamma reuses the unchanged digest');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC4: a non-harness-only change between items still emits no notice and no harnessReload record', () => {
+  const { root, specs, head0 } = setupGitRepo();
+  try {
+    const contexts = [];
+    let headAfterAlpha = null;
+    const { result, logs } = captureLogs(() => queue.runBatch(specs.slice(0, 2), {
+      root,
+      noSync: true,
+      _invoke: (context) => {
+        contexts.push(context);
+        if (context.specPath.includes('alpha')) {
+          headAfterAlpha = mutateAndCommit(root, NON_HARNESS_FILE, 'feature v2\n', 'alpha changes only non-harness surface');
+        }
+        writeState(root, context.runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+    assert.notEqual(headAfterAlpha, head0, 'premise: HEAD moved between alpha delegation and beta delegation');
+
+    assert.deepEqual(harnessNotices(logs), [], 'a HEAD move outside the harness surface is silent');
+    assert.deepEqual(contexts.map(context => context.harnessReload), [undefined, undefined]);
+
+    const manifest = readManifest(root);
+    assert.equal(manifest.queue[1].harnessReload, undefined, 'beta carries the exact fallback: no harnessReload field');
+    assert.equal(Object.prototype.hasOwnProperty.call(manifest.queue[1], 'harnessReload'), false);
+    assert.equal(
+      manifest.queue[1].harnessDigest,
+      manifest.queue[0].harnessDigest,
+      'the harness digest is unchanged by a non-harness-only commit'
+    );
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC5: a harness-changing fake item followed by normal items fires the notice/record exactly once, then stays silent', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    const contexts = [];
+    let headAfterAlpha = null;
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: (context) => {
+        contexts.push(context);
+        if (context.specPath.includes('alpha')) {
+          headAfterAlpha = commitFiles(root, {
+            [HARNESS_FILE]: "'use strict';\nmodule.exports = { version: 2 };\n",
+            [NON_HARNESS_FILE]: 'feature v2\n'
+          }, 'alpha changes the harness');
+        }
+        writeState(root, context.runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+
+    const expectedRecord = {
+      previousSlug: '00001-alpha',
+      changedFiles: [HARNESS_FILE],
+      atHead: headAfterAlpha
+    };
+    assert.deepEqual(harnessNotices(logs), [
+      `[sdw-batch] Harness changed by 00001-alpha: reload before next delegation: ${HARNESS_FILE}`
+    ], 'exactly one notice for the crossing, naming only the changed harness file');
+
+    assert.equal(contexts[0].harnessReload, undefined, 'the harness-changing item itself carries no record');
+    assert.deepEqual(contexts[1].harnessReload, expectedRecord, 'the normal item after it receives the record');
+    assert.equal(contexts[2].harnessReload, undefined, 'the following normal item carries no record');
+
+    const manifest = readManifest(root);
+    assert.equal(manifest.queue[0].harnessReload, undefined);
+    assert.equal(Object.prototype.hasOwnProperty.call(manifest.queue[0], 'harnessReload'), false);
+    assert.deepEqual(manifest.queue[1].harnessReload, expectedRecord, 'the record lands on the immediate next item');
+    assert.equal(manifest.queue[2].harnessReload, undefined, 'gamma carries the exact fallback: no harnessReload field');
+    assert.equal(Object.prototype.hasOwnProperty.call(manifest.queue[2], 'harnessReload'), false);
+    assert.notEqual(manifest.queue[1].harnessDigest, manifest.queue[0].harnessDigest, 'the digest moved with the harness change');
+    assert.equal(manifest.queue[2].harnessDigest, manifest.queue[1].harnessDigest, 'the digest is stable again after the crossing');
+  } finally {
+    cleanup(root);
   }
 });
