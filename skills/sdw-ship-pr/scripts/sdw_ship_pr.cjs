@@ -433,6 +433,7 @@ function parseArgs(args) {
     commentId: null,
     comment: null,
     runId: null,
+    model: null,
     ackPrepare: null,
     spec: null,
     head: null,
@@ -465,6 +466,10 @@ function parseArgs(args) {
       options.comment = args[++i];
     } else if (arg === '--run-id' && args[i + 1]) {
       options.runId = args[++i];
+    } else if (arg === '--model' && args[i + 1]) {
+      options.model = args[++i];
+    } else if (arg.startsWith('--model=')) {
+      options.model = arg.slice(8);
     } else if (arg === '--ack-prepare' && args[i + 1]) {
       options.ackPrepare = args[++i];
     } else if (arg === '--spec' && args[i + 1]) {
@@ -525,6 +530,44 @@ function parseArgs(args) {
   }
 
   return options;
+}
+
+/**
+ * Resolves the `LLM model:` footer value for a resolution comment (spec 00125).
+ * Order: an explicit acting-agent model (the `--model` value, which carries a
+ * dispatch-envelope model when the caller supplies one), then the shared role
+ * resolution via resolveLlmConfig for the given role, rendered verbatim for
+ * any provider shape. When neither yields a concrete id, the exact unknown
+ * fallback names the config-detected role value; the footer is never omitted
+ * and never fabricates a skill name as a model.
+ */
+function resolveResolutionModel(config, explicitModel, role = 'ship') {
+  const pickConcrete = (value) => {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    return trimmed && trimmed !== 'current' ? trimmed : null;
+  };
+  const explicit = pickConcrete(explicitModel);
+  if (explicit) return explicit;
+
+  let detected = null;
+  try {
+    if (sdwConfig && typeof sdwConfig.resolveLlmConfig === 'function') {
+      const resolved = sdwConfig.resolveLlmConfig(config || {}, role);
+      const model = resolved && typeof resolved === 'object' ? resolved.model : resolved;
+      detected = pickConcrete(model) || (typeof model === 'string' && model.trim() ? model.trim() : null);
+      if (pickConcrete(model)) return pickConcrete(model);
+    }
+  } catch (e) {}
+  if (!detected) {
+    const roleValue = config && config.llmConfig && typeof config.llmConfig === 'object'
+      ? config.llmConfig[role]
+      : undefined;
+    const roleModel = typeof roleValue === 'string' ? roleValue : (roleValue && typeof roleValue === 'object' ? roleValue.model : null);
+    detected = pickConcrete(roleModel) || (typeof roleModel === 'string' && roleModel.trim() ? roleModel.trim() : 'current');
+    if (pickConcrete(roleModel)) return pickConcrete(roleModel);
+  }
+  return `unknown - maybe ${detected} (detected in config.json)`;
 }
 
 /**
@@ -2052,7 +2095,7 @@ async function runShipPr(options = {}, customExecutor = null) {
                   threadId: thread.id,
                   commentId: thread.comments && thread.comments[0] ? thread.comments[0].id : null,
                   comment: summaryNote,
-                  model: 'sdw-ship-pr',
+                  model: resolveResolutionModel(config, options.model, fixerNote ? 'fixer' : 'ship'),
                   dryRun
                 });
 
@@ -2595,7 +2638,7 @@ async function cmdResolveThread(options, customExecutor) {
     threadId,
     commentId: options.commentId || null,
     comment: formattedComment,
-    model: options.model || 'sdw-ship-pr',
+    model: resolveResolutionModel(config, options.model, 'ship'),
     dryRun: Boolean(options.dryRun)
   });
 }
@@ -2731,6 +2774,7 @@ if (require.main === module) {
 module.exports = {
   runShipPr,
   parseArgs,
+  resolveResolutionModel,
   loadConfig,
   locateStateFile,
   resolvePrePrDiscovery,
