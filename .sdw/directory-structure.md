@@ -8,6 +8,7 @@ Baseline directory layout for consumer projects adopting Spec-Driven Workflow:
     ├── config.json              # Main project workflow configuration
     ├── config.schema.json       # JSON Schema definition for config.json validation
     ├── directory-structure.md   # Structural guidelines and directory inventory
+    ├── faults.json              # Fault-injection catalog for skills/sdw-run/scripts/fault_injection.cjs
     ├── specs/                   # Canonical feature specifications (*.md)
     │   ├── index.specs.md       # Centralized specification index and lifecycle tracking table
     │   ├── constitution.md      # Optional Product Constitution router (only when constitution.enabled)
@@ -28,6 +29,7 @@ Baseline directory layout for consumer projects adopting Spec-Driven Workflow:
 - **`.sdw/config.json`**: Primary project configuration defining paths, quality gates, and workflow options.
 - **`.sdw/config.schema.json`**: JSON Schema validating `config.json` structure, data types, and value bounds.
 - **`.sdw/directory-structure.md`**: Textual specification and inventory of the `.sdw` directory hierarchy.
+- **`.sdw/faults.json`**: Optional fault-injection catalog consumed by `skills/sdw-run/scripts/fault_injection.cjs` (the CLI default `--faults` path). Each fault names `id`, a project-relative `file`, an exact `anchor`, a `replacement`, and a `testCommand`; this repo's dogfood set seeds faults in its own critical gates and proves the existing suite detects each one.
 - **`.sdw/specs/`**: Target directory for canonical specifications with EARS acceptance criteria and Definition of Ready.
 - **`.sdw/specs/index.specs.md`**: Centralized specification index registering slugs, titles, lifecycle statuses (`pending`, `completed`, `archived`), and validation health.
 - **`.sdw/specs/constitution.md`**: Optional Product Constitution router maintained by `sdw-project` (only when `constitution.enabled` is true; path configurable via `constitution.file`). A current-state rollup with an area index and implemented-spec ledger, derived only from implemented specifications. It is not a specification and has no registry row.
