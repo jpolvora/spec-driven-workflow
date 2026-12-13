@@ -557,14 +557,14 @@ function buildFixerPrompt(options = {}) {
   lines.push('## Instructions');
   lines.push('1. Surgically edit only the permitted target files to resolve the reported findings.');
   lines.push('2. Run verification checks to confirm fixes are correct and no regressions exist.');
-  lines.push('3. Write the evidence JSON in the exact schema below; `review fix-finish` refuses evidence unless "verification": { "passed": true, "commands": [...] } and the modifiedFiles and findingsFixed fields are present.');
+  lines.push('3. Write the evidence JSON in the exact schema below. `review fix-finish` refuses evidence unless "verification": { "passed": true, "commands": [...] } is present; also record modifiedFiles and findingsFixed so the remediation is auditable.');
   lines.push('');
   lines.push('## Evidence Schema (required by review fix-finish)');
   lines.push('Write the evidence JSON with this exact shape (replace the example values; keep the field names and types):');
   lines.push('```json');
   const exampleFindingIds = findings.map(f => f.id).filter(Boolean);
   const evidenceExample = {
-    modifiedFiles: targetFiles.length > 0 ? targetFiles : ['path/to/modified-file.js'],
+    modifiedFiles: ['path/to/modified-file.js'],
     findingsFixed: exampleFindingIds.length > 0 ? exampleFindingIds : ['CR-001'],
     verification: {
       passed: true,
