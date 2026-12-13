@@ -348,6 +348,60 @@ test('resume: a failed run is delegated again before the registry skip, never ma
   }
 });
 
+for (const variant of ['absent', 'unparsable']) {
+  test(`resume: a failed manifest item with an ${variant === 'absent' ? 'absent' : 'unparsable'} run state is delegated again before the registry skip`, () => {
+    const { root, specs } = setup();
+    try {
+      const config = queue.loadConfig(root);
+      const manifest = queue.createManifest({ specs, options: { batchId: 'batch-failed-missing-state' }, config });
+      manifest.status = 'halted';
+      manifest.queue[0].status = 'failed';
+      manifest.queue[0].runId = 'run-failed';
+      manifest.queue[0].error = 'step 8 exploded';
+      queue.saveManifest(config, manifest);
+      if (variant === 'unparsable') {
+        const stateDir = path.join(root, '.sdw', 'state');
+        fs.mkdirSync(stateDir, { recursive: true });
+        fs.writeFileSync(path.join(stateDir, 'run-failed.state.json'), '{"runId":"run-failed","status":"failed",', 'utf8');
+      }
+      // Absent/unparsable run state reads as null, so the manifest `failed`
+      // status alone must keep the item out of the registry skip (CR-001).
+      writeRegistry(root, [
+        { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+        { prefix: '00002', slug: '00002-beta', status: 'pending' }
+      ]);
+
+      const calls = [];
+      const { result } = captureLogs(() => queue.resumeBatch('batch-failed-missing-state', {
+        root,
+        noSync: true,
+        _invoke: ({ runId, resume }) => {
+          calls.push({ runId, resume });
+          if (runId === 'run-failed') {
+            writeState(root, runId, 'completed', { deliveryCommit: 'recovered-done' });
+            return 0;
+          }
+          writeState(root, runId, 'paused');
+          return 4;
+        }
+      }));
+
+      assert.equal(result, 4, 'the queue advances past alpha and pauses on beta');
+      assert.deepEqual(calls[0], { runId: 'run-failed', resume: false },
+        'the failed recorded run is delegated again with its recorded id, not skipped');
+      const updated = queue.loadManifest(config, 'batch-failed-missing-state');
+      assert.equal(updated.queue[0].status, 'completed',
+        'a failed recorded run is never masked as already_implemented');
+      assert.notEqual(updated.queue[0].status, 'already_implemented');
+      assert.equal(updated.queue[0].runId, 'run-failed');
+      assert.equal(updated.queue[0].deliveryCommit, 'recovered-done');
+      assert.equal(updated.queue[0].error, null);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
+
 test('resume: an already_implemented item with a paused recorded run is resumed, not skipped again', () => {
   const { root, specs } = setup();
   try {

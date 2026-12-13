@@ -985,7 +985,7 @@ function executeQueue(manifest, config, options) {
     const openRunStatuses = ['paused', 'in_progress', 'completed', 'failed'];
     const hasOpenRun = Boolean(item.runId) && (
       (priorRunState && openRunStatuses.includes(priorRunState.status))
-      || ['in_progress', 'awaiting_implementation', 'awaiting_judgment'].includes(item.status)
+      || ['in_progress', 'awaiting_implementation', 'awaiting_judgment', 'failed'].includes(item.status)
     );
     if (!hasOpenRun && item.status !== 'already_implemented' && implemented.has(item.slug)) {
       item.status = 'already_implemented';
