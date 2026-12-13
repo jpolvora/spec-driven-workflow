@@ -20,7 +20,7 @@ declared once in [package.json](package.json).
 |---|---|
 | Skills | 15 `sdw-*` skills, installable with `npx skills` |
 | Pipeline | `sdw-run`: 8 steps from spec to converged PR |
-| Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 8/10) the work loops back for rework |
+| Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 9/10) the work loops back for rework |
 | Runtime | Zero runtime dependencies; Node.js 22 standard library only |
 | SCM | GitHub or Azure DevOps through one provider contract (or `none`, local only) |
 | Agents | OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh |
@@ -135,7 +135,7 @@ flowchart TD
    - Accepts a configured judge (`scoring.judgeCommand`, model/provider/effort/endpoint hints) or defaults to the current agent model, which submits its verdict through `score submit` after Step 5 pauses with exit code 5.
    - Derives the score from per-criterion verdicts (`round(verified / total * 10)`), applies the configurable criticity rubric, and fails closed on zero criteria, an unavailable judge, or a malformed verdict.
    - Persists the scoring artifact `{slug}-step-5.md` with per-criterion verdicts and evidence references.
-   - If the score falls below the required threshold (default `< 8/10`), triggers a feedback re-implementation loop (code 2).
+   - If the score falls below the required threshold (default `< 9/10`), triggers a feedback re-implementation loop (code 2).
 
 6. **Delivery Commit & Quality Guard**
    - Refuses delivery commits if Step 4 is incomplete, any task unaccepted, or any verification gate failed.
