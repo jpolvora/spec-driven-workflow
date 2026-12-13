@@ -49,4 +49,5 @@ artifacts, and named transcripts.
 | 00049 | Agent-Agnostic Transcript Discovery — Environment Facts and Bounded Search |
 | 00079 | SDW Retro Autonomous Candidate Generation and Pipeline Execution Learning |
 | 00109 | Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge |
+| 00111 | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols |
 <!-- /sdw-constitution:managed -->
