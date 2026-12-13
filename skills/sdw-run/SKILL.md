@@ -96,6 +96,7 @@ Orchestrates spec execution from input requirement to delivery commit, automated
    - Run: `node skills/sdw-code-review/scripts/sdw_code_review.cjs run --target <root> [--base <ref>] --report <artifact> [--fix] [--json]`
    - `sdw-code-review` is the sole code review authority; no duplicated internal review instructions.
    - When remediation is required, delegate the findings batch to `sdw-fixer` through a subagent brief carrying the findings file and report path (`node skills/sdw-fixer/scripts/sdw_fixer.cjs run --findings <path> --report <path>`); reviewer and fixer stay separate, never self-approve. Every fixer brief requires a post-fix re-audit of the producers and consumers of every changed field/behavior, scoped to the fix delta, regression tests per finding, and an evidence summary stating which neighboring writers/consumers were re-checked.
+   - Exhaustion recovery: when a submit at the iteration ceiling records `review_failed`, recover with `resume --run-id <id> --review-max-iterations <higher>` to re-dispatch a fresh reviewer at the same round; see [`references/orchestrator_protocol.md`](references/orchestrator_protocol.md) Step 7 for the full sequence and raise-vs-waiver guidance.
    - Done when: Report shows 0 blocking findings (`critical`/`warning`) or fix ceiling reached with residual recorded.
 
 8. **PR Preparation, Delivery & Review Convergence**

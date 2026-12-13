@@ -133,6 +133,7 @@ A failed specification creation is recorded as `{ candidateId, error }` in `fail
 - `--continue-on-error`: the failure is recorded and the queue advances; the final manifest becomes `completed_with_errors` and the command exits `1`.
 - Batch exit codes are `0` (completed), `1` (failure, finished with errors, or paused on `awaiting_merge`), `4`/`5` (propagated pauses). A delegated failure code is recorded in `error`, never re-emitted, so no caller can mistake a failure for a pause.
 - Resuming a batch whose manifest is `completed_with_errors` returns `1` and leaves the manifest unchanged; it never re-labels the batch as `completed`.
+- Review-loop exhaustion: when a delegated run halts at `review_failed` (a capped submit at the iteration ceiling), exhaustion recovery is `sdw-run resume --run-id <id> --review-max-iterations <higher>`, which re-dispatches a fresh reviewer at the same round under the raised ceiling (see `orchestrator_protocol.md` Step 7 for the full sequence and raise-vs-waiver guidance). The queue item stays halted until that single-run resume completes; then resume the batch with `sdw-batch resume`.
 
 ## 6. Summary
 

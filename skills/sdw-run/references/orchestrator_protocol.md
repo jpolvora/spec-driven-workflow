@@ -273,6 +273,16 @@ Step 7 evaluates code quality, standards compliance, and defect classes followin
 - **CLI mode (`codeReview.mode: "cli"`):** Executes legacy deterministic review checks using `sdw_code_review.cjs` against `baseCommit`.
 - **Command mode (`codeReview.mode: "command"`):** Executes custom external runner defined in `codeReview.command`.
 
+### Review-loop exhaustion recovery
+
+When a submitted report reaches `maxIterations` with blocking findings, that exhaustion halts Step 7 before any fixer envelope is dispatched. The recovery sequence is:
+
+1. Submit the capped report (`review submit`); at the ceiling this submit records `review_failed`.
+2. Resume with a raised ceiling: `node skills/sdw-run/scripts/sdw_run.cjs resume --run-id <id> --review-max-iterations <higher>` (for example `7` when the default ceiling `5` was exhausted). The raised value overwrites the recorded `maxIterations` at dispatch.
+3. Resume re-dispatches a fresh-context reviewer at the same round (the round is not advanced). The fixer loop resumes when that fresh reviewer reports blocking findings under the raised ceiling; zero blocking findings advances to Step 8 as usual.
+
+When to raise the ceiling: raising it is appropriate when residual findings are still being reduced each round and another fresh review-fix cycle is likely to clear them. When residual findings are not converging, or represent accepted risk or false positives, do not raise by default: leave the run at `review_failed` and seek a maintainer waiver decision on the residual findings instead (the maintainer decides whether to waive, fix manually outside the loop, or authorize a raised ceiling).
+
 ### Delegation Contract
 - **Invocation:** `node skills/sdw-code-review/scripts/sdw_code_review.cjs run --target <root> [--base <ref>] --report <artifactsDir>/<slug>-step-7.md [--fix] [--json]`
   (or inline in the host agent with the same CLI contract).
