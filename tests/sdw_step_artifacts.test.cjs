@@ -287,3 +287,36 @@ test('sdw-step-artifacts - AC10: Persistence failure logs warning and records er
     fs.rmSync(repoRoot, { recursive: true, force: true });
   }
 });
+
+test('00106 CR-001 regression: Step 5 artifact absent minScore renders Required Score 9/10, explicit 8 preserved', () => {
+  const repoRoot = setupTestRepo();
+  try {
+    const slug = '00106-cr001-required-score';
+    const runId = `run-${Date.now()}-${slug}`;
+
+    const rel = artifactWriter.writeStep5Artifact({
+      targetRoot: repoRoot,
+      specSlug: slug,
+      runId,
+      scoreReport: { score: 8, passed: false, totalAcs: 5, verifiedCount: 4, failingCount: 1 },
+      dagPlan: { tasks: [] }
+    });
+    assert.ok(rel, 'Step 5 artifact is persisted for an absent-minScore report');
+    const absentContent = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+    assert.ok(absentContent.includes('- **Required Score:** 9/10'), 'absent report minScore renders the 9/10 required score');
+    assert.ok(!absentContent.includes('- **Required Score:** 8/10'), 'absent report minScore no longer renders the old 8/10 required score');
+
+    const explicitRel = artifactWriter.writeStep5Artifact({
+      targetRoot: repoRoot,
+      specSlug: slug,
+      runId,
+      scoreReport: { score: 8, minScore: 8, passed: true, totalAcs: 5, verifiedCount: 4, failingCount: 1 },
+      dagPlan: { tasks: [] }
+    });
+    assert.strictEqual(explicitRel, rel);
+    const explicitContent = fs.readFileSync(path.join(repoRoot, explicitRel), 'utf8');
+    assert.ok(explicitContent.includes('- **Required Score:** 8/10'), 'explicit report minScore 8 is rendered as-is');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});

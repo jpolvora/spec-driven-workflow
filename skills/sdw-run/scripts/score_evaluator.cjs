@@ -483,7 +483,7 @@ function validateVerdict(raw, options) {
  */
 function applyVerdict(verdict, options) {
   const acs = (options && options.acs) || [];
-  const minScore = options && options.minScore !== undefined ? options.minScore : 8;
+  const minScore = options && options.minScore !== undefined ? options.minScore : 9;
   const judgeMeta = (options && options.judge) || {};
 
   const byId = {};

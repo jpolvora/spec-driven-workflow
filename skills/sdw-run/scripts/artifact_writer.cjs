@@ -215,7 +215,7 @@ function writeStep5Artifact(options) {
     md += `## Conformance Score\n\n`;
     const report = scoreReport || {};
     md += `- **Score:** ${report.score !== undefined ? report.score : 0}/10\n`;
-    md += `- **Required Score:** ${report.minScore !== undefined ? report.minScore : 8}/10\n`;
+    md += `- **Required Score:** ${report.minScore !== undefined ? report.minScore : 9}/10\n`;
     md += `- **Result:** ${report.passed ? 'PASSED' : 'FAILED'}\n`;
     md += `- **Total Acceptance Criteria:** ${report.totalAcs || 0}\n`;
     md += `- **Verified Acceptance Criteria:** ${report.verifiedCount || 0}\n`;

@@ -371,3 +371,30 @@ test('Judge config validation rejects unknown criticity and non-string model fie
   assert.equal(judge.criticity, 'strict', 'Criticity defaults to strict');
   assert.equal(judge.mode, 'agent', 'Without a command the judge is the current agent model instance');
 });
+
+test('00106 CR-001 regression: applyVerdict absent minScore resolves to 9, explicit 8 preserved', () => {
+  const acs = [1, 2, 3, 4, 5].map(n => ({ id: `AC${n}`, text: `Criterion ${n}` }));
+  const verdict = {
+    score: 8,
+    verdicts: acs.map((ac, i) => ({
+      id: ac.id,
+      verdict: i < 4 ? 'verified' : 'failed',
+      evidence: `evidence-${i + 1}`
+    })),
+    notes: 'four of five criteria verified'
+  };
+
+  const absent = scoreEvaluator.applyVerdict(verdict, { acs });
+  assert.equal(absent.score, 8, 'four of five verified criteria derive score 8');
+  assert.equal(absent.minScore, 9, 'absent minScore resolves to exactly 9');
+  assert.equal(absent.passed, false, 'score 8 fails the absent-minScore gate at 9');
+  assert.match(absent.feedback, /minimum required: 9\/10/, 'feedback states the 9/10 required threshold');
+
+  const undefinedMin = scoreEvaluator.applyVerdict(verdict, { acs, minScore: undefined });
+  assert.equal(undefinedMin.minScore, 9, 'explicitly undefined minScore resolves to exactly 9');
+  assert.equal(undefinedMin.passed, false, 'score 8 fails when minScore is undefined');
+
+  const explicit = scoreEvaluator.applyVerdict(verdict, { acs, minScore: 8 });
+  assert.equal(explicit.minScore, 8, 'explicit minScore 8 is preserved');
+  assert.equal(explicit.passed, true, 'score 8 passes an explicit minScore of 8');
+});

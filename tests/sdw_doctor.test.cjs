@@ -205,10 +205,18 @@ test('sdw-doctor: canonical repository passes the upstream audit', () => {
   assert.equal(result.presentSkills.length, EXPECTED_SKILLS.length);
 });
 
-test('00106 AC1: doctor smoke default config seeds scoreMin 9', () => {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs'), 'utf8');
-  assert.match(source, /scoreMin:\s*9\b/, 'doctor default config fixture seeds scoreMin 9');
-  assert.doesNotMatch(source, /scoreMin:\s*8\b/, 'doctor default config no longer seeds the old scoreMin 8');
+test('00106 AC1/CR-002 regression: doctor smoke emits a config whose scoreMin is 9', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const result = runSmokeTest({ root: repoRoot, keep: true, timeoutMs: 180000 });
+  const projectDir = result.projectRoot;
+  try {
+    assert.ok(projectDir && projectDir !== repoRoot, 'runSmokeTest with keep returns the emitted smoke project directory');
+    const config = JSON.parse(fs.readFileSync(path.join(projectDir, '.sdw', 'config.json'), 'utf8'));
+    assert.equal(config.scoreMin, 9, 'doctor smoke emitted config seeds scoreMin 9');
+    assert.notEqual(config.scoreMin, 8, 'doctor smoke emitted config no longer seeds the old scoreMin 8');
+  } finally {
+    if (projectDir && projectDir !== repoRoot) fs.rmSync(projectDir, { recursive: true, force: true });
+  }
 });
 
 test('sdw-doctor: issue report captures errors and suggestions', () => {
