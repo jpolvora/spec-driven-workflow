@@ -111,7 +111,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00111 | 00111-us-149-retro-retro-005-document-review | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols | completed | medium | github | 2026-12-13 | PASS | - |
 | 00112 | 00112-us-151-after-promoting-a-sandboxed-run | After promoting a sandboxed run, ask developer whether to remove the promoted sandbox files | completed | medium | github | 2026-12-13 | PASS | - |
 | 00113 | 00113-us-153-sdw-batch-guarantee-next-run-rel | sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00114 | 00114-us-154-website-dedicated-page-rendering | Website: dedicated page rendering the current constitution, linked from the main page | pending | medium | github | 2026-12-13 | PASS | - |
+| 00114 | 00114-us-154-website-dedicated-page-rendering | Website: dedicated page rendering the current constitution, linked from the main page | completed | medium | github | 2026-12-13 | PASS | - |
 | 00115 | 00115-us-156-claude-ship-patterns-analyze-and | Claude Ship patterns: analyze and apply low-effort, high-impact ship/review improvements | pending | medium | github | 2026-12-13 | PASS | - |
 | 00116 | 00116-us-157-fault-injection-gate-prove-tests | Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018) | completed | medium | github | 2026-12-13 | PASS | - |
 
