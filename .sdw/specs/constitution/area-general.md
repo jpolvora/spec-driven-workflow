@@ -78,4 +78,5 @@ dispatch, and model configuration.
 | 00104 | Constitution area inference misassigns specs by incidental title keywords |
 | 00101 | Run state status stays failed after successful direct ship and merge |
 | 00105 | Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit |
+| 00116 | Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018) |
 <!-- /sdw-constitution:managed -->
