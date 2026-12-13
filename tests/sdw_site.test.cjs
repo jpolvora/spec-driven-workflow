@@ -27,6 +27,12 @@ const skillsDir = path.join(repoRoot, 'skills');
 const readmePath = path.join(repoRoot, 'README.md');
 const featuresPath = path.join(repoRoot, 'FEATURES.md');
 const packageJsonPath = path.join(repoRoot, 'package.json');
+// Spec 00114: constitution sources are maintained by sdw-project at
+// .sdw/specs/constitution.md plus .sdw/specs/constitution/area-*.md; the
+// dedicated page is generated from them into docs/ at build time.
+const constitutionPath = path.join(repoRoot, '.sdw', 'specs', 'constitution.md');
+const constitutionAreasDir = path.join(repoRoot, '.sdw', 'specs', 'constitution');
+const constitutionPagePath = path.join(docsDir, 'constitution.html');
 
 // Group map from the spec Generator contract (Notes).
 const SKILL_GROUPS = {
@@ -81,6 +87,153 @@ function skillsOnDisk() {
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(skillsDir, entry.name, 'SKILL.md')))
     .map((entry) => entry.name)
     .sort();
+}
+
+function decodeHtmlEntities(text) {
+  return text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&');
+}
+
+// Visible text of a rendered page: tags become spaces, entities decoded,
+// whitespace collapsed, so Markdown source lines can be compared against
+// the rendered output without pinning the renderer's tag layout.
+function htmlToText(html) {
+  return decodeHtmlEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+// Plain-text equivalent of one Markdown source line: heading/list/table
+// markers, link destinations, emphasis, and code ticks dropped; link text,
+// code-span text, and table cell text kept. HTML comments and fence or
+// rule lines yield '' and are skipped by the freshness assertions.
+function markdownLineToText(line) {
+  let text = line.trim();
+  if (!text || text.startsWith('<!--') || /^(`{3,}|~{3,})/.test(text) || /^[-*_]{3,}$/.test(text)) return '';
+  text = text.replace(/^#{1,6}\s+/, '');
+  text = text.replace(/^>\s?/, '');
+  text = text.replace(/^[-*+]\s+/, '');
+  text = text.replace(/^\d+[.)]\s+/, '');
+  if (text.includes('|')) {
+    text = text.split('|').map((cell) => cell.trim())
+      .filter((cell) => cell && !/^:?-{3,}:?$/.test(cell))
+      .join(' ');
+  }
+  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
+  text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  text = text.replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1');
+  text = text.replace(/\*\*([^*]+)\*\*/g, '$1');
+  text = text.replace(/`([^`]*)`/g, '$1');
+  text = text.replace(/\*([^*]+)\*/g, '$1');
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function constitutionSourceFiles() {
+  assert.ok(fs.existsSync(constitutionPath), 'constitution source .sdw/specs/constitution.md must exist (sdw-project producer)');
+  assert.ok(
+    fs.existsSync(constitutionAreasDir) && fs.statSync(constitutionAreasDir).isDirectory(),
+    'constitution areas dir .sdw/specs/constitution/ must exist (sdw-project producer)'
+  );
+  const areas = fs.readdirSync(constitutionAreasDir)
+    .filter((name) => /^area-.*\.md$/.test(name))
+    .sort();
+  assert.ok(areas.length > 0, 'constitution sources must include at least one area-*.md file');
+  return [constitutionPath, ...areas.map((name) => path.join(constitutionAreasDir, name))];
+}
+
+// First anchor in html whose href resolves (relative to fromDir) onto
+// targetPath and whose visible text is non-empty; returns its raw href.
+function relativeAnchorHref(html, fromDir, targetPath) {
+  for (const match of html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
+    const hrefMatch = match[0].match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    if (!hrefMatch) continue;
+    const href = hrefMatch[1] ?? hrefMatch[2];
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) continue;
+    const resolved = path.resolve(fromDir, decodeURIComponent(href.split(/[?#]/)[0]));
+    if (resolved !== targetPath) continue;
+    if (!htmlToText(match[1])) continue;
+    return href;
+  }
+  return null;
+}
+
+// Scratch fixture root (os.tmpdir(), real tree never mutated): verbatim
+// copy of skills/, a minimal docs/index.html with the generator markers,
+// a fixture package.json, and optionally fixture constitution sources.
+function makeConstitutionFixture(t, { withConstitution = true } = {}) {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-site-constitution-00114-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  for (const dirName of skillsOnDisk()) {
+    const targetDir = path.join(fixtureRoot, 'skills', dirName);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(path.join(skillsDir, dirName, 'SKILL.md'), path.join(targetDir, 'SKILL.md'));
+  }
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.writeFileSync(
+    path.join(fixtureRoot, 'docs', 'index.html'),
+    [
+      '<!doctype html><html><head><title>fixture</title></head><body>',
+      '<!-- BEGIN GENERATED: skills catalog -->',
+      '<!-- END GENERATED: skills catalog -->',
+      '<!-- BEGIN GENERATED: skills data -->',
+      '<!-- END GENERATED: skills data -->',
+      '<footer><p>Version <!-- BEGIN GENERATED: footer version --><span id="site-version"></span><!-- END GENERATED: footer version --></p></footer>',
+      '</body></html>'
+    ].join('\n'),
+    'utf8'
+  );
+  const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  fs.writeFileSync(
+    path.join(fixtureRoot, 'package.json'),
+    JSON.stringify({ name: pkg.name, version: '9.9.9-fixture' }, null, 2),
+    'utf8'
+  );
+  if (withConstitution) {
+    const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+    fs.mkdirSync(path.join(specsDir, 'constitution'), { recursive: true });
+    fs.writeFileSync(
+      path.join(specsDir, 'constitution.md'),
+      [
+        '# Product Constitution fixture',
+        '',
+        'Fixture constitution main token constitution-fixture-main-token-00114.',
+        ''
+      ].join('\n'),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(specsDir, 'constitution', 'area-fixture-alpha.md'),
+      [
+        '## Area fixture alpha',
+        '',
+        'Fixture area alpha token constitution-fixture-alpha-token-00114.',
+        ''
+      ].join('\n'),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(specsDir, 'constitution', 'area-fixture-beta.md'),
+      [
+        '## Area fixture beta',
+        '',
+        'Fixture area beta token constitution-fixture-beta-token-00114.',
+        ''
+      ].join('\n'),
+      'utf8'
+    );
+  }
+  return fixtureRoot;
+}
+
+function runGeneratorOn(root, extraArgs = []) {
+  return spawnSync(process.execPath, [generatorPath, '--root', root, ...extraArgs], {
+    cwd: root,
+    encoding: 'utf8',
+    env: process.env
+  });
 }
 
 test('AC1: site is served as static files from docs/ with stylesheet and script assets', () => {
@@ -353,4 +506,114 @@ test('AC8: generator exists, uses Node stdlib only, and generates cards for a sc
   assert.ok(generated.includes('Orchestration'), 'generated sdw-run card must show its Orchestration group badge');
   assert.ok(generated.includes('sdw-rules'), 'generated output must contain a card for sdw-rules');
   assert.ok(generated.includes('Foundation'), 'generated sdw-rules card must show its Foundation group badge');
+});
+
+// --- Spec 00114: dedicated constitution page (AC1-AC3) ---
+// The page must be generated by scripts/build-site.cjs from the
+// sdw-project-maintained sources (.sdw/specs/constitution.md and
+// .sdw/specs/constitution/area-*.md), never hand-copied into docs/, and
+// the committed page must match those sources (freshness, AC3).
+
+test('00114 AC1/AC3: committed docs/constitution.html renders every constitution source line (freshness)', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC1 dedicated constitution page)');
+  const rendered = htmlToText(page);
+  assert.ok(rendered.length > 0, 'constitution page must render non-empty visible text');
+  for (const sourceFile of constitutionSourceFiles()) {
+    const rel = path.relative(repoRoot, sourceFile);
+    const lines = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/);
+    lines.forEach((rawLine, index) => {
+      const expected = markdownLineToText(rawLine);
+      if (!expected || /^[-_=*]{3,}$/.test(expected)) return;
+      assert.ok(
+        rendered.includes(expected),
+        `docs/constitution.html must render ${rel}:${index + 1} without regeneration drift; missing rendered text: ${expected}`
+      );
+    });
+  }
+});
+
+test('00114 AC2/AC3: main page links relatively to the constitution page and it links relatively back, both resolving on disk', () => {
+  const indexHtml = readRequired(indexPath, 'docs/index.html (00114 AC2 main page)');
+  const constitutionHtml = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC2 constitution page)');
+  const forwardHref = relativeAnchorHref(indexHtml, docsDir, constitutionPagePath);
+  assert.ok(forwardHref !== null, 'docs/index.html must carry a visible anchor resolving to docs/constitution.html');
+  assert.match(forwardHref, /^\.\/?constitution\.html$/, 'main-page constitution link must be the relative URL constitution.html (or ./constitution.html), not absolute or external');
+  assert.ok(fs.existsSync(path.resolve(docsDir, forwardHref)), 'main-page constitution link must resolve to an existing file');
+  const backHref = relativeAnchorHref(constitutionHtml, docsDir, indexPath);
+  assert.ok(backHref !== null, 'docs/constitution.html must carry a visible anchor resolving back to docs/index.html');
+  assert.match(backHref, /^\.\/?index\.html$/, 'constitution-page back link must be the relative URL index.html (or ./index.html), not absolute or external');
+  assert.ok(fs.existsSync(path.resolve(docsDir, backHref)), 'constitution-page back link must resolve to an existing file');
+});
+
+test('00114 AC1: generator creates docs/constitution.html in a scratch tree from fixture constitution sources', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePagePath = path.join(fixtureRoot, 'docs', 'constitution.html');
+  assert.ok(!fs.existsSync(fixturePagePath), 'fixture must start without docs/constitution.html so generation is proven');
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = readRequired(fixturePagePath, 'fixture docs/constitution.html (00114 AC1 generated page)');
+  assert.ok(generated.includes('constitution-fixture-main-token-00114'), 'generated page must render the fixture constitution.md token (build-time generation, not a committed copy)');
+  assert.ok(generated.includes('constitution-fixture-alpha-token-00114'), 'generated page must render the fixture area-fixture-alpha.md token');
+  assert.ok(generated.includes('constitution-fixture-beta-token-00114'), 'generated page must render the fixture area-fixture-beta.md token');
+});
+
+test('00114 AC1/AC3: regeneration picks up changed sources and recreates a deleted page (repeated attempts)', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePagePath = path.join(fixtureRoot, 'docs', 'constitution.html');
+  const fixtureMainPath = path.join(fixtureRoot, '.sdw', 'specs', 'constitution.md');
+
+  const first = runGeneratorOn(fixtureRoot);
+  assert.equal(first.status, 0, `first generator run must exit 0, got ${first.status}: ${first.stdout}${first.stderr}`);
+  assert.ok(
+    fs.readFileSync(fixturePagePath, 'utf8').includes('constitution-fixture-main-token-00114'),
+    'first generated page must contain the initial fixture token'
+  );
+
+  const mutated = fs.readFileSync(fixtureMainPath, 'utf8')
+    .replace('constitution-fixture-main-token-00114', 'constitution-fixture-updated-token-00114');
+  assert.ok(mutated.includes('constitution-fixture-updated-token-00114'), 'fixture mutation must install the updated token');
+  fs.writeFileSync(fixtureMainPath, mutated, 'utf8');
+
+  const second = runGeneratorOn(fixtureRoot);
+  assert.equal(second.status, 0, `second generator run after a source change must exit 0, got ${second.status}: ${second.stdout}${second.stderr}`);
+  const regenerated = fs.readFileSync(fixturePagePath, 'utf8');
+  assert.ok(regenerated.includes('constitution-fixture-updated-token-00114'), 'regenerated page must contain the updated token exactly');
+  assert.ok(!regenerated.includes('constitution-fixture-main-token-00114'), 'regenerated page must not retain the superseded initial token');
+
+  fs.rmSync(fixturePagePath);
+  assert.equal(fs.existsSync(fixturePagePath), false, 'deleted fixture page must be absent before the third run');
+  const third = runGeneratorOn(fixtureRoot);
+  assert.equal(third.status, 0, `third generator run after deleting the page must exit 0, got ${third.status}: ${third.stdout}${third.stderr}`);
+  assert.ok(
+    fs.readFileSync(fixturePagePath, 'utf8').includes('constitution-fixture-updated-token-00114'),
+    'generator must recreate a deleted constitution page from the current sources'
+  );
+});
+
+test('00114 AC1: with no constitution sources the build still succeeds and omits the page (graceful fallback)', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t, { withConstitution: false });
+  assert.ok(
+    !fs.existsSync(path.join(fixtureRoot, '.sdw', 'specs', 'constitution.md')),
+    'fixture must omit constitution sources for the graceful-degradation case'
+  );
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit exactly 0 when constitution sources are absent, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generatedIndex = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  assert.ok(generatedIndex.includes('sdw-run'), 'generator must still generate the skills catalog when constitution sources are absent');
+  assert.equal(
+    fs.existsSync(path.join(fixtureRoot, 'docs', 'constitution.html')),
+    false,
+    'with no constitution sources the exact fallback is omission: no docs/constitution.html may be created'
+  );
+});
+
+test('00114 AC1: generator rejects an unknown option with exit 1 and a descriptive message (input rejection)', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const proc = runGeneratorOn(fixtureRoot, ['--bogus-00114']);
+  assert.equal(proc.status, 1, `generator must exit exactly 1 on an unknown option, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const output = `${proc.stdout}\n${proc.stderr}`;
+  assert.ok(
+    output.includes('unknown argument: --bogus-00114'),
+    `rejection output must name the exact unknown argument, got: ${output}`
+  );
 });
