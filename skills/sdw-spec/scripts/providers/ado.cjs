@@ -10,7 +10,8 @@ const {
   htmlToMarkdown,
   assertResolutionComment,
   extractAcceptanceCriteria,
-  cliFailure
+  cliFailure,
+  validateCloseIssueInput
 } = require('./base.cjs');
 
 // Spec 00080: both Azure DevOps URL shapes carry the organization and project,
@@ -463,6 +464,24 @@ class AzureDevOpsProvider extends ScmProvider {
       return { merged: true, dryRun: false, prNumber: Number(prNumber) };
     } catch (err) {
       throw cliFailure('Azure DevOps mergePullRequest', err);
+    }
+  }
+
+  /**
+   * Completes a work item (state Closed) with an optional delivery-reference
+   * discussion comment.
+   */
+  async closeIssue(options = {}) {
+    const { issueId, comment, dryRun } = validateCloseIssueInput(options);
+    if (dryRun) {
+      return { closed: true, dryRun: true, issueId };
+    }
+    const commentArg = comment ? ` --discussion "${comment.replace(/(["\\$`])/g, '\\$1')}"` : '';
+    try {
+      this.executor(`az boards work-item update --id ${issueId} --state Closed${commentArg}`);
+      return { closed: true, dryRun: false, issueId };
+    } catch (err) {
+      throw cliFailure('Azure DevOps closeIssue', err);
     }
   }
 }

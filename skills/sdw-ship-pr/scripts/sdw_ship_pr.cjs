@@ -162,6 +162,78 @@ function resolveIssueLink(projectRoot, specSlug) {
   return empty;
 }
 
+// Spec 00109 (RETRO-003): close the spec's source tracker item once its pull
+// request is observed MERGED (any target branch). GitHub only auto-closes
+// closing-keyword issues on merge to the default branch, so an
+// integration-branch merge left delivered work open. The record is exactly
+// { status, issueId, provider, prNumber, reason }: closed/already_closed
+// carry reason null; skipped carries an exact reason and never mutates the
+// tracker; missing/failed name the error without rewriting the landed merge.
+function normalizeClosureProvider(name) {
+  const norm = String(name || '').trim().toLowerCase();
+  if (norm === 'github' || norm === 'gh') return 'github';
+  if (norm === 'ado' || norm === 'azure-devops' || norm === 'azure_devops' || norm === 'az') return 'ado';
+  return null;
+}
+
+const CLOSURE_MISSING_RE = /could not resolve|not found|does not exist/i;
+
+async function reconcileIssueClosure({ issueLink, scmProviderName, prNumber, prUrl, dryRun, merged, provider, createProvider }) {
+  const record = (status, issueId, providerLabel, reason) => ({ status, issueId, provider: providerLabel, prNumber, reason });
+  try {
+    const rawIssueId = issueLink && (issueLink.sourceIssue || issueLink.id);
+    const issueId = rawIssueId && /^\d+$/.test(String(rawIssueId).trim()) ? String(rawIssueId).trim() : null;
+    const trackerProvider = normalizeClosureProvider(issueLink && issueLink.provider);
+    if (!issueId || !trackerProvider) {
+      return record('skipped', null, null, 'specification has no tracker-backed source issue');
+    }
+    const providerLabel = normalizeClosureProvider(scmProviderName) || trackerProvider;
+    if (dryRun) {
+      return record('skipped', issueId, providerLabel, 'dry-run');
+    }
+    if (!merged) {
+      return record('skipped', issueId, providerLabel, 'pull request not observed as MERGED');
+    }
+    let closureProvider = provider || null;
+    if (!closureProvider && typeof createProvider === 'function') {
+      try { closureProvider = createProvider(); } catch (e) { closureProvider = null; }
+    }
+    if (!closureProvider || typeof closureProvider.closeIssue !== 'function') {
+      return record('failed', issueId, providerLabel, `closeIssue is not available for provider "${providerLabel}"`);
+    }
+    if (typeof closureProvider.fetchWorkItem === 'function') {
+      try {
+        const item = await closureProvider.fetchWorkItem(issueId);
+        const state = String((item && item.state) || '').trim().toLowerCase();
+        if (state === 'closed') {
+          return record('already_closed', issueId, providerLabel, null);
+        }
+      } catch (fetchErr) {
+        if (CLOSURE_MISSING_RE.test(fetchErr && fetchErr.message ? fetchErr.message : String(fetchErr))) {
+          return record('missing', issueId, providerLabel, fetchErr.message);
+        }
+        // Any other fetch failure does not block the close attempt below.
+      }
+    }
+    const comment = prUrl
+      ? `Delivered by ${prUrl}`
+      : `Delivered by pull request #${prNumber}`;
+    const repo = trackerProvider === 'github' ? (issueLink.sourceRepo || undefined) : undefined;
+    try {
+      await closureProvider.closeIssue({ issueId, repo, comment });
+      return record('closed', issueId, providerLabel, null);
+    } catch (closeErr) {
+      const message = closeErr && closeErr.message ? closeErr.message : String(closeErr);
+      return record(CLOSURE_MISSING_RE.test(message) ? 'missing' : 'failed', issueId, providerLabel, message);
+    }
+  } catch (err) {
+    const rawIssueId = issueLink && (issueLink.sourceIssue || issueLink.id);
+    const issueId = rawIssueId && /^\d+$/.test(String(rawIssueId).trim()) ? String(rawIssueId).trim() : null;
+    const providerLabel = issueId ? (normalizeClosureProvider(scmProviderName) || normalizeClosureProvider(issueLink && issueLink.provider)) : null;
+    return record('failed', issueId, providerLabel, err && err.message ? err.message : String(err));
+  }
+}
+
 function stripClosingKeywordLines(text) {
   return String(text || '')
     .split(/\r?\n/)
@@ -1029,6 +1101,7 @@ async function runShipPr(options = {}, customExecutor = null) {
     merge: options.merge
       ? { requested: true, attempted: false, ok: null, reason: 'delivery did not reach merge step' }
       : null,
+    issueClosure: null,
     branchingSync: null,
     reviewConvergence: {
       enabled: scmCodeReviewEnabled,
@@ -2108,6 +2181,28 @@ async function runShipPr(options = {}, customExecutor = null) {
       }
     }
 
+    // Step 4.7: Source-issue closure on observed MERGED (spec 00109).
+    // Discharge uses only observations already made above: this run's own
+    // --merge observation (mergeAccepted) or the sync observer's read of a
+    // later maintainer merge (prMerged). A closure failure is recorded on
+    // the report and never rewrites the landed delivery.
+    if (report.pullRequest && report.pullRequest.number !== null && report.pullRequest.number !== undefined && String(report.pullRequest.number).trim() !== '') {
+      const rawPrNumber = report.pullRequest.number;
+      const closurePrNumber = /^\d+$/.test(String(rawPrNumber).trim()) ? Number(String(rawPrNumber).trim()) : rawPrNumber;
+      report.issueClosure = await reconcileIssueClosure({
+        issueLink,
+        scmProviderName,
+        prNumber: closurePrNumber,
+        prUrl: report.pullRequest.url || null,
+        dryRun,
+        merged: Boolean(mergeAccepted || prMerged),
+        provider: providerEarly || mergeObserver || null,
+        createProvider: () => (scmContract && typeof scmContract.createScmProvider === 'function' && scmProviderName && scmProviderName !== 'none')
+          ? scmContract.createScmProvider(scmProviderName, { executor })
+          : null
+      });
+    }
+
     // Step 5: State Persistence (never in dry-run: AC13 forbids writing run state)
     if (options.runId && !dryRun) {
       const stateFilePath = locateStateFile(projectRoot, options.runId, specSlug, config);
@@ -2136,6 +2231,7 @@ async function runShipPr(options = {}, customExecutor = null) {
               adaptedActivePr: Boolean(report.adaptedActivePr),
               pushedBranch: report.pushed ? head : null,
               merge: report.merge || null,
+              issueClosure: report.issueClosure || null,
               branchingSync: report.branchingSync || null,
               reviewConvergence: report.reviewConvergence
             }
