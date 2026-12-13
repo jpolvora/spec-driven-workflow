@@ -112,8 +112,17 @@ function extractSpecNamedTargetFiles(specContent, targetRoot) {
 
 /** True when the clause ending at the token negates the edit ("not ... `AGENTS.md`"). */
 function isProhibitedByClause(text, tokenIndex) {
-  const clause = text.slice(Math.max(0, text.lastIndexOf(';', tokenIndex) + 1), tokenIndex);
-  return /\b(not|never|avoid|without|no)\b/i.test(clause);
+  const before = text.slice(0, tokenIndex);
+  let start = Math.max(before.lastIndexOf(';') + 1, before.lastIndexOf(',') + 1);
+  // A sentence period opens a new clause; requiring trailing whitespace keeps
+  // the dot in a preceding `README.md` token from doing so.
+  for (const match of before.matchAll(/\.\s+/g)) start = Math.max(start, match.index + match[0].length);
+  // A coordinating clause ("and shall update ...") governs the token, so only
+  // negation inside that clause counts; a following "not" stays in the slice.
+  for (const match of before.matchAll(/\b(?:and|but)\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
+    start = Math.max(start, match.index);
+  }
+  return /\b(not|never|avoid|without|no)\b/i.test(before.slice(start));
 }
 
 function parseAcceptanceCriteria(specContent) {

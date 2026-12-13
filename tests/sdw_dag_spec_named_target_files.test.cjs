@@ -208,3 +208,53 @@ test('AC1 negative: a prohibited root doc named by an AC is not fenced', () => {
   const files = implTargetFiles(plan);
   assert.ok(!files.includes('AGENTS.md'), 'prohibited root doc is not a target');
 });
+
+test('AC1 regression: an unrelated earlier negation does not omit a doc updated in a coordinating clause', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall not expose secrets and shall update `README.md`.'
+  ]);
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(files.includes('README.md'), 'README.md updated in a positive coordinating clause is a target');
+});
+
+test('AC1 regression: negated and positive docs in one AC resolve per clause', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall not duplicate it in `AGENTS.md` and shall update `README.md`.'
+  ]);
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(!files.includes('AGENTS.md'), 'AGENTS.md in the negated clause is not a target');
+  assert.ok(files.includes('README.md'), 'README.md in the positive clause is a target');
+});
+
+test('AC1 regression: semicolon-separated clauses resolve per clause', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall not duplicate it in `AGENTS.md`; the system shall update `README.md`.'
+  ]);
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(!files.includes('AGENTS.md'), 'AGENTS.md in the semicolon-negated clause is not a target');
+  assert.ok(files.includes('README.md'), 'README.md in the following clause is a target');
+});
