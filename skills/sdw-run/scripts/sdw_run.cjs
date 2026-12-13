@@ -125,7 +125,8 @@ function parseArgs(args) {
     skillsRoot: null,
     implementationMode: null,
     refineMode: false,
-    newRun: false
+    newRun: false,
+    ackPrepare: undefined
   };
 
   const positional = [];
@@ -189,6 +190,8 @@ function parseArgs(args) {
     else if (arg.startsWith('--review-max-iterations=')) result.reviewMaxIterations = parseInt(arg.slice(24), 10);
     else if (arg === '--reason') result.reason = args[++i];
     else if (arg.startsWith('--reason=')) result.reason = arg.slice(9);
+    else if (arg === '--ack-prepare') result.ackPrepare = args[++i] || '';
+    else if (arg.startsWith('--ack-prepare=')) result.ackPrepare = arg.slice(14);
     else if (arg === '--spec') result.spec = args[++i];
     else if (arg.startsWith('--spec=')) result.spec = arg.slice(7);
     else if (arg === '--step') result.step = parseInt(args[++i], 10);
@@ -237,6 +240,16 @@ function parseArgs(args) {
   }
 
   return result;
+}
+
+// --ack-prepare is optional; when present it must carry a non-empty note
+// (spec 00100 AC1). Absent (undefined/null) forwards nothing at Step 8.
+function ackPrepareError(options) {
+  if (!options || options.ackPrepare === undefined || options.ackPrepare === null) return null;
+  if (typeof options.ackPrepare !== 'string' || !options.ackPrepare.trim()) {
+    return '--ack-prepare requires a non-empty note value (missing or empty note)';
+  }
+  return null;
 }
 
 function getBaseCommit(projectRoot) {
@@ -1075,6 +1088,12 @@ function refuseDagPlan(targetRoot, state, plan, options) {
 }
 
 function cmdRun(options) {
+  const ackError = ackPrepareError(options);
+  if (ackError) {
+    console.error(`[sdw-run] Error: ${ackError}`);
+    options._runResult = { error: ackError };
+    return 1;
+  }
   let targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   const sourceRoot = targetRoot;
   let sandboxMeta = null;
@@ -3064,6 +3083,7 @@ function cmdRun(options) {
           ...(wantPoll ? ['--poll-pr'] : []),
           ...(wantMerge ? ['--merge'] : []),
           ...(options.dryRun || options.sandbox || options._sandbox ? ['--dry-run'] : []),
+          ...(options.ackPrepare ? ['--ack-prepare', options.ackPrepare] : []),
           '--json'
         ];
 
@@ -3924,6 +3944,11 @@ function cmdTaskFinish(options) {
 }
 
 function cmdResume(options) {
+  const ackError = ackPrepareError(options);
+  if (ackError) {
+    console.error(`[sdw-run] Error: ${ackError}`);
+    return 1;
+  }
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   let state = null;
   if (options.runId) {
@@ -4964,6 +4989,7 @@ Options:
   --step <n>             Start or run specific step (1-8)
   --min-score <n>        Minimum acceptable conformance score (default: 8)
   --poll-pr              Enable remote PR review polling
+  --ack-prepare <note>   Forward acknowledgement note to sdw-ship-pr at Step 8 (run/resume)
   --abort-on-gaps        Halt at grilling gate if decision gaps are detected (ignored in unattended mode)
   --simulate-failure     Simulate subagent unrecoverable failure for testing
   --latest               (status/resume/task finish) Target the most recent run state
@@ -5074,6 +5100,7 @@ module.exports = {
   cmdSandbox,
   cmdDagPreview,
   printRunDryRunPlan,
+  parseArgs,
   showHelp,
   loadProjectConfig,
   resolveSpecPath,

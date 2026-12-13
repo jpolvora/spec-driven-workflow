@@ -10,7 +10,7 @@ The product is currently delivered by 68 implemented specification(s) across 15 
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 17 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 18 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 4 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -97,5 +97,6 @@ The product is currently delivered by 68 implemented specification(s) across 15 
 | 65 | 00095 | 00095-fix-sdw-batch-to-await-pull-request-conv | fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec | sdw-batch |
 | 66 | 00097 | 00097-us-47-00030-sdw-complexity-gated-dag-pl | [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag | general |
 | 67 | 00098 | 00098-us-48-brainstorm-multi-agent-parallel-f | Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop | general |
-| 68 | 00103 | 00103-us-133-fixer-brief-omits-verification-p | Fixer brief omits verification.passed evidence schema required by fix-finish | general |
+| 68 | 00100 | 00100-us-130-sdw-run-step-8-cannot-forward-ac | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) | sdw-run |
+| 69 | 00103 | 00103-us-133-fixer-brief-omits-verification-p | Fixer brief omits verification.passed evidence schema required by fix-finish | general |
 <!-- /sdw-constitution:managed -->
