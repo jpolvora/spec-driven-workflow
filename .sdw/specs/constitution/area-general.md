@@ -80,4 +80,5 @@ dispatch, and model configuration.
 | 00105 | Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit |
 | 00116 | Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018) |
 | 00112 | After promoting a sandboxed run, ask developer whether to remove the promoted sandbox files |
+| 00114 | Website: dedicated page rendering the current constitution, linked from the main page |
 <!-- /sdw-constitution:managed -->
