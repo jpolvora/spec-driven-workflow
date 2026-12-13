@@ -7,7 +7,7 @@ sourceIssue: 149
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/149
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols
