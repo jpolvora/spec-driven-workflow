@@ -577,9 +577,13 @@ test('skip: resume re-checks the registry before delegating a pending item', () 
     }));
     assert.equal(paused, 4);
 
+    // The pending (never-started) item is the one implemented during the
+    // pause; the paused item's own registry row stays pending, so its
+    // recorded run resumes. A paused run whose registry row already reads
+    // completed is covered by sdw_batch_resume_reconcile.test.cjs.
     writeRegistry(root, [
-      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
-      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+      { prefix: '00001', slug: '00001-alpha', status: 'pending' },
+      { prefix: '00002', slug: '00002-beta', status: 'completed' }
     ]);
     const calls = [];
     const { result: resumed } = captureLogs(() => queue.resumeBatch(undefined, {
@@ -587,15 +591,17 @@ test('skip: resume re-checks the registry before delegating a pending item', () 
       noSync: true,
       _invoke: ({ runId, specPath }) => {
         calls.push(specPath);
-        writeState(root, runId, 'completed', { deliveryCommit: 'beta-done' });
+        writeState(root, runId, 'completed', { deliveryCommit: 'alpha-done' });
         return 0;
       }
     }));
 
     assert.equal(resumed, 0);
-    assert.equal(calls.length, 1, 'the item implemented during the pause is skipped');
+    assert.equal(calls.length, 1, 'the pending item implemented during the pause is skipped');
+    assert.ok(calls[0].includes('alpha'), 'the paused run is resumed, not the skipped pending item');
     const manifest = queue.loadManifest(queue.loadConfig(root));
-    assert.equal(manifest.queue[0].status, 'already_implemented');
+    assert.equal(manifest.queue[0].status, 'completed');
+    assert.equal(manifest.queue[1].status, 'already_implemented');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
