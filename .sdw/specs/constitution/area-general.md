@@ -81,4 +81,5 @@ dispatch, and model configuration.
 | 00116 | Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018) |
 | 00112 | After promoting a sandboxed run, ask developer whether to remove the promoted sandbox files |
 | 00114 | Website: dedicated page rendering the current constitution, linked from the main page |
+| 00106 | Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs) |
 <!-- /sdw-constitution:managed -->
