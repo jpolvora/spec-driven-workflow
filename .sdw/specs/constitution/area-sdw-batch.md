@@ -42,4 +42,5 @@ outcomes.
 | 00046 | Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates |
 | 00095 | fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec |
 | 00107 | Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip |
+| 00113 | sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record) |
 <!-- /sdw-constitution:managed -->
