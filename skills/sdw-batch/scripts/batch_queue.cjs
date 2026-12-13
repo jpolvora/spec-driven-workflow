@@ -975,15 +975,27 @@ function executeQueue(manifest, config, options) {
       continue;
     }
     // Re-check the registry per item so a spec completed since the manifest was
-    // created is never implemented twice, including on resume.
-    if (item.status !== 'already_implemented' && implemented.has(item.slug)) {
+    // created is never implemented twice, including on resume. A recorded run
+    // reconciles first (RETRO-001): Step 6 writes the registry `completed`
+    // before Step 8, so a paused/in-progress run must delegate `sdw-run resume`
+    // and a completed run must reconcile, never skip past delivery. The
+    // registry skip applies only to items with no open run.
+    const priorRunState = readRunState(config, item.runId);
+    const hasOpenRun = Boolean(item.runId) && (
+      (priorRunState && ['paused', 'in_progress', 'completed'].includes(priorRunState.status))
+      || ['in_progress', 'awaiting_implementation', 'awaiting_judgment'].includes(item.status)
+    );
+    if (!hasOpenRun && item.status !== 'already_implemented' && implemented.has(item.slug)) {
       item.status = 'already_implemented';
       item.skipReason = `already implemented (index.specs.md status: ${implemented.get(item.slug)})`;
       saveManifest(config, manifest);
     }
     if (item.status === 'already_implemented') {
-      say(options, `[sdw-batch] Skipping already-implemented specification [${item.index + 1}/${manifest.total}]: ${item.slug} (${item.skipReason})`);
-      continue;
+      if (!hasOpenRun) {
+        say(options, `[sdw-batch] Skipping already-implemented specification [${item.index + 1}/${manifest.total}]: ${item.slug} (${item.skipReason})`);
+        continue;
+      }
+      item.skipReason = null;
     }
 
     manifest.currentIndex = i;
