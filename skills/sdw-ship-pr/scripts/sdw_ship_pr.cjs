@@ -2122,6 +2122,15 @@ async function runShipPr(options = {}, customExecutor = null) {
         try {
           const stateData = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
           if (!stateData.errors) stateData.errors = [];
+          stateData.status = 'failed';
+          stateData.steps = stateData.steps || {};
+          stateData.steps[8] = {
+            ...(stateData.steps[8] || {}),
+            step: 8,
+            name: 'pr_preparation',
+            status: 'failed',
+            error: err.message
+          };
           stateData.errors.push({
             step: 8,
             timestamp: new Date().toISOString(),

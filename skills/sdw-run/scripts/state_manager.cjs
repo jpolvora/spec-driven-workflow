@@ -241,7 +241,10 @@ function reconcileCompletedState(state) {
       if (!entry || entry.warning) return true;
       const stepObj = state.steps[entry.step];
       if (!stepObj || (stepObj.status !== 'completed' && stepObj.status !== 'skipped')) return true;
-      if (entry.stepFailure) return false;
+      if (entry.stepFailure) {
+        return !(entry.timestamp && stepObj.completedAt
+          && String(entry.timestamp) <= String(stepObj.completedAt));
+      }
       if (superseded.has(String(entry.error))) return false;
       if (step8MergeOk && Number(entry.step) === 8
         && !(typeof entry.error === 'string' && entry.error.startsWith('git push failed:'))) {
@@ -304,7 +307,10 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
       const supersededError = stepObj.error ? String(stepObj.error) : null;
       state.errors = state.errors.filter((entry) => {
         if (!entry || entry.warning || entry.step !== stepNum) return true;
-        if (entry.stepFailure) return false;
+        if (entry.stepFailure) {
+          return !(entry.timestamp && stepObj.completedAt
+            && String(entry.timestamp) <= String(stepObj.completedAt));
+        }
         return supersededError === null || String(entry.error) !== supersededError;
       });
     }

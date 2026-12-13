@@ -15,6 +15,7 @@ const path = require('path');
 const { execSync } = require('child_process');
 
 const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 
@@ -509,4 +510,130 @@ test('CR-002 (round 4): status persist preserves updatedAt and mtime so older de
   assert.equal(persisted.updatedAt, olderUpdatedAt, 'inspecting must not bump updatedAt');
   assert.equal(fs.statSync(olderFile).mtimeMs, mtimeBefore, 'inspecting must not bump file mtime');
   assert.equal(priorDeliveryByUpdatedAt(), 'bbbb222', 'inspecting the older run must not flip the second-pass base');
+});
+
+test('CR-001 (round 5): failed ship attempt after Step 8 completes downgrades status and survives cmdStatus', async (t) => {
+  const root = makeProject(t);
+  const runId = 'run-post-completion-ship-failure';
+  stateManager.createRunState({ root, slug: 'status-post-completion-ship-fixture', runId, overwrite: true });
+  completeStepsBeforeStep8(root, runId);
+  stateManager.updateStepState(root, runId, 8, 'completed', {
+    shipStatus: 'review_pending',
+    pullRequest: { number: 9, url: 'https://example.invalid/pull/9', state: 'OPEN' }
+  });
+  let persisted = readRawState(root, runId);
+  assert.equal(persisted.status, 'completed', 'precondition: run completed through Step 8');
+  assert.equal(persisted.steps[8].status, 'completed');
+
+  const config = {
+    scmProvider: 'none',
+    baseBranch: 'master',
+    pushDelivery: false,
+    scmCodeReviewEnabled: false,
+    requiredBuild: false,
+    runAllTests: false,
+    securityChecksEnabled: false,
+    prePrCommand: 'node -e "process.exit(1)"'
+  };
+  await assert.rejects(
+    async () => {
+      await sdwShipPr.runShipPr({ projectRoot: root, config, head: 'develop', base: 'master', runId });
+    },
+    /prePrCommand failed/
+  );
+
+  persisted = readRawState(root, runId);
+  assert.equal(persisted.status, 'failed', 'the later failed ship attempt downgrades the run status');
+  assert.equal(persisted.steps[8].status, 'failed', 'the later failed ship attempt downgrades Step 8');
+  assert.equal(persisted.steps[8].output.shipStatus, 'review_pending', 'the prior Step 8 output is preserved');
+  const tagged = (persisted.errors || []).filter((entry) => entry.step === 8 && entry.stepFailure);
+  assert.equal(tagged.length, 1, 'exactly one tagged Step 8 failure is recorded');
+  const taggedError = tagged[0].error;
+  assert.match(taggedError, /prePrCommand failed/);
+  assert.equal(persisted.steps[8].error, taggedError, 'the Step 8 record carries the failed attempt error');
+
+  const human = captureConsole(() => sdwRun.cmdStatus({ root, runId }));
+  const humanOutput = human.logs.join('\n');
+  assert.equal(human.code, 0, humanOutput);
+  assert.match(humanOutput, /Status:\s+failed/, 'cmdStatus must not reconcile the post-completion failure back to completed');
+  assert.match(humanOutput, /\[Step 8\].*: failed/, 'cmdStatus shows Step 8 as failed');
+  assert.match(humanOutput, /Recorded Errors:/, 'cmdStatus reports the recorded failure');
+  assert.ok(humanOutput.includes(taggedError), 'the tagged post-completion failure stays visible in human status');
+
+  const json = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
+  assert.equal(json.code, 0, json.logs.join('\n'));
+  const reported = JSON.parse(json.logs.join('\n'));
+  assert.equal(reported.status, 'failed', 'JSON status stays failed after the later ship failure');
+  assert.ok(
+    (reported.errors || []).some((entry) => entry.step === 8 && entry.stepFailure && entry.error === taggedError),
+    'the tagged failure survives JSON status'
+  );
+
+  persisted = readRawState(root, runId);
+  assert.equal(persisted.status, 'failed', 'cmdStatus must not persist a reconciled completed status');
+  assert.ok(
+    (persisted.errors || []).some((entry) => entry.step === 8 && entry.stepFailure && entry.error === taggedError),
+    'the tagged failure survives cmdStatus on disk'
+  );
+});
+
+test('CR-001 (round 5): only step failures recorded at or before completedAt are superseded (reconcile and writer paths)', (t) => {
+  const root = makeProject(t);
+
+  // Reconcile path (cmdStatus): a tagged entry timestamped after the step
+  // completedAt belongs to a later attempt and must survive, while an
+  // earlier tagged attempt is superseded by the completion.
+  const runId = 'run-timestamp-guard-reconcile';
+  const state = writeDeliveredButFailedState(root, runId, 'status-timestamp-guard-fixture');
+  state.steps[8].completedAt = '2026-01-01T00:00:00.000Z';
+  state.errors = [
+    { step: 8, timestamp: '2025-12-31T00:00:00.000Z', error: SUPERSEDED_ERROR, stepFailure: true },
+    { step: 8, timestamp: '2026-01-02T00:00:00.000Z', error: 'post-completion ship failure', stepFailure: true }
+  ];
+  stateManager.saveRunState(root, state);
+
+  const reconciled = stateManager.reconcileCompletedState(stateManager.loadRunState(root, runId));
+  assert.equal(reconciled, true);
+  // reconcileCompletedState mutates the loaded copy; persist via cmdStatus below.
+  const json = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
+  assert.equal(json.code, 0, json.logs.join('\n'));
+  const reported = JSON.parse(json.logs.join('\n'));
+  assert.ok(
+    !(reported.errors || []).some((entry) => entry.error === SUPERSEDED_ERROR),
+    'the pre-completion tagged attempt is superseded'
+  );
+  assert.ok(
+    (reported.errors || []).some((entry) => entry.error === 'post-completion ship failure' && entry.stepFailure),
+    'the post-completion tagged attempt survives cmdStatus reconcile'
+  );
+  let persisted = readRawState(root, runId);
+  assert.ok(
+    (persisted.errors || []).some((entry) => entry.error === 'post-completion ship failure'),
+    'the post-completion tagged attempt survives on disk'
+  );
+
+  // Writer path (updateStepState): completing a step supersedes tagged
+  // attempts recorded before the new completedAt, but not a tagged entry
+  // timestamped after it.
+  const runId2 = 'run-timestamp-guard-writer';
+  stateManager.createRunState({ root, slug: 'status-timestamp-guard-writer-fixture', runId: runId2, overwrite: true });
+  completeStepsBeforeStep8(root, runId2);
+  stateManager.recordError(root, runId2, 8, SUPERSEDED_ERROR);
+  const withLater = readRawState(root, runId2);
+  const laterTimestamp = new Date(Date.now() + 60 * 1000).toISOString();
+  withLater.errors.push({ step: 8, timestamp: laterTimestamp, error: 'post-completion ship failure', stepFailure: true });
+  stateManager.saveRunState(root, withLater);
+
+  stateManager.updateStepState(root, runId2, 8, 'completed', DELIVERED_STEP8_OUTPUT);
+
+  persisted = readRawState(root, runId2);
+  assert.equal(persisted.steps[8].status, 'completed');
+  assert.ok(
+    !(persisted.errors || []).some((entry) => entry.error === SUPERSEDED_ERROR),
+    'the earlier tagged attempt is superseded by the writer path'
+  );
+  assert.ok(
+    (persisted.errors || []).some((entry) => entry.error === 'post-completion ship failure' && entry.stepFailure),
+    'the later tagged attempt survives the writer path'
+  );
 });
