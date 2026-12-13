@@ -2039,7 +2039,7 @@ async function runShipPr(options = {}, customExecutor = null) {
             name: 'pr_preparation',
             status: isStepCompleted ? 'completed' : 'failed',
             timestamp: nowIso,
-            completedAt: isStepCompleted ? (existingStep8.completedAt || nowIso) : (existingStep8.completedAt || null),
+            completedAt: isStepCompleted ? nowIso : (existingStep8.completedAt || null),
             artifact: existingStep8.artifact !== undefined ? existingStep8.artifact : null,
             output: {
               ...(existingStep8.output || {}),

@@ -748,3 +748,147 @@ test('CR-002 (round 6): distinct updateStepState error attempts are tagged and a
     'no stale judge attempt is reported on the completed run'
   );
 });
+
+test('CR-001 (round 7): successful review_pending re-ship refreshes Step 8 completedAt and supersedes intervening tagged failure; a later failure survives', async (t) => {
+  const root = makeProject(t);
+  const runId = 'run-reship-completedat-refresh';
+  stateManager.createRunState({ root, slug: 'status-reship-fixture', runId, overwrite: true });
+  completeStepsBeforeStep8(root, runId);
+  stateManager.updateStepState(root, runId, 8, 'completed', {
+    shipStatus: 'review_pending',
+    pullRequest: { number: 9, url: 'https://example.invalid/pull/9', state: 'OPEN' }
+  });
+
+  // T1: backdate the Step 8 completion so the wall-clock stamps of the
+  // attempts below (T2/T3/T4) land strictly after it.
+  const t1 = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+  const initial = readRawState(root, runId);
+  initial.steps[8].completedAt = t1;
+  initial.steps[8].timestamp = t1;
+  initial.score = 10;
+  stateManager.saveRunState(root, initial);
+  assert.equal(readRawState(root, runId).steps[8].completedAt, t1, 'precondition: Step 8 completedAt is T1');
+
+  const failingConfig = {
+    scmProvider: 'none',
+    baseBranch: 'master',
+    pushDelivery: false,
+    scmCodeReviewEnabled: false,
+    requiredBuild: false,
+    runAllTests: false,
+    securityChecksEnabled: false,
+    prePrCommand: 'node -e "process.exit(1)"'
+  };
+
+  // T2: a failed ship attempt after Step 8 completed (tagged stepFailure).
+  await assert.rejects(
+    async () => {
+      await sdwShipPr.runShipPr({ projectRoot: root, config: failingConfig, head: 'develop', base: 'master', runId });
+    },
+    /prePrCommand failed/
+  );
+  let persisted = readRawState(root, runId);
+  assert.equal(persisted.status, 'failed', 'the T2 failure downgrades the run');
+  assert.equal(persisted.steps[8].status, 'failed', 'the T2 failure downgrades Step 8');
+  assert.equal(persisted.steps[8].completedAt, t1, 'precondition: the failure path preserves the T1 completedAt');
+  const t2Entry = (persisted.errors || []).find((entry) => entry.step === 8 && entry.stepFailure);
+  assert.ok(t2Entry, 'the T2 failure is recorded as a tagged step failure');
+  const t2 = t2Entry.timestamp;
+  const t2Error = t2Entry.error;
+  assert.ok(t2 > t1, 'precondition: T2 is after T1');
+
+  // T3: a successful review_pending re-ship. Wait for the next millisecond
+  // so the ship stamp is strictly after T2.
+  while (Date.now() <= Date.parse(t2)) {}
+  const fakeExecutor = (cmd) => {
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('gh pr list')) {
+      return JSON.stringify([{ number: 9, url: 'https://example.invalid/pull/9', headRefName: 'develop', baseRefName: 'master' }]);
+    }
+    if (cmd.includes('pr checks')) {
+      return JSON.stringify([{ name: 'review', state: 'pending', bucket: 'pending' }]);
+    }
+    if (cmd.includes('reviewThreads')) {
+      return JSON.stringify({ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } });
+    }
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    return '';
+  };
+  const shipConfig = {
+    scmProvider: 'github',
+    baseBranch: 'master',
+    pushDelivery: false,
+    scmCodeReviewEnabled: true,
+    requiredBuild: false,
+    runAllTests: false,
+    securityChecksEnabled: false
+  };
+  const report = await sdwShipPr.runShipPr({
+    projectRoot: root,
+    config: shipConfig,
+    head: 'develop',
+    base: 'master',
+    runId,
+    maxIterations: 1,
+    pollIntervalMs: 0
+  }, fakeExecutor);
+  assert.equal(report.shipStatus, 'review_pending', 'the re-ship succeeds as review_pending');
+
+  persisted = readRawState(root, runId);
+  assert.equal(persisted.steps[8].status, 'completed', 'the re-ship completes Step 8 again');
+  assert.ok(persisted.steps[8].completedAt > t2, 'the successful re-ship refreshes completedAt beyond the T2 failure instead of preserving T1');
+  assert.ok(
+    (persisted.errors || []).some((entry) => entry.step === 8 && entry.stepFailure && entry.error === t2Error),
+    'precondition: review_pending success (no merge.ok) leaves the T2 entry on disk for reconcile to supersede'
+  );
+  const t3 = persisted.steps[8].completedAt;
+
+  const json = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
+  assert.equal(json.code, 0, json.logs.join('\n'));
+  const reported = JSON.parse(json.logs.join('\n'));
+  assert.equal(reported.status, 'completed', 'cmdStatus reconciles the re-shipped run to completed');
+  assert.ok(
+    !(reported.errors || []).some((entry) => entry.error === t2Error),
+    'reconcile supersedes the T2 entry because it is at or before the refreshed completedAt (T3)'
+  );
+  persisted = readRawState(root, runId);
+  assert.equal(persisted.status, 'completed', 'the reconciled completed status is persisted');
+  assert.ok(
+    !(persisted.errors || []).some((entry) => entry.error === t2Error),
+    'the superseded T2 entry is cleared on disk'
+  );
+  assert.equal(persisted.steps[8].completedAt, t3, 'reconcile does not rewrite the refreshed completedAt');
+
+  // T4: a failure recorded after the T3 success must survive and downgrade.
+  while (Date.now() <= Date.parse(t3)) {}
+  await assert.rejects(
+    async () => {
+      await sdwShipPr.runShipPr({ projectRoot: root, config: failingConfig, head: 'develop', base: 'master', runId });
+    },
+    /prePrCommand failed/
+  );
+  persisted = readRawState(root, runId);
+  assert.equal(persisted.status, 'failed', 'the T4 failure downgrades the run status');
+  assert.equal(persisted.steps[8].status, 'failed', 'the T4 failure downgrades Step 8');
+  assert.equal(persisted.steps[8].completedAt, t3, 'the failure path preserves the refreshed T3 completedAt');
+  const t4Entries = (persisted.errors || []).filter((entry) => entry.step === 8 && entry.stepFailure);
+  assert.equal(t4Entries.length, 1, 'only the T4 tagged failure remains');
+  assert.ok(t4Entries[0].timestamp > t3, 'T4 is recorded after the T3 completedAt');
+  const t4Error = t4Entries[0].error;
+
+  const jsonAfterFailure = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
+  assert.equal(jsonAfterFailure.code, 0, jsonAfterFailure.logs.join('\n'));
+  const reportedAfterFailure = JSON.parse(jsonAfterFailure.logs.join('\n'));
+  assert.equal(reportedAfterFailure.status, 'failed', 'cmdStatus does not reconcile the post-success T4 failure back to completed');
+  assert.ok(
+    (reportedAfterFailure.errors || []).some((entry) => entry.step === 8 && entry.stepFailure && entry.error === t4Error),
+    'the T4 failure survives cmdStatus reconcile'
+  );
+  persisted = readRawState(root, runId);
+  assert.equal(persisted.status, 'failed', 'cmdStatus does not persist a reconciled completed status after T4');
+  assert.ok(
+    (persisted.errors || []).some((entry) => entry.step === 8 && entry.stepFailure && entry.error === t4Error),
+    'the T4 failure survives on disk'
+  );
+});
