@@ -5,6 +5,7 @@ const path = require('path');
 const os = require('os');
 const { followUpRootFlag } = require('./harness_adapters.cjs');
 const { DEFAULT_TEST_PATTERNS, isTestFile } = require('./evidence_validator.cjs');
+const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
 
 // Spec 00102 (#132): regression test files added by the fixer for a finding
 // fix are omitted from the fixer envelope targetFiles (derived from finding
@@ -248,6 +249,8 @@ function buildReviewerPrompt(options = {}) {
   if (fenceOpts) {
     lines.push(fenceOpts.fenceText);
   }
+  lines.push(WORKER_ENVIRONMENT_BLOCK);
+  lines.push('');
   lines.push('## Fenced Context & Security Guardrails');
   lines.push('You are an impartial, fresh-context code reviewer. You have no prior conversation turns or implementation transcript.');
   lines.push('- **PROHIBITION:** You are strictly forbidden from modifying, creating, or deleting files in the workspace.');
@@ -528,6 +531,8 @@ function buildFixerPrompt(options = {}) {
   if (fixerFenceOpts) {
     lines.push(fixerFenceOpts.fenceText);
   }
+  lines.push(WORKER_ENVIRONMENT_BLOCK);
+  lines.push('');
   lines.push('## Scope Fence & Target Files');
   lines.push('Your modifications are strictly enclosed by the scope fence below:');
   lines.push('- **Permitted target files:**');

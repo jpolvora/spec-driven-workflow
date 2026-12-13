@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-13 · Specs folded: 85 · Areas: 15
+- Updated: 2026-12-13 · Specs folded: 86 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 85 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 86 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
@@ -23,7 +23,7 @@ The product is currently delivered by 85 implemented specification(s) across 15 
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 1 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 5 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
-| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 8 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 9 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 2 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 
 ## Implemented specs
@@ -115,4 +115,5 @@ The product is currently delivered by 85 implemented specification(s) across 15 
 | 83 | 00112 | 00112-us-151-after-promoting-a-sandboxed-run | After promoting a sandboxed run, ask developer whether to remove the promoted sandbox files | general |
 | 84 | 00114 | 00114-us-154-website-dedicated-page-rendering | Website: dedicated page rendering the current constitution, linked from the main page | general |
 | 85 | 00106 | 00106-us-142-raise-default-conformance-gate-s | Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs) | general |
+| 86 | 00122 | 00122-us-173-retro-retro-104-pin-worker-envir | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts | sdw-retro |
 <!-- /sdw-constitution:managed -->

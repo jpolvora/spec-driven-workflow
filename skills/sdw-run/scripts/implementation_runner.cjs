@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawnSync, execSync } = require('child_process');
 const stateManager = require('./state_manager.cjs');
+const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
 
 function normalizePath(p) {
   return p.replace(/\\/g, '/');
@@ -85,6 +86,8 @@ function renderTaskPrompt(options) {
       if (fence) prompt += `${fence}\n`;
     } catch (e) {}
   }
+
+  prompt += `${WORKER_ENVIRONMENT_BLOCK}\n\n`;
 
   if (refineMode) {
     prompt += `## Second Pass (Refinement) Mode\n`;
