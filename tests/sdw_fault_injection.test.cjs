@@ -344,6 +344,68 @@ test('dependency loads', () => { assert.equal(dep.value, 42); });
   }
 });
 
+// Regression (post-CR-001): a fault that breaks syntax in the mutated
+// file makes node --test report the test file itself as failed
+// (`not ok 1 - lib.test.cjs`) with a SyntaxError, not a named test
+// failure. That load-time failure must be undetected (spec 00116
+// detection rule), while a normal behavior fault is still detected via
+// a genuine named assertion failure.
+test('00116 regression: syntax-breaking fault is undetected and names the requirement unverified', () => {
+  const requirement = 'REQ-SYNTAX: lib.js gate comparison remains syntactically valid';
+  const fault = {
+    id: 'syntax-breaking-gate',
+    file: 'lib.js',
+    anchor: 'score >= min',
+    replacement: 'score >= min ===',
+    testCommand: 'node --test lib.test.cjs',
+    requirement
+  };
+  const fx = createFixture([fault]);
+  try {
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 1, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'syntax-breaking-gate');
+    assert.equal(entries[0].status, 'undetected');
+    assert.equal(entries[0].detected, false);
+    assert.equal(entries[0].unverified, true);
+    assert.equal(entries[0].requirement, requirement);
+    assert.equal(entries[0].exitCode, 1, 'the copy test command fails to load, yet proves nothing');
+    assert.equal(entries[0].restored, true);
+    assert.ok(
+      entries[0].failingTests.length > 0 && entries[0].failingTests.every((n) => /\.cjs$/.test(n)),
+      `failing entry is the test file itself, not a named test: ${JSON.stringify(entries[0].failingTests)}`
+    );
+    assert.deepEqual(report.summary, { detected: 0, undetected: 1, invalid: 0, total: 1 });
+    assert.match(entries[0].error || '', /load-time failure/, `error names the load-time failure: ${entries[0].error}`);
+    assert.ok(result.output.includes(requirement), `report names the requirement: ${result.output}`);
+    assert.match(result.output, /unverified/i, `report names the requirement as unverified: ${result.output}`);
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00116 regression: normal behavior-breaking fault is still detected via a named test failure', () => {
+  const fault = { ...DETECTED_FAULT, id: 'invert-gate-still-detected' };
+  const fx = createFixture([fault]);
+  try {
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 0, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'invert-gate-still-detected');
+    assert.equal(entries[0].status, 'detected');
+    assert.equal(entries[0].detected, true);
+    assert.ok(entries[0].failingTests.includes('gate allows equal score'), `failingTests names the failing test: ${JSON.stringify(entries[0].failingTests)}`);
+    assert.deepEqual(report.summary, { detected: 1, undetected: 0, invalid: 0, total: 1 });
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
 // CR-005 regression: the schema helpers read only the documented faults /
 // summary keys; alias shapes must fail instead of silently passing AC2.
 test('00116 CR-005: report schema helpers reject alias keys and read faults/summary directly', () => {
