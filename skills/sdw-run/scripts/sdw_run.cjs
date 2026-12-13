@@ -1903,8 +1903,12 @@ function cmdRun(options) {
 
         const evidenceData = evValidation.data;
 
-        // Verify changes exist (AC14, AC15)
-        const hasChanges = implementationRunner.checkTaskChanges(
+        // Verify changes exist (AC14, AC15); spec 00123 noChange evidence
+        // was already validated and needs no corroborated edits.
+        const commandNoChange = evidenceData.noChange === true
+          && Array.isArray(evidenceData.filesChanged)
+          && evidenceData.filesChanged.length === 0;
+        const hasChanges = commandNoChange || implementationRunner.checkTaskChanges(
           targetRoot,
           wtInfo ? wtInfo.worktreeAbs : null,
           useWorktrees,
@@ -1922,7 +1926,7 @@ function cmdRun(options) {
         }
 
         let commitSha = null;
-        if (useWorktrees && wtInfo) {
+        if (useWorktrees && wtInfo && !commandNoChange) {
           try {
             const intRes = implementationRunner.integrateTaskWorktree({
               targetRoot,
@@ -1952,7 +1956,7 @@ function cmdRun(options) {
 
         const taskRole = task.role || (task.id.endsWith('-impl') ? 'implementation' : (task.id.endsWith('-test') ? 'test_author' : undefined));
         let checkpointTag = null;
-        if (taskRole === 'test_author' && !options.noTaskCheckpoint && !state.refineMode) {
+        if (taskRole === 'test_author' && !options.noTaskCheckpoint && !state.refineMode && !commandNoChange) {
           try {
             const checkpoint = checkpointTask(targetRoot, {
               specSlug,
@@ -1983,6 +1987,7 @@ function cmdRun(options) {
           checkpointTag,
           filesChanged: evidenceData.filesChanged,
           acIds: evidenceData.acIds,
+          ...(commandNoChange ? { noChange: true, noChangeReason: evidenceData.noChangeReason } : {}),
           completedAt: new Date().toISOString()
         };
         completedTaskIds.add(task.id);
@@ -3824,12 +3829,20 @@ function cmdTaskFinish(options) {
   const assignedAcIds = [...new Set([...baseAssignedAcIds])];
 
   // Validate evidence schema & content (AC8, AC28, AC29)
+  // Spec 00123 (RETRO-105): an explicit noChange claim in the evidence also
+  // allows empty filesChanged; the validator still requires its reason,
+  // named passing tests, and a success status.
+  let evidenceNoChange = false;
+  try {
+    const peekedEvidence = JSON.parse(fs.readFileSync(evidenceFileAbs, 'utf8'));
+    evidenceNoChange = Boolean(peekedEvidence && peekedEvidence.noChange === true);
+  } catch (e) {}
   const evValidation = evidenceValidator.validateEvidenceFile(evidenceFileAbs, {
     expectedTaskId: taskId,
     specAcs,
     assignedAcIds,
     projectRoot: targetRoot,
-    allowEmptyFilesChanged: Boolean(state.refineMode),
+    allowEmptyFilesChanged: Boolean(state.refineMode || evidenceNoChange),
     taskRole,
     testPatterns,
     ...sandboxFenceOptionsFor(targetRoot, options)
@@ -3868,7 +3881,13 @@ function cmdTaskFinish(options) {
     && Array.isArray(evidenceData.filesChanged)
     && evidenceData.filesChanged.length === 0;
 
-  const hasChanges = refineNoChange || implementationRunner.checkTaskChanges(
+  // Spec 00123: an explicit evidence noChange completion (already validated
+  // above) likewise needs no corroborated edits, checkpoint, or integration.
+  const noChangeCompletion = evidenceData.noChange === true
+    && Array.isArray(evidenceData.filesChanged)
+    && evidenceData.filesChanged.length === 0;
+
+  const hasChanges = refineNoChange || noChangeCompletion || implementationRunner.checkTaskChanges(
     targetRoot,
     effectiveUseWorktrees ? taskWorktreeAbs : null,
     effectiveUseWorktrees,
@@ -3888,7 +3907,7 @@ function cmdTaskFinish(options) {
   // secret scan. It runs before integration and before the checkpoint commit, over
   // the tree that holds the task's change, so a leak is rejected before any commit
   // or cherry-pick exists. The task stays dispatched for a clean retry.
-  if (!options.noTaskCheckpoint && !state.refineMode && config.securityChecksEnabled && !options.skipSecurity) {
+  if (!options.noTaskCheckpoint && !state.refineMode && !noChangeCompletion && config.securityChecksEnabled && !options.skipSecurity) {
     const scanRoot = effectiveUseWorktrees ? taskWorktreeAbs : targetRoot;
     const scanResult = runSecurityGate(scanRoot, { staged: false });
     if (scanResult.exitCode !== 0) {
@@ -3908,7 +3927,7 @@ function cmdTaskFinish(options) {
 
   // Integrate worktree if used (AC10, AC11)
   let checkpointTag = null;
-  if (effectiveUseWorktrees) {
+  if (effectiveUseWorktrees && !noChangeCompletion) {
     try {
       const intRes = implementationRunner.integrateTaskWorktree({
         targetRoot,
@@ -3938,7 +3957,7 @@ function cmdTaskFinish(options) {
   // commit and aggregates whatever this checkpoint did not already commit.
   // Second-pass runs are excluded: their explicit `refine(...)` Step 6 commit is
   // the save, and `deliveryCommitCreated` must still describe it.
-  if (!options.noTaskCheckpoint && !state.refineMode) {
+  if (!options.noTaskCheckpoint && !state.refineMode && !noChangeCompletion) {
     try {
       const checkpoint = checkpointTask(targetRoot, {
         specSlug: state.specSlug,
@@ -3961,7 +3980,7 @@ function cmdTaskFinish(options) {
       console.error(`Error: Failed to checkpoint task "${taskId}": ${cpErr.message}`);
       return 1;
     }
-  } else if (!effectiveUseWorktrees) {
+  } else if (!effectiveUseWorktrees || noChangeCompletion) {
     commitSha = getBaseCommit(targetRoot);
   }
 
@@ -3981,6 +4000,7 @@ function cmdTaskFinish(options) {
     acIds: evidenceData.acIds,
     summary: evidenceData.summary,
     evidenceStatus: 'success',
+    ...(noChangeCompletion ? { noChange: true, noChangeReason: evidenceData.noChangeReason } : {}),
     completedAt: new Date().toISOString()
   };
 

@@ -140,9 +140,32 @@ function validateEvidence(evidence, options = {}) {
     }
   }
 
-  // 3. filesChanged (a second-pass refinement may honestly change nothing)
-  if (!Array.isArray(evidence.filesChanged) || (evidence.filesChanged.length === 0 && !allowEmptyFilesChanged)) {
-    errors.push(allowEmptyFilesChanged
+  // 3. filesChanged (a second-pass refinement may honestly change nothing;
+  // spec 00123: a non-refine task may also finish with filesChanged: [] when
+  // it explicitly claims noChange with a non-empty noChangeReason, a
+  // passing named verifying test, and no non-success status)
+  const isNoChangeClaim = evidence.noChange === true;
+  const noChangeReasonValid = typeof evidence.noChangeReason === 'string' && evidence.noChangeReason.trim().length > 0;
+  const hasPassingNamedTest = Array.isArray(evidence.tests) && evidence.tests.some((t) => (
+    t && typeof t === 'object' && typeof t.name === 'string' && t.name.trim().length > 0 && t.status === 'passed'
+  ));
+  const noChangeStatusOk = evidence.status === undefined || evidence.status === null
+    || String(evidence.status).trim().toLowerCase() === 'success';
+  if (isNoChangeClaim) {
+    if (!noChangeReasonValid) {
+      errors.push('"noChangeReason" must be a non-empty string when "noChange" is true: state why the criteria were already satisfied.');
+    }
+    if (!hasPassingNamedTest) {
+      errors.push('"tests" must name at least one passing verifying test for a "noChange" completion.');
+    }
+    if (!noChangeStatusOk) {
+      errors.push('"status" must be "success" for a "noChange" completion.');
+    }
+  }
+  const noChangeEligible = isNoChangeClaim && noChangeReasonValid && hasPassingNamedTest && noChangeStatusOk;
+  const effectiveAllowEmptyFilesChanged = Boolean(allowEmptyFilesChanged) || noChangeEligible;
+  if (!Array.isArray(evidence.filesChanged) || (evidence.filesChanged.length === 0 && !effectiveAllowEmptyFilesChanged)) {
+    errors.push(effectiveAllowEmptyFilesChanged
       ? '"filesChanged" must be an array of project-relative file paths.'
       : '"filesChanged" must be a non-empty array of project-relative file paths.');
   } else {
