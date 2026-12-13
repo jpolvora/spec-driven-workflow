@@ -1469,6 +1469,14 @@ async function runShipPr(options = {}, customExecutor = null) {
         const checksStartIntervalMs = options.checksStartIntervalMs === undefined
           ? 5000
           : (Number.isFinite(Number(options.checksStartIntervalMs)) ? Math.max(10, Number(options.checksStartIntervalMs)) : 5000);
+        // Keep the earliest successful detection as the checksStart evidence:
+        // a later settle wait (for example the spec 00099 confirmation wait)
+        // must not erase how long detection first took.
+        const recordChecksStart = (record) => {
+          const previous = report.reviewConvergence.checksStart;
+          if (previous && (previous.detected || !record.detected)) return;
+          report.reviewConvergence.checksStart = record;
+        };
         const awaitChecksToStart = async () => {
           if (dryRun || pollIntervalMs <= 0 || checksStartTimeoutMs <= 0 || !prResult.number) return;
           const startedAt = Date.now();
@@ -1484,14 +1492,14 @@ async function runShipPr(options = {}, customExecutor = null) {
             }
             const waitedMs = Date.now() - startedAt;
             if (observed > 0) {
-              report.reviewConvergence.checksStart = { detected: true, waitedMs, polls };
+              recordChecksStart({ detected: true, waitedMs, polls });
               if (waitedMs >= 1000) {
                 log(`[sdw-ship-pr] ${observed} check(s) reported after ${waitedMs}ms; watching the pipeline.`);
               }
               return;
             }
             if (waitedMs + checksStartIntervalMs > checksStartTimeoutMs) {
-              report.reviewConvergence.checksStart = { detected: false, waitedMs, polls };
+              recordChecksStart({ detected: false, waitedMs, polls });
               warn(`[sdw-ship-pr] No check run started within ${checksStartTimeoutMs}ms; continuing with ${nativeWatch ? 'the native check watch' : 'the poll interval'}.`);
               return;
             }
@@ -1513,6 +1521,32 @@ async function runShipPr(options = {}, customExecutor = null) {
             }
           }
           if (pollIntervalMs > 0) await new Promise(r => setTimeout(r, pollIntervalMs));
+        };
+        // Confirmation settle (spec 00099, CR-001): a native watch returns
+        // immediately for already-finished runs, so waitForNextRound alone
+        // can confirm 0 ms after the first snapshot and miss a check that is
+        // not associated with the PR head yet. Guarantee a bounded,
+        // non-zero settle before the confirmation snapshot; any time the
+        // native watch or poll interval already spent counts toward it.
+        const waitForConfirmationSettle = async () => {
+          const settleMs = Math.max(pollIntervalMs, 1000);
+          const startedAt = Date.now();
+          await waitForNextRound();
+          const elapsedMs = Date.now() - startedAt;
+          if (elapsedMs < settleMs) {
+            await new Promise(r => setTimeout(r, settleMs - elapsedMs));
+          }
+        };
+        const confirmConverged = async () => {
+          await waitForConfirmationSettle();
+          const confirmedStatus = await provider.checkPrStatus(prResult.number);
+          const confirmedThreads = await provider.listReviewThreads(prResult.number);
+          report.reviewConvergence.activeThreads = confirmedThreads.activeCount;
+          return {
+            confirmedStatus,
+            confirmedThreads,
+            converged: Boolean(confirmedStatus && confirmedStatus.allPassed && confirmedThreads.activeCount === 0)
+          };
         };
         const reviewFixCommand = options.reviewFixCommand || config.reviewFixCommand || null;
         const testCommand = (config.verification && config.verification.testCommand) || 'npm test';
@@ -1546,11 +1580,14 @@ async function runShipPr(options = {}, customExecutor = null) {
         const bucketOf = c => String(c.bucket || '').toLowerCase();
         const isFailedCheck = c => !isSupersededCheck(c) && (FAILED_CHECK_STATES.has(stateOf(c)) || FAILED_CHECK_STATES.has(bucketOf(c)));
         const isSupersededCheck = c => SUPERSEDED_CHECK_STATES.has(stateOf(c)) || SUPERSEDED_CHECK_STATES.has(bucketOf(c));
+        // Only known terminal pass states classify as passed (spec 00099);
+        // an unknown/non-terminal state stays pending, never passed.
+        const PASSED_CHECK_STATES = new Set(['pass', 'passed', 'success', 'successful', 'succeeded', 'neutral', 'skipped', 'skipping', 'approved', 'notapplicable']);
         const checkClassOf = c => {
           if (isFailedCheck(c)) return 'failed';
           if (isSupersededCheck(c)) return 'superseded';
-          if (PENDING_CHECK_STATES.has(stateOf(c)) || PENDING_CHECK_STATES.has(bucketOf(c))) return 'pending';
-          return 'passed';
+          if (PASSED_CHECK_STATES.has(stateOf(c)) || PASSED_CHECK_STATES.has(bucketOf(c))) return 'passed';
+          return 'pending';
         };
         const maxPreemptions = Number.isFinite(Number(options.maxPreemptions ?? config.maxPreemptions))
           ? Math.max(0, Number(options.maxPreemptions ?? config.maxPreemptions))
@@ -1574,16 +1611,31 @@ async function runShipPr(options = {}, customExecutor = null) {
           }
 
           // Check CI and policies
-          const status = await provider.checkPrStatus(prResult.number);
-          const reviewThreads = await provider.listReviewThreads(prResult.number);
+          let status = await provider.checkPrStatus(prResult.number);
+          let reviewThreads = await provider.listReviewThreads(prResult.number);
 
           report.reviewConvergence.activeThreads = reviewThreads.activeCount;
 
           if (status.allPassed && reviewThreads.activeCount === 0) {
-            log('[sdw-ship-pr] All checks passed and 0 active review threads detected. Review converged successfully.');
-            converged = true;
-            report.reviewConvergence.converged = true;
-            break;
+            // Spec 00099: an all-pass snapshot can predate a check that is
+            // not associated with the PR head yet (a fast check passes while
+            // a slower Actions run has not appeared). Confirm stability
+            // after a bounded settle (at least max(pollIntervalMs, 1000) ms,
+            // even when the native watch returns immediately) and only
+            // converge when the confirmation snapshot still passes;
+            // otherwise fall through and process the
+            // confirmation snapshot as this round's status.
+            log('[sdw-ship-pr] All checks passed and 0 active review threads detected; confirming stability before declaring convergence.');
+            const confirmation = await confirmConverged();
+            if (confirmation.converged) {
+              log('[sdw-ship-pr] All checks passed and 0 active review threads detected. Review converged successfully.');
+              converged = true;
+              report.reviewConvergence.converged = true;
+              break;
+            }
+            warn('[sdw-ship-pr] Confirmation snapshot did not pass (late-associated or non-terminal checks); continuing convergence rounds.');
+            status = confirmation.confirmedStatus;
+            reviewThreads = confirmation.confirmedThreads;
           }
 
           const activeList = reviewThreads.threads.filter(t => !t.isResolved);
@@ -1831,10 +1883,16 @@ async function runShipPr(options = {}, customExecutor = null) {
             const updatedThreads = await provider.listReviewThreads(prResult.number);
             report.reviewConvergence.activeThreads = updatedThreads.activeCount;
             if (updatedStatus.allPassed && updatedThreads.activeCount === 0) {
-              log('[sdw-ship-pr] All checks passed and 0 active review threads detected after resolution pass. Review converged successfully.');
-              converged = true;
-              report.reviewConvergence.converged = true;
-              break;
+              // Same confirmation gate as the primary path (CR-001): this
+              // snapshot can also predate a late-associated check.
+              const confirmation = await confirmConverged();
+              if (confirmation.converged) {
+                log('[sdw-ship-pr] All checks passed and 0 active review threads detected after resolution pass. Review converged successfully.');
+                converged = true;
+                report.reviewConvergence.converged = true;
+                break;
+              }
+              warn('[sdw-ship-pr] Post-resolution confirmation snapshot did not pass (late-associated or non-terminal checks); continuing convergence rounds.');
             }
           }
 
