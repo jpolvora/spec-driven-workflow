@@ -1748,7 +1748,7 @@ async function runShipPr(options = {}, customExecutor = null) {
               const watchedRaw = await provider.watchPrChecks(prResult.number, { intervalSeconds: seconds });
               let watched = [];
               try { watched = JSON.parse(String(watchedRaw || '[]')); } catch (e) { watched = []; }
-              if (Array.isArray(watched) && watched.some(w => w && w.ok)) return;
+              if (Array.isArray(watched) && watched.length > 0 && watched.every(w => w && w.ok)) return;
               // No run was watched successfully (for example every watch
               // failed instantly): fall through to the poll interval so the
               // round still waits instead of burning the iteration budget.
