@@ -99,12 +99,17 @@ test('AC1: status reports completed when all steps completed despite superseded 
   assert.doesNotMatch(output, /Status:\s+failed/, 'the superseded Step 8 error must not pin the run to failed');
 });
 
-test('AC1: status reconciles in memory only and does not persist or rewrite the state file (CR-002)', (t) => {
+test('CR-001 (round 2): status persists reconciled completed state without bumping mtime or flipping latest run', (t) => {
   const root = makeProject(t);
   const runId = 'run-persisted-reconcile';
   writeDeliveredButFailedState(root, runId, 'status-persist-fixture');
+  const newerRunId = 'run-persist-newer-inprogress';
+  stateManager.createRunState({ root, slug: 'status-persist-newer-fixture', runId: newerRunId, overwrite: true });
   const stateFile = stateManager.getStateFilePath(root, runId);
-  const rawBefore = fs.readFileSync(stateFile, 'utf8');
+  const backdated = new Date(Date.now() - 60 * 60 * 1000);
+  fs.utimesSync(stateFile, backdated, backdated);
+  fs.utimesSync(stateManager.getStateFilePath(root, newerRunId), new Date(), new Date());
+  assert.equal(stateManager.findLatestRunState(root).runId, newerRunId, 'precondition: newer run is latest');
   const mtimeBefore = fs.statSync(stateFile).mtimeMs;
 
   const { code, logs } = captureConsole(() => sdwRun.cmdStatus({ root, runId }));
@@ -112,10 +117,20 @@ test('AC1: status reconciles in memory only and does not persist or rewrite the 
 
   assert.equal(code, 0, output);
   assert.match(output, /Status:\s+completed/, 'the displayed view reconciles to the delivered outcome');
-  assert.equal(fs.readFileSync(stateFile, 'utf8'), rawBefore, 'a display command must not rewrite run state');
-  assert.equal(fs.statSync(stateFile).mtimeMs, mtimeBefore, 'a display command must not bump state file mtime');
+  assert.equal(fs.statSync(stateFile).mtimeMs, mtimeBefore, 'persisting the reconcile must restore the previous mtime');
+  assert.equal(
+    stateManager.findLatestRunState(root).runId,
+    newerRunId,
+    'inspecting the older run must not make it the latest/resume target'
+  );
   const persisted = readRawState(root, runId);
-  assert.equal(persisted.status, 'failed', 'on-disk state is unchanged until a writer path (updateStepState/redelivery) persists it');
+  assert.equal(persisted.status, 'completed', 'the reconciled terminal state is persisted so the run stops reporting failed');
+  assert.ok(!persisted.steps[8].error, 'the superseded Step 8 step error is cleared on disk');
+  assert.ok(
+    !(persisted.errors || []).some((entry) => entry.error === SUPERSEDED_ERROR),
+    'the superseded Step 8 recorded error is cleared on disk'
+  );
+  assert.equal(typeof persisted.retroCommand, 'string', 'the reconciled retroCommand is persisted with the terminal state');
 });
 
 test('AC1: status --json reports reconciled completed status', (t) => {
@@ -257,5 +272,74 @@ test('CR-003: completing a step clears its superseded recorded error but preserv
   assert.ok(
     (persisted.errors || []).some((entry) => entry.warning && entry.step === 3),
     'warning entries are history and are preserved'
+  );
+});
+
+test('CR-002 (round 2): non-superseded error on a completed step stays visible in status (human and JSON)', (t) => {
+  const root = makeProject(t);
+  const runId = 'run-non-superseded-push-error';
+  const state = writeDeliveredButFailedState(root, runId, 'status-push-error-fixture');
+  const now = new Date().toISOString();
+  state.errors = [
+    { step: 8, timestamp: now, error: SUPERSEDED_ERROR },
+    { step: 8, timestamp: now, error: 'git push failed: remote rejected' },
+    { step: 8, timestamp: now, error: 'step 8 warning history', warning: true }
+  ];
+  stateManager.saveRunState(root, state);
+
+  const human = captureConsole(() => sdwRun.cmdStatus({ root, runId }));
+  const humanOutput = human.logs.join('\n');
+  assert.equal(human.code, 0, humanOutput);
+  assert.match(humanOutput, /Status:\s+completed/);
+  assert.match(humanOutput, /Recorded Errors:/, 'a non-superseded error on a completed step must be reported');
+  assert.match(humanOutput, /git push failed: remote rejected/, 'the push failure stays visible in human status');
+  assert.doesNotMatch(humanOutput, new RegExp(SUPERSEDED_ERROR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'the superseded gate error is cleared');
+
+  const json = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
+  assert.equal(json.code, 0, json.logs.join('\n'));
+  const reported = JSON.parse(json.logs.join('\n'));
+  assert.equal(reported.status, 'completed');
+  assert.ok(
+    (reported.errors || []).some((entry) => entry.error === 'git push failed: remote rejected'),
+    'the push failure stays visible in JSON status'
+  );
+  assert.ok(
+    !(reported.errors || []).some((entry) => entry.error === SUPERSEDED_ERROR),
+    'the superseded gate error is cleared from JSON status'
+  );
+  assert.ok(
+    (reported.errors || []).some((entry) => entry.warning && entry.error === 'step 8 warning history'),
+    'warning entries are preserved'
+  );
+  const persisted = readRawState(root, runId);
+  assert.equal(persisted.status, 'completed');
+  assert.ok(
+    (persisted.errors || []).some((entry) => entry.error === 'git push failed: remote rejected'),
+    'the push failure is preserved on disk after reconcile'
+  );
+});
+
+test('CR-002 (round 2): completing Step 8 preserves a non-superseded error recorded for Step 8', (t) => {
+  const root = makeProject(t);
+  const runId = 'run-push-error-writer';
+  stateManager.createRunState({ root, slug: 'status-push-error-writer-fixture', runId, overwrite: true });
+  completeStepsBeforeStep8(root, runId);
+  stateManager.recordError(root, runId, 8, SUPERSEDED_ERROR);
+  const withPush = readRawState(root, runId);
+  withPush.errors.push({ step: 8, timestamp: new Date().toISOString(), error: 'git push failed: remote rejected' });
+  stateManager.saveRunState(root, withPush);
+
+  stateManager.updateStepState(root, runId, 8, 'completed', DELIVERED_STEP8_OUTPUT);
+
+  const persisted = readRawState(root, runId);
+  assert.equal(persisted.status, 'completed');
+  assert.ok(!persisted.steps[8].error, 'the superseded Step 8 step error is cleared');
+  assert.ok(
+    !(persisted.errors || []).some((entry) => entry.error === SUPERSEDED_ERROR),
+    'the superseded gate error is cleared by the writer path'
+  );
+  assert.ok(
+    (persisted.errors || []).some((entry) => entry.error === 'git push failed: remote rejected'),
+    'a non-superseded error attached to the completed step is preserved by the writer path'
   );
 });

@@ -222,14 +222,19 @@ function reconcileCompletedState(state) {
   }
   state.status = 'completed';
   if (state.blockedGate !== undefined) delete state.blockedGate;
+  const superseded = new Set();
   for (let s = 1; s <= totalSteps; s++) {
-    if (state.steps[s].error) delete state.steps[s].error;
+    if (state.steps[s].error) {
+      superseded.add(String(state.steps[s].error));
+      delete state.steps[s].error;
+    }
   }
   if (Array.isArray(state.errors)) {
     state.errors = state.errors.filter((entry) => {
       if (!entry || entry.warning) return true;
       const stepObj = state.steps[entry.step];
-      return !(stepObj && (stepObj.status === 'completed' || stepObj.status === 'skipped'));
+      if (!stepObj || (stepObj.status !== 'completed' && stepObj.status !== 'skipped')) return true;
+      return !superseded.has(String(entry.error));
     });
   }
   return true;
@@ -279,12 +284,18 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
     state.errors.push({ step: stepNum, timestamp: now, error: String(error) });
     state.status = 'failed';
   } else {
-    // A step that now completes supersedes any earlier error recorded on it.
+    // A step that now completes supersedes only the error pinned on it
+    // (stepObj.error); other non-warning errors recorded for the step
+    // (e.g. a failed git push after Step 8) are not superseded and stay.
+    if ((status === 'completed' || status === 'skipped') && Array.isArray(state.errors)) {
+      const supersededError = stepObj.error ? String(stepObj.error) : null;
+      state.errors = state.errors.filter((entry) => {
+        if (!entry || entry.warning || entry.step !== stepNum) return true;
+        return supersededError === null || String(entry.error) !== supersededError;
+      });
+    }
     if ((status === 'completed' || status === 'skipped') && stepObj.error) {
       delete stepObj.error;
-    }
-    if ((status === 'completed' || status === 'skipped') && Array.isArray(state.errors)) {
-      state.errors = state.errors.filter((entry) => !entry || entry.warning || entry.step !== stepNum);
     }
     reconcileCompletedState(state);
   }

@@ -4220,17 +4220,32 @@ function cmdStatus(options) {
 
   // Spec 00101 (issue #131): a run whose steps all completed (e.g. via a
   // direct ship/merge redelivery) reconciles to completed even when an
-  // earlier Step 8 error is still recorded. Reconcile the displayed view
-  // in memory only: persistence belongs to the writer paths
-  // (updateStepState / redelivery), which already save state. Saving here
-  // would bump updatedAt and file mtime, and findLatestRunState (mtime
-  // order) would then select the inspected run for a later resume.
+  // earlier Step 8 error is still recorded. Persist the reconciled
+  // terminal state so the run stops reporting 'failed' on disk, then
+  // restore the previous atime/mtime: findLatestRunState orders runs by
+  // file mtime, and inspecting a run must not make it the resume target.
   // Retro remains advisory here (run retroCommand manually); execute it
   // on the redelivery completion path when config.retro.enabled, as
   // cmdRun does.
   if (stateManager.reconcileCompletedState) {
-    if (stateManager.reconcileCompletedState(state) && !state.retroCommand) {
+    const beforeReconcile = JSON.stringify(state);
+    const reconciled = stateManager.reconcileCompletedState(state);
+    if (reconciled && !state.retroCommand) {
       state.retroCommand = retroCommandFor(targetRoot, state.runId);
+    }
+    if (reconciled && JSON.stringify(state) !== beforeReconcile) {
+      const stateFile = stateManager.getStateFilePath(targetRoot, state.runId);
+      let previousTimes = null;
+      try {
+        const stat = fs.statSync(stateFile);
+        previousTimes = { atime: stat.atime, mtime: stat.mtime };
+      } catch (e) {}
+      state = stateManager.saveRunState(targetRoot, state);
+      if (previousTimes) {
+        try {
+          fs.utimesSync(stateFile, previousTimes.atime, previousTimes.mtime);
+        } catch (e) {}
+      }
     }
   }
 
