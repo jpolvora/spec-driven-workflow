@@ -5,6 +5,7 @@ const path = require('path');
 const { execSync, spawnSync } = require('child_process');
 const { parseAcceptanceCriteria } = require('./dag_planner.cjs');
 const { followUpRootFlag } = require('./harness_adapters.cjs');
+const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
 
 const CRITICITY_LEVELS = ['permissive', 'strict', 'perfectionist'];
 const DEFAULT_CRITICITY = 'strict';
@@ -318,6 +319,8 @@ function buildJudgePrompt(options) {
   if (fenceOpts) {
     lines.push(fenceOpts.fenceText);
   }
+  lines.push(WORKER_ENVIRONMENT_BLOCK);
+  lines.push('');
   lines.push(`## Criticity: ${criticityLevel}`);
   lines.push(CRITICITY_RUBRIC[criticityLevel]);
   lines.push('');

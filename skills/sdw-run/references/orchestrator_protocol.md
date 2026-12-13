@@ -188,11 +188,13 @@ Step 4 turns each DAG task into a dispatched worker. Exactly one task is in flig
 - Worker prompts still forbid git mutation: the orchestrator owns this save, as it owns Step 6.
 
 ### Dispatch Prompt Contract
-Sections in order: `## Task Context`, `## Description`, `## Assigned Acceptance Criteria`, `## Remaining Acceptance Criteria (do not regress)`, `## Target Files`, `## Scope Fence`, `## Dependency Context`, `## Prior Partial Progress`, `## Implementation Rules (sdw-rules)`, `## Test Discipline`, `## Prohibited Actions`, `## Evidence Schema`, `## Report Contract`, `## Finish Command`. Dependency context and prior progress are omitted when empty.
+Sections in order: `## Task Context`, `## Worker Environment Determinism`, `## Description`, `## Assigned Acceptance Criteria`, `## Remaining Acceptance Criteria (do not regress)`, `## Target Files`, `## Scope Fence`, `## Dependency Context`, `## Prior Partial Progress`, `## Implementation Rules (sdw-rules)`, `## Test Discipline`, `## Prohibited Actions`, `## Evidence Schema`, `## Report Contract`, `## Finish Command`. Dependency context and prior progress are omitted when empty.
 
 Every prompt opens its rules section by requiring the worker to load the shared `sdw-rules` skill (installed under `.agents/skills/sdw-rules/` or `skills/sdw-rules/`); the bullets that follow are a summary, never a replacement.
 
 Prohibitions carried by every prompt: no `git commit`/`push`/`branch`/`checkout`/`worktree`/`tag`; no subagent spawning; no edits outside the scope fence; no edits to run state, prompt files, or the specification; no unexecuted test claims; no `status: "success"` while a criterion is unmet.
+
+**Worker environment determinism (RETRO-104, Spec 00122):** every generated worker prompt (task test-author and implementation roles via `renderTaskPrompt`, judge via `buildJudgePrompt`, reviewer via `buildReviewerPrompt`, fixer via `buildFixerPrompt`) carries the shared `## Worker Environment Determinism` block from `worker_environment.cjs`: run commands on the repo-pinned Node 22 by sourcing nvm and running `nvm use` (via `.nvmrc`, `NVM_DIR`/`nvm.sh` where present), never the newest installed Node; for nested test invocations, strip the inherited `NODE_TEST_CONTEXT` (unset it) so an outer `node --test` runner cannot corrupt nested runs; and if `memo` is absent (missing or not on PATH), record a skip for the memo step instead of silently skipping it. Host briefs must not need to re-inject these three corrections per dispatch, and where the harness supports explicit environment specification, set them deterministically instead of relying on the prompt text.
 
 ### Sequential Worktree Integration
 - Task worktrees are created in `command` mode only; subagent mode records `worktreeSkipReason` and uses the primary tree.
