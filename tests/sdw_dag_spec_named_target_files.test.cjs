@@ -177,3 +177,19 @@ test('AC1 negative: no documentation AC invents no documentation targets, and gl
   assert.ok(!files.includes('README.md'), 'no invented README.md target without a doc AC');
   assert.ok(files.every((f) => !f.includes('*')), 'glob pattern is not a literal target file');
 });
+
+test('AC1 negative: an ambiguous or placeholder doc token is not planned as a root target', () => {
+  const content = buildSpec([
+    "- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.",
+    "- AC2: The system shall enforce the `SKILL.md` budget and write `000NN-v01-slug.md` on versioning."
+  ]);
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  const files = implTargetFiles(plan);
+  assert.ok(!files.includes('SKILL.md'), 'ambiguous basename is not a root target');
+  assert.ok(!files.includes('000NN-v01-slug.md'), 'placeholder is not a root target');
+});

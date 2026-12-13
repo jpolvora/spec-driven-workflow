@@ -91,14 +91,17 @@ function readDeclaredNewFiles(opts, specContent) {
  * `AGENTS.md` carry no directory prefix, so the path extractor misses them;
  * a doc file is planned only when a criterion names it, never invented.
  */
-function extractSpecNamedTargetFiles(specContent) {
+function extractSpecNamedTargetFiles(specContent, targetRoot) {
   const text = String(specContent || '');
   const files = new Set(specGrilling.extractTargetFiles(text));
   for (const ac of parseAcceptanceCriteria(text)) {
     for (const match of ac.text.matchAll(/`([^`\n]+)`/g)) {
       for (const token of match[1].trim().split(/\s+/)) {
         const candidate = token.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
-        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)) files.add(candidate);
+        // A bare `.md` name is ambiguous: it only names a root doc when that
+        // doc exists. New docs still arrive through the `New files` declaration.
+        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)
+          && fs.existsSync(path.join(targetRoot, candidate))) files.add(candidate);
       }
     }
   }
@@ -192,7 +195,7 @@ function generateDagPlan(specContent, options) {
   // Heuristic, blueprint, and fallback-bucket targets union with the files
   // the specification itself names, so an explicitly named production file or
   // a documentation file a doc AC requires is never omitted from the fence.
-  const specNamedFiles = extractSpecNamedTargetFiles(specContent || '');
+  const specNamedFiles = extractSpecNamedTargetFiles(specContent || '', targetRoot);
   if (specNamedFiles.length > 0) {
     defaultTargetFiles = [...new Set([...defaultTargetFiles, ...specNamedFiles])];
   }
