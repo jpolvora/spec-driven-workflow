@@ -7,7 +7,7 @@ sourceIssue: 179
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/179
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Add xhigh, max, and default effort options to llmConfig
