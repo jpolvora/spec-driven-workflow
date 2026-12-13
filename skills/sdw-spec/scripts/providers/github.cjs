@@ -304,7 +304,6 @@ class GitHubProvider extends ScmProvider {
           return { name: parts[0] || 'check', state: parts[1] || 'unknown', bucket: parts[1] || 'unknown' };
         });
       }
-      const pendingStates = new Set(['pending', 'in_progress', 'queued', 'waiting']);
       const failedStates = new Set([
         'fail',
         'failure',
@@ -314,12 +313,30 @@ class GitHubProvider extends ScmProvider {
         'action_required',
         'startup_failure'
       ]);
+      // Only known terminal pass states count as passed (spec 00099): an
+      // unknown/non-terminal state is pending, never a pass. Skipped and
+      // neutral are terminal GitHub conclusions that do not fail a check.
+      const passedStates = new Set([
+        'pass',
+        'passed',
+        'success',
+        'successful',
+        'succeeded',
+        'neutral',
+        'skipped',
+        'skipping',
+        'approved',
+        'notapplicable'
+      ]);
       const checkState = c => String(c.state || '').toLowerCase();
       const checkBucket = c => String(c.bucket || '').toLowerCase();
+      const isFailedCheck = c => failedStates.has(checkState(c)) || failedStates.has(checkBucket(c));
+      const isPassedCheck = c => !isFailedCheck(c) && (passedStates.has(checkState(c)) || passedStates.has(checkBucket(c)));
 
-      const pendingCount = checks.filter(c => pendingStates.has(checkState(c)) || pendingStates.has(checkBucket(c))).length;
       // A cancelled check is not a passing check: count it as failed so allPassed cannot become true.
-      const failedCount = checks.filter(c => failedStates.has(checkState(c)) || failedStates.has(checkBucket(c))).length;
+      const failedCount = checks.filter(isFailedCheck).length;
+      const passedCount = checks.filter(isPassedCheck).length;
+      const pendingCount = checks.length - failedCount - passedCount;
       const allPassed = checks.length > 0 && pendingCount === 0 && failedCount === 0;
 
       return {

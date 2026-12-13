@@ -143,7 +143,10 @@ When `scmCodeReviewEnabled: true` or `--poll-pr` is active, `sdw-ship-pr` execut
 - Falls back to waiting `--poll-interval` milliseconds between rounds (default `20000`) when the provider, the CLI, or the flag is unavailable.
 - Runs up to `--max-iterations` convergence rounds (default `3`).
 - Polls `provider.checkPrStatus(prNumber)` and `provider.listReviewThreads(prNumber)`.
-- If all checks pass and `activeCount === 0`, marks review converged.
+- If all checks pass and `activeCount === 0`, waits one settle period and re-reads status/threads; only two consecutive all-pass snapshots mark review converged. The settle is bounded and non-zero even on the native-watch path: a native watch that returns immediately for already-finished runs counts toward, but never replaces, a minimum settle of `max(--poll-interval, 1000)` ms before the confirmation snapshot, so a check not yet associated with the PR head can appear. The same confirmation gate applies after a thread-resolution pass, not only to the primary round snapshot.
+- Unknown/non-terminal check states are pending, never passed; only known terminal pass states count (`pass`, `passed`, `success`, `successful`, `succeeded`, `neutral`, `skipped`, `skipping`, and Azure DevOps `approved`/`notApplicable`). A provider reporting no checks or no policies is not passed.
+- Azure DevOps consequence: a repository without branch policies reports an empty policy list, which is pending under the rule above, so convergence can never succeed: the loop exhausts `--max-iterations` and ends `review_pending` with `success: false`. This is indistinguishable from policies not associated yet (both are pending); configure branch policies on the target branch if Azure DevOps convergence must be able to pass.
+- `reviewConvergence.checksStart` keeps the earliest successful detection: a later settle wait that times out (`detected: false`) never overwrites a recorded `{ detected: true, waitedMs, polls }`.
 
 ### 4.2b Concurrent-Push Preemption Adaptation
 Concurrent pushes to the shipped head branch while polling are an allowed event, not a failure. The loop adapts instead of halting:
