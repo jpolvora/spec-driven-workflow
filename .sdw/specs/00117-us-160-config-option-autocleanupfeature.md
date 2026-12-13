@@ -7,7 +7,7 @@ sourceIssue: 160
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/160
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches

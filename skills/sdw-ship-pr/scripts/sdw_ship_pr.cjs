@@ -899,6 +899,98 @@ function collectRunFiles(projectRoot, options = {}, config = {}) {
   }
 }
 
+// Spec 00117: branches that must never be deleted by post-merge cleanup,
+// regardless of config or PR data. Configured lanes are added by callers.
+const PROTECTED_BRANCH_NAMES = new Set(['develop', 'main', 'master', 'staging']);
+const PROTECTED_BRANCH_PREFIXES = ['release/', 'hotfix/'];
+
+function isProtectedBranchRef(ref, extraProtectedRefs = []) {
+  const name = String(ref || '').trim();
+  if (!name) return true;
+  if (PROTECTED_BRANCH_NAMES.has(name)) return true;
+  if (PROTECTED_BRANCH_PREFIXES.some((prefix) => name.startsWith(prefix))) return true;
+  return (Array.isArray(extraProtectedRefs) ? extraProtectedRefs : [])
+    .some((candidate) => typeof candidate === 'string' && candidate.trim() && candidate.trim() === name);
+}
+
+function resolveAutoCleanUpFeatureBranches(config) {
+  const value = config ? config.autoCleanUpFeatureBranchesAfterMergedPR : undefined;
+  if (value !== undefined && typeof value !== 'boolean') {
+    throw new Error(`autoCleanUpFeatureBranchesAfterMergedPR must be a boolean (got ${typeof value}: ${value}).`);
+  }
+  return value === true;
+}
+
+/**
+ * Post-merge feature-branch cleanup (spec 00117 AC3). Runs only after the PR
+ * state was observed MERGED and the post-merge branch sync succeeded (or, when
+ * sync is disabled, after this step's own fetch). Deletion failures are
+ * warnings recorded on the outcome, never a delivery failure.
+ */
+function cleanupFeatureBranchAfterMerge(options = {}) {
+  const executor = options.executor;
+  const head = typeof options.head === 'string' ? options.head.trim() : '';
+  const outcome = { enabled: true, remoteDeleted: false, localDeleted: false, skippedReason: null };
+  const reasons = [];
+
+  if (options.dryRun) {
+    outcome.skippedReason = 'dry-run';
+    return outcome;
+  }
+  const protectedRefs = [
+    options.base,
+    options.branching && options.branching.workBranch,
+    options.branching && options.branching.integrationBranch,
+    options.integrationBranch
+  ];
+  if (!head || isProtectedBranchRef(head, protectedRefs)) {
+    outcome.skippedReason = `protected branch "${head}" is never deleted`;
+    return outcome;
+  }
+
+  if (options.syncEnabled) {
+    if (options.syncStatus !== 'synced') {
+      outcome.skippedReason = `branch sync did not succeed (status: ${options.syncStatus || 'unknown'})`;
+      return outcome;
+    }
+  } else {
+    try {
+      executor('git fetch origin');
+    } catch (fetchErr) {
+      outcome.skippedReason = `branch sync fetch failed: ${fetchErr.message}`;
+      return outcome;
+    }
+  }
+
+  if (options.mergeDeletedRemote) {
+    outcome.remoteDeleted = true;
+  } else {
+    try {
+      executor(`git push origin --delete ${head}`);
+      outcome.remoteDeleted = true;
+    } catch (remoteErr) {
+      reasons.push(`remote branch deletion failed: ${remoteErr.message}`);
+    }
+  }
+
+  try {
+    const current = String(executor('git rev-parse --abbrev-ref HEAD') || '').trim();
+    if (current === head) {
+      const switchTarget = (options.branching && typeof options.branching.workBranch === 'string' && options.branching.workBranch.trim())
+        ? options.branching.workBranch.trim()
+        : options.base;
+      if (switchTarget && switchTarget !== head) executor(`git switch ${switchTarget}`);
+    }
+    executor(`git branch -D ${head}`);
+    outcome.localDeleted = true;
+  } catch (localErr) {
+    reasons.push(`local branch deletion failed: ${localErr.message}`);
+  }
+
+  if (reasons.length > 0) outcome.skippedReason = reasons.join('; ');
+  return outcome;
+}
+
 /**
  * Post-merge work-lane synchronization (spec 00040 AC12/AC13).
  * Fast-forwards the work lane to the integration lane and optionally pushes it.
@@ -1015,6 +1107,9 @@ async function runShipPr(options = {}, customExecutor = null) {
   const executor = customExecutor || ((cmd, opts = {}) => execSync(cmd, { cwd: projectRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts }));
 
   const config = options.config || loadConfig(projectRoot);
+  // Spec 00117 AC1: a non-boolean autoCleanUpFeatureBranchesAfterMergedPR is
+  // rejected by name before any side effect; absent behaves as false (AC2).
+  const autoCleanUpEnabled = resolveAutoCleanUpFeatureBranches(config);
   const dryRun = Boolean(options.dryRun);
   const verificationTimeoutMs = Number(config.verification && config.verification.timeoutMs) > 0
     ? Number(config.verification.timeoutMs)
@@ -2034,6 +2129,7 @@ async function runShipPr(options = {}, customExecutor = null) {
     // refusing it outright. Success is recorded only once the MERGED state is
     // observed; a refusal, unsettled checks, or an unobserved merge maps to
     // `awaiting_merge` and is never an unqualified delivered verdict.
+    let mergeDeletedRemoteBranch = false;
     if (options.merge) {
       const mergePrNumber = report.pullRequest ? report.pullRequest.number : null;
       const convergedOk = Boolean(report.reviewConvergence && report.reviewConvergence.converged);
@@ -2105,9 +2201,15 @@ async function runShipPr(options = {}, customExecutor = null) {
             warn(`[sdw-ship-pr] Merge for PR #${mergePrNumber} is awaiting_merge: ${report.merge.error}.`);
           } else {
             report.merge.attempted = true;
+            // Spec 00117 AC3: with cleanup enabled, the provider deletes the
+            // remote head branch at merge time; protected heads never carry
+            // the flag. With the option false/absent this is byte-identical
+            // to today (AC2): the provider appends no delete flag.
+            const cleanupProtectedRefs = [base, branching && branching.workBranch, branching && branching.integrationBranch];
+            const wantDeleteBranch = autoCleanUpEnabled && !isProtectedBranchRef(head, cleanupProtectedRefs);
             const mergeResult = await mergeProvider.mergePullRequest({
               prNumber: mergePrNumber,
-              ...(isGitHubProvider ? { auto: true } : {})
+              ...(isGitHubProvider ? { auto: true, deleteBranch: wantDeleteBranch } : { deleteSourceBranch: wantDeleteBranch })
             });
             let observedMerged = false;
             if (mergeProvider && typeof mergeProvider.isPullRequestMerged === 'function') {
@@ -2119,6 +2221,7 @@ async function runShipPr(options = {}, customExecutor = null) {
             }
             report.merge.result = mergeResult;
             if (observedMerged) {
+              mergeDeletedRemoteBranch = wantDeleteBranch;
               report.merge.ok = true;
               report.merge.status = 'merged';
               log(`[sdw-ship-pr] Merge observed MERGED for PR #${mergePrNumber}.`);
@@ -2199,6 +2302,41 @@ async function runShipPr(options = {}, customExecutor = null) {
       } else if (report.branchingSync.status === 'blocked') {
         warn(`[Branch Sync] blocked: ${report.branchingSync.reason}`);
       }
+    }
+
+    // Step 4.65: Post-merge feature-branch cleanup (spec 00117 AC3). Runs
+    // only when the option is enabled and the PR was observed MERGED plus
+    // the branch sync above succeeded (or sync is disabled and the cleanup
+    // step performs its own fetch first). With the option false or absent
+    // nothing is recorded or deleted here: behavior is identical to today
+    // (AC2). Cleanup failure warns on the outcome, never fails delivery.
+    if (autoCleanUpEnabled) {
+      let branchCleanup;
+      if (prMerged || dryRun) {
+        branchCleanup = cleanupFeatureBranchAfterMerge({
+          executor,
+          head,
+          base,
+          branching,
+          integrationBranch: integrationBranch || base,
+          syncEnabled,
+          syncStatus: report.branchingSync ? report.branchingSync.status : null,
+          mergeDeletedRemote: mergeDeletedRemoteBranch,
+          dryRun
+        });
+      } else {
+        branchCleanup = {
+          enabled: true,
+          remoteDeleted: false,
+          localDeleted: false,
+          skippedReason: 'pull request not observed as MERGED'
+        };
+      }
+      if (branchCleanup.skippedReason && branchCleanup.skippedReason !== 'dry-run') {
+        warn(`[Branch Cleanup] ${branchCleanup.skippedReason}`);
+      }
+      report.branchCleanup = branchCleanup;
+      if (report.merge) report.merge.branchCleanup = branchCleanup;
     }
 
     // Step 4.7: Source-issue closure on observed MERGED (spec 00109).
@@ -2612,6 +2750,9 @@ module.exports = {
   buildPrBody,
   buildDefaultFixerCommand,
   syncWorkBranchAfterMerge,
+  cleanupFeatureBranchAfterMerge,
+  isProtectedBranchRef,
+  resolveAutoCleanUpFeatureBranches,
   selectDirtyFiles,
   commitDirtyWorktree,
   collectRunFiles,

@@ -633,6 +633,9 @@ class GitHubProvider extends ScmProvider {
     if (typeof auto !== 'boolean') {
       throw new Error(`auto must be a boolean for GitHub merge: ${auto}`);
     }
+    if (typeof deleteBranch !== 'boolean') {
+      throw new Error(`deleteBranch must be a boolean for GitHub merge: ${deleteBranch}`);
+    }
     if (!['merge', 'squash', 'rebase'].includes(method)) {
       throw new Error(`Invalid merge method "${method}": expected "merge", "squash", or "rebase".`);
     }
