@@ -95,9 +95,9 @@ test('00116 AC8: every .sdw/config.json key is synced in both config schemas', (
     assert.deepEqual(missing, [], `${label} must declare every config.json key; absent: ${missing.join(', ')}`);
     schemaOnly.push(Object.keys(schema.properties).filter((key) => !(key in config)).sort());
   }
-  // Exact pin: availableModels is the one schema-only key (default []), nothing else drifts.
-  assert.deepEqual(schemaOnly[0], ['availableModels']);
-  assert.deepEqual(schemaOnly[1], ['availableModels']);
+  // Exact pin: every schema property is present in config.json (availableModels is now populated there), nothing else drifts.
+  assert.deepEqual(schemaOnly[0], []);
+  assert.deepEqual(schemaOnly[1], []);
 });
 
 test('00116 AC8: this spec adds no fault-injection config key, so no config sync is owed', () => {
