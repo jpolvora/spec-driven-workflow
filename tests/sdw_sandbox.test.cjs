@@ -2566,3 +2566,126 @@ test('00112 AC3: --unattended never prompts, keeps the files, and prints the san
     removePromotableFixture(fx);
   }
 });
+
+// --- Spec 00112 AC4/AC5 (test-authoring, task-2-test): a failed promote must
+// never offer removal. The clone is the evidence/recovery path for a
+// pending-eval, conflicted, or refused promotion, so an interactive "yes"
+// piped into such a run is ignored and the clone is kept exactly. ---
+
+function assertExactRemovalPromptNotShown(result, runId) {
+  assert.equal(result.output.includes(`Remove the sandbox clone for run "${runId}" now?`), false, `the exact removal prompt must not be offered after a failed promote: ${result.output}`);
+  assert.doesNotMatch(result.output, /\[y\/N\]/i, `no [y/N] removal prompt after a failed promote: ${result.output}`);
+  assert.doesNotMatch(result.output, /Removed clone for run/i, `failed promote must not claim the clone was removed: ${result.output}`);
+}
+
+function assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore) {
+  assert.equal(fs.existsSync(fx.meta.absoluteRoot), true, 'clone directory is kept exactly after a failed promote (exact fallback)');
+  assert.equal(fs.existsSync(path.join(fx.meta.absoluteRoot, '.git')), true, 'kept clone is intact');
+  assert.equal(gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']), cloneHeadBefore, 'clone HEAD is unchanged after a failed promote');
+  const meta = readPromoteMetadata(fx);
+  assert.ok(meta, 'sandbox metadata is retained after a failed promote');
+  assert.ok(!meta.cleanedAt, 'failed promote records no cleanedAt');
+  return meta;
+}
+
+test('00112 AC4+AC5: a pending-eval promotion never offers removal, even interactively with a piped yes', () => {
+  const fx = createPromotableFixture({ gateMode: 'fail' });
+  try {
+    const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `pending-eval promote must not hang on a prompt: ${result.error && result.error.message}`);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /gate/i, 'message names the gate failure that left the promotion pending-eval');
+    assertExactRemovalPromptNotShown(result, fx.runId);
+    assertPendingEvaluation(fx);
+    const meta = assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore);
+    assert.equal(meta.promoteStatus, 'pending-eval', 'exact fallback after a failed gate is pending-eval, not ship-ready');
+    assert.ok(fs.existsSync(path.join(fx.sandboxRoot, fx.runId, 'report.md')), 'pending-eval report is retained as the recovery evidence');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC4+AC5: a conflicted promotion never offers removal, even interactively with a piped yes', () => {
+  const fx = createPromotableFixture({
+    commitSandbox: false,
+    sandboxSetup(cloneRoot) {
+      fs.writeFileSync(path.join(cloneRoot, 'shared.txt'), 'sandbox line\n');
+      execSync('git add shared.txt && git commit -qm "sandbox shared"', { cwd: cloneRoot });
+    }
+  });
+  try {
+    const originalBranch = gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
+    execSync(`git switch -qc ${PROMOTE_FEATURE_BRANCH}`, { cwd: fx.dir });
+    fs.writeFileSync(path.join(fx.dir, 'shared.txt'), 'feature line\n');
+    execSync('git add shared.txt && git commit -qm "feature shared"', { cwd: fx.dir });
+    const prePromoteTip = gitOut(fx.dir, ['rev-parse', 'HEAD']);
+    execSync(`git switch -q ${originalBranch}`, { cwd: fx.dir });
+    const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const clonePorcelainBefore = gitOut(fx.meta.absoluteRoot, ['status', '--porcelain']);
+
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `conflicted promote must not hang on a prompt: ${result.error && result.error.message}`);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /conflict/i, 'message names the merge conflict');
+    assert.ok(result.output.includes('shared.txt'), `message names the conflicting file: ${result.output}`);
+    assertExactRemovalPromptNotShown(result, fx.runId);
+    assert.equal(gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]), prePromoteTip, 'feature branch stays at its pre-promote tip');
+    assert.equal(gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']), originalBranch, 'workspace switched back to its original branch');
+    assert.equal(gitOut(fx.meta.absoluteRoot, ['status', '--porcelain']), clonePorcelainBefore, 'clone working tree untouched');
+    const meta = assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore);
+    assert.equal(meta.status, 'active', 'exact fallback after a pre-merge refusal is the pre-promotion active status');
+    assert.equal(meta.promoteStatus, undefined, 'conflicted promote records no promoteStatus');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC4+AC5: a refused promotion never offers removal, even interactively with a piped yes', () => {
+  const fx = createPromotableFixture();
+  try {
+    const orphan = createOrphanCommit(fx.dir);
+    execSync(`git branch sdw-sandbox/${fx.runId} ${orphan.sha}`, { cwd: fx.dir });
+    const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `refused promote must not hang on a prompt: ${result.error && result.error.message}`);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /refused|refusing/i, 'message names the refusal');
+    assert.ok(result.output.includes(`sdw-sandbox/${fx.runId}`), 'message names the divergent sandbox branch');
+    assertExactRemovalPromptNotShown(result, fx.runId);
+    assert.equal(gitOut(fx.dir, ['rev-parse', `refs/heads/sdw-sandbox/${fx.runId}`]), orphan.sha, 'divergent branch tip was not overwritten');
+    const meta = assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore);
+    assert.equal(meta.status, 'active', 'exact fallback after a refused promote is the pre-promotion active status');
+    assert.equal(meta.promoteStatus, undefined, 'refused promote records no promoteStatus');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC4+AC5: a pending-eval attempt offers no removal, and the resumed ship-ready attempt prompts (confirm removes the clone)', () => {
+  const fx = createPromotableFixture({ gateMode: 'flag' });
+  try {
+    const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const first = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(first.error, null, `first pending-eval attempt must not hang: ${first.error && first.error.message}`);
+    assert.notEqual(first.status, 0, first.output);
+    assertExactRemovalPromptNotShown(first, fx.runId);
+    assertPendingEvaluation(fx);
+    assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore);
+
+    fs.rmSync(fx.flagPath, { force: true });
+    const second = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(second.error, null, `resumed ship-ready attempt must not hang: ${second.error && second.error.message}`);
+    assert.equal(second.status, 0, second.output);
+    assertRemovalPromptShown(second, fx.runId);
+    assert.equal(fs.existsSync(fx.meta.absoluteRoot), false, 'confirmed removal on the resumed ship-ready attempt deletes the clone');
+    const meta = readPromoteMetadata(fx);
+    assert.ok(meta, 'sandbox metadata is retained after confirmed removal on resume');
+    assert.equal(meta.status, 'cleaned', 'resumed confirm matches sandbox clean metadata status');
+    assert.equal(meta.promoteStatus, 'ship-ready', 'resumed promotion is recorded ship-ready before removal');
+    assert.ok(meta.cleanedAt, 'resumed confirm records cleanedAt like sandbox clean');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
