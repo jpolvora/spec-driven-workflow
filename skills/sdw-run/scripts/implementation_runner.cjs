@@ -386,12 +386,22 @@ function captureDispatchBaseline(root) {
       const absPath = path.resolve(cwd, relPath);
       if (fs.existsSync(absPath) && fs.statSync(absPath).isFile()) {
         hashes[relPath] = crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
+      } else {
+        // Deleted (or non-file) at dispatch: record null so an unchanged
+        // inherited deletion is distinguishable from a path whose content
+        // was never captured.
+        hashes[relPath] = null;
       }
     } catch (e) {
-      // Unreadable at dispatch: treat as changed, never as inherited dirt.
+      // Unreadable at dispatch: no hash entry, so never inherited dirt.
     }
   }
-  return { dirty, hashes };
+  let head = null;
+  try {
+    const proc = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    if (proc.status === 0 && proc.stdout && proc.stdout.trim()) head = proc.stdout.trim();
+  } catch (e) {}
+  return { dirty, hashes, head };
 }
 
 function hashFile(root, relPath) {
@@ -402,6 +412,79 @@ function hashFile(root, relPath) {
   } catch (e) {
     return null;
   }
+}
+
+/**
+ * Whether tracked paths changed since a dispatch baseline (spec 00123 review).
+ *
+ * Compares `git diff --name-only` against the baseline HEAD (falling back to
+ * HEAD for legacy baselines) so staged and unstaged edits, staged new files,
+ * deletions, and edits committed after dispatch all count. Untracked paths
+ * never appear in that diff and are ignored, mirroring Step 6 tracked-only
+ * capture. A baseline-dirty path whose current hash still matches the
+ * dispatch hash (including null for a path already deleted at dispatch) is
+ * inherited dirt, not a new change. A path captured without a hash is never
+ * inherited. Non-git workspaces have no tracked paths and report false; a
+ * git diff that cannot run fails closed with true.
+ */
+function hasNewTrackedChanges(root, baseline) {
+  const cwd = root ? path.resolve(root) : process.cwd();
+  if (!fs.existsSync(path.join(cwd, '.git'))) return false;
+  const baselineDirty = new Set(Array.isArray(baseline && baseline.dirty) ? baseline.dirty.map(normalizePath) : []);
+  const baselineHashes = new Map();
+  if (baseline && baseline.hashes && typeof baseline.hashes === 'object') {
+    for (const [relPath, hash] of Object.entries(baseline.hashes)) {
+      baselineHashes.set(normalizePath(relPath), hash);
+    }
+  }
+  const target = baseline && typeof baseline.head === 'string' && baseline.head.trim() ? baseline.head.trim() : 'HEAD';
+  const diffProc = spawnSync('git', ['diff', '--name-only', '-z', target, '--'], {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore']
+  });
+  if (diffProc.status !== 0) return true;
+  const changedPaths = String(diffProc.stdout || '').split('\0')
+    .map(p => p.trim())
+    .filter(Boolean)
+    .map(p => normalizePath(p.replace(/^"(.*)"$/, '$1')).replace(/^\.\//, ''));
+  for (const relPath of changedPaths) {
+    if (baselineDirty.has(relPath) && baselineHashes.has(relPath)
+      && baselineHashes.get(relPath) === hashFile(cwd, relPath)) {
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a task worktree carries changes a no-change claim must not skip
+ * (spec 00123 review): any `git status --porcelain` entry (tracked edits,
+ * staged files, untracked files) or a worktree HEAD that has diverged from
+ * the primary HEAD through commits made inside the worktree. A status or
+ * rev-parse that cannot run fails closed with true.
+ */
+function hasWorktreeChanges(worktreeAbs, primaryRoot) {
+  if (!worktreeAbs || !fs.existsSync(worktreeAbs)) return false;
+  const statusProc = spawnSync('git', ['status', '--porcelain'], {
+    cwd: worktreeAbs,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore']
+  });
+  if (statusProc.status !== 0) return true;
+  if (String(statusProc.stdout || '').trim()) return true;
+  if (primaryRoot) {
+    const revParse = (cwd) => {
+      const proc = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      return proc.status === 0 && proc.stdout ? proc.stdout.trim() : null;
+    };
+    const worktreeHead = revParse(worktreeAbs);
+    const primaryHead = revParse(primaryRoot);
+    if (!worktreeHead || !primaryHead) return true;
+    if (worktreeHead !== primaryHead) return true;
+  }
+  return false;
 }
 
 /**
@@ -654,6 +737,8 @@ module.exports = {
   collectModifiedPaths,
   captureDispatchBaseline,
   hashFile,
+  hasNewTrackedChanges,
+  hasWorktreeChanges,
   checkTaskDependencies,
   createTaskWorktree,
   checkTaskChanges,

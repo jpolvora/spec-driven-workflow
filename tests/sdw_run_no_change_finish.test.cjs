@@ -16,6 +16,7 @@ const { execSync } = require('child_process');
 const { validateEvidence } = require('../skills/sdw-run/scripts/evidence_validator.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const implementationRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -384,6 +385,232 @@ test('task finish rejects no-change evidence with missing status and keeps the t
     assert.equal(state.steps[4].tasks['task-1-impl'] && state.steps[4].tasks['task-1-impl'].status, undefined, 'no completion is recorded');
     assert.equal(fs.existsSync(wt.worktreeAbs), true, 'a rejected task keeps its worktree for retry');
     assert.equal(branchExists(root, wt.branch), true, 'a rejected task keeps its branch for retry');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Review regression (PR #181): a no-change claim must be corroborated by
+// the tree. Edits made since dispatch reject the claim and leave the task
+// dispatched; inherited baseline dirt with an unchanged hash and untracked
+// files stay accepted in primary mode.
+// ---------------------------------------------------------------------------
+
+function setDispatchBaseline(root, runId) {
+  const state = stateManager.loadRunState(root, runId);
+  state.steps[4].dispatch.baseline = implementationRunner.captureDispatchBaseline(root);
+  stateManager.saveRunState(root, state);
+  return state.steps[4].dispatch.baseline;
+}
+
+function finishNoChangePrimary(root, runId, taskId = 'task-1-impl', evidenceOverrides = {}) {
+  const evidencePath = path.join(root, `${taskId}.evidence.json`);
+  fs.writeFileSync(evidencePath, JSON.stringify(noChangeEvidenceFor(taskId, evidenceOverrides), null, 2), 'utf8');
+  return sdwRun.cmdTaskFinish({ root, runId, taskId, evidencePath, noWorktrees: true });
+}
+
+test('task finish rejects a no-change claim when a tracked file was edited and staged after dispatch (primary)', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    setDispatchBaseline(root, runId);
+    fs.appendFileSync(path.join(root, 'app.cjs'), '// unattributed staged edit\n');
+    execSync('git add app.cjs', { cwd: root, stdio: 'ignore' });
+
+    const code = finishNoChangePrimary(root, runId);
+    assert.equal(code, 1, 'a tracked edit behind a no-change claim must reject the finish');
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].dispatch.activeTaskId, 'task-1-impl', 'the task stays dispatched');
+    assert.equal(state.steps[4].tasks['task-1-impl'] && state.steps[4].tasks['task-1-impl'].status, undefined, 'no completion is recorded');
+    assert.match(fs.readFileSync(path.join(root, 'app.cjs'), 'utf8'), /unattributed staged edit/, 'the edit is preserved for an attributed retry');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('task finish rejects a no-change claim when baseline dirt was edited again after dispatch (primary)', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    fs.appendFileSync(path.join(root, 'app.cjs'), '// inherited dirt\n');
+    const baseline = setDispatchBaseline(root, runId);
+    assert.ok(baseline.dirty.includes('app.cjs'), 'precondition: app.cjs is baseline dirt');
+    fs.appendFileSync(path.join(root, 'app.cjs'), '// post-dispatch edit\n');
+
+    const code = finishNoChangePrimary(root, runId);
+    assert.equal(code, 1, 'a hash-changed baseline path must reject the no-change claim');
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].dispatch.activeTaskId, 'task-1-impl', 'the task stays dispatched');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('task finish rejects a no-change claim when the edit was committed after dispatch (primary)', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    setDispatchBaseline(root, runId);
+    fs.appendFileSync(path.join(root, 'app.cjs'), '// committed edit\n');
+    execSync('git add app.cjs', { cwd: root, stdio: 'ignore' });
+    execSync('git commit -qm "task edit"', { cwd: root, stdio: 'ignore' });
+
+    const code = finishNoChangePrimary(root, runId);
+    assert.equal(code, 1, 'an edit committed after dispatch must reject the no-change claim');
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].dispatch.activeTaskId, 'task-1-impl', 'the task stays dispatched');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('task finish accepts a no-change claim when only unchanged inherited baseline dirt remains (primary)', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    fs.appendFileSync(path.join(root, 'app.cjs'), '// inherited dirt\n');
+    setDispatchBaseline(root, runId);
+
+    const code = finishNoChangePrimary(root, runId);
+    assert.equal(code, 0, 'unchanged inherited baseline dirt must not reject the no-change claim');
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].dispatch.activeTaskId, null, 'the task is finished');
+    assert.equal(state.steps[4].tasks['task-1-impl'].status, 'completed');
+    assert.equal(state.steps[4].tasks['task-1-impl'].noChange, true);
+    assert.match(fs.readFileSync(path.join(root, 'app.cjs'), 'utf8'), /inherited dirt/, 'inherited dirt is left untouched');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('task finish accepts a no-change claim with only untracked files added (primary)', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    setDispatchBaseline(root, runId);
+    fs.writeFileSync(path.join(root, 'scratch.txt'), 'untracked scratch\n', 'utf8');
+
+    const code = finishNoChangePrimary(root, runId);
+    assert.equal(code, 0, 'untracked files are ignored, mirroring Step 6 tracked-only capture');
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].tasks['task-1-impl'].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('task finish rejects a no-change claim in a dirty task worktree and keeps the worktree', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    const wt = createTaskWorktreeFor(root, runId, 'task-1-impl');
+    fs.appendFileSync(path.join(wt.worktreeAbs, 'app.cjs'), '// worktree edit\n');
+    const evidencePath = path.join(root, 'task-1-impl.evidence.json');
+    fs.writeFileSync(evidencePath, JSON.stringify(noChangeEvidenceFor('task-1-impl'), null, 2), 'utf8');
+
+    const code = sdwRun.cmdTaskFinish({ root, runId, taskId: 'task-1-impl', evidencePath, worktrees: true });
+    assert.equal(code, 1, 'a dirty task worktree must reject the no-change claim');
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].dispatch.activeTaskId, 'task-1-impl', 'the task stays dispatched');
+    assert.equal(state.steps[4].tasks['task-1-impl'] && state.steps[4].tasks['task-1-impl'].status, undefined, 'no completion is recorded');
+    assert.equal(fs.existsSync(wt.worktreeAbs), true, 'a rejected task keeps its worktree for retry');
+    assert.equal(branchExists(root, wt.branch), true, 'a rejected task keeps its branch for retry');
+    assert.match(
+      fs.readFileSync(path.join(wt.worktreeAbs, 'app.cjs'), 'utf8'),
+      /worktree edit/,
+      'the worktree edit is preserved, not orphaned by cleanup'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('task finish rejects a no-change claim when the task worktree carries a commit (worktree)', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    const wt = createTaskWorktreeFor(root, runId, 'task-1-impl');
+    fs.appendFileSync(path.join(wt.worktreeAbs, 'app.cjs'), '// committed worktree edit\n');
+    execSync('git add app.cjs', { cwd: wt.worktreeAbs, stdio: 'ignore' });
+    execSync('git commit -qm "task edit"', { cwd: wt.worktreeAbs, stdio: 'ignore' });
+    const evidencePath = path.join(root, 'task-1-impl.evidence.json');
+    fs.writeFileSync(evidencePath, JSON.stringify(noChangeEvidenceFor('task-1-impl'), null, 2), 'utf8');
+
+    const code = sdwRun.cmdTaskFinish({ root, runId, taskId: 'task-1-impl', evidencePath, worktrees: true });
+    assert.equal(code, 1, 'a committed worktree edit must reject the no-change claim');
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].dispatch.activeTaskId, 'task-1-impl', 'the task stays dispatched');
+    assert.equal(fs.existsSync(wt.worktreeAbs), true, 'a rejected task keeps its worktree for retry');
+    assert.equal(branchExists(root, wt.branch), true, 'a rejected task keeps its branch for retry');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('task finish rejects a refine empty completion when a tracked file changed after dispatch (primary)', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    const state = stateManager.loadRunState(root, runId);
+    state.refineMode = true;
+    stateManager.saveRunState(root, state);
+    setDispatchBaseline(root, runId);
+    fs.appendFileSync(path.join(root, 'app.cjs'), '// refine edit\n');
+
+    const code = finishNoChangePrimary(root, runId, 'task-1-impl', { noChange: undefined, noChangeReason: undefined });
+    assert.equal(code, 1, 'a refine empty completion must also be corroborated against the tree');
+
+    const reloaded = stateManager.loadRunState(root, runId);
+    assert.equal(reloaded.steps[4].dispatch.activeTaskId, 'task-1-impl', 'the task stays dispatched');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('command mode rejects a no-change claim when the command edited a tracked file (primary)', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-nochange-cmd-'));
+  try {
+    fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.sdw', 'specs', 'no-change-demo.md'), E2E_SPEC, 'utf8');
+    fs.writeFileSync(
+      path.join(root, '.sdw', 'config.json'),
+      JSON.stringify({ ...E2E_CONFIG, useWorktrees: false }, null, 2) + '\n',
+      'utf8'
+    );
+    execSync('git init -q', { cwd: root, stdio: 'ignore' });
+    execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+    execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+    fs.writeFileSync(path.join(root, 'app.cjs'), '// existing implementation\n');
+    execSync('git add .sdw app.cjs', { cwd: root, stdio: 'ignore' });
+    execSync('git commit -qm "feat(no-change-demo): baseline"', { cwd: root, stdio: 'ignore' });
+
+    const script = [
+      "const fs = require('fs');",
+      "fs.appendFileSync('app.cjs', '// unattributed command edit\\n');",
+      'fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify({',
+      '  taskId: process.env.SDW_TASK_ID, status: "success",',
+      "  acIds: process.env.SDW_AC_IDS ? process.env.SDW_AC_IDS.split(',').filter(Boolean) : ['AC1'],",
+      '  filesChanged: [], noChange: true,',
+      '  noChangeReason: "criteria already satisfied",',
+      "  tests: [{ name: 'criteria check', status: 'passed', command: 'node --test x', result: 'exit 0' }],",
+      "  summary: 'no change'}));"
+    ].join(' ');
+    const code = sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/no-change-demo.md',
+      skipReview: true,
+      skipPr: true,
+      implementation: { mode: 'command', segregateTests: false, command: `node -e "${script.replace(/"/g, '\\"')}"` }
+    });
+    assert.equal(code, 1, 'command mode must refuse a no-change claim contradicted by a tracked edit');
+
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[4].status, 'failed', 'Step 4 fails closed instead of accepting the claim');
+    assert.ok(
+      !Object.values(state.steps[4].tasks || {}).some((t) => t.status === 'completed'),
+      'no task is completed by the rejected claim'
+    );
+    assert.match(fs.readFileSync(path.join(root, 'app.cjs'), 'utf8'), /unattributed command edit/, 'the edit is preserved');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

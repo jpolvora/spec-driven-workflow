@@ -1905,12 +1905,30 @@ function cmdRun(options) {
 
         // Verify changes exist (AC14, AC15); spec 00123 noChange evidence
         // was already validated (reason, named passing test, explicit
-        // "success" status) and needs no corroborated edits. The status is
-        // re-checked here so this path never relies on the validator alone.
+        // "success" status) and needs no listed edits, but the tree is
+        // corroborated below. The status is re-checked here so this path
+        // never relies on the validator alone.
         const commandNoChange = evidenceData.noChange === true
           && String(evidenceData.status || '').trim().toLowerCase() === 'success'
           && Array.isArray(evidenceData.filesChanged)
           && evidenceData.filesChanged.length === 0;
+
+        // Corroborate the empty claim against the tree (spec 00123 review),
+        // mirroring `task finish`: reject when tracked changes were made
+        // since the command baseline so the edits are never accepted
+        // unattributed or orphaned in the task worktree.
+        if (commandNoChange) {
+          const unattributedChanges = useWorktrees && wtInfo
+            ? implementationRunner.hasWorktreeChanges(wtInfo.worktreeAbs, targetRoot)
+            : implementationRunner.hasNewTrackedChanges(targetRoot, commandBaseline);
+          if (unattributedChanges) {
+            const errMsg = `Task ${task.id} claims no change but the ${useWorktrees && wtInfo ? 'task working tree' : 'primary working tree'} contains tracked changes made since dispatch; refusing the no-change completion.`;
+            console.error(`[Step 4: Implementation] ${errMsg}`);
+            state = stateManager.updateStepState(targetRoot, state.runId, 4, 'failed', { error: errMsg, task: task.id });
+            return 1;
+          }
+        }
+
         const hasChanges = commandNoChange || implementationRunner.checkTaskChanges(
           targetRoot,
           wtInfo ? wtInfo.worktreeAbs : null,
@@ -3944,12 +3962,31 @@ function cmdTaskFinish(options) {
 
   // Spec 00123: an explicit evidence noChange completion (already validated
   // above: reason, named passing test, explicit "success" status) likewise
-  // needs no corroborated edits, checkpoint, or integration. The status is
-  // re-checked here so this path never relies on the validator alone.
+  // needs no listed edits, checkpoint, or integration; the tree itself is
+  // corroborated below. The status is re-checked here so this path never
+  // relies on the validator alone.
   const noChangeCompletion = evidenceData.noChange === true
     && String(evidenceData.status || '').trim().toLowerCase() === 'success'
     && Array.isArray(evidenceData.filesChanged)
     && evidenceData.filesChanged.length === 0;
+
+  // Corroborate the empty claim against the tree (spec 00123 review): a
+  // no-change or refine-empty completion is accepted only when no tracked
+  // change was made since dispatch. Worktree mode rejects any porcelain
+  // entry or worktree commit; primary mode rejects tracked paths that are
+  // new or hash-changed versus the dispatch baseline (inherited baseline
+  // dirt with an unchanged hash stays accepted, untracked files are
+  // ignored). On rejection the task stays dispatched so the edits are
+  // attributed by a retry or block delivery, never shipped unattributed.
+  if (refineNoChange || noChangeCompletion) {
+    const unattributedChanges = effectiveUseWorktrees
+      ? implementationRunner.hasWorktreeChanges(taskWorktreeAbs, targetRoot)
+      : implementationRunner.hasNewTrackedChanges(targetRoot, dispatch.baseline);
+    if (unattributedChanges) {
+      console.error(`Error: Task "${taskId}" claims no change, but the ${effectiveUseWorktrees ? 'task working tree' : 'primary working tree'} contains tracked changes made since dispatch. The task stays dispatched; list the changed files in "filesChanged" and retry, or revert the changes and retry the no-change completion.`);
+      return 1;
+    }
+  }
 
   const hasChanges = refineNoChange || noChangeCompletion || implementationRunner.checkTaskChanges(
     targetRoot,
