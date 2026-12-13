@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-13 · Specs folded: 76 · Areas: 15
+- Updated: 2026-12-13 · Specs folded: 77 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 76 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 77 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
@@ -18,7 +18,7 @@ The product is currently delivered by 76 implemented specification(s) across 15 
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 5 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 5 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 23 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 24 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 1 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -106,4 +106,5 @@ The product is currently delivered by 76 implemented specification(s) across 15 
 | 74 | 00084 | 00084-us-102-sdw-run-dag-target-files-omit-sp | sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs | sdw-run |
 | 75 | 00107 | 00107-us-145-retro-retro-001-sdw-batch-resume | Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip | sdw-batch |
 | 76 | 00108 | 00108-us-146-retro-retro-002-sdw-ship-pr-merg | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) | sdw-ship-pr |
+| 77 | 00105 | 00105-us-141-improve-spec-brief-quality-so-im | Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit | general |
 <!-- /sdw-constitution:managed -->
