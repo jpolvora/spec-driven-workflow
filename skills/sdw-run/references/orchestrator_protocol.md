@@ -79,6 +79,8 @@ Completion reconcile: when every step is `completed`/`skipped`, `reconcileComple
 
 `sdw-run` executes exactly one specification per run. Specification queues are owned by [`sdw-batch`](../../sdw-batch/SKILL.md), which creates `.sdw/state/batch-{batchId}.json`, invokes `sdw-run run <spec>` for each item, waits for the exit code, and advances. Manifest schema, pause/resume continuity, and failure policy: [`sdw-batch/references/batch_protocol.md`](../../sdw-batch/references/batch_protocol.md).
 
+Harness reload record: when `sdw-batch` delegates an item after the harness surface changed, it passes `harnessReload` (`{ previousSlug, changedFiles, atHead }`) to the run; `sdw-run` records it verbatim in run state (`state.harnessReload`) and renders it in the Step 2 artifact, and a resume preserves the stored record; in host-driven mode the host must re-read the changed skill files listed in `harnessReload.changedFiles` (reload them into context) before dispatching the next item's first task, while in unattended command mode the record suffices because workers are fresh subprocesses.
+
 ## 4. Branch & Worktree Strategy Protocol
 
 Configurable feature branch activation and per-task isolated git worktrees:
