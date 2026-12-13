@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:scm -->
-<!-- synthesized-through: 51 -->
+<!-- synthesized-through: 63 -->
 `scm` is the explicit source-control surface: one configured provider drives GitHub or
 Azure DevOps operations, repository automation runs through GitHub Actions, and imported
 tracker items close through the delivering pull request.
@@ -26,6 +26,10 @@ tracker items close through the delivering pull request.
 - Pull-request checks and review threads are read through the selected provider, so
   delivery convergence works identically in shape across GitHub and Azure DevOps
   workspaces.
+- The static presentation site lives under `docs/` and is published through GitHub
+  Pages: `scripts/build-site.cjs` stamps the packaging version from `package.json`
+  into the footer, regenerates the skills-data island (never hand-edited), and renders
+  the dedicated constitution page from the `.sdw/specs/constitution` sources.
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features

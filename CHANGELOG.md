@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-13 15:33] Agent: muse-ember-1.1-free
+- **Prompt**: Bump version and generate new release for consumers updating installs; update website and constitution page; check AGENTS.md and README.md
+- **Done**: Bumped package.json and package-lock.json from 0.10.0 to 0.11.0, refreshed README version and tagging example, regenerated docs site footer and constitution page; folded missing implemented spec 00096 into the constitution ledger, refreshed stale area prose (general, scm, sdw-batch, sdw-retro, sdw-run, sdw-ship-pr) with a non-force bootstrap (check clean), and verified AGENTS.md/README.md carry no stale version or effort claims; release includes delivered specs 00117 (autoCleanUpFeatureBranchesAfterMergedPR), 00118 (proactive same-class review sweep), 00119 (split-judge completion), 00120 (resume re-drives ship convergence), 00121 (PR descriptions via REST), 00122 (worker environment determinism), 00123 (no-change task finish), 00124 (xhigh/max/default llmConfig efforts), 00125 (ship-pr resolution LLM attribution), the drafted ready-to-implement spec 00126 (#185 task prompt spec-prefix ids), and the llmConfig effort rebalance for the OpenCode Go allowance
+- **Result**: npm test 1381 pass, 0 fail, 1 skipped on Node 22; site tests 45 pass, 1 skipped; sdw-project check clean; v0.11.0 promoted develop to master, tagged, and GitHub release published via release.yml
+
 ### [2026-12-12 00:54] Agent: muse-ember-1.1-free
 - **Prompt**: Bump version, push, new release via develop to master promotion on GitHub
 - **Done**: Bumped package.json and package-lock.json from 0.9.0 to 0.10.0, refreshed README version and tagging example, regenerated docs site footer; release includes sandbox promote landing spec 00083 in the real workspace (promote-eval judge/review, ship-ready, PR #124), dispatch envelope model/effort visibility with sandbox --root follow-ups (00094, PR #122), sandbox promote command with clone fence and post-merge gates/judge/review (00093, PR #123), and sdw-batch awaiting_merge reconciliation with synced-base delegation and recorded Step 8 merge outcomes (00095, PR #125)

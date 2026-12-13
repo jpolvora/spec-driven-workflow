@@ -22,7 +22,7 @@ Standalone CLI:
 ```bash
 node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs [options]
 node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs list-threads --pr <number>
-node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs resolve-thread --pr <number> --thread <id> --comment "<text>"
+node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs resolve-thread --pr <number> --thread <id> --comment "<text>" [--model <canonical-id>]
 node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs check-status --pr <number>
 ```
 
@@ -48,7 +48,7 @@ Parameters:
 - `--dry-run`: Simulate pre-PR checks, branch push, PR creation, and review polling without remote mutations or run-state writes.
 - `--json`: Output structured JSON execution report.
 
-Detailed protocol: [`references/ship_protocol.md`](references/ship_protocol.md). Honor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.
+Detailed protocol: [`references/ship_protocol.md`](references/ship_protocol.md). Honor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names. Resolution comments attribute the acting agent through `--model` when supplied, else the shared `resolveLlmConfig` role resolution (`ship`, or `fixer` for a delegated fixer resolution), else exactly `LLM model: unknown - maybe <id> (detected in config.json)`; the footer is never omitted.
 
 ## State Machine Steps
 
@@ -64,7 +64,7 @@ Detailed protocol: [`references/ship_protocol.md`](references/ship_protocol.md).
 3. If `requiredBuild: true`, execute `npm run build` or project build command. Halt if it fails.
 4. If `runAllTests: true`, execute test suite. Halt if tests fail.
 5. If `securityChecksEnabled: true`, inspect the worktree for secret leaks or sensitive patterns.
-6. If `--run-id` is supplied, load `.sdw/state/{runId}.state.json`: require steps 4 and 6 `completed`, step 7 too when review runs (`scmCodeReviewEnabled`/`--poll-pr` with an SCM provider), and `score >= scoreMin` (default 8). Missing or unreadable state exits 1 before any push or PR.
+6. If `--run-id` is supplied, load `.sdw/state/{runId}.state.json`: require steps 4 and 6 `completed`, step 7 too when review runs (`scmCodeReviewEnabled`/`--poll-pr` with an SCM provider), and `score >= scoreMin` (default 9). Missing or unreadable state exits 1 before any push or PR.
 7. Discover prepare obligations from repository prepare headings (`prepare`, `before push`, `before publish`, `before deliver`, `before delivery`, `before merge`) and `prePrInstructions`: `prePrDiscovery` `block` (default) refuses unacknowledged rows, `warn` prints and continues, `off` skips; `--ack-prepare "<note>"` records `prepareAck`.
 8. Record one `prePrBoard` row per check (`prePrCommand`, `build`, `tests`, `security`, `runState`, `discovery`; `pass`/`fail`/`skipped` with evidence) and print the board as a Markdown table before the push. `--dry-run` reports without mutations.
 - Done when: Every configured gate and run-state/discovery check is evaluated, the board is printed, and failures halt with exit code 1.
@@ -96,7 +96,7 @@ When the working tree is dirty, the host agent (LLM) selects what belongs to thi
    - Loop up to configured iteration ceiling (default 3 rounds):
      a. **Check active threads:** Call `provider.listReviewThreads(prNumber)`. If all checks pass and `activeCount === 0`, mark converged and exit loop.
      b. **Fetch it all:** If active threads exist, retrieve all open threads, file locations, line numbers, and every reviewer comment in full; the default fixer findings carry every comment body verbatim and in chronological order.
-     c. **Cooperative & proactive fix:** Analyze feedback critically. Name the underlying defect class (e.g. unhandled error, type mismatch, missing validation). Proactively sweep sibling files and related PR modifications for the same pattern, fixing all occurrences rather than patching only the reported line. Apply minimal surgical fixes (`sdw-rules` simplicity first; no unrequested refactorings).
+     c. **Cooperative & proactive fix:** Analyze feedback critically. Name the underlying defect class (e.g. unhandled error, type mismatch, missing validation). Proactively sweep sibling files and related PR modifications for the same pattern, fixing all occurrences rather than patching only the reported line. After the reported fix, sweep the same function/area for other shapes of the same defect class: fix any in-fence gap with a regression test, note out-of-fence suspicions in the summary only (not fixed), and list shapes-considered in the evidence summary; fence rules still win and this is not an open-ended refactor license. Apply minimal surgical fixes (`sdw-rules` simplicity first; no unrequested refactorings).
      d. **Verify:** Run test suite (`npm test`) and project build to ensure fixes pass cleanly without regressions.
      e. **Commit:** Stage only surgical fix paths and commit: `git commit -m "fix(review): address review feedback"`.
      f. **Push:** Push the commit to the remote tracking branch: `git push origin <head>`.

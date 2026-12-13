@@ -7,7 +7,7 @@ sourceIssue: 148
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/148
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change)

@@ -5,6 +5,7 @@ const path = require('path');
 const os = require('os');
 const { followUpRootFlag } = require('./harness_adapters.cjs');
 const { DEFAULT_TEST_PATTERNS, isTestFile } = require('./evidence_validator.cjs');
+const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
 
 // Spec 00102 (#132): regression test files added by the fixer for a finding
 // fix are omitted from the fixer envelope targetFiles (derived from finding
@@ -248,6 +249,8 @@ function buildReviewerPrompt(options = {}) {
   if (fenceOpts) {
     lines.push(fenceOpts.fenceText);
   }
+  lines.push(WORKER_ENVIRONMENT_BLOCK);
+  lines.push('');
   lines.push('## Fenced Context & Security Guardrails');
   lines.push('You are an impartial, fresh-context code reviewer. You have no prior conversation turns or implementation transcript.');
   lines.push('- **PROHIBITION:** You are strictly forbidden from modifying, creating, or deleting files in the workspace.');
@@ -298,6 +301,7 @@ function buildReviewerPrompt(options = {}) {
   lines.push('## Defect Aggregation & Reporting Policy');
   lines.push('Align with `.github/agentic-code-reviewers-prompt.md`:');
   lines.push('- Aggregate all occurrences of the same underlying defect class into a single finding thread (do not duplicate issues across files).');
+  lines.push('- For each finding, name its defect class and the sibling shapes you probed in the same area, so the fixer sweep starts from your map instead of rediscovering it.');
   lines.push('- Maximum 6 findings per review round.');
   lines.push('- Each finding must provide: primary file:line coordinate, concrete evidence, minimal suggested fix diff, severity, and otherLocations list.');
   lines.push('- Allowed severities: critical, warning, info ("nitpick" is accepted and normalized to info).');
@@ -528,6 +532,8 @@ function buildFixerPrompt(options = {}) {
   if (fixerFenceOpts) {
     lines.push(fixerFenceOpts.fenceText);
   }
+  lines.push(WORKER_ENVIRONMENT_BLOCK);
+  lines.push('');
   lines.push('## Scope Fence & Target Files');
   lines.push('Your modifications are strictly enclosed by the scope fence below:');
   lines.push('- **Permitted target files:**');
@@ -574,6 +580,13 @@ function buildFixerPrompt(options = {}) {
     lines.push('');
   });
 
+  lines.push('## Post-Fix Re-Audit & Regression Tests');
+  lines.push('- After applying the fix, perform a post-fix re-audit: re-check the producers and consumers of every changed field/behavior, scoped to the fix delta (not the whole repository).');
+  lines.push('- Add regression tests per finding: at least one regression test per finding, covering the fixed behavior.');
+  lines.push('- The evidence `summary` must state which neighboring writers/consumers were re-checked (the sibling writers and producers/consumers re-audited for the fix delta).');
+  lines.push('- After fixing the reported finding, sweep the same function/area for other shapes of the same defect class: enumerate the variants you considered, fix any in-fence gap with a regression test, and list shapes-considered in the evidence summary. Out-of-fence suspicions are noted in the summary only, not fixed.');
+  lines.push('');
+
   lines.push('## Instructions');
   lines.push('1. Surgically edit only the permitted target files to resolve the reported findings.');
   lines.push('2. Run verification checks to confirm fixes are correct and no regressions exist.');
@@ -597,6 +610,7 @@ function buildFixerPrompt(options = {}) {
   lines.push('- "modifiedFiles": list every file you modified (must stay inside the scope fence above).');
   lines.push('- "findingsFixed": list the finding ids you fixed.');
   lines.push('- "verification": { "passed": true, "commands": [...] } where passed must be exactly true and commands lists each verification command you ran; fix-finish refuses to commit otherwise (evidence.verification.passed must be true).');
+  lines.push('- "summary": state which neighboring writers/consumers were re-checked in the post-fix re-audit (sibling writers/producers re-audited for the fix delta); also list shapes-considered from the same-class sweep in the evidence summary.');
 
   return lines.join('\n');
 }

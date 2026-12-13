@@ -320,6 +320,50 @@ test('AC1-AC3: plan-only dry run prints the plan and returns 0', () => {
   assert.equal(code, 0);
 });
 
+test('00106 AC2/AC3: dry-run settings and loadProjectConfig resolve absent scoreMin to exactly 9 and preserve explicit values', () => {
+  const root = path.resolve(__dirname, '..');
+  const specDir = path.join(root, '.sdw', 'specs');
+  const specFile = fs.readdirSync(specDir).find((name) => name.startsWith('00029-') && name.endsWith('.md'));
+  const spec = path.join(specDir, specFile);
+  const runPlan = (config) => {
+    const lines = [];
+    const originalLog = console.log;
+    console.log = (...args) => lines.push(args.join(' '));
+    try {
+      const code = sdwRun.printRunDryRunPlan({
+        targetRoot: root,
+        resolvedSpec: spec,
+        specSlug: specFile.replace(/\.md$/, ''),
+        config,
+        options: { json: true }
+      });
+      assert.equal(code, 0, 'dry-run plan succeeds');
+    } finally {
+      console.log = originalLog;
+    }
+    return JSON.parse(lines.join('\n'));
+  };
+  assert.equal(runPlan({}).settings.scoreMin, 9, 'absent scoreMin resolves to exactly 9 in dry-run settings');
+  assert.equal(runPlan({ scoreMin: 8 }).settings.scoreMin, 8, 'explicit scoreMin 8 is preserved in dry-run settings');
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-scorecfg-'));
+  try {
+    const sdwDir = path.join(dir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    const cfgPath = path.join(sdwDir, 'config.json');
+    const write = (cfg) => fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+
+    write({ specsDir: '{projectRoot}/.sdw/specs' });
+    assert.equal(sdwRun.loadProjectConfig(dir, {}).scoreMin, 9, 'loadProjectConfig resolves an absent scoreMin to exactly 9');
+    write({ specsDir: '{projectRoot}/.sdw/specs', scoreMin: 8 });
+    assert.equal(sdwRun.loadProjectConfig(dir, {}).scoreMin, 8, 'loadProjectConfig preserves an explicit scoreMin 8');
+    write({ specsDir: '{projectRoot}/.sdw/specs', scoreMin: 4 });
+    assert.equal(sdwRun.loadProjectConfig(dir, {}).scoreMin, 4, 'loadProjectConfig preserves an explicit scoreMin 4');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('AC42: dry run fails closed when the validator cannot run', () => {
   const root = path.resolve(__dirname, '..');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-plan-'));
@@ -646,6 +690,21 @@ test('00093 AC5: promote refuses when the Step 5 score is below threshold', () =
     assert.match(result.output, /5/, 'message names the score');
     assert.match(result.output, /8/, 'message names the threshold');
     assert.match(result.output, /score|threshold/i, 'message names score versus threshold');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00106 AC2: sandbox promote resolves an absent threshold to exactly 9', () => {
+  const fx = createPromoteFixture({
+    configOverrides: { scoreMin: undefined },
+    mutateState: (state) => { delete state.scoreThreshold; state.score = 8; }
+  });
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assertPromoteRefusedCleanly(fx, before, result);
+    assert.match(result.output, /score 8 is below threshold 9/, 'absent scoreMin and scoreThreshold resolve to exactly 9');
   } finally {
     removePromoteFixture(fx);
   }
@@ -1463,6 +1522,160 @@ test('00093 CR-002/CR-003: subagent review envelope names the promote-eval artif
     const third = runPromote(fx.dir, fx.runId);
     assert.equal(third.status, 0, third.output);
     assertShipReadyMetadata(fx);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+// Spec 00119 round 5: the post-merge judge prompt (same builder as Step 5)
+// promises split-judge completion from an uncapped diff beside the capped
+// one. The sandbox producer must therefore emit promote-judge-uncapped
+// diff.txt from prePromoteTip on truncated iterations (and delete/record
+// none on non-truncated ones), in every judge mode, so the host can carve
+// subsets from it and write a mechanically merged verdict.
+function largePromoteSandboxSetup(cloneRoot) {
+  fs.writeFileSync(path.join(cloneRoot, 'feature.txt'), 'AC1 head behaviour\n');
+  fs.writeFileSync(path.join(cloneRoot, 'filler.txt'), 'filler line padding past the judge cap\n'.repeat(4000));
+  fs.writeFileSync(path.join(cloneRoot, 'tail.txt'), 'AC2 tail behaviour beyond truncation\n');
+  execSync('git add feature.txt filler.txt tail.txt && git commit -qm "large sandbox work"', { cwd: cloneRoot });
+}
+
+test('00119 round 5: truncated promote judge emits the uncapped diff, records it in envelope and facts, and a slice plus supplementary merge resumes to ship-ready', () => {
+  const fx = createPromotableFixture({
+    configOverrides: { scoring: { judgeMode: 'subagent', judgeCommand: null } },
+    sandboxSetup: largePromoteSandboxSetup
+  });
+  try {
+    const evalDir = promoteEvalDir(fx);
+    const expectedUncapped = sandbox.normalizePath(path.join(evalDir, 'promote-judge-uncapped.diff.txt'));
+    const expectedVerdict = path.join(evalDir, 'promote-judge.verdict.json');
+
+    const first = runPromote(fx.dir, fx.runId);
+    assert.equal(first.status, 5, first.output);
+    const pending = assertPendingEvaluation(fx);
+
+    const uncappedAbs = path.join(evalDir, 'promote-judge-uncapped.diff.txt');
+    assert.ok(fs.existsSync(uncappedAbs), 'truncated promote iteration emits promote-judge-uncapped.diff.txt in evalDir');
+    const uncappedText = fs.readFileSync(uncappedAbs, 'utf8');
+    assert.ok(Buffer.byteLength(uncappedText, 'utf8') > scoreEvaluator.DIFF_BYTE_LIMIT, 'emitted uncapped diff exceeds the judge cap');
+    assert.ok(uncappedText.includes('AC2 tail behaviour beyond truncation'), 'uncapped diff contains the tail beyond the cap');
+    assert.ok(uncappedText.includes('diff --git a/tail.txt b/tail.txt'), 'uncapped diff carries the tail file section');
+
+    const cappedText = fs.readFileSync(path.join(evalDir, 'promote-judge.diff.txt'), 'utf8');
+    assert.ok(Buffer.byteLength(cappedText, 'utf8') <= scoreEvaluator.DIFF_BYTE_LIMIT + 100, 'capped promote diff stays at the cap plus the marker');
+    assert.ok(!cappedText.includes('AC2 tail behaviour beyond truncation'), 'capped promote diff hides the beyond-cap tail');
+
+    const prompt = fs.readFileSync(path.join(evalDir, 'promote-judge.prompt.md'), 'utf8');
+    assert.ok(prompt.includes('promote-judge-uncapped.diff.txt'), 'promote prompt promises the promote-eval uncapped artifact it emitted');
+    assert.ok(prompt.includes('git diff <prePromoteTip>'), 'promote prompt regeneration fallback names prePromoteTip');
+    assert.ok(!prompt.includes('step-5-judge-uncapped.diff.txt'), 'promote prompt never promises the Step 5 uncapped artifact');
+
+    const envelope = JSON.parse(fs.readFileSync(path.join(evalDir, 'promote-judge.envelope.json'), 'utf8'));
+    assert.equal(envelope.judgeUncappedDiffPath, expectedUncapped, 'promote judge envelope records the uncapped diff path');
+    assert.equal(pending.promotionJudge.judgeUncappedDiffPath, expectedUncapped, 'pending promotion judge facts record the uncapped diff path');
+    assert.equal(pending.promotion.judge.judgeUncappedDiffPath, expectedUncapped, 'recorded promotion judge carries the uncapped diff path');
+
+    // Host split-judge completion against the emitted artifact: slice the
+    // full-coverage primary verdict to the visible head, carve the tail
+    // subset from the promote uncapped diff with the deterministic emitter,
+    // and merge mechanically with provenance.
+    const primaryFull = {
+      score: 5,
+      notes: 'primary judge on the truncated promote diff',
+      qualitativeFindings: { quality: 'sound head' },
+      verdicts: [
+        { id: 'AC1', verdict: 'verified', evidence: 'feature.txt:1 head evidence' },
+        { id: 'AC2', verdict: 'failed', evidence: 'AC2 behaviour is not visible in the truncated diff' }
+      ]
+    };
+    const sliced = scoreEvaluator.sliceVerdictToIds(primaryFull, ['AC1']);
+    assert.equal(sliced.valid, true, `primary slice succeeds (errors: ${(sliced.errors || []).join('; ')})`);
+    const scoreScript = path.resolve(__dirname, '../skills/sdw-run/scripts/score_evaluator.cjs');
+    const subsetRun = spawnSync(process.execPath, [
+      scoreScript, 'subset',
+      '--spec', path.join(fx.dir, '.sdw', 'specs', '00001-demo.md'),
+      '--uncapped', uncappedAbs,
+      '--label', 'supp-a', '--ids', 'AC2', '--files', 'tail.txt',
+      '--out-dir', evalDir
+    ], { encoding: 'utf8' });
+    assert.equal(subsetRun.status, 0, `subset carve from the promote uncapped diff exits 0 (stderr: ${subsetRun.stderr || ''})`);
+    const subsetDiffText = fs.readFileSync(path.join(evalDir, 'step-5-judge-subset-supp-a.diff.txt'), 'utf8');
+    assert.ok(subsetDiffText.includes('AC2 tail behaviour beyond truncation'), 'carved subset diff carries the tail the primary judge could not see');
+    const suppVerdict = {
+      score: 10,
+      notes: 'split-judge subset supp-a: tail criterion from the subset diff',
+      qualitativeFindings: { quality: 'sound tail' },
+      verdicts: [{ id: 'AC2', verdict: 'verified', evidence: 'tail.txt:1 tail evidence' }]
+    };
+    fs.writeFileSync(path.join(evalDir, 'step-5-judge-subset-supp-a.verdict.json'), JSON.stringify(suppVerdict, null, 2) + '\n');
+    const merged = scoreEvaluator.mergeSplitVerdicts([sliced.data, suppVerdict], {
+      acs: [
+        { id: 'AC1', text: 'The system shall land the sandbox work on the feature branch.' },
+        { id: 'AC2', text: 'The system shall evaluate the merged result before ship-ready.' }
+      ],
+      visibleDiffs: [cappedText, subsetDiffText],
+      uncappedDiffText: uncappedText
+    });
+    assert.equal(merged.valid, true, `sliced primary plus supplementary subset merges (errors: ${(merged.errors || []).join('; ')})`);
+    assert.equal(merged.data.score, 10, 'merged promote split derives exactly 10');
+    fs.writeFileSync(expectedVerdict, JSON.stringify(merged.data, null, 2) + '\n');
+
+    const second = runPromote(fx.dir, fx.runId);
+    assert.equal(second.status, 0, second.output);
+    const meta = assertShipReadyMetadata(fx);
+    assert.equal(meta.promotionJudge.judgeUncappedDiffPath, expectedUncapped, 'ship-ready promotion judge facts keep the uncapped diff path');
+    assert.equal(meta.promotionJudge.judge.diffTruncated, true, 'ship-ready promotion judge records the truncated capture');
+    assert.ok(fs.existsSync(uncappedAbs), 'uncapped artifact remains beside the capped promote diff after ship-ready');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00119 round 5: non-truncated promote judge deletes a stale uncapped artifact and advertises none in envelope or facts', () => {
+  const fx = createPromotableFixture({ configOverrides: { scoring: { judgeMode: 'subagent', judgeCommand: null } } });
+  try {
+    const evalDir = promoteEvalDir(fx);
+    fs.mkdirSync(evalDir, { recursive: true });
+    const uncappedAbs = path.join(evalDir, 'promote-judge-uncapped.diff.txt');
+    fs.writeFileSync(uncappedAbs, 'stale uncapped diff from an earlier truncated iteration\n');
+
+    const first = runPromote(fx.dir, fx.runId);
+    assert.equal(first.status, 5, first.output);
+    assertPendingEvaluation(fx);
+    assert.ok(!fs.existsSync(uncappedAbs), 'non-truncated iteration deletes the stale uncapped artifact');
+    const envelope = JSON.parse(fs.readFileSync(path.join(evalDir, 'promote-judge.envelope.json'), 'utf8'));
+    assert.ok(!('judgeUncappedDiffPath' in envelope), 'non-truncated envelope advertises no uncapped diff path');
+    const prompt = fs.readFileSync(path.join(evalDir, 'promote-judge.prompt.md'), 'utf8');
+    assert.ok(!prompt.includes('promote-judge-uncapped.diff.txt'), 'non-truncated prompt promises no uncapped artifact');
+    const pending = readPromoteMetadata(fx);
+    assert.ok(!('judgeUncappedDiffPath' in (pending.promotionJudge || {})), 'non-truncated awaiting facts record no uncapped path');
+
+    writePassingPromoteVerdict(path.join(evalDir, 'promote-judge.verdict.json'));
+    const second = runPromote(fx.dir, fx.runId);
+    assert.equal(second.status, 0, second.output);
+    const meta = assertShipReadyMetadata(fx);
+    assert.ok(!fs.existsSync(uncappedAbs), 'no uncapped artifact exists after the non-truncated ship-ready run');
+    assert.ok(!('judgeUncappedDiffPath' in (meta.promotionJudge || {})), 'ship-ready judge facts record no uncapped path');
+    assert.equal(meta.promotionJudge.judge.diffTruncated, false, 'ship-ready judge facts record the non-truncated capture');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00119 round 5: command-mode truncated promote judge records the uncapped artifact emitted beside the capped diff', () => {
+  const fx = createPromotableFixture({ sandboxSetup: largePromoteSandboxSetup });
+  try {
+    const evalDir = promoteEvalDir(fx);
+    const expectedUncapped = sandbox.normalizePath(path.join(evalDir, 'promote-judge-uncapped.diff.txt'));
+    const result = runPromote(fx.dir, fx.runId);
+    assert.equal(result.status, 0, result.output);
+    const meta = assertShipReadyMetadata(fx);
+    const uncappedAbs = path.join(evalDir, 'promote-judge-uncapped.diff.txt');
+    assert.ok(fs.existsSync(uncappedAbs), 'command-mode truncated iteration emits the uncapped artifact before the judge runs');
+    assert.ok(fs.readFileSync(uncappedAbs, 'utf8').includes('AC2 tail behaviour beyond truncation'), 'command-mode uncapped artifact contains the beyond-cap tail');
+    assert.ok(!fs.readFileSync(path.join(evalDir, 'promote-judge.diff.txt'), 'utf8').includes('AC2 tail behaviour beyond truncation'), 'command-mode capped diff hides the beyond-cap tail');
+    assert.equal(meta.promotionJudge.judgeUncappedDiffPath, expectedUncapped, 'command-mode judge facts record the uncapped diff path');
+    assert.equal(meta.promotionJudge.judge.diffTruncated, true, 'command-mode judge facts record the truncated capture');
   } finally {
     removePromotableFixture(fx);
   }
@@ -2426,4 +2639,481 @@ test('00098 AC6: sdw-run skill documentation describes the coordinator workflow 
   assert.ok(paraHas(/multi-promote|--run-ids/i, /stop|halt/i, /fail|refus|conflict|pending-eval/i), 'docs state multi-promote stops at the first refusal, conflict, or failed evaluation');
   assert.ok(paraHas(/earlier|previous|already promoted/i, /kept|remain|in place|not attempted|no later/i), 'docs state earlier promotions stay in place and no later promotion is attempted after a stop');
   assert.ok(paraHas(/multi-promote|--run-ids/i, /ship/i), 'docs place ship (ship-ready via sdw-ship-pr) after the multi-promote step');
+});
+
+// --- Spec 00112: after promoting a sandboxed run, ask whether to remove the
+// promoted sandbox files (AC1-AC3, test-authoring / TDD red) ---
+// Contract pinned here: on a successful promote recording ship-ready, the CLI
+// asks interactively whether to remove that run's sandbox clone (default no).
+// Confirmation deletes the clone exactly like `sandbox clean --run-id <id>`
+// (metadata/report retained). Non-interactive contexts (no TTY, or the
+// existing --unattended flag consumed by sdw-run parseArgs) never prompt and
+// never block: files are kept and the exact `sandbox clean` follow-up prints.
+// Interactive prompting is driven with the existing --interactive flag plus a
+// piped answer line, so a TTY is not required to exercise the prompt; without
+// --interactive a piped answer is ignored (no-TTY skip).
+
+function runPromoteWithInput(dir, runId, options = {}) {
+  const input = typeof options.input === 'string' ? options.input : '';
+  const extraArgs = Array.isArray(options.extraArgs) ? options.extraArgs : [];
+  const proc = spawnSync(process.execPath, [SDW_RUN_CLI, 'sandbox', 'promote', '--run-id', runId, '--root', dir, ...extraArgs], {
+    cwd: dir,
+    encoding: 'utf8',
+    input,
+    timeout: 60000
+  });
+  const stdout = proc.stdout || '';
+  const stderr = proc.stderr || '';
+  return { status: proc.status, error: proc.error || null, stdout, stderr, output: `${stdout}\n${stderr}` };
+}
+
+function assertRemovalPromptShown(result, runId) {
+  assert.ok(result.output.includes(runId), `prompt output names the promoted run id: ${result.output}`);
+  assert.match(result.output, /remove[^\n?]*\?/i, `a removal question is asked on ship-ready: ${result.output}`);
+  assert.match(result.output, /(\[\s*y\s*\/\s*N\s*\]|default[:\s]+no\b)/i, `prompt shows the default answer is no: ${result.output}`);
+}
+
+function assertRemovalPromptNotShown(result) {
+  assert.doesNotMatch(result.output, /remove[^\n?]*\?/i, `no removal question is asked in a non-interactive context: ${result.output}`);
+}
+
+function assertCloneKeptExactly(fx) {
+  const meta = assertShipReadyMetadata(fx);
+  assert.equal(meta.status, 'promoted', 'declined/default removal keeps metadata status promoted (not cleaned)');
+  assert.ok(!meta.cleanedAt, 'declined/default removal records no cleanedAt');
+  assert.equal(fs.existsSync(fx.meta.absoluteRoot), true, 'clone directory is kept exactly (fallback value)');
+  assert.equal(fs.existsSync(path.join(fx.meta.absoluteRoot, '.git')), true, 'kept clone is intact');
+  const reportPath = path.join(fx.sandboxRoot, fx.runId, 'report.md');
+  assert.ok(fs.existsSync(reportPath), 'sandbox report is retained');
+  return meta;
+}
+
+test('00112 AC1+AC2: interactive confirm on ship-ready deletes the clone and retains metadata/report like sandbox clean', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `promote must not hang or time out: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptShown(result, fx.runId);
+    assert.equal(fs.existsSync(fx.meta.absoluteRoot), false, 'confirmed removal deletes the clone directory');
+    const meta = readPromoteMetadata(fx);
+    assert.ok(meta, 'sandbox metadata is retained after confirmed removal');
+    assert.equal(meta.status, 'cleaned', 'confirmed removal matches sandbox clean metadata status');
+    assert.ok(meta.cleanedAt, 'confirmed removal records cleanedAt like sandbox clean');
+    assert.equal(meta.promoteStatus, 'ship-ready', 'promotion fact is retained after removal');
+    assert.equal(meta.promotedFeatureBranch, PROMOTE_FEATURE_BRANCH, 'promoted feature branch is retained after removal');
+    const reportPath = path.join(fx.sandboxRoot, fx.runId, 'report.md');
+    assert.ok(fs.existsSync(reportPath), 'sandbox report is retained after confirmed removal');
+    const report = fs.readFileSync(reportPath, 'utf8');
+    assert.match(report, /ship-ready/i, 'retained report still records the ship-ready promotion');
+    assert.match(result.output, /removed[^\n]*(clone|sandbox|run)/i, `output prints what was removed: ${result.output}`);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC1: interactive empty answer takes the default no and keeps the clone exactly', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: '\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `promote must not hang or time out: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptShown(result, fx.runId);
+    assertCloneKeptExactly(fx);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC1: interactive decline keeps the clone exactly', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'n\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `promote must not hang or time out: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptShown(result, fx.runId);
+    assertCloneKeptExactly(fx);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC1: an invalid prompt answer falls back to the exact default no (clone kept, promotion still ship-ready)', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'maybe\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `promote must not hang or time out on an invalid answer: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptShown(result, fx.runId);
+    assertCloneKeptExactly(fx);
+    assert.doesNotMatch(result.output, /removed[^\n]*(clone|sandbox)/i, 'invalid answer must not claim the clone was removed');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC3: without a TTY the prompt is skipped, a piped yes is ignored, files are kept, and the sandbox clean follow-up prints', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: [] });
+    assert.equal(result.error, null, `non-interactive promote must not block on a prompt: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptNotShown(result);
+    assertCloneKeptExactly(fx);
+    assert.ok(result.output.includes(`sandbox clean --run-id ${fx.runId}`), `exact sandbox clean follow-up command is printed: ${result.output}`);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC3: --unattended never prompts, keeps the files, and prints the sandbox clean follow-up', () => {
+  const fx = createPromotableFixture();
+  try {
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--unattended'] });
+    assert.equal(result.error, null, `unattended promote must not block on a prompt: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assertRemovalPromptNotShown(result);
+    assertCloneKeptExactly(fx);
+    assert.ok(result.output.includes(`sandbox clean --run-id ${fx.runId}`), `exact sandbox clean follow-up command is printed: ${result.output}`);
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+// --- Spec 00112 AC4/AC5 (test-authoring, task-2-test): a failed promote must
+// never offer removal. The clone is the evidence/recovery path for a
+// pending-eval, conflicted, or refused promotion, so an interactive "yes"
+// piped into such a run is ignored and the clone is kept exactly. ---
+
+function assertExactRemovalPromptNotShown(result, runId) {
+  assert.equal(result.output.includes(`Remove the sandbox clone for run "${runId}" now?`), false, `the exact removal prompt must not be offered after a failed promote: ${result.output}`);
+  assert.doesNotMatch(result.output, /\[y\/N\]/i, `no [y/N] removal prompt after a failed promote: ${result.output}`);
+  assert.doesNotMatch(result.output, /Removed clone for run/i, `failed promote must not claim the clone was removed: ${result.output}`);
+}
+
+function assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore) {
+  assert.equal(fs.existsSync(fx.meta.absoluteRoot), true, 'clone directory is kept exactly after a failed promote (exact fallback)');
+  assert.equal(fs.existsSync(path.join(fx.meta.absoluteRoot, '.git')), true, 'kept clone is intact');
+  assert.equal(gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']), cloneHeadBefore, 'clone HEAD is unchanged after a failed promote');
+  const meta = readPromoteMetadata(fx);
+  assert.ok(meta, 'sandbox metadata is retained after a failed promote');
+  assert.ok(!meta.cleanedAt, 'failed promote records no cleanedAt');
+  return meta;
+}
+
+test('00112 AC4+AC5: a pending-eval promotion never offers removal, even interactively with a piped yes', () => {
+  const fx = createPromotableFixture({ gateMode: 'fail' });
+  try {
+    const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `pending-eval promote must not hang on a prompt: ${result.error && result.error.message}`);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /gate/i, 'message names the gate failure that left the promotion pending-eval');
+    assertExactRemovalPromptNotShown(result, fx.runId);
+    assertPendingEvaluation(fx);
+    const meta = assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore);
+    assert.equal(meta.promoteStatus, 'pending-eval', 'exact fallback after a failed gate is pending-eval, not ship-ready');
+    assert.ok(fs.existsSync(path.join(fx.sandboxRoot, fx.runId, 'report.md')), 'pending-eval report is retained as the recovery evidence');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC4+AC5: a conflicted promotion never offers removal, even interactively with a piped yes', () => {
+  const fx = createPromotableFixture({
+    commitSandbox: false,
+    sandboxSetup(cloneRoot) {
+      fs.writeFileSync(path.join(cloneRoot, 'shared.txt'), 'sandbox line\n');
+      execSync('git add shared.txt && git commit -qm "sandbox shared"', { cwd: cloneRoot });
+    }
+  });
+  try {
+    const originalBranch = gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
+    execSync(`git switch -qc ${PROMOTE_FEATURE_BRANCH}`, { cwd: fx.dir });
+    fs.writeFileSync(path.join(fx.dir, 'shared.txt'), 'feature line\n');
+    execSync('git add shared.txt && git commit -qm "feature shared"', { cwd: fx.dir });
+    const prePromoteTip = gitOut(fx.dir, ['rev-parse', 'HEAD']);
+    execSync(`git switch -q ${originalBranch}`, { cwd: fx.dir });
+    const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const clonePorcelainBefore = gitOut(fx.meta.absoluteRoot, ['status', '--porcelain']);
+
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `conflicted promote must not hang on a prompt: ${result.error && result.error.message}`);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /conflict/i, 'message names the merge conflict');
+    assert.ok(result.output.includes('shared.txt'), `message names the conflicting file: ${result.output}`);
+    assertExactRemovalPromptNotShown(result, fx.runId);
+    assert.equal(gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]), prePromoteTip, 'feature branch stays at its pre-promote tip');
+    assert.equal(gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']), originalBranch, 'workspace switched back to its original branch');
+    assert.equal(gitOut(fx.meta.absoluteRoot, ['status', '--porcelain']), clonePorcelainBefore, 'clone working tree untouched');
+    const meta = assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore);
+    assert.equal(meta.status, 'active', 'exact fallback after a pre-merge refusal is the pre-promotion active status');
+    assert.equal(meta.promoteStatus, undefined, 'conflicted promote records no promoteStatus');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC4+AC5: a refused promotion never offers removal, even interactively with a piped yes', () => {
+  const fx = createPromotableFixture();
+  try {
+    const orphan = createOrphanCommit(fx.dir);
+    execSync(`git branch sdw-sandbox/${fx.runId} ${orphan.sha}`, { cwd: fx.dir });
+    const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+
+    const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(result.error, null, `refused promote must not hang on a prompt: ${result.error && result.error.message}`);
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /refused|refusing/i, 'message names the refusal');
+    assert.ok(result.output.includes(`sdw-sandbox/${fx.runId}`), 'message names the divergent sandbox branch');
+    assertExactRemovalPromptNotShown(result, fx.runId);
+    assert.equal(gitOut(fx.dir, ['rev-parse', `refs/heads/sdw-sandbox/${fx.runId}`]), orphan.sha, 'divergent branch tip was not overwritten');
+    const meta = assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore);
+    assert.equal(meta.status, 'active', 'exact fallback after a refused promote is the pre-promotion active status');
+    assert.equal(meta.promoteStatus, undefined, 'refused promote records no promoteStatus');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 AC4+AC5: a pending-eval attempt offers no removal, and the resumed ship-ready attempt prompts (confirm removes the clone)', () => {
+  const fx = createPromotableFixture({ gateMode: 'flag' });
+  try {
+    const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
+    const first = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(first.error, null, `first pending-eval attempt must not hang: ${first.error && first.error.message}`);
+    assert.notEqual(first.status, 0, first.output);
+    assertExactRemovalPromptNotShown(first, fx.runId);
+    assertPendingEvaluation(fx);
+    assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore);
+
+    fs.rmSync(fx.flagPath, { force: true });
+    const second = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(second.error, null, `resumed ship-ready attempt must not hang: ${second.error && second.error.message}`);
+    assert.equal(second.status, 0, second.output);
+    assertRemovalPromptShown(second, fx.runId);
+    assert.equal(fs.existsSync(fx.meta.absoluteRoot), false, 'confirmed removal on the resumed ship-ready attempt deletes the clone');
+    const meta = readPromoteMetadata(fx);
+    assert.ok(meta, 'sandbox metadata is retained after confirmed removal on resume');
+    assert.equal(meta.status, 'cleaned', 'resumed confirm matches sandbox clean metadata status');
+    assert.equal(meta.promoteStatus, 'ship-ready', 'resumed promotion is recorded ship-ready before removal');
+    assert.ok(meta.cleanedAt, 'resumed confirm records cleanedAt like sandbox clean');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+// --- Spec 00112 follow-up (PR #167 thread): duplicated run ids in an
+// interactive multi-promote. A repeat occurrence must report the existing
+// ship-ready promotion, continue the sequence, and never prompt again:
+// re-prompting consumes the next distinct run's piped answer, and the
+// cleaned-clone refusal used to stop the sequence after a confirmed
+// removal. ---
+
+function runMultiPromoteWithInput(dir, promoteArgs, input) {
+  const proc = spawnSync(process.execPath, [SDW_RUN_CLI, 'sandbox', 'promote', ...promoteArgs, '--root', dir], {
+    cwd: dir,
+    encoding: 'utf8',
+    input: typeof input === 'string' ? input : '',
+    timeout: 120000
+  });
+  const stdout = proc.stdout || '';
+  const stderr = proc.stderr || '';
+  return { status: proc.status, error: proc.error || null, stdout, stderr, output: `${stdout}\n${stderr}` };
+}
+
+function removalPromptCount(result, runId) {
+  return countOccurrences(result.output, `Remove the sandbox clone for run "${runId}" now?`);
+}
+
+test('00112 duplicate after confirm: repeat reports already ship-ready, prompts once per distinct run, and piped answers stay aligned', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    // Answers: A confirms removal, B declines. The duplicate A in between
+    // must consume nothing, so the second line still belongs to B.
+    const result = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--run-id', runA.runId, '--run-id', runB.runId, '--interactive'], 'y\nn\n');
+    assert.equal(result.error, null, `promote must not hang: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /already ship-ready/i, 'the repeat reports the existing ship-ready promotion');
+    assert.equal(removalPromptCount(result, runA.runId), 1, `duplicate A must not prompt again:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runB.runId), 1, `B prompts exactly once:\n${result.output}`);
+    assert.deepEqual(introducedMarkers(fx.scriptsDir, 'gate-order.txt'), ['work-a.txt', 'work-b.txt'], 'post-merge gates ran once per distinct run');
+    assertOutcomeLine(result, runA, /ship-ready/, 'duplicated run outcome');
+    assertOutcomeLine(result, runB, /ship-ready/, 'run after the duplicate');
+    // A: confirmed removal, recorded ship-ready retained like sandbox clean.
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), false, 'confirmed removal deletes the A clone');
+    const metaA = sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot);
+    assert.equal(metaA.status, 'cleaned', 'A metadata matches sandbox clean status');
+    assert.equal(metaA.promoteStatus, 'ship-ready', 'A promotion fact is retained after removal');
+    assert.ok(metaA.cleanedAt, 'A records cleanedAt');
+    assert.ok(fs.existsSync(path.join(fx.sandboxRoot, runA.runId, 'report.md')), 'A report is retained');
+    // B: its piped decline kept the clone exactly.
+    assertMultiShipReady(fx, runB);
+    assert.equal(fs.existsSync(runB.meta.absoluteRoot), true, 'B clone is kept by its own decline answer');
+    assert.ok(!sandbox.readMetadata(fx.dir, runB.runId, fx.sandboxRoot).cleanedAt, 'B records no cleanedAt');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00112 duplicate after decline: repeat does not prompt again and the next run receives its own piped answer', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    // Answers: A declines, B confirms. If the duplicate A prompted again it
+    // would consume B's "y" and remove A instead of B.
+    const result = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--run-id', runA.runId, '--run-id', runB.runId, '--interactive'], 'n\ny\n');
+    assert.equal(result.error, null, `promote must not hang: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(removalPromptCount(result, runA.runId), 1, `duplicate A must not prompt again:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runB.runId), 1, `B prompts exactly once:\n${result.output}`);
+    assert.deepEqual(introducedMarkers(fx.scriptsDir, 'gate-order.txt'), ['work-a.txt', 'work-b.txt'], 'post-merge gates ran once per distinct run');
+    // A kept exactly by its decline; B removed by its own confirm.
+    assertMultiShipReady(fx, runA);
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), true, 'A clone is kept by its decline answer');
+    assert.ok(!sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot).cleanedAt, 'A records no cleanedAt');
+    assert.equal(fs.existsSync(runB.meta.absoluteRoot), false, 'B clone is removed by its own confirm answer');
+    const metaB = sandbox.readMetadata(fx.dir, runB.runId, fx.sandboxRoot);
+    assert.equal(metaB.status, 'cleaned', 'B metadata matches sandbox clean status');
+    assert.equal(metaB.promoteStatus, 'ship-ready', 'B promotion fact is retained after removal');
+    assert.ok(metaB.cleanedAt, 'B records cleanedAt');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00112 interleaved duplicate: A,B,A prompts once per distinct run and continues to completion', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    const result = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--run-id', runB.runId, '--run-id', runA.runId, '--interactive'], 'y\nn\n');
+    assert.equal(result.error, null, `promote must not hang: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(removalPromptCount(result, runA.runId), 1, `interleaved repeat A must not prompt again:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runB.runId), 1, `B prompts exactly once:\n${result.output}`);
+    assert.deepEqual(introducedMarkers(fx.scriptsDir, 'gate-order.txt'), ['work-a.txt', 'work-b.txt'], 'post-merge gates ran once per distinct run');
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), false, 'A clone removed by its confirm answer');
+    assert.equal(sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot).promoteStatus, 'ship-ready', 'A stays ship-ready after removal');
+    assertMultiShipReady(fx, runB);
+    assert.equal(fs.existsSync(runB.meta.absoluteRoot), true, 'B clone kept by its decline answer');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00112 single repeat invocation after decline: already-promoted re-promote exits 0 without prompting or removing', () => {
+  const fx = createPromotableFixture();
+  try {
+    const first = runPromoteWithInput(fx.dir, fx.runId, { input: 'n\n', extraArgs: ['--interactive'] });
+    assert.equal(first.status, 0, first.output);
+    assert.equal(removalPromptCount(first, fx.runId), 1, `first invocation prompts once:\n${first.output}`);
+    assertCloneKeptExactly(fx);
+    const tipAfterFirst = gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]);
+    const countAfterFirst = gitOut(fx.dir, ['rev-list', '--count', PROMOTE_FEATURE_BRANCH]);
+
+    const second = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(second.error, null, `repeat invocation must not hang: ${second.error && second.error.message}`);
+    assert.equal(second.status, 0, second.output);
+    assert.match(second.output, /already ship-ready/i, 'repeat invocation reports the existing promotion');
+    assert.equal(removalPromptCount(second, fx.runId), 0, `already-promoted repeat must not prompt again:\n${second.output}`);
+    assertCloneKeptExactly(fx);
+    assert.equal(gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]), tipAfterFirst, 'no second merge moved the feature branch');
+    assert.equal(gitOut(fx.dir, ['rev-list', '--count', PROMOTE_FEATURE_BRANCH]), countAfterFirst, 'no second merge commit was created');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 single repeat invocation after confirm: cleaned ship-ready re-promote reports already promoted, prompts nothing, exits 0', () => {
+  const fx = createPromotableFixture();
+  try {
+    const first = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(first.status, 0, first.output);
+    assert.equal(fs.existsSync(fx.meta.absoluteRoot), false, 'confirmed removal deletes the clone');
+    const tipAfterFirst = gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]);
+    const metaAfterFirst = readPromoteMetadata(fx);
+    assert.equal(metaAfterFirst.status, 'cleaned');
+    assert.equal(metaAfterFirst.promoteStatus, 'ship-ready');
+
+    const second = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(second.error, null, `repeat invocation must not hang: ${second.error && second.error.message}`);
+    assert.equal(second.status, 0, second.output);
+    assert.match(second.output, /already ship-ready/i, 'cleaned ship-ready repeat reports the existing promotion instead of the cleaned refusal');
+    assert.equal(removalPromptCount(second, fx.runId), 0, `cleaned already-promoted repeat must not prompt:\n${second.output}`);
+    assert.equal(fs.existsSync(fx.meta.absoluteRoot), false, 'clone stays removed');
+    const meta = readPromoteMetadata(fx);
+    assert.equal(meta.status, 'cleaned', 'cleaned status is retained');
+    assert.equal(meta.promoteStatus, 'ship-ready', 'ship-ready fact is retained');
+    assert.equal(meta.cleanedAt, metaAfterFirst.cleanedAt, 'cleanedAt is not rewritten by the repeat');
+    assert.equal(gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]), tipAfterFirst, 'no second merge moved the feature branch');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 removal failure stops multi-promote with not-attempted outcomes for later runs and keeps the ship-ready clone', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  const [runA, runB] = fx.runs;
+  try {
+    // A read-only clone root makes the confirmed cleanSandbox removal fail
+    // deterministically (EACCES on unlink) after promotion is ship-ready.
+    fs.chmodSync(runA.meta.absoluteRoot, 0o555);
+    const result = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--run-id', runB.runId, '--interactive'], 'y\n');
+    assert.equal(result.error, null, `promote must not hang: ${result.error && result.error.message}`);
+    assert.notEqual(result.status, 0, `removal failure must exit non-zero:\n${result.output}`);
+    assert.match(result.output, /EACCES|permission denied|failed to remove/i, `output names the removal failure:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runA.runId), 1, `A prompted once before the failed removal:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runB.runId), 0, `stopped sequence never prompts for B:\n${result.output}`);
+    assert.doesNotMatch(result.output, new RegExp(`Removed clone for run "${runA.runId}"`), `failed removal must not claim the clone was removed:\n${result.output}`);
+    assertOutcomeLine(result, runA, /ship-ready/, 'run whose removal failed stays ship-ready');
+    assertOutcomeLine(result, runB, /not[- ]attempted/, 'later run left unattempted by the removal-failure stop');
+    const metaA = sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot);
+    assert.equal(metaA.promoteStatus, 'ship-ready', 'promotion stays ship-ready after the failed removal');
+    assert.equal(metaA.status, 'promoted', 'failed removal does not mark the run cleaned');
+    assert.ok(!metaA.cleanedAt, 'failed removal records no cleanedAt');
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), true, 'clone is kept when its removal fails');
+    assertMultiNotPromoted(fx, runB);
+    assert.equal(gitOut(runB.meta.absoluteRoot, ['rev-parse', 'HEAD']), runB.sandboxTip, 'later sandbox clone untouched');
+  } finally {
+    try { fs.chmodSync(runA.meta.absoluteRoot, 0o755); } catch (e) {}
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00112 dry-run on an already-promoted cleaned run prompts nothing, removes nothing, and still plans later runs', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    const first = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--interactive'], 'y\n');
+    assert.equal(first.status, 0, first.output);
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), false, 'setup: A clone removed after confirm');
+    const metaAAfterFirst = sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot);
+    const before = promoteSnapshot(fx.dir);
+
+    const result = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--run-id', runB.runId, '--interactive', '--dry-run'], 'y\n');
+    assert.equal(result.error, null, `dry-run must not hang: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /already ship-ready/i, 'dry-run repeat of the cleaned ship-ready run reports the existing promotion');
+    assert.equal(removalPromptCount(result, runA.runId), 0, `dry-run already-promoted run must not prompt:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runB.runId), 0, `dry-run must not prompt for a removal:\n${result.output}`);
+    assert.ok(result.output.includes(`Dry-run promotion plan for run "${runB.runId}"`), `later run still gets its dry-run plan:\n${result.output}`);
+    const metaA = sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot);
+    assert.equal(metaA.cleanedAt, metaAAfterFirst.cleanedAt, 'dry-run does not rewrite A metadata');
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), false, 'dry-run does not resurrect or re-remove the A clone');
+    assertMultiNotPromoted(fx, runB);
+    assert.deepEqual(promoteSnapshot(fx.dir), before, 'dry-run mutated the real workspace');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
 });

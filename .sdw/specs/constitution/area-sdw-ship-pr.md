@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-ship-pr -->
-<!-- synthesized-through: 38 -->
+<!-- synthesized-through: 95 -->
 `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing,
 pull-request creation or reuse, check polling, review-thread convergence, and merge
 handoff.
@@ -31,6 +31,12 @@ handoff.
 - The closing-reference gate verifies that the pull-request body carries the imported
   tracker closing keyword exactly once before the pull request can merge-close its
   source item.
+- Convergence never declares success or merges before CI checks reach a terminal
+  state; a passing snapshot while checks are still running is not success.
+- Resolution comments attribute the acting agent's canonical model, resolved through
+  the shared role/envelope resolution; when no identity is detected the footer renders
+  `LLM model: unknown - maybe <id> (detected in config.json)`, never a skill sentinel
+  and never omitted.
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
@@ -42,4 +48,5 @@ handoff.
 | 00059 | SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer Input |
 | 00099 | sdw-ship-pr convergence declares success before CI checks finish |
 | 00108 | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) |
+| 00125 | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model |
 <!-- /sdw-constitution:managed -->

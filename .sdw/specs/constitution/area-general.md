@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 60 -->
+<!-- synthesized-through: 95 -->
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
 owns: branching, specification metadata, test discipline, quality evaluation, harness
 dispatch, and model configuration.
@@ -48,6 +48,31 @@ dispatch, and model configuration.
 - Skill evals give every product skill executable invocation cases: a deterministic
   validator checks eval files and case content, and the packaging gate calls that
   validator so a missing or malformed eval cannot pass verification.
+- DAG planning is complexity-gated: oversized slices carry a split advisory and a
+  parallelizable flag instead of silently growing into one mega-task.
+- Multi-agent parallel features run as sandboxed runs merged back by a coordinator
+  merge into the integration lane.
+- The fixer brief carries the `verification.passed` evidence schema `fix-finish`
+  requires, and the review-fix fence accepts regression test files even when the
+  fixer envelope omitted them.
+- Constitution area inference keys on area signals, never incidental title keywords.
+- Run state reflects a successful direct ship and merge instead of remaining failed.
+- Spec and brief quality is the first review lever: invariant-rich specs, an
+  implementer same-class sweep, adversarial tests, and fixer re-audit target a
+  review pass in one or two rounds.
+- A fault-injection gate proves authored tests can fail for the right reason before
+  implementation relies on them.
+- After a sandboxed run is promoted, the operator is asked whether to remove the
+  promoted sandbox files.
+- The default conformance gate is `scoreMin: 9`.
+- The review loop sweeps proactively: fixer prompts carry a same-class sweep brief
+  and reviewer prompts carry a defect-class hint.
+- `autoCleanUpFeatureBranchesAfterMergedPR` deletes merged feature branches after
+  the post-merge sync, never protected branches.
+- `llmConfig` efforts accept `low`, `medium`, `high`, `xhigh`, `max`, and `default`
+  across schemas, the validator, and dispatch envelopes.
+- Ship convergence tolerates older `gh` versions without `pr checks --json` support
+  through fallback polling.
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
@@ -71,10 +96,19 @@ dispatch, and model configuration.
 | 00087 | Repair Skill-Eval Gate and Eval Content Defects |
 | 00088 | LLM Model Canonical-Name Validation |
 | 00091 | feat: add dsh harness adapter and refresh official CLI dispatch parameters |
+| 00096 | fix: ship convergence fails on older gh without `pr checks --json` support |
 | 00097 | [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag |
 | 00098 | Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop |
-| 00103 | Fixer brief omits verification.passed evidence schema required by fix-finish |
-| 00102 | Review-fix fence rejects regression test files omitted from fixer envelope |
-| 00104 | Constitution area inference misassigns specs by incidental title keywords |
 | 00101 | Run state status stays failed after successful direct ship and merge |
+| 00102 | Review-fix fence rejects regression test files omitted from fixer envelope |
+| 00103 | Fixer brief omits verification.passed evidence schema required by fix-finish |
+| 00104 | Constitution area inference misassigns specs by incidental title keywords |
+| 00105 | Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit |
+| 00106 | Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs) |
+| 00112 | After promoting a sandboxed run, ask developer whether to remove the promoted sandbox files |
+| 00114 | Website: dedicated page rendering the current constitution, linked from the main page |
+| 00116 | Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018) |
+| 00117 | Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches |
+| 00118 | Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only) |
+| 00124 | Add xhigh, max, and default effort options to llmConfig |
 <!-- /sdw-constitution:managed -->

@@ -27,6 +27,12 @@ const skillsDir = path.join(repoRoot, 'skills');
 const readmePath = path.join(repoRoot, 'README.md');
 const featuresPath = path.join(repoRoot, 'FEATURES.md');
 const packageJsonPath = path.join(repoRoot, 'package.json');
+// Spec 00114: constitution sources are maintained by sdw-project at
+// .sdw/specs/constitution.md plus .sdw/specs/constitution/area-*.md; the
+// dedicated page is generated from them into docs/ at build time.
+const constitutionPath = path.join(repoRoot, '.sdw', 'specs', 'constitution.md');
+const constitutionAreasDir = path.join(repoRoot, '.sdw', 'specs', 'constitution');
+const constitutionPagePath = path.join(docsDir, 'constitution.html');
 
 // Group map from the spec Generator contract (Notes).
 const SKILL_GROUPS = {
@@ -83,6 +89,152 @@ function skillsOnDisk() {
     .sort();
 }
 
+function decodeHtmlEntities(text) {
+  return text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&');
+}
+
+// Visible text of a rendered page: tags become spaces, entities decoded,
+// whitespace collapsed, so Markdown source lines can be compared against
+// the rendered output without pinning the renderer's tag layout.
+function htmlToText(html) {
+  return decodeHtmlEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+// Plain-text equivalent of one Markdown source line: heading/list markers,
+// link destinations, emphasis, and code ticks dropped; link text and
+// code-span text kept. Pipes are preserved (CR-002): only genuine table
+// rows split on pipes, and callers split those per cell before calling this
+// helper, so a pipe in a heading, list item, or paragraph stays literal.
+// HTML comments and fence or rule lines yield '' and are skipped by the
+// freshness assertions.
+function markdownLineToText(line) {
+  let text = line.trim();
+  if (!text || text.startsWith('<!--') || /^(`{3,}|~{3,})/.test(text) || /^[-*_]{3,}$/.test(text)) return '';
+  text = text.replace(/^#{1,6}\s+/, '');
+  text = text.replace(/^>\s?/, '');
+  text = text.replace(/^[-*+]\s+/, '');
+  text = text.replace(/^\d+[.)]\s+/, '');
+  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
+  text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  text = text.replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1');
+  text = text.replace(/\*\*([^*]+)\*\*/g, '$1');
+  text = text.replace(/`([^`]*)`/g, '$1');
+  text = text.replace(/\*([^*]+)\*/g, '$1');
+  text = text.replace(/\\([|\\`])/g, '$1');
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function constitutionSourceFiles() {
+  assert.ok(fs.existsSync(constitutionPath), 'constitution source .sdw/specs/constitution.md must exist (sdw-project producer)');
+  assert.ok(
+    fs.existsSync(constitutionAreasDir) && fs.statSync(constitutionAreasDir).isDirectory(),
+    'constitution areas dir .sdw/specs/constitution/ must exist (sdw-project producer)'
+  );
+  const areas = fs.readdirSync(constitutionAreasDir)
+    .filter((name) => /^area-.*\.md$/.test(name))
+    .sort();
+  assert.ok(areas.length > 0, 'constitution sources must include at least one area-*.md file');
+  return [constitutionPath, ...areas.map((name) => path.join(constitutionAreasDir, name))];
+}
+
+// First anchor in html whose href resolves (relative to fromDir) onto
+// targetPath and whose visible text is non-empty; returns its raw href.
+function relativeAnchorHref(html, fromDir, targetPath) {
+  for (const match of html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
+    const hrefMatch = match[0].match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    if (!hrefMatch) continue;
+    const href = hrefMatch[1] ?? hrefMatch[2];
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) continue;
+    const resolved = path.resolve(fromDir, decodeURIComponent(href.split(/[?#]/)[0]));
+    if (resolved !== targetPath) continue;
+    if (!htmlToText(match[1])) continue;
+    return href;
+  }
+  return null;
+}
+
+// Scratch fixture root (os.tmpdir(), real tree never mutated): verbatim
+// copy of skills/, a minimal docs/index.html with the generator markers,
+// a fixture package.json, and optionally fixture constitution sources.
+function makeConstitutionFixture(t, { withConstitution = true } = {}) {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-site-constitution-00114-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  for (const dirName of skillsOnDisk()) {
+    const targetDir = path.join(fixtureRoot, 'skills', dirName);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(path.join(skillsDir, dirName, 'SKILL.md'), path.join(targetDir, 'SKILL.md'));
+  }
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.writeFileSync(
+    path.join(fixtureRoot, 'docs', 'index.html'),
+    [
+      '<!doctype html><html><head><title>fixture</title></head><body>',
+      '<!-- BEGIN GENERATED: skills catalog -->',
+      '<!-- END GENERATED: skills catalog -->',
+      '<!-- BEGIN GENERATED: skills data -->',
+      '<!-- END GENERATED: skills data -->',
+      '<footer><p>Version <!-- BEGIN GENERATED: footer version --><span id="site-version"></span><!-- END GENERATED: footer version --></p></footer>',
+      '</body></html>'
+    ].join('\n'),
+    'utf8'
+  );
+  const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  fs.writeFileSync(
+    path.join(fixtureRoot, 'package.json'),
+    JSON.stringify({ name: pkg.name, version: '9.9.9-fixture' }, null, 2),
+    'utf8'
+  );
+  if (withConstitution) {
+    const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+    fs.mkdirSync(path.join(specsDir, 'constitution'), { recursive: true });
+    fs.writeFileSync(
+      path.join(specsDir, 'constitution.md'),
+      [
+        '# Product Constitution fixture',
+        '',
+        'Fixture constitution main token constitution-fixture-main-token-00114.',
+        ''
+      ].join('\n'),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(specsDir, 'constitution', 'area-fixture-alpha.md'),
+      [
+        '## Area fixture alpha',
+        '',
+        'Fixture area alpha token constitution-fixture-alpha-token-00114.',
+        ''
+      ].join('\n'),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(specsDir, 'constitution', 'area-fixture-beta.md'),
+      [
+        '## Area fixture beta',
+        '',
+        'Fixture area beta token constitution-fixture-beta-token-00114.',
+        ''
+      ].join('\n'),
+      'utf8'
+    );
+  }
+  return fixtureRoot;
+}
+
+function runGeneratorOn(root, extraArgs = []) {
+  return spawnSync(process.execPath, [generatorPath, '--root', root, ...extraArgs], {
+    cwd: root,
+    encoding: 'utf8',
+    env: process.env
+  });
+}
+
 test('AC1: site is served as static files from docs/ with stylesheet and script assets', () => {
   const html = readRequired(indexPath, 'docs/index.html (AC1 static site entry)');
   assert.ok(fs.existsSync(path.join(docsDir, '.nojekyll')), 'docs/.nojekyll must exist so Pages serves files verbatim');
@@ -132,7 +284,7 @@ test('AC3: hero carries the benefit headline, conformance proof tag, and Install
   assert.match(headlineText, /spec/i, 'headline must lead with the spec outcome');
   assert.match(headlineText, /verified|pull request|\bPR\b|gate/i, 'headline must promise a verified, gated outcome');
   assert.match(hero, /conformance/i, 'hero must carry the conformance proof tag');
-  assert.match(hero, /8\/10|configurable/i, 'hero proof tag must name the 8/10 default gate (configurable)');
+  assert.match(hero, /9\/10|configurable/i, 'hero proof tag must name the 9/10 default gate (configurable)');
   assert.match(hero, /<a[^>]*>\s*Install\b|<button[^>]*>\s*Install\b/i, 'hero must have an Install call to action');
   assert.match(hero, /<a[^>]*>[\s\S]{0,120}?Explore\b|<button[^>]*>[\s\S]{0,120}?Explore\b/i, 'hero must have an Explore call to action');
 });
@@ -147,7 +299,7 @@ test('AC3: hero install terminal has Project/Global scope tabs, a copy button, a
   assert.match(hero, /npx\s+skills/, 'install terminal must show the npx skills command');
   assert.match(hero, /8[-\s]step/i, 'metrics strip must carry the 8-step pipeline stat');
   assert.match(hero, /15\s+skills/i, 'metrics strip must carry the 15-skills stat');
-  assert.match(hero, /8\/10/, 'metrics strip must carry the conformance gate stat (8/10)');
+  assert.match(hero, /9\/10/, 'metrics strip must carry the conformance gate stat (9/10)');
   assert.match(hero, /zero runtime/i, 'metrics strip must carry the zero-runtime-dependencies stat');
 });
 
@@ -201,7 +353,7 @@ test('AC5: how-it-works renders the 8 sdw-run steps in README order with gate ou
     assert.ok(at > cursor, `step ${i + 1} (${pattern}) must appear after step ${i} in the section`);
     cursor = at;
   });
-  assert.match(stepsSection, /gate|8\/10|threshold|scoreMin|fail/i, 'steps section must state gate outcomes for the scored gate');
+  assert.match(stepsSection, /gate|9\/10|threshold|scoreMin|fail/i, 'steps section must state gate outcomes for the scored gate');
 });
 
 test('AC5: tabbed views cover single run, batch, second-pass, and sandbox', () => {
@@ -284,6 +436,36 @@ test('AC8: committed catalog cards carry every skill frontmatter name, descripti
   }
 });
 
+// Proactive sweep (same defect class as CR-001): the AC8 assertions above
+// only check that current skill fields appear somewhere in the committed
+// page, and the interactions suite pins the card set but only checks
+// descriptions with includes and only sdw-run island text verbatim. A
+// fresh generator run on a copy of the current skills tree and the
+// committed index must reproduce the committed index byte-for-byte, so
+// stale catalog cards or text, stale skills-data entries for any skill,
+// a stale footer version, or a stale visible count all fail here.
+test('AC8/AC9 freshness: committed docs/index.html equals a fresh generator run on current skills (no stale catalog or skills-data content)', (t) => {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-site-index-freshness-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  for (const dirName of skillsOnDisk()) {
+    const targetDir = path.join(fixtureRoot, 'skills', dirName);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(path.join(skillsDir, dirName, 'SKILL.md'), path.join(targetDir, 'SKILL.md'));
+  }
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.copyFileSync(indexPath, path.join(fixtureRoot, 'docs', 'index.html'));
+  fs.copyFileSync(packageJsonPath, path.join(fixtureRoot, 'package.json'));
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a copy of the current tree: ${proc.stdout}${proc.stderr}`);
+  const fresh = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  const committed = readRequired(indexPath, 'docs/index.html (AC8/AC9 freshness)');
+  assert.equal(
+    committed,
+    fresh,
+    'committed docs/index.html must equal a fresh generator run on the current skills (a stale catalog card or text, skills-data island entry, footer version, or visible count would differ)'
+  );
+});
+
 test('AC8: generator exists, uses Node stdlib only, and generates cards for a scratch skill tree', (t) => {
   assert.ok(fs.existsSync(generatorPath), 'scripts/build-site.cjs must exist');
   const source = fs.readFileSync(generatorPath, 'utf8');
@@ -353,4 +535,575 @@ test('AC8: generator exists, uses Node stdlib only, and generates cards for a sc
   assert.ok(generated.includes('Orchestration'), 'generated sdw-run card must show its Orchestration group badge');
   assert.ok(generated.includes('sdw-rules'), 'generated output must contain a card for sdw-rules');
   assert.ok(generated.includes('Foundation'), 'generated sdw-rules card must show its Foundation group badge');
+});
+
+// --- Spec 00114: dedicated constitution page (AC1-AC3) ---
+// The page must be generated by scripts/build-site.cjs from the
+// sdw-project-maintained sources (.sdw/specs/constitution.md and
+// .sdw/specs/constitution/area-*.md), never hand-copied into docs/, and
+// the committed page must match those sources (freshness, AC3).
+
+test('00114 AC1/AC3: committed docs/constitution.html renders every constitution source line (freshness)', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC1 dedicated constitution page)');
+  const rendered = htmlToText(page);
+  assert.ok(rendered.length > 0, 'constitution page must render non-empty visible text');
+  for (const sourceFile of constitutionSourceFiles()) {
+    const rel = path.relative(repoRoot, sourceFile);
+    const lines = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/);
+    // CR-002 normalizer correction: pipes split only for genuine table rows
+    // (a header whose next line is a separator, the separator row itself,
+    // and body rows while inside such a table); every other line keeps its
+    // pipes literal via markdownLineToText.
+    let inTable = false;
+    lines.forEach((rawLine, index) => {
+      const trimmed = rawLine.trim();
+      let expected;
+      if (constitutionIsTableSeparator(trimmed)) {
+        expected = '';
+        inTable = true;
+      } else if (trimmed.includes('|') && index + 1 < lines.length && constitutionIsTableSeparator(lines[index + 1])) {
+        expected = constitutionSplitTableRow(trimmed).map((cell) => markdownLineToText(cell)).filter(Boolean).join(' ');
+        inTable = true;
+      } else if (inTable && trimmed && trimmed.includes('|')) {
+        expected = constitutionSplitTableRow(trimmed).map((cell) => markdownLineToText(cell)).filter(Boolean).join(' ');
+      } else {
+        inTable = false;
+        expected = markdownLineToText(rawLine);
+      }
+      if (!expected || /^[-_=*]{3,}$/.test(expected)) return;
+      assert.ok(
+        rendered.includes(expected),
+        `docs/constitution.html must render ${rel}:${index + 1} without regeneration drift; missing rendered text: ${expected}`
+      );
+    });
+  }
+});
+
+// CR-001 inverse check: the line-by-line test above only proves current
+// source lines appear on the page, so prose deleted from the sources
+// (paragraphs and blockquotes have no exact AC4 comparison) would stay
+// stale on the committed page with every test green. The committed page
+// must instead equal a fresh render of the current sources exactly.
+test('00114 AC3: committed page equals a fresh render of the current sources (no stale content)', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  // makeConstitutionFixture seeds fixture area files; clear them so the
+  // fresh render comes from exactly the current real sources.
+  for (const name of fs.readdirSync(path.join(specsDir, 'constitution'))) {
+    fs.rmSync(path.join(specsDir, 'constitution', name));
+  }
+  fs.copyFileSync(constitutionPath, path.join(specsDir, 'constitution.md'));
+  for (const name of fs.readdirSync(constitutionAreasDir).filter((n) => /^area-.*\.md$/.test(n)).sort()) {
+    fs.copyFileSync(path.join(constitutionAreasDir, name), path.join(specsDir, 'constitution', name));
+  }
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the current sources: ${proc.stdout}${proc.stderr}`);
+  const fresh = htmlToText(fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8'));
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC3 no stale content)');
+  assert.equal(htmlToText(page), fresh, 'committed page must equal a fresh render of the current constitution sources');
+});
+
+test('00114 AC2/AC3: main page links relatively to the constitution page and it links relatively back, both resolving on disk', () => {
+  const indexHtml = readRequired(indexPath, 'docs/index.html (00114 AC2 main page)');
+  const constitutionHtml = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC2 constitution page)');
+  const forwardHref = relativeAnchorHref(indexHtml, docsDir, constitutionPagePath);
+  assert.ok(forwardHref !== null, 'docs/index.html must carry a visible anchor resolving to docs/constitution.html');
+  assert.match(forwardHref, /^\.\/?constitution\.html$/, 'main-page constitution link must be the relative URL constitution.html (or ./constitution.html), not absolute or external');
+  assert.ok(fs.existsSync(path.resolve(docsDir, forwardHref)), 'main-page constitution link must resolve to an existing file');
+  const backHref = relativeAnchorHref(constitutionHtml, docsDir, indexPath);
+  assert.ok(backHref !== null, 'docs/constitution.html must carry a visible anchor resolving back to docs/index.html');
+  assert.match(backHref, /^\.\/?index\.html$/, 'constitution-page back link must be the relative URL index.html (or ./index.html), not absolute or external');
+  assert.ok(fs.existsSync(path.resolve(docsDir, backHref)), 'constitution-page back link must resolve to an existing file');
+});
+
+test('00114 AC1: generator creates docs/constitution.html in a scratch tree from fixture constitution sources', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePagePath = path.join(fixtureRoot, 'docs', 'constitution.html');
+  assert.ok(!fs.existsSync(fixturePagePath), 'fixture must start without docs/constitution.html so generation is proven');
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = readRequired(fixturePagePath, 'fixture docs/constitution.html (00114 AC1 generated page)');
+  assert.ok(generated.includes('constitution-fixture-main-token-00114'), 'generated page must render the fixture constitution.md token (build-time generation, not a committed copy)');
+  assert.ok(generated.includes('constitution-fixture-alpha-token-00114'), 'generated page must render the fixture area-fixture-alpha.md token');
+  assert.ok(generated.includes('constitution-fixture-beta-token-00114'), 'generated page must render the fixture area-fixture-beta.md token');
+});
+
+test('00114 AC1/AC3: regeneration picks up changed sources and recreates a deleted page (repeated attempts)', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePagePath = path.join(fixtureRoot, 'docs', 'constitution.html');
+  const fixtureMainPath = path.join(fixtureRoot, '.sdw', 'specs', 'constitution.md');
+
+  const first = runGeneratorOn(fixtureRoot);
+  assert.equal(first.status, 0, `first generator run must exit 0, got ${first.status}: ${first.stdout}${first.stderr}`);
+  assert.ok(
+    fs.readFileSync(fixturePagePath, 'utf8').includes('constitution-fixture-main-token-00114'),
+    'first generated page must contain the initial fixture token'
+  );
+
+  const mutated = fs.readFileSync(fixtureMainPath, 'utf8')
+    .replace('constitution-fixture-main-token-00114', 'constitution-fixture-updated-token-00114');
+  assert.ok(mutated.includes('constitution-fixture-updated-token-00114'), 'fixture mutation must install the updated token');
+  fs.writeFileSync(fixtureMainPath, mutated, 'utf8');
+
+  const second = runGeneratorOn(fixtureRoot);
+  assert.equal(second.status, 0, `second generator run after a source change must exit 0, got ${second.status}: ${second.stdout}${second.stderr}`);
+  const regenerated = fs.readFileSync(fixturePagePath, 'utf8');
+  assert.ok(regenerated.includes('constitution-fixture-updated-token-00114'), 'regenerated page must contain the updated token exactly');
+  assert.ok(!regenerated.includes('constitution-fixture-main-token-00114'), 'regenerated page must not retain the superseded initial token');
+
+  fs.rmSync(fixturePagePath);
+  assert.equal(fs.existsSync(fixturePagePath), false, 'deleted fixture page must be absent before the third run');
+  const third = runGeneratorOn(fixtureRoot);
+  assert.equal(third.status, 0, `third generator run after deleting the page must exit 0, got ${third.status}: ${third.stdout}${third.stderr}`);
+  assert.ok(
+    fs.readFileSync(fixturePagePath, 'utf8').includes('constitution-fixture-updated-token-00114'),
+    'generator must recreate a deleted constitution page from the current sources'
+  );
+});
+
+test('00114 AC1: with no constitution sources the build still succeeds and omits the page (graceful fallback)', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t, { withConstitution: false });
+  assert.ok(
+    !fs.existsSync(path.join(fixtureRoot, '.sdw', 'specs', 'constitution.md')),
+    'fixture must omit constitution sources for the graceful-degradation case'
+  );
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit exactly 0 when constitution sources are absent, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generatedIndex = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  assert.ok(generatedIndex.includes('sdw-run'), 'generator must still generate the skills catalog when constitution sources are absent');
+  assert.equal(
+    fs.existsSync(path.join(fixtureRoot, 'docs', 'constitution.html')),
+    false,
+    'with no constitution sources the exact fallback is omission: no docs/constitution.html may be created'
+  );
+});
+
+test('00114 AC1: generator rejects an unknown option with exit 1 and a descriptive message (input rejection)', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const proc = runGeneratorOn(fixtureRoot, ['--bogus-00114']);
+  assert.equal(proc.status, 1, `generator must exit exactly 1 on an unknown option, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const output = `${proc.stdout}\n${proc.stderr}`;
+  assert.ok(
+    output.includes('unknown argument: --bogus-00114'),
+    `rejection output must name the exact unknown argument, got: ${output}`
+  );
+});
+
+// --- Spec 00114: constitution structure preservation and dependency gate (AC4-AC5) ---
+// AC4 pins the rendered page to the Markdown subset present in the
+// sdw-project-maintained sources: heading levels/text/order, area section
+// order (main document first, then sorted area-*.md), table cells/rows, and
+// list groups/items are derived from the sources and compared exactly
+// against docs/constitution.html. The fixture test pins the same structure
+// with exact expected tag sequences on synthetic content. AC5 pins zero
+// runtime npm dependencies (empty package.json dependencies, stdlib-only
+// generator); the full-suite pass is recorded with the npm test run.
+
+function tagTexts(html, tag) {
+  const re = new RegExp(`<${tag}(?=[\\s>])[^>]*>([\\s\\S]*?)</${tag}>`, 'g');
+  return [...html.matchAll(re)].map((match) => htmlToText(match[1]));
+}
+
+function tagCount(html, tag) {
+  return (html.match(new RegExp(`<${tag}(?=[\\s>])`, 'g')) || []).length;
+}
+
+// Mirror of the generator's splitTableRow: only unescaped pipes outside
+// code spans separate cells, so \| and `a|b` stay inside their cell.
+function constitutionSplitTableRow(line) {
+  const text = String(line).trim();
+  const cells = [];
+  let cell = '';
+  let inCode = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\\' && i + 1 < text.length && (text[i + 1] === '|' || text[i + 1] === '\\' || text[i + 1] === '`')) {
+      cell += ch + text[i + 1];
+      i++;
+      continue;
+    }
+    if (ch === '`') {
+      inCode = !inCode;
+      cell += ch;
+      continue;
+    }
+    if (ch === '|' && !inCode) {
+      cells.push(cell);
+      cell = '';
+      continue;
+    }
+    cell += ch;
+  }
+  cells.push(cell);
+  const trimmed = cells.map((value) => value.trim());
+  if (trimmed[0] === '') trimmed.shift();
+  if (trimmed[trimmed.length - 1] === '') trimmed.pop();
+  return trimmed;
+}
+
+function constitutionIsTableSeparator(line) {
+  const cells = constitutionSplitTableRow(line);
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+}
+
+test('00114 AC4: rendered headings match constitution source headings in level, text, and order', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC4 headings)');
+  const sourceHeadings = [];
+  for (const sourceFile of constitutionSourceFiles()) {
+    let inFence = false;
+    for (const rawLine of fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (/^(`{3,}|~{3,})/.test(line)) { inFence = !inFence; continue; }
+      if (inFence) continue;
+      const match = line.match(/^(#{1,6})\s+(.*)$/);
+      if (match) sourceHeadings.push({ level: match[1].length, text: markdownLineToText(line) });
+    }
+  }
+  assert.ok(sourceHeadings.some((heading) => heading.level === 1), 'constitution sources must declare at least one level-1 heading');
+  assert.ok(sourceHeadings.length > 1, 'constitution sources must declare headings beyond the main title');
+  const renderedHeadings = [...page.matchAll(/<h([1-6])(?=[\s>])[^>]*>([\s\S]*?)<\/h\1>/g)]
+    .map((match) => ({ level: Number(match[1]), text: htmlToText(match[2]) }));
+  assert.deepEqual(renderedHeadings, sourceHeadings, 'rendered heading levels, texts, and order must match the constitution sources exactly');
+});
+
+test('00114 AC4: area sections render in sdw-project producer order (main document first, then sorted area files)', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC4 area order)');
+  const renderedHeadingTexts = [...page.matchAll(/<h([1-6])(?=[\s>])[^>]*>([\s\S]*?)<\/h\1>/g)]
+    .map((match) => htmlToText(match[2]));
+  let previousIndex = -1;
+  for (const sourceFile of constitutionSourceFiles()) {
+    const rel = path.relative(repoRoot, sourceFile);
+    const firstHeadingLine = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/)
+      .map((line) => line.trim()).find((line) => /^#{1,6}\s+/.test(line));
+    assert.ok(firstHeadingLine, `${rel} must declare an opening heading (sdw-project producer)`);
+    const expected = markdownLineToText(firstHeadingLine);
+    const at = renderedHeadingTexts.indexOf(expected);
+    assert.ok(at !== -1, `docs/constitution.html must render the opening heading of ${rel}: ${expected}`);
+    assert.ok(at > previousIndex, `docs/constitution.html must render ${rel} after the previous source section (producer order: main document, then sorted area-*.md)`);
+    previousIndex = at;
+  }
+});
+
+test('00114 AC4: source tables render as HTML tables with matching header cells, data cells, and row counts', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC4 tables)');
+  const expectedHeaderCells = [];
+  const expectedDataCells = [];
+  let expectedTables = 0;
+  let expectedRows = 0;
+  for (const sourceFile of constitutionSourceFiles()) {
+    const lines = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/);
+    let inFence = false;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (/^(`{3,}|~{3,})/.test(line)) { inFence = !inFence; continue; }
+      if (inFence) continue;
+      if (!line.includes('|') || i + 1 >= lines.length || !constitutionIsTableSeparator(lines[i + 1])) continue;
+      expectedTables++;
+      expectedRows++;
+      for (const cell of constitutionSplitTableRow(line)) expectedHeaderCells.push(markdownLineToText(cell));
+      i += 2;
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|')) {
+        expectedRows++;
+        for (const cell of constitutionSplitTableRow(lines[i])) expectedDataCells.push(markdownLineToText(cell));
+        i++;
+      }
+      i--;
+    }
+  }
+  assert.ok(expectedTables > 0, 'constitution sources must contain at least one table');
+  assert.equal(tagCount(page, 'table'), expectedTables, 'rendered <table> count must match the source table count exactly');
+  assert.equal(tagCount(page, 'tr'), expectedRows, 'rendered <tr> count must match source header rows plus data rows exactly');
+  assert.deepEqual(tagTexts(page, 'th'), expectedHeaderCells, 'rendered header cell texts must match the source table headers exactly, in order');
+  const renderedDataCells = tagTexts(page, 'td');
+  assert.deepEqual(renderedDataCells, expectedDataCells, 'rendered data cell texts must match the source table cells exactly, in order');
+  assert.ok(
+    !renderedDataCells.some((text) => /^:?-{3,}:?$/.test(text)),
+    'table separator rows must not render as data cells (exact fallback: header cells plus data cells only)'
+  );
+});
+
+test('00114 AC4: source lists render as HTML lists with matching group counts and item order', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC4 lists)');
+  const expectedItems = [];
+  let expectedUlGroups = 0;
+  let expectedOlGroups = 0;
+  const ulRe = /^[-*+]\s+(.*)$/;
+  const olRe = /^\d+[.)]\s+(.*)$/;
+  const headingRe = /^#{1,6}\s+/;
+  const fenceRe = /^(`{3,}|~{3,})/;
+  const hrRe = /^([-*_]\s*){3,}$/;
+  for (const sourceFile of constitutionSourceFiles()) {
+    const lines = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/);
+    let currentList = null;
+    let inFence = false;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (fenceRe.test(line)) { inFence = !inFence; currentList = null; continue; }
+      if (inFence) continue;
+      if (!line || line.startsWith('<!--')) { currentList = null; continue; }
+      const isUlItem = ulRe.test(line);
+      const isOlItem = olRe.test(line);
+      if (isUlItem || isOlItem) {
+        const type = isUlItem ? 'ul' : 'ol';
+        if (type !== currentList) {
+          if (type === 'ul') expectedUlGroups++; else expectedOlGroups++;
+          currentList = type;
+        }
+        expectedItems.push(markdownLineToText(line));
+        continue;
+      }
+      const isTableStart = line.includes('|') && i + 1 < lines.length && constitutionIsTableSeparator(lines[i + 1]);
+      if (headingRe.test(line) || hrRe.test(line) || line.startsWith('>') || isTableStart) currentList = null;
+    }
+  }
+  assert.ok(expectedItems.length > 0, 'constitution sources must contain list items');
+  assert.equal(tagCount(page, 'ul'), expectedUlGroups, 'rendered <ul> group count must match the source unordered list groups exactly');
+  assert.equal(tagCount(page, 'ol'), expectedOlGroups, 'rendered <ol> group count must match the source ordered list groups exactly');
+  const renderedItems = tagTexts(page, 'li');
+  assert.equal(renderedItems.length, expectedItems.length, 'rendered <li> count must match the source list item count exactly');
+  expectedItems.forEach((expectedText, index) => {
+    assert.ok(
+      renderedItems[index].includes(expectedText),
+      `rendered list item ${index + 1} must contain the source item text: ${expectedText}`
+    );
+  });
+});
+
+test('00114 AC4: generator renders the Markdown subset as exact HTML structure in a scratch fixture', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution.md'),
+    [
+      '# Fixture Constitution Title',
+      '',
+      'Intro paragraph with fixture token.',
+      '',
+      '## Fixture Section Heading',
+      '',
+      '- fixture bullet one',
+      '- fixture bullet two',
+      '',
+      '1. fixture numbered one',
+      '2. fixture numbered two',
+      '',
+      '| Fixture Col A | Fixture Col B |',
+      '| --- | --- |',
+      '| fixture cell a1 | fixture cell b1 |',
+      '| fixture cell a2 | fixture cell b2 |',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution', 'area-fixture-alpha.md'),
+    [
+      '## Fixture Area Alpha Heading',
+      '',
+      '- fixture alpha bullet',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.rmSync(path.join(specsDir, 'constitution', 'area-fixture-beta.md'));
+
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the structure fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const page = fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8');
+
+  assert.deepEqual(tagTexts(page, 'h1'), ['Fixture Constitution Title'], 'fixture level-1 heading must render exactly');
+  assert.deepEqual(
+    tagTexts(page, 'h2'),
+    ['Fixture Section Heading', 'Fixture Area Alpha Heading'],
+    'fixture level-2 headings must render exactly, main document before the area file'
+  );
+  assert.equal(tagCount(page, 'ul'), 2, 'fixture must render exactly two unordered list groups (main bullets, area bullet)');
+  assert.equal(tagCount(page, 'ol'), 1, 'fixture must render exactly one ordered list group');
+  assert.deepEqual(
+    tagTexts(page, 'li'),
+    ['fixture bullet one', 'fixture bullet two', 'fixture numbered one', 'fixture numbered two', 'fixture alpha bullet'],
+    'fixture list items must render exactly, in source order'
+  );
+  assert.equal(tagCount(page, 'table'), 1, 'fixture must render exactly one table');
+  assert.equal(tagCount(page, 'tr'), 3, 'fixture table must render exactly one header row plus two data rows');
+  assert.deepEqual(tagTexts(page, 'th'), ['Fixture Col A', 'Fixture Col B'], 'fixture header cells must render exactly');
+  assert.deepEqual(
+    tagTexts(page, 'td'),
+    ['fixture cell a1', 'fixture cell b1', 'fixture cell a2', 'fixture cell b2'],
+    'fixture data cells must render exactly (separator row excluded)'
+  );
+});
+
+test('00114 CR-002 regression: pipes stay literal in headings, paragraphs, blockquotes, and list items', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution.md'),
+    [
+      '# Heading with a | pipe',
+      '',
+      'Paragraph with a bare | pipe and an escaped \\| pipe and `code | span`.',
+      '',
+      '> Quote with a | pipe.',
+      '',
+      '- List item with `|` code span',
+      '- List item with a bare | pipe',
+      '  continuation | line',
+      '',
+      '1. Numbered item with a | pipe',
+      '2. Numbered `x|y` code span',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution', 'area-fixture-alpha.md'),
+    [
+      '## Area fixture alpha',
+      '',
+      'Fixture area alpha token constitution-fixture-alpha-token-00114.',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.rmSync(path.join(specsDir, 'constitution', 'area-fixture-beta.md'));
+
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the pipe fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const page = fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8');
+
+  assert.deepEqual(tagTexts(page, 'h1'), ['Heading with a | pipe'], 'heading pipe must render literal, not split as cells');
+  assert.ok(
+    tagTexts(page, 'p').includes('Paragraph with a bare | pipe and an escaped | pipe and code | span.'),
+    'paragraph bare, escaped, and code-span pipes must all render literal'
+  );
+  assert.deepEqual(tagTexts(page, 'blockquote'), ['Quote with a | pipe.'], 'blockquote pipe must render literal');
+  assert.deepEqual(
+    tagTexts(page, 'li'),
+    [
+      'List item with | code span',
+      'List item with a bare | pipe continuation | line',
+      'Numbered item with a | pipe',
+      'Numbered x|y code span'
+    ],
+    'list item, continuation, and code-span pipes must render literal (CR-002)'
+  );
+});
+
+test('00114 CR-002 regression: only genuine table rows split on pipes; escaped and code-span pipes stay in their cell', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution.md'),
+    [
+      '# Table pipe fixture',
+      '',
+      '| Col \\| esc | `code|span` | Plain |',
+      '| --- | --- | --- |',
+      '| a \\| b | `x|y` | plain |',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution', 'area-fixture-alpha.md'),
+    [
+      '## Fixture Area Alpha Heading',
+      '',
+      '- fixture alpha bullet',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.rmSync(path.join(specsDir, 'constitution', 'area-fixture-beta.md'));
+
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the table pipe fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const page = fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8');
+
+  assert.equal(tagCount(page, 'table'), 1, 'fixture must render exactly one table');
+  assert.equal(tagCount(page, 'tr'), 2, 'fixture table must render exactly one header row plus one data row');
+  assert.deepEqual(tagTexts(page, 'th'), ['Col | esc', 'code|span', 'Plain'], 'escaped and code-span pipes in header cells must not split cells');
+  assert.deepEqual(tagTexts(page, 'td'), ['a | b', 'x|y', 'plain'], 'escaped and code-span pipes in data cells must not split cells');
+});
+
+test('00114 AC5: package.json declares no runtime dependencies and the site generator uses Node stdlib only', () => {
+  const pkg = JSON.parse(readRequired(packageJsonPath, 'package.json (00114 AC5)'));
+  assert.deepEqual(
+    pkg.dependencies ?? {},
+    {},
+    'package.json must declare no runtime dependencies (zero runtime npm dependencies)'
+  );
+  const source = readRequired(generatorPath, 'scripts/build-site.cjs (00114 AC5)');
+  const { builtinModules } = require('node:module');
+  const builtins = new Set(builtinModules.map((name) => name.replace(/^node:/, '')));
+  const requires = [...source.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((match) => match[1]);
+  assert.ok(requires.length > 0, 'generator must load its Node standard library modules');
+  for (const required of requires) {
+    assert.ok(
+      builtins.has(required.replace(/^node:/, '')),
+      `generator must use Node standard library only; found non-stdlib require: ${required}`
+    );
+  }
+});
+
+// --- Spec 00106: default conformance gate raised from 8 to 9 (AC5) ---
+// Every enumerated surface must state the 9/9/10 default and carry no
+// remaining current-default 8 claim. Historical spec records under
+// .sdw/specs/ are delivery records and stay out of this sweep. The
+// docs/index.html sweep covers the regenerated skills-data island too
+// (it embeds sdw-run/sdw-ship-pr SKILL.md text verbatim), and the AC8
+// freshness test above pins the committed page to a fresh generator run.
+test('00106 AC5: every default mention states 9/9/10 and no current-default 8 claim remains outside historical specs', () => {
+  const surfaces = [
+    'README.md',
+    'GLOSSARY.md',
+    'FEATURES.md',
+    'WS-SKILLS.MD',
+    'docs/llms.txt',
+    'docs/index.html',
+    'skills/sdw-run/SKILL.md',
+    'skills/sdw-run/references/orchestrator_protocol.md',
+    'skills/sdw-ship-pr/SKILL.md',
+    'skills/sdw-ship-pr/references/ship_protocol.md'
+  ];
+  const stalePatterns = [
+    { re: /8\/10/, label: '8/10' },
+    { re: /default[^.\n]{0,25}\b8\b/i, label: 'default 8' },
+    { re: /"scoreMin"\s*:\s*8\b/, label: '"scoreMin": 8 example payload' },
+    { re: /scoreMin`?\s+8\b/, label: 'scoreMin 8' }
+  ];
+  const violations = [];
+  for (const rel of surfaces) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    for (const { re, label } of stalePatterns) {
+      if (re.test(text)) violations.push(`${rel}: stale ${label} claim`);
+    }
+  }
+  assert.deepEqual(violations, [], 'no enumerated surface may keep a current-default 8 claim (historical .sdw/specs/ records excluded)');
+
+  const positives = [
+    ['README.md', /9\/10/, 'README.md must state the 9/10 default gate'],
+    ['GLOSSARY.md', /9\/10/, 'GLOSSARY.md re-implementation loop must state the 9/10 default'],
+    ['WS-SKILLS.MD', /scoreMin`?\s+default\s+9\b/, 'WS-SKILLS.MD comparison row must state scoreMin default 9'],
+    ['skills/sdw-run/SKILL.md', /default 9\/10/, 'sdw-run SKILL.md must state scoreMin (default 9/10)'],
+    ['skills/sdw-run/references/orchestrator_protocol.md', /default 9\/10/, 'orchestrator_protocol.md must state below threshold (default 9/10)'],
+    ['skills/sdw-ship-pr/SKILL.md', /default 9\b/, 'sdw-ship-pr SKILL.md must state score >= scoreMin (default 9)'],
+    ['skills/sdw-ship-pr/references/ship_protocol.md', /default `9`/, 'ship_protocol.md must state >= scoreMin (default `9`)'],
+    ['skills/sdw-ship-pr/references/ship_protocol.md', /"scoreMin":\s*9\b/, 'ship_protocol.md example payload must set "scoreMin": 9'],
+    ['docs/llms.txt', /9\/10/, 'docs/llms.txt must state default gate 9/10'],
+    ['docs/index.html', /9\/10/, 'docs/index.html (including regenerated skills-data island) must state the 9/10 default']
+  ];
+  for (const [rel, re, message] of positives) {
+    assert.match(readRequired(path.join(repoRoot, rel), rel), re, message);
+  }
+
+  // FEATURES.md states the mechanism generically ("below scoreMin") with
+  // no numeric default; the spec Notes allow that prose unchanged. The
+  // sweep above forbids an 8 claim there, and the mechanism naming must stay.
+  assert.match(
+    readRequired(path.join(repoRoot, 'FEATURES.md'), 'FEATURES.md'),
+    /scoreMin/,
+    'FEATURES.md must still name the scoreMin mechanism (generic prose allowed, no 8 default)'
+  );
 });

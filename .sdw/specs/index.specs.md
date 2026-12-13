@@ -102,13 +102,28 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00102 | 00102-us-132-review-fix-fence-rejects-regress | Review-fix fence rejects regression test files omitted from fixer envelope | completed | medium | github | 2026-12-13 | PASS | - |
 | 00103 | 00103-us-133-fixer-brief-omits-verification-p | Fixer brief omits verification.passed evidence schema required by fix-finish | completed | medium | github | 2026-12-13 | PASS | - |
 | 00104 | 00104-us-134-constitution-area-inference-misa | Constitution area inference misassigns specs by incidental title keywords | completed | medium | github | 2026-12-13 | PASS | - |
-| 00105 | 00105-us-141-improve-spec-brief-quality-so-im | Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit | pending | medium | github | 2026-12-13 | PASS | - |
-| 00106 | 00106-us-142-raise-default-conformance-gate-s | Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs) | pending | medium | github | 2026-12-13 | PASS | - |
+| 00105 | 00105-us-141-improve-spec-brief-quality-so-im | Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit | completed | medium | github | 2026-12-13 | PASS | - |
+| 00106 | 00106-us-142-raise-default-conformance-gate-s | Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs) | completed | medium | github | 2026-12-13 | PASS | - |
 | 00107 | 00107-us-145-retro-retro-001-sdw-batch-resume | Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip | completed | medium | github | 2026-12-13 | PASS | - |
 | 00108 | 00108-us-146-retro-retro-002-sdw-ship-pr-merg | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00109 | 00109-us-147-retro-retro-003-close-verified-d | Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge | pending | medium | github | 2026-12-13 | PASS | - |
-| 00110 | 00110-us-148-retro-retro-004-host-agents-md-a | Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change) | pending | medium | github | 2026-12-13 | PASS | - |
-| 00111 | 00111-us-149-retro-retro-005-document-review | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols | pending | medium | github | 2026-12-13 | PASS | - |
+| 00109 | 00109-us-147-retro-retro-003-close-verified-d | Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge | completed | medium | github | 2026-12-13 | PASS | - |
+| 00110 | 00110-us-148-retro-retro-004-host-agents-md-a | Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change) | completed | medium | github | 2026-12-13 | PASS | - |
+| 00111 | 00111-us-149-retro-retro-005-document-review | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols | completed | medium | github | 2026-12-13 | PASS | - |
+| 00112 | 00112-us-151-after-promoting-a-sandboxed-run | After promoting a sandboxed run, ask developer whether to remove the promoted sandbox files | completed | medium | github | 2026-12-13 | PASS | - |
+| 00113 | 00113-us-153-sdw-batch-guarantee-next-run-rel | sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record) | completed | medium | github | 2026-12-13 | PASS | - |
+| 00114 | 00114-us-154-website-dedicated-page-rendering | Website: dedicated page rendering the current constitution, linked from the main page | completed | medium | github | 2026-12-13 | PASS | - |
+| 00115 | 00115-us-156-claude-ship-patterns-analyze-and | Claude Ship patterns: analyze and apply low-effort, high-impact ship/review improvements | pending | medium | github | 2026-12-13 | PASS | - |
+| 00116 | 00116-us-157-fault-injection-gate-prove-tests | Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018) | completed | medium | github | 2026-12-13 | PASS | - |
+| 00117 | 00117-us-160-config-option-autocleanupfeature | Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches | completed | medium | github | 2026-12-13 | PASS | - |
+| 00118 | 00118-us-162-review-loop-proactive-same-class | Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only) | completed | medium | github | 2026-12-13 | PASS | - |
+| 00119 | 00119-us-170-retro-retro-101-formalize-split | Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs | completed | medium | github | 2026-12-13 | PASS | - |
+| 00120 | 00120-us-171-retro-retro-102-sdw-run-resume-m | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs | completed | medium | github | 2026-12-13 | PASS | - |
+| 00121 | 00121-us-172-retro-retro-103-update-pr-descri | Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation) | completed | medium | github | 2026-12-13 | PASS | - |
+| 00122 | 00122-us-173-retro-retro-104-pin-worker-envir | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts | completed | medium | github | 2026-12-13 | PASS | - |
+| 00123 | 00123-us-174-retro-retro-105-allow-no-change | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks | completed | medium | github | 2026-12-13 | PASS | - |
+| 00124 | 00124-us-179-llmconfig-xhigh-max-default-effort | Add xhigh, max, and default effort options to llmConfig | completed | medium | github | 2026-12-13 | PASS | - |
+| 00125 | 00125-us-182-ship-pr-resolution-llm-model-attribution | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model | completed | medium | github | 2026-12-13 | PASS | - |
+| 00126 | 00126-us-185-task-prompt-spec-prefix-id | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) | pending | medium | github | 2026-12-13 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

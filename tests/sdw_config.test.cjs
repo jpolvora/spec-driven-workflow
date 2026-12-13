@@ -115,7 +115,7 @@ test('sdw-config: cmdInit creates config.schema.json, config.json with $schema, 
 
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     assert.equal(config.$schema, './config.schema.json', 'config.json specifies $schema reference');
-    assert.equal(config.scoreMin, 8);
+    assert.equal(config.scoreMin, 9);
 
     const skillsFixture = path.resolve(__dirname, '../skills');
 
@@ -420,4 +420,102 @@ test('sdw-config: cmdCheck rejects an unknown branching strategy end to end', ()
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('00106 AC1: generated schema, seed, and loadConfig defaults resolve scoreMin to exactly 9', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-score-default-'));
+  try {
+    assert.equal(sdwConfig.DEFAULT_CONFIG.scoreMin, 9, 'seeded DEFAULT_CONFIG defaults scoreMin to exactly 9');
+    assert.equal(sdwConfig.DEFAULT_SCHEMA.properties.scoreMin.default, 9, 'DEFAULT_SCHEMA defaults scoreMin to exactly 9');
+
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const generatedSchema = JSON.parse(fs.readFileSync(path.join(tmpDir, '.sdw', 'config.schema.json'), 'utf8'));
+    assert.equal(generatedSchema.properties.scoreMin.default, 9, 'init-generated schema defaults scoreMin to exactly 9');
+    assert.equal(generatedSchema.properties.scoreMin.type, 'integer', 'schema keeps the integer type');
+    assert.equal(generatedSchema.properties.scoreMin.minimum, 0, 'schema minimum stays 0');
+    assert.equal(generatedSchema.properties.scoreMin.maximum, 10, 'schema maximum stays 10');
+
+    const repoRoot = path.join(__dirname, '..');
+    for (const rel of ['.sdw/config.schema.json', 'skills/sdw-config/references/config.schema.json']) {
+      const schema = JSON.parse(fs.readFileSync(path.join(repoRoot, rel), 'utf8'));
+      assert.equal(schema.properties.scoreMin.default, 9, `${rel} defaults scoreMin to exactly 9`);
+      assert.equal(schema.properties.scoreMin.minimum, 0, `${rel} minimum stays 0`);
+      assert.equal(schema.properties.scoreMin.maximum, 10, `${rel} maximum stays 10`);
+    }
+
+    const cfgPath = path.join(tmpDir, '.sdw', 'config.json');
+    fs.writeFileSync(cfgPath, JSON.stringify({ specsDir: '{projectRoot}/.sdw/specs' }, null, 2), 'utf8');
+    assert.equal(sdwConfig.loadConfig(tmpDir).scoreMin, 9, 'loadConfig resolves an absent scoreMin to exactly 9');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00106 AC3: explicit scoreMin is preserved on load and validation stays integer 0-10', () => {
+  for (const value of [0, 4, 7, 8, 10]) {
+    const result = sdwConfig.validateConfigSchema({ specsDir: '.sdw/specs', scoreMin: value });
+    assert.equal(result.valid, true, `explicit scoreMin ${value} is valid as-is`);
+  }
+  for (const value of [-1, 11, 8.5, '8']) {
+    const result = sdwConfig.validateConfigSchema({ specsDir: '.sdw/specs', scoreMin: value });
+    assert.equal(result.valid, false, `scoreMin ${JSON.stringify(value)} is rejected`);
+    assert.ok(result.errors.some(e => e.includes('scoreMin')), `rejection of ${JSON.stringify(value)} names scoreMin`);
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-score-explicit-'));
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    const cfgPath = path.join(sdwDir, 'config.json');
+    for (const value of [8, 4, 7]) {
+      fs.writeFileSync(cfgPath, JSON.stringify({ specsDir: '{projectRoot}/.sdw/specs', scoreMin: value }, null, 2), 'utf8');
+      assert.equal(sdwConfig.loadConfig(tmpDir).scoreMin, value, `loadConfig preserves explicit scoreMin ${value}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00106 AC1/AC3: sync adds absent scoreMin as exactly 9 and never overwrites explicit 8 or 4 on repeated attempts', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-score-sync-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const cfgPath = path.join(tmpDir, '.sdw', 'config.json');
+    const read = () => JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    const write = (cfg) => fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+
+    const absent = read();
+    delete absent.scoreMin;
+    write(absent);
+    assert.equal(sdwConfig.cmdSync({ root: tmpDir }), 0, 'sync succeeds with an absent scoreMin');
+    assert.equal(read().scoreMin, 9, 'sync adds an absent scoreMin as exactly 9');
+
+    // Legacy consumer config that predates the new default: explicit 8 is not force-migrated.
+    const legacy = read();
+    legacy.scoreMin = 8;
+    write(legacy);
+    assert.equal(sdwConfig.cmdSync({ root: tmpDir }), 0, 'sync succeeds with an explicit legacy 8');
+    assert.equal(read().scoreMin, 8, 'sync preserves an explicit scoreMin 8');
+    assert.equal(sdwConfig.cmdSync({ root: tmpDir }), 0, 'a repeated sync succeeds');
+    assert.equal(read().scoreMin, 8, 'a repeated sync still preserves the explicit 8');
+
+    const custom = read();
+    custom.scoreMin = 4;
+    write(custom);
+    assert.equal(sdwConfig.cmdSync({ root: tmpDir }), 0, 'sync succeeds with an explicit 4');
+    assert.equal(read().scoreMin, 4, 'sync preserves an explicit scoreMin 4');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00106 AC4: repository .sdw/config.json sets scoreMin to exactly 9 (named consumers resolve exactly 9)', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const config = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
+  assert.equal(config.scoreMin, 9, 'this repository .sdw/config.json sets "scoreMin": 9 exactly');
+
+  // Named consumers outside this file: sdw-config's loader and sdw-run's
+  // project-config loader must both resolve the repository config to 9.
+  assert.equal(sdwConfig.loadConfig(repoRoot).scoreMin, 9, 'sdw-config loadConfig resolves the repository config to exactly 9');
+  assert.equal(sdwRun.loadProjectConfig(repoRoot, {}).scoreMin, 9, 'sdw-run loadProjectConfig resolves the repository config to exactly 9');
 });

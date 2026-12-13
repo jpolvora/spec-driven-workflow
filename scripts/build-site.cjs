@@ -146,6 +146,219 @@ function cardHtml(skill) {
   ].join('\n');
 }
 
+// Inline Markdown subset used by the constitution sources, flattened to
+// escaped text per physical line: links, code spans, and emphasis become
+// their text. Pipes are preserved here; they separate cells only in genuine
+// table rows, which splitTableRow splits before calling inlineText per cell.
+// Block structure (headings, lists, tables, paragraphs) is preserved by
+// markdownToHtml below.
+function inlineText(value) {
+  const text = String(value)
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/\\([|\\`])/g, '$1');
+  return escapeHtml(text);
+}
+
+// Splits one genuine table row on separator pipes only: a pipe escaped as
+// \| or inside a code span stays in its cell (inlineText renders it as a
+// literal |), while every other unescaped pipe separates cells.
+function splitTableRow(line) {
+  const text = String(line).trim();
+  const cells = [];
+  let cell = '';
+  let inCode = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\\' && i + 1 < text.length && (text[i + 1] === '|' || text[i + 1] === '\\' || text[i + 1] === '`')) {
+      cell += ch + text[i + 1];
+      i++;
+      continue;
+    }
+    if (ch === '`') {
+      inCode = !inCode;
+      cell += ch;
+      continue;
+    }
+    if (ch === '|' && !inCode) {
+      cells.push(cell);
+      cell = '';
+      continue;
+    }
+    cell += ch;
+  }
+  cells.push(cell);
+  const trimmed = cells.map((value) => value.trim());
+  if (trimmed[0] === '') trimmed.shift();
+  if (trimmed[trimmed.length - 1] === '') trimmed.pop();
+  return trimmed;
+}
+
+function isTableSeparator(line) {
+  const cells = splitTableRow(line);
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+}
+
+function isTableStart(lines, index) {
+  return lines[index].includes('|')
+    && index + 1 < lines.length
+    && isTableSeparator(lines[index + 1]);
+}
+
+function markdownToHtml(markdown) {
+  const lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  const headingRe = /^(#{1,6})\s+(.*)$/;
+  const fenceRe = /^(`{3,}|~{3,})/;
+  const hrRe = /^([-*_]\s*){3,}$/;
+  const ulRe = /^[-*+]\s+(.*)$/;
+  const olRe = /^\d+[.)]\s+(.*)$/;
+
+  function isBlockStart(index) {
+    const trimmed = lines[index].trim();
+    if (!trimmed || trimmed.startsWith('<!--')) return true;
+    return headingRe.test(trimmed) || fenceRe.test(trimmed) || hrRe.test(trimmed)
+      || ulRe.test(trimmed) || olRe.test(trimmed) || trimmed.startsWith('>')
+      || isTableStart(lines, index);
+  }
+
+  for (let i = 0; i < lines.length;) {
+    const trimmed = lines[i].trim();
+    if (!trimmed) {
+      i++;
+      continue;
+    }
+    if (trimmed.startsWith('<!--')) {
+      while (i < lines.length && !lines[i].includes('-->')) i++;
+      i++;
+      continue;
+    }
+    const fence = trimmed.match(fenceRe);
+    if (fence) {
+      const marker = fence[1][0];
+      const body = [];
+      i++;
+      while (i < lines.length && !new RegExp(`^\\${marker}{3,}`).test(lines[i].trim())) {
+        body.push(lines[i]);
+        i++;
+      }
+      if (i < lines.length) i++;
+      out.push(`<pre><code>${escapeHtml(body.join('\n'))}</code></pre>`);
+      continue;
+    }
+    const heading = trimmed.match(headingRe);
+    if (heading) {
+      const level = heading[1].length;
+      out.push(`<h${level}>${inlineText(heading[2].trim())}</h${level}>`);
+      i++;
+      continue;
+    }
+    if (hrRe.test(trimmed)) {
+      out.push('<hr>');
+      i++;
+      continue;
+    }
+    if (isTableStart(lines, i)) {
+      const header = splitTableRow(trimmed);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|')) {
+        rows.push(splitTableRow(lines[i]));
+        i++;
+      }
+      const head = `<thead><tr>${header.map((cell) => `<th>${inlineText(cell)}</th>`).join('')}</tr></thead>`;
+      const body = `<tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${inlineText(cell)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+      out.push(`<table>\n${head}\n${body}\n</table>`);
+      continue;
+    }
+    if (trimmed.startsWith('>')) {
+      const parts = [];
+      while (i < lines.length && lines[i].trim().startsWith('>')) {
+        parts.push(inlineText(lines[i].trim().replace(/^>\s?/, '')));
+        i++;
+      }
+      out.push(`<blockquote><p>${parts.join(' ')}</p></blockquote>`);
+      continue;
+    }
+    const ulItem = trimmed.match(ulRe);
+    const olItem = trimmed.match(olRe);
+    if (ulItem || olItem) {
+      const tag = ulItem ? 'ul' : 'ol';
+      const itemRe = ulItem ? ulRe : olRe;
+      const items = [];
+      while (i < lines.length) {
+        const first = lines[i].trim().match(itemRe);
+        if (!first) break;
+        const parts = [inlineText(first[1])];
+        i++;
+        while (i < lines.length && lines[i].trim() && !isBlockStart(i)) {
+          parts.push(inlineText(lines[i].trim()));
+          i++;
+        }
+        items.push(`<li>${parts.join(' ')}</li>`);
+      }
+      out.push(`<${tag}>\n${items.join('\n')}\n</${tag}>`);
+      continue;
+    }
+    const parts = [];
+    while (i < lines.length && lines[i].trim() && !isBlockStart(i)) {
+      parts.push(inlineText(lines[i].trim()));
+      i++;
+    }
+    if (parts.length > 0) out.push(`<p>${parts.join(' ')}</p>`);
+  }
+  return out.join('\n');
+}
+
+function writeConstitutionPage(root) {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  const mainPath = path.join(specsDir, 'constitution.md');
+  const areasDir = path.join(specsDir, 'constitution');
+  const pagePath = path.join(root, 'docs', 'constitution.html');
+  if (!fs.existsSync(mainPath)) {
+    if (fs.existsSync(pagePath)) fs.unlinkSync(pagePath);
+    return false;
+  }
+  const sourcePaths = [mainPath];
+  if (fs.existsSync(areasDir) && fs.statSync(areasDir).isDirectory()) {
+    for (const name of fs.readdirSync(areasDir).filter((entry) => /^area-.*\.md$/.test(entry)).sort()) {
+      sourcePaths.push(path.join(areasDir, name));
+    }
+  }
+  const body = sourcePaths.map((sourcePath) => markdownToHtml(fs.readFileSync(sourcePath, 'utf8'))).join('\n');
+  const page = [
+    '<!DOCTYPE html>',
+    '<html lang="en-US">',
+    '<head>',
+    '  <meta charset="UTF-8">',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '  <title>Product Constitution — Spec-Driven Workflow</title>',
+    '  <link rel="stylesheet" href="assets/css/style.css">',
+    '  <style>',
+    '    main { max-width: var(--content-width, 1120px); margin: 0 auto; padding: 2rem 1rem 4rem; }',
+    '    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }',
+    '    th, td { border: 1px solid var(--border-default, #94a3b8); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }',
+    '    pre { overflow-x: auto; padding: 1rem; }',
+    '  </style>',
+    '</head>',
+    '<body>',
+    '<main>',
+    '<p><a href="./index.html">Back to main page</a></p>',
+    body,
+    '<p><a href="./index.html">Back to main page</a></p>',
+    '</main>',
+    '</body>',
+    '</html>',
+    ''
+  ].join('\n');
+  fs.writeFileSync(pagePath, page, 'utf8');
+  return true;
+}
+
 function replaceCatalog(html, cards) {
   const inner = `${CATALOG_BEGIN}\n${cards}\n${CATALOG_END}`;
   const pair = /<!-- BEGIN GENERATED: skills catalog -->[\s\S]*?<!-- END GENERATED: skills catalog -->/;
@@ -250,6 +463,9 @@ function main() {
 
   fs.writeFileSync(indexPath, html, 'utf8');
   console.log(`build-site: generated ${skills.length} skill cards across ${GROUPS.length} groups; stamped version ${version} in docs/index.html`);
+  if (writeConstitutionPage(root)) {
+    console.log('build-site: generated docs/constitution.html from constitution sources');
+  }
 }
 
 main();
