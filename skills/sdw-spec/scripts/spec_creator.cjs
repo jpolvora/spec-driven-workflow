@@ -116,8 +116,9 @@ function synthesizeCanonicalSpec(options) {
     : '';
 
   // Spec 00105 AC1: imported specs scaffold the Invariants & Edge Cases
-  // section with a prompt per topic, so authoring validation passes once the
-  // prompts are kept or replaced with explicit n/a because <reason> entries.
+  // section with a prompt per topic. The scaffold sentinel lets authoring
+  // validation flag a section that still holds only untouched prompts
+  // (CR-002) instead of treating the prompt wording as filled facts.
   // Spec 00105 AC5: retro hints lift verbatim into the section, after the
   // per-topic prompts, so hint-free imports keep the AC1 template unchanged.
   const retroHintLines = [
@@ -128,6 +129,7 @@ function synthesizeCanonicalSpec(options) {
     ? `
 ## Invariants & Edge Cases
 
+<!-- sdw-spec-import-scaffold: replace each prompt below with filled facts, or state n/a because <reason> -->
 - Producers: name every known producer of each touched field, symbol, or state file (including other skills), or state \`n/a because ...\` when none applies.
 - Consumers: name every known consumer of each touched field, symbol, or state file (including other skills), or state \`n/a because ...\` when none applies.
 - Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state \`n/a because ...\`.

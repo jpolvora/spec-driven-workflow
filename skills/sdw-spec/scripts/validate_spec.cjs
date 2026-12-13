@@ -305,6 +305,33 @@ function normalizedDescription(text) {
   return text.match(/## Description\s*\n([\s\S]*?)(?=\n## )/)?.[1] || '';
 }
 
+// CR-002: the import scaffold's own prompt wording must not be mistaken for
+// filled invariant facts. A section still holding the sentinel or a verbatim
+// prompt line is flagged (warning) so untouched scaffolds stay distinguishable
+// from filled sections, while missing/empty/partial sections remain errors.
+const SCAFFOLD_SENTINEL = /sdw-spec-import-scaffold/;
+const SCAFFOLD_PROMPTS = [
+  /name every known producer/,
+  /name every known consumer/,
+  /name the ordering keys/,
+  /describe legacy on-disk data/,
+  /describe multi-attempt sequences/,
+];
+
+function invariantsWarnings(text) {
+  if (!headingPresent(text, INVARIANTS_HEADING)) return [];
+  const body = sectionBody(text, INVARIANTS_HEADING);
+  const trimmed = body.trim();
+  if (!trimmed || /^n\/?a\s+because\b/i.test(trimmed)) return [];
+  if (SCAFFOLD_SENTINEL.test(body) || SCAFFOLD_PROMPTS.some((re) => re.test(body))) {
+    return [{
+      code: 'invariants-scaffold',
+      message: `${INVARIANTS_HEADING} still contains untouched import scaffold prompts; replace each prompt with filled facts, or state n/a because <reason>, so the section records real invariants rather than boilerplate.`,
+    }];
+  }
+  return [];
+}
+
 function invariantsFindings(text) {
   const errors = [];
   if (!headingPresent(text, INVARIANTS_HEADING)) {
@@ -409,6 +436,7 @@ function validate(text, options) {
     // approved/implemented specs, and non-applicable specs stay outside.
     if (mode === 'authoring' && invariantsApplicable(normalizedText, fm)) {
       errors.push(...invariantsFindings(normalizedText));
+      warnings.push(...invariantsWarnings(normalizedText));
     }
     // Spec 00080 AC11: the optional tracker coordinates are validated only when
     // present; absent keys stay valid for same-repository and local specs.
