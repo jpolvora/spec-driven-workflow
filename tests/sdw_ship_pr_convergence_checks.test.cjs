@@ -143,3 +143,152 @@ test('00099 AC1: convergence does not pass a check whose state is not a known te
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('00099 CR-001: native-watch confirmation settle is bounded even when the watch returns immediately', async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  const lintPass = { name: 'lint', state: 'pass', bucket: 'pass', link: 'https://github.com/fake-owner/fake-repo/actions/runs/111/job/1' };
+  const testPending = { name: 'test', state: 'pending', bucket: 'pending', link: 'https://github.com/fake-owner/fake-repo/actions/runs/222/job/2' };
+  const calls = [];
+  let firstChecksAt = null;
+  const checksNow = () => {
+    if (firstChecksAt === null) firstChecksAt = Date.now();
+    // The slower `test` run is associated with the PR head only 400 ms
+    // after the first snapshot; a confirmation taken immediately (native
+    // watch on the already-finished lint run) would miss it.
+    return Date.now() - firstChecksAt < 400 ? [lintPass] : [lintPass, testPending];
+  };
+  const fakeExecutor = (cmd) => {
+    calls.push(cmd);
+    if (cmd.includes('gh run watch --help')) return 'FLAGS\n      --exit-status   Exit with non-zero status if run fails';
+    if (cmd.includes('gh run watch')) return '';
+    if (cmd.includes('pr checks --help')) return '';
+    if (cmd.includes('pr checks')) return JSON.stringify(checksNow());
+    if (cmd.includes('reviewThreads')) {
+      return JSON.stringify({ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } });
+    }
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    if (cmd.includes('gh pr list')) return JSON.stringify([{ number: 42, url: 'https://github.com/fake-owner/fake-repo/pull/42', headRefName: 'develop', baseRefName: 'master' }]);
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    return '';
+  };
+  try {
+    const startedAt = Date.now();
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 3,
+      pollIntervalMs: 50,
+      checksStartTimeoutMs: 1000,
+      checksStartIntervalMs: 10
+    }, fakeExecutor);
+    const elapsedMs = Date.now() - startedAt;
+
+    assert.ok(calls.some(c => c.includes('gh run watch') && c.includes('--exit-status')), 'The native-watch path must be exercised');
+    assert.ok(elapsedMs >= 900, `Confirmation settle must elapse before the confirmation snapshot (elapsed ${elapsedMs}ms)`);
+    assert.strictEqual(report.reviewConvergence.converged, false, 'A late-associated pending check must not converge as passed');
+    assert.strictEqual(report.success, false);
+    assert.strictEqual(report.shipStatus, 'review_pending');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00099 CR-003: a later checksStart timeout does not overwrite an earlier detection', async () => {
+  const pending = [{ name: 'review', state: 'pending', bucket: 'pending', link: 'https://github.com/fake-owner/fake-repo/actions/runs/111/job/1' }];
+  const pass = [{ name: 'review', state: 'pass', bucket: 'pass', link: 'https://github.com/fake-owner/fake-repo/actions/runs/111/job/1' }];
+  // Snapshot timeline (one entry per `gh pr checks` call, in order):
+  //   0: round 1 reads a pending check
+  //   1: checksStart detects it (detected: true)
+  //   2: round 2 reads all-pass and enters confirmation
+  //   3..: confirmation checksStart polls see no checks and time out
+  //        (detected: false must not overwrite the earlier detection);
+  //        the clamped tail reads pending so the loop ends unconfirmed.
+  const script = [pending, pending, pass, [], [], [], [], [], [], pending, pending];
+  const { tmpDir, config, fakeExecutor } = setupScriptedChecksWorkspace(script);
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 2,
+      pollIntervalMs: 5,
+      checksStartTimeoutMs: 50,
+      checksStartIntervalMs: 10,
+      maxPreemptions: 0
+    }, fakeExecutor);
+
+    assert.strictEqual(report.reviewConvergence.converged, false, 'The unconfirmed snapshot must not converge');
+    assert.strictEqual(report.success, false);
+    assert.strictEqual(report.reviewConvergence.checksStart.detected, true, 'Earliest successful detection is kept; a later timeout does not overwrite it');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00099 CR-004: Azure DevOps approved/notApplicable policies are terminal pass states', async () => {
+  const provider = createScmProvider('ado', {
+    executor: (cmd) => {
+      if (cmd.includes('policy list')) return JSON.stringify([
+        { id: 1, status: 'approved', configuration: { type: { displayName: 'build' } } },
+        { id: 2, status: 'notApplicable', configuration: { type: { displayName: 'work-item-linking' } } }
+      ]);
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+
+  const status = await provider.checkPrStatus(42);
+  assert.strictEqual(status.allPassed, true, 'approved and notApplicable policies pass');
+  assert.strictEqual(status.pendingCount, 0);
+  assert.strictEqual(status.failedCount, 0);
+
+  const unknownProvider = createScmProvider('ado', {
+    executor: (cmd) => {
+      if (cmd.includes('policy list')) return JSON.stringify([
+        { id: 3, status: 'mysteryState', configuration: { type: { displayName: 'build' } } }
+      ]);
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+  const unknownStatus = await unknownProvider.checkPrStatus(42);
+  assert.strictEqual(unknownStatus.allPassed, false, 'An unknown ADO policy state is pending, not passed');
+  assert.strictEqual(unknownStatus.pendingCount, 1);
+});
+
+test('00099 CR-004: an approved check replaced by a queued run triggers preemption adaptation', async () => {
+  const script = [
+    [
+      { name: 'policy', state: 'approved', bucket: 'approved' },
+      { name: 'ci', state: 'pending', bucket: 'pending' }
+    ],
+    [
+      { name: 'policy', state: 'pending', bucket: 'pending' },
+      { name: 'ci', state: 'pending', bucket: 'pending' }
+    ],
+    [
+      { name: 'policy', state: 'pass', bucket: 'pass' },
+      { name: 'ci', state: 'pass', bucket: 'pass' }
+    ]
+  ];
+  const { tmpDir, config, fakeExecutor } = setupScriptedChecksWorkspace(script);
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 2,
+      pollIntervalMs: 0
+    }, fakeExecutor);
+
+    assert.strictEqual(report.reviewConvergence.preemptions, 1, 'approved (passed) to pending is a replacement run and resets the window');
+    assert.strictEqual(report.reviewConvergence.converged, true, 'The replacement run is followed to convergence');
+    assert.strictEqual(report.success, true);
+    assert.strictEqual(report.shipStatus, 'delivered');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

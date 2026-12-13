@@ -297,15 +297,19 @@ class AzureDevOpsProvider extends ScmProvider {
         policies = [];
       }
 
-      const pendingCount = policies.filter(p => {
-        const s = String(p.status || '').toLowerCase();
-        return s === 'running' || s === 'queued' || s === 'in_progress';
-      }).length;
-
-      const failedCount = policies.filter(p => {
-        const s = String(p.status || '').toLowerCase();
-        return s === 'rejected' || s === 'broken' || s === 'failed';
-      }).length;
+      // Only known terminal pass states count as passed (spec 00099):
+      // Azure DevOps reports 'approved' and 'notApplicable' for policies
+      // that need no further action. Unknown/non-terminal states are
+      // pending, never passed.
+      const passedStates = new Set([
+        'pass', 'passed', 'success', 'successful', 'succeeded',
+        'neutral', 'skipped', 'skipping', 'approved', 'notapplicable'
+      ]);
+      const failedStates = new Set(['rejected', 'broken', 'failed']);
+      const isPassedPolicy = p => passedStates.has(String(p.status || '').toLowerCase());
+      const isFailedPolicy = p => failedStates.has(String(p.status || '').toLowerCase());
+      const failedCount = policies.filter(isFailedPolicy).length;
+      const pendingCount = policies.filter(p => !isPassedPolicy(p) && !isFailedPolicy(p)).length;
 
       // Spec 00099: no policy associated with the PR yet is pending, not
       // passed (mirrors the GitHub no-checks contract), even while the PR

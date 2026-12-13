@@ -324,7 +324,9 @@ class GitHubProvider extends ScmProvider {
         'succeeded',
         'neutral',
         'skipped',
-        'skipping'
+        'skipping',
+        'approved',
+        'notapplicable'
       ]);
       const checkState = c => String(c.state || '').toLowerCase();
       const checkBucket = c => String(c.bucket || '').toLowerCase();
