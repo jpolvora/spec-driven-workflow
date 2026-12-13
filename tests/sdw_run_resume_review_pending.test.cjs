@@ -4,11 +4,14 @@
 // re-drive Step 8 ship convergence/merge for a run whose steps all
 // resolved but whose delivery never landed: `shipStatus: review_pending`
 // (producer: sdw-ship-pr reports it when convergence has not settled), or
-// a merge that was requested but never observed MERGED
-// (`merge.requested` with `merge.ok !== true`; producer shape:
-// `shipStatus: awaiting_merge`, and the delivered-but-refused merge the
-// sdw-batch awaiting-merge reconciliation consumes via `state.merge.ok`).
-// A run with `shipStatus: delivered` and an observed merge stays a no-op.
+// a merge recorded `ok: false` (attempted/refused, or accepted but never
+// observed MERGED; producer shape: `shipStatus: awaiting_merge`, and the
+// delivered-but-refused merge the sdw-batch awaiting-merge reconciliation
+// consumes via `state.merge.ok`). A merge recorded `ok: null` was requested
+// but never applied (review convergence disabled, no pull request, SCM
+// provider disabled) and is NOT pending: producers re-record that shape on
+// every re-drive, so it must stay a no-op. A run with `shipStatus:
+// delivered` and an observed merge stays a no-op.
 //
 // Expected (issue #171):
 // - completed + review_pending -> resume invokes sdw-ship-pr instead of
@@ -409,4 +412,146 @@ test('AC1 negative: a legacy completed run predating the shipStatus/merge marker
   assert.equal(state.status, 'completed', 'the exact fallback status is completed');
   assert.equal(state.shipStatus, undefined, 'the exact fallback leaves shipStatus absent');
   assert.equal(state.steps[8].completedAt, STEP_COMPLETED_AT[8], 'Step 8 keeps its exact completedAt (not re-executed)');
+});
+
+// CR-001 regression: sdw-ship-pr records {requested:true, attempted:false,
+// ok:null, reason} for merges that were requested but never applicable
+// (review convergence disabled, no pull request, SCM provider disabled,
+// dry-run, delivery did not reach the merge step) while shipStatus stays
+// 'delivered'. The re-drive re-records the identical shape, so treating
+// ok:null as pending re-drives Step 8 forever. It must be an exact no-op.
+test('CR-001: a delivered run whose requested merge never applied (merge.ok null) is an exact no-op on resume', (t) => {
+  const ctx = makeProject(t, {
+    config: AUTONOMOUS,
+    reports: [deliveredMergedReport()],
+    initial: {
+      shipStatus: 'delivered',
+      merge: { requested: true, attempted: false, ok: null, reason: 'review convergence disabled' }
+    }
+  });
+
+  const { code, output } = ctx.resume();
+
+  assert.equal(code, 0, output);
+  assert.equal(ctx.readArgvs().length, 0, 'exact fallback: sdw-ship-pr is never invoked when the merge never applied');
+  const state = ctx.state();
+  assert.equal(state.status, 'completed', 'the exact fallback status is completed');
+  assert.equal(state.shipStatus, 'delivered', 'the exact fallback shipStatus is delivered');
+  assert.equal(state.merge && state.merge.ok, null, 'the exact fallback merge.ok stays null');
+  assert.equal(state.steps[8].completedAt, STEP_COMPLETED_AT[8], 'Step 8 keeps its exact completedAt (not re-executed)');
+});
+
+// CR-001/CR-002 sweep: full truth table of hasPendingShipDelivery over
+// shipStatus x merge.ok (requested/attempted flags do not decide; ok does),
+// across the top-level and steps[8].output mirrors. Real failed deliveries
+// are not persisted as a completed Step 8 with shipStatus 'failed' (both
+// producers downgrade steps[8] itself), so 'failed' alone carries no
+// pending marker here; only its merge.ok:false cell re-drives.
+test('CR-001 sweep: hasPendingShipDelivery truth table over shipStatus x merge.ok x mirrors', () => {
+  const pending = (state) => sdwRun.hasPendingShipDelivery(state);
+  const both = (top, step8) => ({ ...top, steps: { 8: { output: step8 } } });
+
+  // delivered row: only an observed refusal/unobserved merge (ok:false) re-drives.
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: MERGE_OBSERVED },
+    { shipStatus: 'delivered', merge: MERGE_OBSERVED }
+  )), false, 'delivered + observed MERGED (ok:true) is a no-op');
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: { requested: true, attempted: true, ok: false } },
+    { shipStatus: 'delivered', merge: { requested: true, attempted: true, ok: false } }
+  )), true, 'delivered + requested-but-unobserved merge (ok:false) re-drives');
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: false, reason: 'review did not converge' } },
+    { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: false, reason: 'review did not converge' } }
+  )), true, 'delivered + ok:false with attempted:false still re-drives (ok decides, not attempted)');
+  for (const reason of ['review convergence disabled', 'no pull request', 'scm provider disabled', 'dry-run', 'delivery did not reach merge step']) {
+    assert.equal(pending(both(
+      { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: null, reason } },
+      { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: null, reason } }
+    )), false, `delivered + merge never applied (ok:null, reason '${reason}') is a no-op`);
+  }
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: { requested: true, attempted: false } },
+    { shipStatus: 'delivered', merge: { requested: true, attempted: false } }
+  )), false, 'delivered + merge.ok undefined (no refusal observed) is a no-op');
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: null },
+    { shipStatus: 'delivered', merge: null }
+  )), false, 'delivered + merge null (never requested) is a no-op');
+  assert.equal(pending({ shipStatus: 'delivered', merge: { ok: false } }),
+    true, 'merge.ok:false re-drives even without requested/attempted flags (batch shape)');
+
+  // review_pending row: the explicit pending marker re-drives for every ok.
+  for (const merge of [MERGE_OBSERVED, { requested: true, attempted: false, ok: false }, { requested: true, attempted: false, ok: null }, { requested: true }, null, undefined]) {
+    assert.equal(pending(both(
+      { shipStatus: 'review_pending', merge },
+      { shipStatus: 'review_pending', merge }
+    )), true, `review_pending re-drives (merge.ok=${merge && merge.ok})`);
+  }
+
+  // awaiting_merge row: the explicit pending marker re-drives for every ok.
+  for (const merge of [{ requested: true, attempted: true, ok: false, status: 'awaiting_merge' }, { requested: true, attempted: false, ok: null }, undefined]) {
+    assert.equal(pending(both(
+      { shipStatus: 'awaiting_merge', merge },
+      { shipStatus: 'awaiting_merge', merge }
+    )), true, `awaiting_merge re-drives (merge.ok=${merge && merge.ok})`);
+  }
+
+  // failed row: no producer persists a completed Step 8 with shipStatus
+  // 'failed' (sdw-ship-pr and sdw-run failures downgrade steps[8] itself,
+  // and resume re-executes Step 8 from that resumption point), so only the
+  // merge.ok:false cell carries a pending marker in this predicate.
+  assert.equal(pending(both(
+    { shipStatus: 'failed', merge: { requested: true, attempted: true, ok: false } },
+    { shipStatus: 'failed', merge: { requested: true, attempted: true, ok: false } }
+  )), true, 'failed + ok:false re-drives via the merge cell');
+  for (const merge of [MERGE_OBSERVED, { requested: true, attempted: false, ok: null }, undefined]) {
+    assert.equal(pending(both(
+      { shipStatus: 'failed', merge },
+      { shipStatus: 'failed', merge }
+    )), false, `failed alone (merge.ok=${merge && merge.ok}) carries no pending marker on a completed Step 8`);
+  }
+
+  // undefined shipStatus row: legacy records. Only merge.ok:false is proven
+  // pending; markerless records keep the exact no-op fallback.
+  assert.equal(pending(both(
+    { merge: { requested: true, attempted: true, ok: false } },
+    { merge: { requested: true, attempted: true, ok: false } }
+  )), true, 'undefined shipStatus + ok:false (legacy awaiting shape) re-drives');
+  assert.equal(pending(both(
+    { merge: { requested: true, attempted: false, ok: null } },
+    { merge: { requested: true, attempted: false, ok: null } }
+  )), false, 'undefined shipStatus + ok:null is a no-op');
+  assert.equal(pending({}), false, 'legacy record with no markers is a no-op');
+  assert.equal(pending({ steps: {} }), false, 'legacy record with no Step 8 output is a no-op');
+  assert.equal(pending(null), false, 'null state is a no-op');
+  assert.equal(pending(undefined), false, 'undefined state is a no-op');
+
+  // Mirror cells: either mirror proving pending re-drives (one re-drive, after
+  // which sdw-run rewrites both mirrors); a settled mirror never cancels a
+  // pending one, and ok:null in a single mirror is still just ok:null.
+  assert.equal(pending(both(
+    { shipStatus: 'review_pending' },
+    { shipStatus: 'delivered', merge: MERGE_OBSERVED }
+  )), true, 'top-level-only review_pending re-drives over a settled Step 8 mirror');
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: MERGE_OBSERVED },
+    { shipStatus: 'awaiting_merge', merge: { requested: true, attempted: true, ok: false } }
+  )), true, 'Step 8-only awaiting_merge re-drives over a settled top-level mirror');
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: { requested: true, attempted: true, ok: false } },
+    { shipStatus: 'delivered', merge: MERGE_OBSERVED }
+  )), true, 'top-level-only ok:false re-drives over an observed Step 8 mirror');
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: MERGE_OBSERVED },
+    { shipStatus: 'delivered', merge: { requested: true, attempted: true, ok: false } }
+  )), true, 'Step 8-only ok:false re-drives over an observed top-level mirror');
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: null } },
+    { shipStatus: 'delivered' }
+  )), false, 'top-level-only ok:null with a markerless Step 8 mirror is a no-op');
+  assert.equal(pending(both(
+    { shipStatus: 'delivered' },
+    { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: null } }
+  )), false, 'Step 8-only ok:null with a markerless top-level mirror is a no-op');
 });

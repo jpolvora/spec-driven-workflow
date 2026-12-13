@@ -581,9 +581,14 @@ function isAutonomousDelivery(config) {
 // still have undelivered Step 8 work. Producers record the pending facts at
 // top level and in steps[8].output (sdw-run Step 8 re-applies prPayload at
 // top level after updateStepState; sdw-ship-pr writes both in one save):
-// shipStatus review_pending/awaiting_merge, or a merge that was requested
-// but never observed (merge.requested with merge.ok !== true, the shape
+// shipStatus review_pending/awaiting_merge, or a merge recorded ok:false
+// (attempted/refused or accepted but never observed MERGED; the shape
 // sdw-batch awaiting-merge reconciliation also reads via state.merge.ok).
+// merge.ok === null with requested true is a merge that never applied
+// (review convergence disabled, no pull request, SCM provider disabled,
+// dry-run, or delivery never reached the merge step): producers re-record
+// that exact shape on every re-drive, so treating it as pending would
+// re-drive Step 8 forever. ok therefore decides, not requested/attempted.
 // Legacy records predating both markers carry no proven pending delivery.
 function hasPendingShipDelivery(state) {
   if (!state || typeof state !== 'object') return false;
@@ -592,7 +597,7 @@ function hasPendingShipDelivery(state) {
     if (!source || typeof source !== 'object') return false;
     if (source.shipStatus === 'review_pending' || source.shipStatus === 'awaiting_merge') return true;
     const merge = source.merge;
-    return Boolean(merge && typeof merge === 'object' && merge.requested === true && merge.ok !== true);
+    return Boolean(merge && typeof merge === 'object' && merge.ok === false);
   });
 }
 
