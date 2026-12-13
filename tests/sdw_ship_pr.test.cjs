@@ -1240,7 +1240,7 @@ test('sdw-ship-pr - native watch: providers expose the capability and the probe 
   const gh = createScmProvider('github', {
     executor: (cmd) => {
       probes++;
-      return cmd.includes('gh run watch --help') ? 'FLAGS\n      --exit-status   Exit with non-zero status if run fails' : '';
+      return cmd.includes('gh run watch --help') ? 'FLAGS\n      --exit-status   Exit with non-zero status if run fails\n      --interval      Refresh interval' : '';
     }
   });
   assert.strictEqual(gh.supportsNativeWatch(), true);
@@ -1263,7 +1263,7 @@ test('sdw-ship-pr - native watch: run association uses check rollup links and th
   const provider = createScmProvider('github', {
     executor: (cmd, opts) => {
       calls.push({ cmd, opts });
-      if (cmd.includes('gh run watch --help')) return 'FLAGS\n      --exit-status   Exit with non-zero status if run fails';
+      if (cmd.includes('gh run watch --help')) return 'FLAGS\n      --exit-status   Exit with non-zero status if run fails\n      --interval      Refresh interval';
       if (cmd.includes('gh run watch')) {
         const err = new Error('command timed out');
         err.code = 'ETIMEDOUT';
@@ -1291,7 +1291,7 @@ test('sdw-ship-pr - native watch: the convergence loop blocks natively while che
   let checkCalls = 0;
   const fakeExecutor = (cmd) => {
     calls.push(cmd);
-    if (cmd.includes('gh run watch --help')) return 'FLAGS\n      --exit-status   Exit with non-zero status if run fails';
+    if (cmd.includes('gh run watch --help')) return 'FLAGS\n      --exit-status   Exit with non-zero status if run fails\n      --interval      Refresh interval';
     if (cmd.includes('gh run watch')) return '';
     if (cmd.includes('gh pr checks')) {
       checkCalls += 1;
@@ -1334,7 +1334,7 @@ test('sdw-ship-pr - native watch: a watch failure falls back to the poll interva
   config.runAllTests = false;
   let checkCalls = 0;
   const fakeExecutor = (cmd) => {
-    if (cmd.includes('gh run watch --help')) return 'FLAGS --exit-status';
+    if (cmd.includes('gh run watch --help')) return 'FLAGS --exit-status --interval';
     if (cmd.includes('gh pr checks')) {
       checkCalls += 1;
       return JSON.stringify(checkCalls === 1
@@ -1369,6 +1369,51 @@ test('sdw-ship-pr - native watch: a watch failure falls back to the poll interva
   }
 });
 
+
+test('sdw-ship-pr - native watch: an instantly-failing watch falls back to the poll interval instead of burning rounds', async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  config.scmProvider = 'github';
+  config.scmCodeReviewEnabled = true;
+  config.runAllTests = false;
+  const calls = [];
+  let checkCalls = 0;
+  const fakeExecutor = (cmd) => {
+    calls.push(cmd);
+    if (cmd.includes('gh run watch --help')) return 'FLAGS --exit-status --interval';
+    if (cmd.includes('gh run watch')) throw new Error('instant watch failure');
+    if (cmd.includes('gh pr checks')) {
+      checkCalls += 1;
+      return JSON.stringify(checkCalls === 1
+        ? [{ name: 'ci/build', state: 'pending', bucket: 'pending', link: 'https://github.com/fake-owner/fake-repo/actions/runs/123/job/456' }]
+        : [{ name: 'ci/build', state: 'pass', bucket: 'pass', link: 'https://github.com/fake-owner/fake-repo/actions/runs/123/job/456' }]);
+    }
+    if (cmd.includes('reviewThreads')) {
+      return JSON.stringify({ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } });
+    }
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    if (cmd.includes('gh pr list')) {
+      return JSON.stringify([{ number: 42, url: 'https://github.com/fake-owner/fake-repo/pull/42', headRefName: 'develop', baseRefName: 'master' }]);
+    }
+    return '';
+  };
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 2,
+      pollIntervalMs: 5
+    }, fakeExecutor);
+
+    assert.ok(calls.some(c => c.includes('gh run watch 123')), 'The associated run watch is attempted');
+    assert.strictEqual(report.reviewConvergence.converged, true, 'The poll fallback keeps the settle period and converges');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
 
 test('sdw-ship-pr - dirty selection honors an approved list, run scope, and refuses unknowns', () => {
   const status = ' M a.js\n?? b.js\n M c.js\n';

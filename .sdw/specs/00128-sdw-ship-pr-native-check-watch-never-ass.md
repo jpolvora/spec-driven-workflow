@@ -39,6 +39,7 @@ Native watch must wait on the same check truth the convergence loop already trus
 ## Notes
 
 - Evidence: PR #190 ship runs (2026-12-13) logged `Native check watch ended (no Actions run is associated with the pull request checks yet)` while `gh pr checks` reported two checks; direct diagnosis showed `gh pr checks --json` is an unknown flag on the installed `gh`, while `gh run watch <completed-id> --exit-status` returns immediately.
+- PR #190 high-effort review (2026-12-13) found the sibling instant-failure shape: per-run watch failures resolved as `ok: false` while the caller ignored the watched list, burning convergence rounds without waiting between them. Closed by falling through to the poll interval when no run was watched successfully, and by requiring `--interval` in the native-watch capability probe; a regression test covers the instantly-failing watch path.
 - Precedent class: spec 00096 fixed the same unsupported-flag class in `checkPrStatus` (statusCheckRollup fallback); spec 00099 added the confirmation settle and terminal-pass classification this fix must not disturb.
 - The hang observed by the maintainer predates the effort change from `low` to `high`: effort (AC7) is a separate requested configuration raise, not the watch fix.
 - All helper scripts and tooling anchors must use Node.js CommonJS (.cjs) using standard library modules only.

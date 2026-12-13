@@ -363,7 +363,7 @@ class GitHubProvider extends ScmProvider {
     if (this._nativeWatchSupport !== undefined) return this._nativeWatchSupport;
     try {
       const help = String(this.executor('gh run watch --help') || '');
-      this._nativeWatchSupport = help.includes('--exit-status');
+      this._nativeWatchSupport = help.includes('--exit-status') && help.includes('--interval');
     } catch (e) {
       this._nativeWatchSupport = false;
     }
