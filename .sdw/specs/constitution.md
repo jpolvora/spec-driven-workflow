@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-13 · Specs folded: 89 · Areas: 15
+- Updated: 2026-12-13 · Specs folded: 90 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 89 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 90 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
@@ -23,7 +23,7 @@ The product is currently delivered by 89 implemented specification(s) across 15 
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 1 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 5 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
-| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 10 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 11 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 2 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 
 ## Implemented specs
@@ -119,4 +119,5 @@ The product is currently delivered by 89 implemented specification(s) across 15 
 | 87 | 00118 | 00118-us-162-review-loop-proactive-same-class | Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only) | general |
 | 88 | 00120 | 00120-us-171-retro-retro-102-sdw-run-resume-m | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs | sdw-run |
 | 89 | 00119 | 00119-us-170-retro-retro-101-formalize-split | Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs | sdw-retro |
+| 90 | 00121 | 00121-us-172-retro-retro-103-update-pr-descri | Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation) | sdw-retro |
 <!-- /sdw-constitution:managed -->

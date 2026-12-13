@@ -53,4 +53,5 @@ artifacts, and named transcripts.
 | 00110 | Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change) |
 | 00122 | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts |
 | 00119 | Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs |
+| 00121 | Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation) |
 <!-- /sdw-constitution:managed -->

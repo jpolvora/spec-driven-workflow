@@ -7,7 +7,7 @@ sourceIssue: 172
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/172
 type: bugfix
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)

@@ -235,16 +235,16 @@ class GitHubProvider extends ScmProvider {
 
     let tempBodyFile = null;
     try {
-      let bodyArg = '';
-      if (finalBody) {
+      const payload = {};
+      if (title) payload.title = title;
+      if (finalBody) payload.body = finalBody;
+      if (Object.keys(payload).length > 0) {
         const tmpDir = os.tmpdir();
-        tempBodyFile = path.join(tmpDir, `sdw-pr-update-${Date.now()}-${Math.random().toString(36).slice(2)}.md`);
-        fs.writeFileSync(tempBodyFile, finalBody, 'utf8');
-        bodyArg = `--body-file "${tempBodyFile.replace(/\\/g, '/')}"`;
-      }
-      const titleArg = title ? `--title "${title.replace(/["`$\\]/g, '\\$&')}"` : '';
-      if (bodyArg || titleArg) {
-        this.executor(`gh pr edit ${prNumber} ${titleArg} ${bodyArg}`.trim());
+        tempBodyFile = path.join(tmpDir, `sdw-pr-update-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
+        fs.writeFileSync(tempBodyFile, JSON.stringify(payload), 'utf8');
+        // REST pulls endpoint, not `gh pr edit`: the GraphQL updatePullRequest
+        // behind `gh pr edit` is broken by the Projects-classic deprecation.
+        this.executor(`gh api repos/:owner/:repo/pulls/${prNumber} -X PATCH --input "${tempBodyFile.replace(/\\/g, '/')}"`);
       }
       return {
         number: String(prNumber),

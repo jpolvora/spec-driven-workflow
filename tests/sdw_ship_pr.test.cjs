@@ -810,12 +810,16 @@ test('sdw-ship-pr - active PR reuse complements PR description with amending del
     if (cmd.includes('gh pr view 77 --json body')) {
       return JSON.stringify({ body: 'Initial PR Body' });
     }
-    if (cmd.includes('gh pr edit 77')) {
-      const match = cmd.match(/--body-file "([^"]+)"/);
+    if (cmd.includes('gh repo view')) {
+      return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    }
+    // Spec 00121: body amends go through REST PATCH pulls with a JSON --input file.
+    if (cmd.includes('gh api') && cmd.includes('/pulls/') && cmd.includes('-X PATCH') && cmd.includes('--input')) {
+      const match = cmd.match(/--input\s+"([^"]+)"/) || cmd.match(/--input\s+(\S+)/);
       if (match && fs.existsSync(match[1])) {
-        updatedBody = fs.readFileSync(match[1], 'utf8');
+        updatedBody = JSON.parse(fs.readFileSync(match[1], 'utf8')).body;
       }
-      return '';
+      return '{}';
     }
     if (cmd.includes('git rev-parse --short HEAD')) return 'abc1234';
     return '';
@@ -2053,10 +2057,14 @@ test('sdw-ship-pr - AC6, AC11: a reused pull request body carries the closing ke
     if (cmd.includes('gh pr view 77 --json body')) {
       return JSON.stringify({ body: 'Initial PR Body\n\nCloses #12\n\nResolves #3\n' });
     }
-    if (cmd.includes('gh pr edit 77')) {
-      const match = cmd.match(/--body-file "([^"]+)"/);
-      if (match && fs.existsSync(match[1])) updatedBody = fs.readFileSync(match[1], 'utf8');
-      return '';
+    if (cmd.includes('gh repo view')) {
+      return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    }
+    // Spec 00121: body amends go through REST PATCH pulls with a JSON --input file.
+    if (cmd.includes('gh api') && cmd.includes('/pulls/') && cmd.includes('-X PATCH') && cmd.includes('--input')) {
+      const match = cmd.match(/--input\s+"([^"]+)"/) || cmd.match(/--input\s+(\S+)/);
+      if (match && fs.existsSync(match[1])) updatedBody = JSON.parse(fs.readFileSync(match[1], 'utf8')).body;
+      return '{}';
     }
     return '';
   };
@@ -2106,6 +2114,7 @@ test('sdw-ship-pr - AC7, AC8, AC11: dry-run prints the assembled body and never 
     assert.match(printed, /Closes #99/, 'The printed body includes the closing keyword');
     assert.strictEqual(fakeExecutor.calls.some(c => c.includes('gh pr create')), false, 'Dry-run must not create a pull request');
     assert.strictEqual(fakeExecutor.calls.some(c => c.includes('gh pr edit')), false, 'Dry-run must not edit a pull request');
+    assert.strictEqual(fakeExecutor.calls.some(c => c.includes('/pulls/')), false, 'Dry-run must not PATCH the pull request via REST');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -2162,10 +2171,14 @@ test('sdw-ship-pr - AC6, AC9, AC11: an unreadable reused PR body still appends e
       if (bodyReads === 1) throw new Error('body read failed');
       return JSON.stringify({ body: 'Existing description' });
     }
-    if (cmd.includes('gh pr edit 88')) {
-      const match = cmd.match(/--body-file "([^"]+)"/);
-      if (match && fs.existsSync(match[1])) updatedBody = fs.readFileSync(match[1], 'utf8');
-      return '';
+    if (cmd.includes('gh repo view')) {
+      return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    }
+    // Spec 00121: body amends go through REST PATCH pulls with a JSON --input file.
+    if (cmd.includes('gh api') && cmd.includes('/pulls/') && cmd.includes('-X PATCH') && cmd.includes('--input')) {
+      const match = cmd.match(/--input\s+"([^"]+)"/) || cmd.match(/--input\s+(\S+)/);
+      if (match && fs.existsSync(match[1])) updatedBody = JSON.parse(fs.readFileSync(match[1], 'utf8')).body;
+      return '{}';
     }
     return '';
   };
@@ -2687,10 +2700,14 @@ test('sdw-ship-pr - 00080 AC8: a reused pull request body with a qualified closi
     if (cmd.includes('gh pr view 91 --json body')) {
       return JSON.stringify({ body: 'Existing description\n\nCloses other/repo#91\n' });
     }
-    if (cmd.includes('gh pr edit 91')) {
-      const match = cmd.match(/--body-file "([^"]+)"/);
-      if (match && fs.existsSync(match[1])) updatedBody = fs.readFileSync(match[1], 'utf8');
-      return '';
+    if (cmd.includes('gh repo view')) {
+      return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    }
+    // Spec 00121: body amends go through REST PATCH pulls with a JSON --input file.
+    if (cmd.includes('gh api') && cmd.includes('/pulls/') && cmd.includes('-X PATCH') && cmd.includes('--input')) {
+      const match = cmd.match(/--input\s+"([^"]+)"/) || cmd.match(/--input\s+(\S+)/);
+      if (match && fs.existsSync(match[1])) updatedBody = JSON.parse(fs.readFileSync(match[1], 'utf8')).body;
+      return '{}';
     }
     return '';
   };
