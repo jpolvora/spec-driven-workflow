@@ -7,7 +7,7 @@ sourceIssue: 142
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/142
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs)
