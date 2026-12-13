@@ -144,10 +144,13 @@ function validateEvidence(evidence, options = {}) {
   // spec 00123: a non-refine task may also finish with filesChanged: [] when
   // it explicitly claims noChange with a non-empty noChangeReason and a
   // passing named verifying test; fail closed on a missing or null status:
-  // only an explicit "success" status may claim no change)
+  // only an explicit "success" status may claim no change. A failed test beside
+  // the passing one is a contradiction, so the claim fails closed too)
   const isNoChangeClaim = evidence.noChange === true;
   const noChangeReasonValid = typeof evidence.noChangeReason === 'string' && evidence.noChangeReason.trim().length > 0;
-  const hasPassingNamedTest = Array.isArray(evidence.tests) && evidence.tests.some((t) => (
+  const namedTests = Array.isArray(evidence.tests) ? evidence.tests : [];
+  const hasFailedNamedTest = namedTests.some((t) => t && typeof t === 'object' && t.status === 'failed');
+  const hasPassingNamedTest = !hasFailedNamedTest && namedTests.some((t) => (
     t && typeof t === 'object' && typeof t.name === 'string' && t.name.trim().length > 0 && t.status === 'passed'
   ));
   const noChangeStatusOk = String(evidence.status || '').trim().toLowerCase() === 'success';
@@ -155,7 +158,9 @@ function validateEvidence(evidence, options = {}) {
     if (!noChangeReasonValid) {
       errors.push('"noChangeReason" must be a non-empty string when "noChange" is true: state why the criteria were already satisfied.');
     }
-    if (!hasPassingNamedTest) {
+    if (hasFailedNamedTest) {
+      errors.push('"tests" must not record a failed test for a "noChange" completion: a failed verification contradicts the claim.');
+    } else if (!hasPassingNamedTest) {
       errors.push('"tests" must name at least one passing verifying test for a "noChange" completion.');
     }
     if (!noChangeStatusOk) {

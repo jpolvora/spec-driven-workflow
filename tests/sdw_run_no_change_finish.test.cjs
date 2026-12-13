@@ -148,6 +148,41 @@ test('consumer contract: task finish allowance considers refineMode and no-chang
   );
 });
 
+// CR-002 (round 2) regression: the no-change claim's only proof is its named
+// verifying test, so a failed entry beside a passing entry contradicts the
+// claim and must fail closed. A skipped entry stays legitimate.
+test('rejects no-change completion when a named test failed beside a passing one', () => {
+  const result = validate(noChangeEvidence({
+    tests: [
+      { name: 'criteria already satisfied', status: 'passed', command: 'node --test x', result: 'exit 0' },
+      { name: 'adversarial probe', status: 'failed', command: 'node --test x', result: 'exit 1' }
+    ]
+  }));
+  assert.equal(result.valid, false, 'a failed test beside a passing one must reject the no-change claim');
+  assert.ok(
+    result.errors.some((e) => /failed test/i.test(e)),
+    `expected a contradictory-failure error, got: ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('rejects no-change completion when every named test failed', () => {
+  const result = validate(noChangeEvidence({
+    tests: [{ name: 'criteria check', status: 'failed', command: 'node --test x', result: 'exit 1' }]
+  }));
+  assert.equal(result.valid, false, 'all-failed tests must reject the no-change claim');
+});
+
+test('accepts no-change completion when an extra named test is skipped', () => {
+  const result = validate(noChangeEvidence({
+    tests: [
+      { name: 'criteria already satisfied', status: 'passed', command: 'node --test x', result: 'exit 0' },
+      { name: 'not applicable here', status: 'skipped', command: 'node --test y', result: 'skipped' }
+    ]
+  }));
+  assert.deepEqual(result.errors, [], `a skipped entry must not disqualify the claim: ${result.errors.join('; ')}`);
+  assert.equal(result.valid, true);
+});
+
 // ---------------------------------------------------------------------------
 // CR-002/CR-004 behavioral coverage: the worktree cleanup helper and the
 // `task finish` no-change path end to end.
@@ -207,6 +242,16 @@ function branchExists(root, branch) {
   return r.status === 0;
 }
 
+// Force `git branch -D` to fail without touching the branch: a stale lock file
+// on the loose ref makes the delete refuse, which is one real cause of a leaked
+// no-change task branch (a locked or concurrently-modified ref).
+function lockBranchRef(root, branch) {
+  const lockPath = path.join(root, '.git', 'refs', 'heads', `${branch}.lock`);
+  fs.mkdirSync(path.dirname(lockPath), { recursive: true });
+  fs.writeFileSync(lockPath, '', 'utf8');
+  return lockPath;
+}
+
 function noChangeEvidenceFor(taskId, overrides = {}) {
   const evidence = {
     taskId,
@@ -236,6 +281,61 @@ test('cleanupNoChangeTaskWorktree removes the task worktree and branch', () => {
     assert.equal(cleaned.pruneRequired, false);
     assert.equal(fs.existsSync(wt.worktreeAbs), false, 'worktree must be removed');
     assert.equal(branchExists(root, wt.branch), false, 'task branch must be deleted');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('cleanupNoChangeTaskWorktree records pruneRequired when only the branch delete fails', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    const wt = createTaskWorktreeFor(root, runId, 'task-1-impl');
+    lockBranchRef(root, wt.branch);
+
+    const cleaned = sdwRun.cleanupNoChangeTaskWorktree(root, { worktreeRel: wt.worktreeRel, branches: [wt.branch] });
+    assert.equal(cleaned.worktreeRemoved, true, 'the worktree itself still removes cleanly');
+    assert.deepEqual(cleaned.branchesDeleted, [], 'the locked branch is not reported as deleted');
+    assert.deepEqual(cleaned.branchesRemaining, [wt.branch], 'the leaked branch must be surfaced');
+    assert.equal(cleaned.pruneRequired, true, 'a still-present branch must require pruning');
+    assert.equal(fs.existsSync(wt.worktreeAbs), false, 'worktree removed');
+    assert.equal(branchExists(root, wt.branch), true, 'precondition: the branch survived');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('cleanupNoChangeTaskWorktree tolerates an already-deleted branch without flagging pruning', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    const cleaned = sdwRun.cleanupNoChangeTaskWorktree(root, {
+      worktreeRel: '',
+      branches: [`task/${runId}/task-1-impl`]
+    });
+    assert.deepEqual(cleaned.branchesDeleted, []);
+    assert.deepEqual(cleaned.branchesRemaining, [], 'an absent branch is not a leak');
+    assert.equal(cleaned.pruneRequired, false, 'an absent worktree and branch are already clean');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('task finish records prune_required_no_change when the branch delete fails', () => {
+  const { root, runId } = setupFinishRepo();
+  try {
+    const wt = createTaskWorktreeFor(root, runId, 'task-1-impl');
+    const evidencePath = path.join(root, 'task-1-impl.evidence.json');
+    fs.writeFileSync(evidencePath, JSON.stringify(noChangeEvidenceFor('task-1-impl'), null, 2), 'utf8');
+    lockBranchRef(root, wt.branch);
+
+    const code = sdwRun.cmdTaskFinish({ root, runId, taskId: 'task-1-impl', evidencePath, worktrees: true });
+    assert.equal(code, 0, 'a leaked branch does not reject the accepted no-change task');
+
+    const state = stateManager.loadRunState(root, runId);
+    const record = state.worktrees.find((w) => w.taskId === 'task-1-impl');
+    assert.ok(record, `run state must record the task worktree, got: ${JSON.stringify(state.worktrees)}`);
+    assert.equal(record.status, 'prune_required_no_change', 'branch-delete failure alone must record prune_required_no_change');
+    assert.deepEqual(record.branchesRemaining, [wt.branch], 'the leaked branch must be discoverable from run state');
+    assert.equal(branchExists(root, wt.branch), true, 'precondition: the branch survived');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

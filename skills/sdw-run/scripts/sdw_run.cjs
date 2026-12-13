@@ -1967,7 +1967,9 @@ function cmdRun(options) {
               taskId: task.id,
               path: wtInfo.worktreeRel,
               branch: wtInfo.branch,
-              status: cleaned.worktreeRemoved ? 'removed_no_change' : 'prune_required_no_change',
+              status: cleaned.pruneRequired ? 'prune_required_no_change' : 'removed_no_change',
+              branchesDeleted: cleaned.branchesDeleted,
+              branchesRemaining: cleaned.branchesRemaining,
               noChange: true
             });
           }
@@ -3726,7 +3728,7 @@ function cleanupNoChangeTaskWorktree(targetRoot, { worktreeRel, branches }) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
   const rel = String(worktreeRel || '');
   const branchList = Array.isArray(branches) ? branches.filter(Boolean) : [];
-  const result = { worktreeRel: rel, worktreeRemoved: false, branchesDeleted: [], pruneRequired: false };
+  const result = { worktreeRel: rel, worktreeRemoved: false, branchesDeleted: [], branchesRemaining: [], pruneRequired: false };
   if (rel) {
     const rmProc = spawnSync('git', ['worktree', 'remove', rel], { cwd: root, stdio: 'ignore' });
     if (rmProc.status === 0) {
@@ -3738,9 +3740,22 @@ function cleanupNoChangeTaskWorktree(targetRoot, { worktreeRel, branches }) {
   }
   for (const branch of branchList) {
     const delProc = spawnSync('git', ['branch', '-D', branch], { cwd: root, stdio: 'ignore' });
-    if (delProc.status === 0) result.branchesDeleted.push(branch);
+    if (delProc.status === 0) {
+      result.branchesDeleted.push(branch);
+    } else if (branchExistsLocally(root, branch)) {
+      // The branch still exists after a failed delete (checked out elsewhere,
+      // locked, or a stale lock file): surface it so state records the leak.
+      result.branchesRemaining.push(branch);
+      result.pruneRequired = true;
+      console.warn(`[sdw-run] Warning: no-change task branch ${branch} could not be deleted; recorded for manual pruning.`);
+    }
   }
   return result;
+}
+
+function branchExistsLocally(root, branch) {
+  const proc = spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], { cwd: root, stdio: 'ignore' });
+  return proc.status === 0;
 }
 
 function cmdTaskFinish(options) {
@@ -3988,7 +4003,9 @@ function cmdTaskFinish(options) {
       taskId,
       path: taskWorktreeRel,
       branch: `task/${state.runId}/${taskId}`,
-      status: cleaned.worktreeRemoved ? 'removed_no_change' : 'prune_required_no_change',
+      status: cleaned.pruneRequired ? 'prune_required_no_change' : 'removed_no_change',
+      branchesDeleted: cleaned.branchesDeleted,
+      branchesRemaining: cleaned.branchesRemaining,
       noChange: true
     });
   }
