@@ -436,6 +436,36 @@ test('AC8: committed catalog cards carry every skill frontmatter name, descripti
   }
 });
 
+// Proactive sweep (same defect class as CR-001): the AC8 assertions above
+// only check that current skill fields appear somewhere in the committed
+// page, and the interactions suite pins the card set but only checks
+// descriptions with includes and only sdw-run island text verbatim. A
+// fresh generator run on a copy of the current skills tree and the
+// committed index must reproduce the committed index byte-for-byte, so
+// stale catalog cards or text, stale skills-data entries for any skill,
+// a stale footer version, or a stale visible count all fail here.
+test('AC8/AC9 freshness: committed docs/index.html equals a fresh generator run on current skills (no stale catalog or skills-data content)', (t) => {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-site-index-freshness-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  for (const dirName of skillsOnDisk()) {
+    const targetDir = path.join(fixtureRoot, 'skills', dirName);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(path.join(skillsDir, dirName, 'SKILL.md'), path.join(targetDir, 'SKILL.md'));
+  }
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.copyFileSync(indexPath, path.join(fixtureRoot, 'docs', 'index.html'));
+  fs.copyFileSync(packageJsonPath, path.join(fixtureRoot, 'package.json'));
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a copy of the current tree: ${proc.stdout}${proc.stderr}`);
+  const fresh = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  const committed = readRequired(indexPath, 'docs/index.html (AC8/AC9 freshness)');
+  assert.equal(
+    committed,
+    fresh,
+    'committed docs/index.html must equal a fresh generator run on the current skills (a stale catalog card or text, skills-data island entry, footer version, or visible count would differ)'
+  );
+});
+
 test('AC8: generator exists, uses Node stdlib only, and generates cards for a scratch skill tree', (t) => {
   assert.ok(fs.existsSync(generatorPath), 'scripts/build-site.cjs must exist');
   const source = fs.readFileSync(generatorPath, 'utf8');
@@ -547,6 +577,30 @@ test('00114 AC1/AC3: committed docs/constitution.html renders every constitution
       );
     });
   }
+});
+
+// CR-001 inverse check: the line-by-line test above only proves current
+// source lines appear on the page, so prose deleted from the sources
+// (paragraphs and blockquotes have no exact AC4 comparison) would stay
+// stale on the committed page with every test green. The committed page
+// must instead equal a fresh render of the current sources exactly.
+test('00114 AC3: committed page equals a fresh render of the current sources (no stale content)', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  // makeConstitutionFixture seeds fixture area files; clear them so the
+  // fresh render comes from exactly the current real sources.
+  for (const name of fs.readdirSync(path.join(specsDir, 'constitution'))) {
+    fs.rmSync(path.join(specsDir, 'constitution', name));
+  }
+  fs.copyFileSync(constitutionPath, path.join(specsDir, 'constitution.md'));
+  for (const name of fs.readdirSync(constitutionAreasDir).filter((n) => /^area-.*\.md$/.test(n)).sort()) {
+    fs.copyFileSync(path.join(constitutionAreasDir, name), path.join(specsDir, 'constitution', name));
+  }
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the current sources: ${proc.stdout}${proc.stderr}`);
+  const fresh = htmlToText(fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8'));
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC3 no stale content)');
+  assert.equal(htmlToText(page), fresh, 'committed page must equal a fresh render of the current constitution sources');
 });
 
 test('00114 AC2/AC3: main page links relatively to the constitution page and it links relatively back, both resolving on disk', () => {
