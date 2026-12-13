@@ -50,4 +50,5 @@ artifacts, and named transcripts.
 | 00079 | SDW Retro Autonomous Candidate Generation and Pipeline Execution Learning |
 | 00109 | Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge |
 | 00111 | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols |
+| 00110 | Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change) |
 <!-- /sdw-constitution:managed -->

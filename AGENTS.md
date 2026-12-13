@@ -122,6 +122,7 @@ At session start, or when receiving task instructions, inspect and apply [`skill
 
 - After every task, check whether documentation, instructions, routers, or references changed; keep paths, names, and references current.
 - When features change, keep [`README.md`](README.md), [`FEATURES.md`](FEATURES.md), and this file in sync.
+- When skills, docs, or claims (hero, meta, FAQ copy) change, update [`docs/index.html`](docs/index.html) copy to match, then regenerate the skills-data island with `node scripts/build-site.cjs` (never hand-edit the island); afterwards run the site tests (`tests/sdw_site.test.cjs`, `tests/sdw_site_interactions.test.cjs`).
 - Keep [`GLOSSARY.md`](GLOSSARY.md) authoritative: update it in the same change that introduces, renames, or redefines a concept.
 - Update [`.sdw/directory-structure.md`](.sdw/directory-structure.md) when the consumer layout changes.
 - Never use absolute OS paths in repo files; use project-relative paths or `{projectRoot}`-style tokens.
@@ -136,8 +137,9 @@ At session start, or when receiving task instructions, inspect and apply [`skill
 1. Branch `feature/<spec-slug>` from `develop`. Stage only your delivery, by path, with a `feat|fix|chore|test|docs(<spec-slug>): <intent>` subject.
 2. Ship with `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs --spec <slug> --push --poll-pr`, adding `--run-id <runId>` when shipping an orchestrator run. It runs the gates, publishes the branch, creates or reuses the pull request, and converges review threads.
 3. Satisfy whatever the gate output names. When it stops on a documented prepare step, complete it and re-run; do not bypass a failing gate.
-4. Base is `develop`; `master` accepts only `develop`, `release/*`, or `hotfix/*`.
-5. Merge when `test` and `review` pass and no thread is open. Keep the branch; let the configured post-merge sync fast-forward `develop`.
+4. When skills, docs, or claims changed, update `docs/index.html` copy, regenerate the island with `node scripts/build-site.cjs` (never hand-edit it), and run the site tests (`tests/sdw_site.test.cjs`, `tests/sdw_site_interactions.test.cjs`) before merging.
+5. Base is `develop`; `master` accepts only `develop`, `release/*`, or `hotfix/*`.
+6. Merge when `test` and `review` pass and no thread is open. Keep the branch; let the configured post-merge sync fast-forward `develop`.
 
 Admins may push directly to `develop` for quick chores without a branch ([`.github/rulesets/develop.json`](.github/rulesets/develop.json)); feature work still goes through a pull request.
 
