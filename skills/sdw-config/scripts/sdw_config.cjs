@@ -399,6 +399,7 @@ const DEFAULT_CONFIG = {
   },
   scmCodeReviewEnabled: false,
   pushDelivery: false,
+  autoCleanUpFeatureBranchesAfterMergedPR: false,
   automation: {
     autoShip: false,
     autoMerge: false
@@ -604,6 +605,11 @@ const DEFAULT_SCHEMA = {
     "pushDelivery": {
       "type": "boolean",
       "description": "Automatically push the delivery commit and branch to remote origin upon workflow completion.",
+      "default": false
+    },
+    "autoCleanUpFeatureBranchesAfterMergedPR": {
+      "type": "boolean",
+      "description": "When true, delete the PR head feature branch (remote and local) after the PR is observed MERGED and the post-merge branch sync succeeded. Protected branches are never deleted.",
       "default": false
     },
     "changelogEnabled": {
@@ -1398,6 +1404,13 @@ function validateConfigSchema(config, projectRoot) {
   if ('pushDelivery' in config) {
     if (typeof config.pushDelivery !== 'boolean') {
       errors.push('Property "pushDelivery" must be a boolean.');
+    }
+  }
+
+  // autoCleanUpFeatureBranchesAfterMergedPR
+  if ('autoCleanUpFeatureBranchesAfterMergedPR' in config) {
+    if (typeof config.autoCleanUpFeatureBranchesAfterMergedPR !== 'boolean') {
+      errors.push('Property "autoCleanUpFeatureBranchesAfterMergedPR" must be a boolean.');
     }
   }
 

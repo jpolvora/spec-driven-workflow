@@ -194,6 +194,11 @@
       "description": "Automatically push the delivery commit and branch to remote origin upon workflow completion.",
       "default": false
     },
+    "autoCleanUpFeatureBranchesAfterMergedPR": {
+      "type": "boolean",
+      "description": "When true, delete the PR head feature branch (remote and local) after the PR is observed MERGED and the post-merge branch sync succeeded. Protected branches are never deleted.",
+      "default": false
+    },
     "changelogEnabled": {
       "type": "boolean",
       "description": "Enable appending delivery records to the project changelog. When false, sdw-changelog exits 0 with 'skipped: disabled' and writes nothing.",

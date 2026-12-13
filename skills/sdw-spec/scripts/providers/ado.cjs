@@ -449,6 +449,9 @@ class AzureDevOpsProvider extends ScmProvider {
    */
   async mergePullRequest(options = {}) {
     const { prNumber, deleteSourceBranch = false, dryRun = false } = options;
+    if (typeof deleteSourceBranch !== 'boolean') {
+      throw new Error(`deleteSourceBranch must be a boolean for Azure DevOps merge: ${deleteSourceBranch}`);
+    }
     if (!prNumber) {
       throw new Error('prNumber is required to complete an Azure DevOps pull request.');
     }
