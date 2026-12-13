@@ -1,0 +1,179 @@
+'use strict';
+
+// Spec 00084 (issue 102): DAG target files must not omit files the
+// specification explicitly names. Heuristic, blueprint, or fallback-bucket
+// targets are unioned with (a) spec-named production files and (b) the
+// documentation files a documentation AC names (root docs such as
+// `AGENTS.md` have no directory prefix), so dispatch briefs and the scope
+// fence agree with the specification instead of forcing hand-authorization.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('path');
+
+const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const SLUG = '00084-wzp-chatbot-widget';
+
+function buildSpec(criteria, body = '') {
+  return [
+    '---',
+    `slug: ${SLUG}`,
+    'title: "wzp chatbot widget"',
+    '---',
+    '# Specification',
+    '',
+    '## Description',
+    'Exercises spec-named target-file union.',
+    '',
+    '## Acceptance Criteria',
+    ...criteria,
+    '',
+    body
+  ].join('\n');
+}
+
+function implTargetFiles(plan) {
+  const impl = plan.tasks.find((t) => t.role !== 'test_author');
+  assert.ok(impl, 'plan carries an implementation task');
+  return impl.targetFiles || [];
+}
+
+const HEURISTIC_FILES = [
+  'chatbots/responder.js',
+  'chatbots/prompt.js',
+  'chatbots/index.js'
+];
+
+test('AC1: blueprint targets union with the spec-named production file', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall keep responder behaviour unchanged.'
+  ]);
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  for (const file of HEURISTIC_FILES) {
+    assert.ok(files.includes(file), `heuristic target ${file} retained`);
+  }
+  assert.ok(
+    files.includes('chatbots/evolutionService.js'),
+    'spec-named production file added to DAG targets'
+  );
+  assert.equal(
+    files.filter((f) => f === 'chatbots/evolutionService.js').length,
+    1,
+    'spec-named file is not duplicated'
+  );
+});
+
+test('AC1: documentation files named by a doc AC join the DAG targets', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC9: The system shall update `AGENTS.md` section 10.C and `README.md` for the new helper.'
+  ]);
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(files.includes('chatbots/evolutionService.js'), 'named production file included');
+  assert.ok(files.includes('AGENTS.md'), 'AGENTS.md named by the doc AC included');
+  assert.ok(files.includes('README.md'), 'README.md named by the doc AC included');
+});
+
+test('AC1: without a blueprint, named production and documentation files are planned', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall update `AGENTS.md` and `README.md` documentation.'
+  ]);
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(files.includes('chatbots/evolutionService.js'), 'named production file included');
+  assert.ok(files.includes('AGENTS.md'), 'named documentation file AGENTS.md included');
+  assert.ok(files.includes('README.md'), 'named documentation file README.md included');
+});
+
+test('AC1: fallback-bucket targets union with spec-named files', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall update `README.md` documentation.'
+  ]);
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: '00084-sdw-router-widget',
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(files.includes('skills/sdw-router/SKILL.md'), 'bucket target retained');
+  assert.ok(files.includes('chatbots/evolutionService.js'), 'spec-named production file included');
+  assert.ok(files.includes('README.md'), 'spec-named documentation file included');
+});
+
+test('AC1: segregated implementation task carries named files, test-author task does not', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall update `README.md` documentation.'
+  ]);
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: true
+  });
+
+  assert.ok(!plan.refused);
+  const impl = plan.tasks.find((t) => t.role === 'implementation');
+  const testAuthor = plan.tasks.find((t) => t.role === 'test_author');
+  assert.ok(impl, 'segregated plan carries an implementation task');
+  assert.ok(testAuthor, 'segregated plan carries a test-author task');
+  assert.ok(impl.targetFiles.includes('chatbots/evolutionService.js'), 'impl carries named production file');
+  assert.ok(impl.targetFiles.includes('README.md'), 'impl carries named documentation file');
+  assert.ok(!testAuthor.targetFiles.includes('chatbots/evolutionService.js'), 'test-author fence excludes production file');
+  assert.ok(!testAuthor.targetFiles.includes('README.md'), 'test-author fence excludes documentation file');
+});
+
+test('AC1 negative: no documentation AC invents no documentation targets, and globs are not targets', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`; the `chatbots/*.js` glob is illustrative only.',
+    '- AC2: The system shall keep responder behaviour unchanged.'
+  ]);
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(files.includes('chatbots/evolutionService.js'), 'named production file included');
+  assert.ok(!files.includes('AGENTS.md'), 'no invented AGENTS.md target without a doc AC');
+  assert.ok(!files.includes('README.md'), 'no invented README.md target without a doc AC');
+  assert.ok(files.every((f) => !f.includes('*')), 'glob pattern is not a literal target file');
+});
