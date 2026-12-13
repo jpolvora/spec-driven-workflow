@@ -4,6 +4,24 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { followUpRootFlag } = require('./harness_adapters.cjs');
+const { DEFAULT_TEST_PATTERNS, isTestFile } = require('./evidence_validator.cjs');
+
+// Spec 00102 (#132): regression test files added by the fixer for a finding
+// fix are omitted from the fixer envelope targetFiles (derived from finding
+// locations only), so the review fix scope fence must permit test files
+// matching the configured test patterns, plus test/** additions, while
+// still rejecting non-test files outside the envelope.
+function resolveFixerTestPatterns(input) {
+  let patterns = null;
+  if (Array.isArray(input)) {
+    patterns = input;
+  } else if (input && typeof input === 'object' && Array.isArray(input.testPatterns)) {
+    patterns = input.testPatterns;
+  }
+  const effective = [...((patterns && patterns.length > 0) ? patterns : DEFAULT_TEST_PATTERNS)];
+  if (!effective.includes('test/**')) effective.push('test/**');
+  return effective;
+}
 
 const DEFAULT_MODE = 'subagent';
 const DEFAULT_MAX_ITERATIONS = 5;
@@ -515,7 +533,9 @@ function buildFixerPrompt(options = {}) {
   lines.push('- **Permitted target files:**');
   targetFiles.forEach(f => lines.push(`  - \`${f}\``));
   lines.push('');
-  lines.push('- **FORBIDDEN:** Modifying any files outside the target files list is strictly prohibited.');
+  const fixerTestPatterns = resolveFixerTestPatterns(options);
+  lines.push(`- **Permitted regression test files:** Adding regression tests for a finding fix is permitted even when omitted from the target files list, for files matching ${fixerTestPatterns.map(p => `\`${p}\``).join(', ')}.`);
+  lines.push('- **FORBIDDEN:** Modifying any files outside the target files list (other than permitted regression test files above) is strictly prohibited.');
   lines.push('- **FORBIDDEN:** Do not run `git commit`, `git push`, or direct version control mutations.');
   lines.push('');
 
@@ -583,13 +603,18 @@ function buildFixerPrompt(options = {}) {
 
 /**
  * Validates that all modified files stay within the target finding scope fence (Spec 00076 AC11, AC12).
+ * Regression test files omitted from the fixer envelope are permitted
+ * (Spec 00102 AC1): files matching the configured test patterns (or
+ * test/**) do not count as violations; non-test files outside the
+ * envelope remain violations.
  */
-function validateFixScope(modifiedFiles = [], targetFiles = []) {
+function validateFixScope(modifiedFiles = [], targetFiles = [], testPatternsOrOptions) {
   const allowedSet = new Set(targetFiles.map(normalizePath));
+  const testPatterns = resolveFixerTestPatterns(testPatternsOrOptions);
   const violations = [];
   modifiedFiles.forEach(file => {
     const normalized = normalizePath(file);
-    if (!allowedSet.has(normalized)) {
+    if (!allowedSet.has(normalized) && !isTestFile(normalized, testPatterns)) {
       violations.push(normalized);
     }
   });
