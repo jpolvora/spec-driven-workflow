@@ -41,4 +41,5 @@ handoff.
 | 00050 | sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations |
 | 00059 | SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer Input |
 | 00099 | sdw-ship-pr convergence declares success before CI checks finish |
+| 00108 | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) |
 <!-- /sdw-constitution:managed -->

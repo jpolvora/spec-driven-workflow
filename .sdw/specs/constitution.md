@@ -1,28 +1,28 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-13 · Specs folded: 73 · Areas: 15
+- Updated: 2026-12-13 · Specs folded: 76 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 73 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 76 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 18 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 19 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 4 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 5 | [area-scm.md](constitution/area-scm.md) |
-| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 4 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
+| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 5 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
 | general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 23 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 1 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
-| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 3 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 4 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 5 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 2 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 
@@ -103,4 +103,7 @@ The product is currently delivered by 73 implemented specification(s) across 15 
 | 71 | 00099 | 00099-us-129-sdw-ship-pr-convergence-declares | sdw-ship-pr convergence declares success before CI checks finish | sdw-ship-pr |
 | 72 | 00104 | 00104-us-134-constitution-area-inference-misa | Constitution area inference misassigns specs by incidental title keywords | general |
 | 73 | 00101 | 00101-us-131-run-state-status-stays-failed-af | Run state status stays failed after successful direct ship and merge | general |
+| 74 | 00084 | 00084-us-102-sdw-run-dag-target-files-omit-sp | sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs | sdw-run |
+| 75 | 00107 | 00107-us-145-retro-retro-001-sdw-batch-resume | Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip | sdw-batch |
+| 76 | 00108 | 00108-us-146-retro-retro-002-sdw-ship-pr-merg | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) | sdw-ship-pr |
 <!-- /sdw-constitution:managed -->

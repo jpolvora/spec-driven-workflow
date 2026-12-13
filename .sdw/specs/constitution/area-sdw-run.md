@@ -66,4 +66,5 @@ review, and pull-request shipping.
 | 00094 | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root |
 | 00083 | sdw-run: task prompt Evidence Schema omits required tests[] entry shape (name/status), causing first-pass task finish rejections |
 | 00100 | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) |
+| 00084 | sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs |
 <!-- /sdw-constitution:managed -->
