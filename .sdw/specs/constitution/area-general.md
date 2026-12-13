@@ -73,4 +73,5 @@ dispatch, and model configuration.
 | 00091 | feat: add dsh harness adapter and refresh official CLI dispatch parameters |
 | 00097 | [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag |
 | 00098 | Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop |
+| 00103 | Fixer brief omits verification.passed evidence schema required by fix-finish |
 <!-- /sdw-constitution:managed -->
