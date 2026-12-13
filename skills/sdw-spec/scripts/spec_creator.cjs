@@ -413,18 +413,24 @@ async function importRemoteSpec(options = {}) {
     throw new Error(`SCM Import Failed: Provider returned empty or invalid data for item #${itemId}.`);
   }
 
-  // Check if a spec already exists for this remote work item (AC17)
+  // Check if a spec already exists for this remote work item (AC17).
+  // Only frontmatter counts, and only when its source matches this provider:
+  // local specs carry sequential string ids (e.g. id: "47" on a 00047-... file)
+  // that must not collide with tracker item numbers from the provider.
   const existingFiles = fs.readdirSync(specsDir).filter(f => f.endsWith('.md') && f !== 'index.specs.md');
   for (const f of existingFiles) {
     const fullPath = path.join(specsDir, f);
     const content = fs.readFileSync(fullPath, 'utf8');
-    const fmMatch = content.match(/id:\s*(["']?[^"'\r\n]+["']?)/);
-    if (fmMatch) {
-      const existingId = fmMatch[1].replace(/['"]/g, '').trim();
-      if (existingId === String(item.id)) {
-        if (!options.force) {
-          throw new Error(`Specification for remote work item #${item.id} already exists on disk (${f}). Overwrite rejected without --force.`);
-        }
+    const fmMatch = content.match(/^---\s*\n([\s\S]*?)\n---/);
+    if (!fmMatch) continue;
+    const idMatch = fmMatch[1].match(/^id:\s*(["']?[^"'\r\n]+["']?)\s*$/m);
+    const sourceMatch = fmMatch[1].match(/^source:\s*(\S+)\s*$/m);
+    if (!idMatch) continue;
+    const existingId = idMatch[1].replace(/['"]/g, '').trim();
+    const existingSource = sourceMatch ? sourceMatch[1].replace(/['"]/g, '').trim() : null;
+    if (existingId === String(item.id) && existingSource === providerName) {
+      if (!options.force) {
+        throw new Error(`Specification for remote work item #${item.id} already exists on disk (${f}). Overwrite rejected without --force.`);
       }
     }
   }
