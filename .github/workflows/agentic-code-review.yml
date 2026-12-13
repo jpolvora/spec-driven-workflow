@@ -136,6 +136,7 @@ jobs:
           BASE_REF: ${{ steps.pr.outputs.base_ref }}
           AGENTIC_CODE_REVIEWERS_REF: ${{ vars.SDW_CODE_REVIEWERS_REF || 'release' }}
           AGENTIC_CODE_REVIEWERS_SHA256: ${{ vars.SDW_CODE_REVIEWERS_SHA256 || '' }}
+          AGENTIC_CODE_REVIEWERS_VERBOSE: ${{ vars.AGENTIC_CODE_REVIEWERS_VERBOSE || 'true' }}
         run: |
           set -euo pipefail
           case "$REVIEW_ENGINE" in
