@@ -300,13 +300,8 @@ function collectRawDiff(targetRoot, baseCommit) {
  */
 function collectDiff(targetRoot, baseCommit) {
   const raw = collectRawDiff(targetRoot, baseCommit);
-  let text = raw.text;
-  let truncated = false;
-  if (raw.bytes > DIFF_BYTE_LIMIT) {
-    text = Buffer.from(text, 'utf8').subarray(0, DIFF_BYTE_LIMIT).toString('utf8') + '\n... [diff truncated at ' + DIFF_BYTE_LIMIT + ' bytes]\n';
-    truncated = true;
-  }
-  return { text, bytes: raw.bytes, truncated, files: raw.files };
+  const capped = capSubsetDiff(raw.text);
+  return { text: capped.text, bytes: raw.bytes, truncated: capped.truncated, files: raw.files };
 }
 
 /**
@@ -317,6 +312,55 @@ function collectDiff(targetRoot, baseCommit) {
 function collectUncappedDiff(targetRoot, baseCommit) {
   const raw = collectRawDiff(targetRoot, baseCommit);
   return { text: raw.text, bytes: raw.bytes, truncated: false, files: raw.files };
+}
+
+/**
+ * Caps a diff text at DIFF_BYTE_LIMIT with the explicit truncation marker,
+ * mirroring collectDiff. `bytes` always records the pre-cap byte count so a
+ * truncated bundle/prompt reports the true size of the diff it was handed,
+ * while `text` is what a judge can actually see. A carved subset can exceed
+ * the cap even though each file is carved whole (one oversized file section,
+ * or many files whose sections sum past the cap), so subset emission must
+ * cap its carve instead of assuming the carve fits.
+ */
+function capSubsetDiff(text) {
+  const source = typeof text === 'string' ? text : '';
+  const bytes = Buffer.byteLength(source, 'utf8');
+  if (bytes <= DIFF_BYTE_LIMIT) return { text: source, bytes, truncated: false };
+  return {
+    text: Buffer.from(source, 'utf8').subarray(0, DIFF_BYTE_LIMIT).toString('utf8') + '\n... [diff truncated at ' + DIFF_BYTE_LIMIT + ' bytes]\n',
+    bytes,
+    truncated: true
+  };
+}
+
+/**
+ * Caps an over-cap judge diff handed directly to a prompt builder (the
+ * exported supplementary/primary builders are documented dispatch-prompt
+ * equivalents, so a direct caller must not bypass the emitter cap). A text
+ * already carrying the truncation marker is returned unchanged: it was
+ * capped by its producer and its byte count records the original size.
+ * When this helper performs the cap, the touched-files list is trimmed to
+ * files whose sections survive in the capped text, so the prompt never
+ * claims a file its visible window does not contain.
+ */
+function capDiffInput(diff) {
+  if (!diff || typeof diff !== 'object' || typeof diff.text !== 'string') return diff;
+  if (Buffer.byteLength(diff.text, 'utf8') <= DIFF_BYTE_LIMIT) return diff;
+  if (/\[diff truncated at \d+ bytes\]/.test(diff.text)) return diff;
+  const capped = capSubsetDiff(diff.text);
+  const result = { ...diff, text: capped.text, bytes: capped.bytes, truncated: true };
+  if (Array.isArray(diff.files) && diff.files.length > 0) {
+    const visible = new Set();
+    for (const section of parseDiffSections(capped.text)) {
+      visible.add(section.file);
+      visible.add(section.aFile);
+    }
+    if (visible.size > 0) {
+      result.files = diff.files.filter(f => visible.has(normalizeDiffPath(String(f))));
+    }
+  }
+  return result;
 }
 
 function normalizeDiffPath(p) {
@@ -411,7 +455,8 @@ function criteriaBlock(acs) {
  * deliberately excluded so the judge cannot inherit the implementer's claims.
  */
 function buildJudgePrompt(options) {
-  const { slug, acs, diff, criticity, judge } = options;
+  const { slug, acs, criticity, judge } = options;
+  const diff = capDiffInput(options.diff);
   const criticityLevel = CRITICITY_LEVELS.includes(criticity) ? criticity : DEFAULT_CRITICITY;
   const total = acs.length;
 
@@ -548,7 +593,7 @@ function buildSupplementaryJudgePrompt(options) {
   const label = opts.label || 'subset';
   const acs = Array.isArray(opts.acs) ? opts.acs : [];
   const criticityLevel = CRITICITY_LEVELS.includes(opts.criticity) ? opts.criticity : DEFAULT_CRITICITY;
-  const diff = normalizeDiffInput(opts.diff);
+  const diff = capDiffInput(normalizeDiffInput(opts.diff));
   const truncated = Boolean(diff.truncated) || /\[diff truncated at \d+ bytes\]/.test(diff.text);
   const names = subsetArtifactNames(label);
 
@@ -649,7 +694,11 @@ function buildSupplementaryJudgePrompt(options) {
  * for a labelled disjoint criterion subset. Criterion order follows the
  * specification order regardless of the order ids were listed in. Unknown
  * or duplicate ids, an unsafe label, an empty uncapped diff, or a requested
- * file absent from the uncapped diff fail closed with `data: null`.
+ * file absent from the uncapped diff fail closed with `data: null`. A carve
+ * larger than DIFF_BYTE_LIMIT is emitted capped with the truncation marker
+ * (`diffTruncated: true`, `diffBytes` records the pre-cap size, `diffFiles`
+ * lists only files visible in the capped text) so the subset prompt never
+ * presents an over-cap window as complete.
  */
 function buildSplitSubsetArtifacts(options) {
   const fail = (errors) => ({ valid: false, errors, data: null });
@@ -698,11 +747,24 @@ function buildSplitSubsetArtifacts(options) {
   if (carved.missingFiles.length > 0) {
     return fail([`subset file(s) not present in the uncapped diff: ${carved.missingFiles.join(', ')} (provenance: carve from the uncapped full diff, never the capped judge diff).`]);
   }
+  // The carve itself can exceed the judge cap (one whole oversized file
+  // section, or many files whose sections sum past the cap): cap it so the
+  // emitted diff artifact, the prompt header/marker, and the merge
+  // provenance flag all describe the same visible window.
+  const cappedSubset = capSubsetDiff(carved.text);
+  const visibleFileSet = new Set();
+  for (const section of parseDiffSections(cappedSubset.text)) {
+    visibleFileSet.add(section.file);
+    visibleFileSet.add(section.aFile);
+  }
+  const visibleFiles = cappedSubset.truncated && visibleFileSet.size > 0
+    ? carved.files.filter(f => visibleFileSet.has(f))
+    : carved.files;
   const bundle = buildSupplementaryJudgePrompt({
     slug: opts.slug || 'spec',
     label,
     acs: subsetAcs,
-    diff: { text: carved.text, files: carved.files, bytes: Buffer.byteLength(carved.text, 'utf8'), truncated: false },
+    diff: { text: cappedSubset.text, files: visibleFiles, bytes: cappedSubset.bytes, truncated: cappedSubset.truncated },
     criticity: opts.criticity,
     skillsRoot: opts.skillsRoot,
     ...((opts.fenceRoot || opts.cloneRoot || opts.sandboxRoot) ? { fenceRoot: opts.fenceRoot, cloneRoot: opts.cloneRoot, sandboxRoot: opts.sandboxRoot, sourceRoot: opts.sourceRoot } : {})
@@ -715,8 +777,10 @@ function buildSplitSubsetArtifacts(options) {
       label,
       acIds: subsetAcs.map(ac => String(ac.id).trim()),
       criteriaText: bundle.criteriaText,
-      diffText: carved.text,
-      diffFiles: carved.files,
+      diffText: cappedSubset.text,
+      diffFiles: visibleFiles,
+      diffBytes: cappedSubset.bytes,
+      diffTruncated: cappedSubset.truncated,
       prompt: bundle.prompt,
       ...names
     }
@@ -896,7 +960,11 @@ function validateVerdict(raw, options) {
  * exactly), and a `verified` verdict whose evidence cites no file visible
  * in that part diff (or cites no file at all when that diff is truncated
  * or empty, or cites a line outside the visible hunks of a truncated diff)
- * fails closed. A `failed` verdict citing only hunks beyond truncation in
+ * fails closed. Visible hunks are the new-side lines actually present in
+ * that part's diff text, so a line inside a partially shown hunk header's
+ * declared range but past the truncation cut (or in a file whose hunks are
+ * not shown at all) is beyond truncation. A `failed` verdict citing only
+ * hunks beyond truncation in
  * that visible diff (truncation marker, or a cited file whose section
  * starts at or beyond DIFF_BYTE_LIMIT in `options.uncappedDiffText`)
  * likewise fails closed instead of silently counting an invisibility
@@ -933,22 +1001,43 @@ function citedPathsFromEvidence(evidence) {
 function visibleLineRanges(diffText) {
   const ranges = new Map();
   let currentFiles = [];
+  let hunk = null;
+  const flushHunk = () => {
+    if (!hunk) return;
+    // A capped diff can cut a hunk body short: the visible range ends at
+    // the last new-side line actually present in the text, never past the
+    // truncation cut inside the header's declared count.
+    const presentEnd = hunk.present > 0 ? hunk.start + hunk.present - 1 : hunk.start - 1;
+    const end = Math.min(hunk.declaredEnd, presentEnd);
+    for (const currentFile of hunk.files) {
+      if (!ranges.has(currentFile)) ranges.set(currentFile, []);
+      ranges.get(currentFile).push({ start: hunk.start, end });
+    }
+    hunk = null;
+  };
   for (const line of String(diffText || '').split('\n')) {
     const header = /^diff --git a\/(.*) b\/(.*)$/.exec(line.trimEnd());
     if (header) {
+      flushHunk();
       currentFiles = [normalizeDiffPath(header[1]), normalizeDiffPath(header[2])];
       continue;
     }
-    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
-    if (hunk && currentFiles.length > 0) {
-      const start = Number(hunk[1]);
-      const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
-      for (const currentFile of currentFiles) {
-        if (!ranges.has(currentFile)) ranges.set(currentFile, []);
-        ranges.get(currentFile).push({ start, end: count === 0 ? start - 1 : start + count - 1 });
-      }
+    const headerMatch = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (headerMatch && currentFiles.length > 0) {
+      flushHunk();
+      const start = Number(headerMatch[1]);
+      const count = headerMatch[2] === undefined ? 1 : Number(headerMatch[2]);
+      hunk = {
+        files: currentFiles,
+        start,
+        declaredEnd: count === 0 ? start - 1 : start + count - 1,
+        present: 0
+      };
+      continue;
     }
+    if (hunk && (line.startsWith('+') || line.startsWith(' '))) hunk.present += 1;
   }
+  flushHunk();
   return ranges;
 }
 
@@ -1146,7 +1235,7 @@ function mergeSplitVerdicts(parts, options) {
             const visibleFile = matchVisibleFile(c.path);
             if (!visibleFile) continue;
             const ranges = partProvenance.lineRanges.get(visibleFile);
-            if (ranges && ranges.length > 0 && !ranges.some(r => c.line >= r.start && c.line <= r.end)) {
+            if (!ranges || ranges.length === 0 || !ranges.some(r => c.line >= r.start && c.line <= r.end)) {
               lineOutsideTruncated = true;
             }
           }
@@ -1436,8 +1525,11 @@ function allFlagValues(values, flag) {
  * Exit codes: 0 written, 1 subset rejected (unknown/duplicate ids, unsafe
  * label, requested file absent from the uncapped diff), 2 usage or
  * unreadable input. On any failure after the label/out-dir are known the
- * stale subset artifacts for that label are removed, so a previous
- * successful emit cannot survive a rejected one.
+ * stale subset artifacts for that label are removed, including the
+ * judge-written verdict file, so a previous iteration's judged part cannot
+ * survive a rejected re-emit into a later merge. A successful (re-)emit
+ * likewise removes that previous verdict file: the fresh artifacts start a
+ * new judging round, and only a verdict written for them may merge.
  */
 function subsetCliMain(argv) {
   const args = Array.isArray(argv) ? argv : [];
@@ -1449,7 +1541,11 @@ function subsetCliMain(argv) {
   const removeStaleArtifacts = () => {
     if (!knownLabel || !knownOutDir || !SUBSET_LABEL_PATTERN.test(knownLabel)) return;
     const names = subsetArtifactNames(knownLabel);
-    for (const name of [names.criteriaFileName, names.diffFileName, names.promptFileName]) {
+    // The verdict file is judge-written, not emitter-written, but it is a
+    // stale artifact of this label exactly like the other three: the merge
+    // has no freshness anchor for part verdicts, so a rejected re-emit must
+    // not leave a previous iteration's verdict behind to be merged.
+    for (const name of [names.criteriaFileName, names.diffFileName, names.promptFileName, names.verdictFileName]) {
       const artifactPath = path.join(knownOutDir, name);
       // An artifact path that is also an input (host pointed --uncapped or
       // --spec at a previously emitted artifact) is never deleted before
@@ -1457,6 +1553,13 @@ function subsetCliMain(argv) {
       if (knownInputs.includes(path.resolve(artifactPath))) continue;
       removeStaleFile(artifactPath, 'subset');
     }
+  };
+  const removeStaleVerdict = () => {
+    if (!knownLabel || !knownOutDir || !SUBSET_LABEL_PATTERN.test(knownLabel)) return;
+    const names = subsetArtifactNames(knownLabel);
+    const verdictPath = path.join(knownOutDir, names.verdictFileName);
+    if (knownInputs.includes(path.resolve(verdictPath))) return;
+    removeStaleFile(verdictPath, 'subset');
   };
   const failWith = (code, message) => {
     if (message) console.error(message);
@@ -1505,6 +1608,10 @@ function subsetCliMain(argv) {
   } catch (err) {
     return failWith(2, `subset: ${err.message}`);
   }
+  // The emitter writes no verdict, so a previous round's verdict for this
+  // label would otherwise survive beside the fresh artifacts and could be
+  // merged as if the fresh judge had written it.
+  removeStaleVerdict();
   console.log(`Wrote split-judge subset ${label} (${built.data.acIds.join(', ')}) to ${outDir}: ${built.data.criteriaFileName}, ${built.data.diffFileName}, ${built.data.promptFileName}.`);
   return 0;
 }

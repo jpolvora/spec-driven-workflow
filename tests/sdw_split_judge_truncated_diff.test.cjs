@@ -1469,3 +1469,263 @@ test('CR-002 round 3 regression: stale uncapped artifact is neither kept nor adv
     fs.rmSync(rootB, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Round 4 regression coverage (CR-001 / CR-002 / CR-003 same-class sweep):
+// an over-cap subset carve (one oversized file, or many files together) must
+// be emitted truncated-flagged with the marker and a visible-files prompt,
+// merge provenance must reject citations past the actually visible lines of
+// a truncated subset, a rejected subset re-emit must not leave a stale
+// verdict behind, and the protocol must name the sliced primary's --diffs
+// entry while scoping the capped-diff prohibition to carving.
+// ---------------------------------------------------------------------------
+
+function bigSectionDiff(file, lineCount, tailLine) {
+  const total = lineCount + 1;
+  return `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1,1 +1,${total} @@\n`
+    + '+aaaa\n'.repeat(lineCount)
+    + `+${tailLine}\n`;
+}
+
+const BIG_BUNDLE_SECTION = bigSectionDiff('bundle.js', 30000, 'BEYOND-CAP-TAIL bundle.js');
+
+test('CR-001 round 4 regression: oversized single-file subset is emitted truncated-flagged and provenance rejects beyond-visible citations in a three-part split', () => {
+  const built = scoreEvaluator.buildSplitSubsetArtifacts({
+    slug: 'split-judge-spec',
+    label: 'supp-big',
+    acs: ACS,
+    criterionIds: ['AC3', 'AC4'],
+    uncappedDiffText: BIG_BUNDLE_SECTION + TAIL_SECTION,
+    files: ['bundle.js'],
+    criticity: 'strict'
+  });
+  assert.equal(built.valid, true, `oversized subset builds (errors: ${(built.errors || []).join('; ')})`);
+  const bigBytes = Buffer.byteLength(BIG_BUNDLE_SECTION, 'utf8');
+  assert.ok(bigBytes > scoreEvaluator.DIFF_BYTE_LIMIT, 'fixture single-file section exceeds the judge cap');
+  assert.equal(built.data.diffTruncated, true, 'oversized subset is flagged truncated in its bundle data');
+  assert.equal(built.data.diffBytes, bigBytes, 'bundle records the pre-cap byte count of the carved subset');
+  assert.ok(Buffer.byteLength(built.data.diffText, 'utf8') <= scoreEvaluator.DIFF_BYTE_LIMIT + 100,
+    'emitted subset diff text stays at the cap plus the truncation marker');
+  assert.ok(built.data.diffText.includes('... [diff truncated at 120000 bytes]'),
+    'emitted subset diff carries the explicit truncation marker');
+  assert.ok(!built.data.diffText.includes('BEYOND-CAP-TAIL'), 'emitted subset diff hides the beyond-cap tail');
+  assert.deepEqual(built.data.diffFiles, ['bundle.js'], 'emitted subset diff files name only the visible file');
+  assert.ok(built.data.prompt.includes(', TRUNCATED'), 'subset prompt carries the TRUNCATED header flag');
+  assert.ok(built.data.prompt.includes(`${bigBytes} byte(s), TRUNCATED`),
+    'subset prompt header reports the true pre-cap size with the TRUNCATED flag');
+  assert.ok(built.data.prompt.includes('... [diff truncated at 120000 bytes]'),
+    'subset prompt inlines the capped diff with its truncation marker');
+  assert.ok(!built.data.prompt.includes('BEYOND-CAP-TAIL'),
+    'subset prompt never shows hunks past the truncation cut as if visible');
+  assertMatch(built.data.prompt, /judge only what is visible and say so in `notes`/,
+    'truncated subset prompt requires visible-only judging disclosed in notes');
+
+  const primary = { verdicts: ['AC1', 'AC2'].map(id => verdictEntry(id, 'verified', `app.cjs:1 evidence for ${id}`)) };
+  const tailPart = { verdicts: ['AC5', 'AC6'].map(id => verdictEntry(id, 'verified', `tail.cjs:10 evidence for ${id}`)) };
+  const visibleDiffs = [APP_SECTION, built.data.diffText, TAIL_SECTION];
+  const mergeBig = (ac3Evidence) => scoreEvaluator.mergeSplitVerdicts([
+    primary,
+    { verdicts: [verdictEntry('AC3', 'verified', ac3Evidence), verdictEntry('AC4', 'verified', 'bundle.js:1 evidence for AC4')] },
+    tailPart
+  ], { acs: ACS, visibleDiffs });
+
+  // Line 25000 sits inside the hunk header's declared range (30001 lines)
+  // but past the lines actually present in the capped text: the judge
+  // could not have seen it, so the verified verdict must not count.
+  const beyondPresent = mergeBig('bundle.js:25000 evidence past the truncation cut');
+  assert.equal(beyondPresent.valid, false, 'three-part split with an oversized part rejects a citation past the visible lines');
+  assert.equal(beyondPresent.data, null, 'exact fallback on beyond-visible citation: data is null');
+  assert.ok((beyondPresent.errors || []).some(e => /AC3/.test(e) && /line outside/.test(e) && /beyond truncation/.test(e)),
+    `rejection names the beyond-visible line (got: ${(beyondPresent.errors || []).join('; ')})`);
+
+  const beyondDeclared = mergeBig('bundle.js:999999 hunk that no judge could see');
+  assert.equal(beyondDeclared.valid, false, 'three-part split rejects a citation past the declared hunk range too');
+  assert.equal(beyondDeclared.data, null, 'exact fallback on past-range citation: data is null');
+
+  const withinVisible = mergeBig('bundle.js:1 evidence for AC3');
+  assert.equal(withinVisible.valid, true, `citation inside the visible window merges (errors: ${(withinVisible.errors || []).join('; ')})`);
+  assert.equal(withinVisible.data.score, 10, 'accepted three-part split with an oversized part derives exactly 10');
+});
+
+test('CR-001 round 4 regression: many-files carve past the cap is truncated and claims no beyond-cap files', () => {
+  const manyFiles = ['f1.cjs', 'f2.cjs', 'f3.cjs', 'f4.cjs'];
+  const uncapped = manyFiles.map(f => bigSectionDiff(f, 10000, `${f} beyond-cap tail`)).join('');
+  assert.ok(Buffer.byteLength(uncapped, 'utf8') > scoreEvaluator.DIFF_BYTE_LIMIT, 'fixture many-files diff exceeds the judge cap');
+
+  const built = scoreEvaluator.buildSplitSubsetArtifacts({
+    slug: 'split-judge-spec',
+    label: 'supp-many',
+    acs: ACS,
+    criterionIds: ['AC3', 'AC4'],
+    uncappedDiffText: uncapped,
+    files: manyFiles,
+    criticity: 'strict'
+  });
+  assert.equal(built.valid, true, `many-files subset builds (errors: ${(built.errors || []).join('; ')})`);
+  assert.equal(built.data.diffTruncated, true, 'many-files carve past the cap is flagged truncated');
+  assert.ok(built.data.diffText.includes('... [diff truncated at 120000 bytes]'),
+    'many-files emitted diff carries the truncation marker');
+  assert.ok(!built.data.diffText.includes('a/f4.cjs b/f4.cjs'),
+    'many-files emitted diff contains no beyond-cap file section');
+  assert.ok(!built.data.diffFiles.includes('f4.cjs'),
+    'many-files bundle diffFiles names only files visible in the capped text');
+  assert.ok(!built.data.prompt.includes('- f4.cjs'),
+    'many-files prompt touched-files list claims no beyond-cap file');
+  assert.ok(built.data.prompt.includes(', TRUNCATED'), 'many-files prompt carries the TRUNCATED header flag');
+
+  const primary = { verdicts: ['AC1', 'AC2'].map(id => verdictEntry(id, 'verified', `app.cjs:1 evidence for ${id}`)) };
+  const tailPart = { verdicts: ['AC5', 'AC6'].map(id => verdictEntry(id, 'verified', `tail.cjs:10 evidence for ${id}`)) };
+  const visibleDiffs = [APP_SECTION, built.data.diffText, TAIL_SECTION];
+  const beyondCapFile = scoreEvaluator.mergeSplitVerdicts([
+    primary,
+    { verdicts: [verdictEntry('AC3', 'verified', 'f4.cjs:1 evidence for AC3'), verdictEntry('AC4', 'verified', 'f1.cjs:1 evidence for AC4')] },
+    tailPart
+  ], { acs: ACS, visibleDiffs });
+  assert.equal(beyondCapFile.valid, false, 'verified citing a beyond-cap file of a many-files carve is rejected');
+  assert.equal(beyondCapFile.data, null, 'exact fallback on beyond-cap file citation: data is null');
+  assert.ok((beyondCapFile.errors || []).some(e => /AC3/.test(e) && /visible diff/.test(e)),
+    `rejection names the invisible file (got: ${(beyondCapFile.errors || []).join('; ')})`);
+
+  const withinVisible = scoreEvaluator.mergeSplitVerdicts([
+    primary,
+    { verdicts: [verdictEntry('AC3', 'verified', 'f1.cjs:1 evidence for AC3'), verdictEntry('AC4', 'verified', 'f2.cjs:1 evidence for AC4')] },
+    tailPart
+  ], { acs: ACS, visibleDiffs });
+  assert.equal(withinVisible.valid, true, `citations inside the visible many-files window merge (errors: ${(withinVisible.errors || []).join('; ')})`);
+  assert.equal(withinVisible.data.score, 10, 'accepted many-files split derives exactly 10');
+
+  // The no-`--files` shape (judge supplied the whole uncapped diff) caps
+  // through the same emitter boundary.
+  const whole = scoreEvaluator.buildSplitSubsetArtifacts({
+    slug: 'split-judge-spec',
+    label: 'supp-whole',
+    acs: ACS,
+    criterionIds: ['AC3'],
+    uncappedDiffText: BIG_BUNDLE_SECTION + TAIL_SECTION,
+    criticity: 'strict'
+  });
+  assert.equal(whole.valid, true, `whole-diff subset builds (errors: ${(whole.errors || []).join('; ')})`);
+  assert.equal(whole.data.diffTruncated, true, 'whole-diff over-cap subset is flagged truncated');
+  assert.ok(!whole.data.diffText.includes('BEYOND-CAP-TAIL'), 'whole-diff emitted diff hides the beyond-cap tail');
+  assert.ok(!whole.data.diffText.includes('a/tail.cjs b/tail.cjs'),
+    'whole-diff emitted diff contains no file section past the cap');
+  assert.deepEqual(whole.data.diffFiles, ['bundle.js'], 'whole-diff bundle names only the visible file');
+});
+
+test('CR-001 round 4 regression: prompt builders cap a directly supplied over-cap diff and truncated provenance rejects lines with no visible hunk', () => {
+  const supp = scoreEvaluator.buildSupplementaryJudgePrompt({
+    slug: 'split-judge-spec',
+    label: 'supp-big',
+    acs: ACS.slice(2, 4),
+    diff: { text: BIG_BUNDLE_SECTION, files: ['bundle.js', 'tail.cjs'], bytes: 999, truncated: false },
+    criticity: 'strict'
+  });
+  assert.equal(supp.diffTruncated, true, 'directly supplied over-cap supplementary diff is flagged truncated');
+  assert.ok(supp.diffBytes > scoreEvaluator.DIFF_BYTE_LIMIT,
+    'supplementary bundle reports the true pre-cap byte count, not the supplied understated one');
+  assert.deepEqual(supp.diffFiles, ['bundle.js'], 'supplementary prompt files trim to the visible window');
+  assert.ok(supp.prompt.includes(', TRUNCATED'), 'direct supplementary prompt carries the TRUNCATED header flag');
+  assert.ok(supp.prompt.includes('... [diff truncated at 120000 bytes]'),
+    'direct supplementary prompt inlines the marker');
+  assert.ok(!supp.prompt.includes('BEYOND-CAP-TAIL'), 'direct supplementary prompt hides the beyond-cap tail');
+  assert.ok(!supp.prompt.includes('- tail.cjs'), 'direct supplementary prompt claims no file outside its visible window');
+
+  const prim = scoreEvaluator.buildJudgePrompt({
+    slug: 'split-judge-spec',
+    acs: ACS,
+    diff: { text: BIG_BUNDLE_SECTION, files: ['bundle.js'], bytes: Buffer.byteLength(BIG_BUNDLE_SECTION, 'utf8'), truncated: false },
+    criticity: 'strict',
+    skillsRoot: 'skills',
+    judge: { judgeMode: 'subagent', model: null }
+  });
+  assert.equal(prim.diffTruncated, true, 'directly supplied over-cap primary diff is flagged truncated');
+  assert.ok(prim.prompt.includes(', TRUNCATED'), 'direct primary prompt carries the TRUNCATED header flag');
+  assert.ok(!prim.prompt.includes('BEYOND-CAP-TAIL'), 'direct primary prompt hides the beyond-cap tail');
+
+  // A file whose header survives the cut but whose hunks never become
+  // visible: a line citation for it is outside every visible hunk.
+  const headerOnly = 'diff --git a/ghost.cjs b/ghost.cjs\n--- a/ghost.cjs\n+++ b/ghost.cjs\n... [diff truncated at 120000 bytes]\n';
+  const ghostMerge = scoreEvaluator.mergeSplitVerdicts([
+    {
+      verdicts: ACS.map(ac => verdictEntry(
+        ac.id,
+        'verified',
+        ac.id === 'AC1' ? 'ghost.cjs:5 evidence with no visible hunk' : 'app.cjs:1 evidence'
+      ))
+    }
+  ], { acs: ACS, visibleDiffs: [APP_SECTION + headerOnly] });
+  assert.equal(ghostMerge.valid, false, 'line citation in a file with no visible hunks is rejected for a truncated diff');
+  assert.equal(ghostMerge.data, null, 'exact fallback on hunk-less line citation: data is null');
+  assert.ok((ghostMerge.errors || []).some(e => /AC1/.test(e) && /line outside/.test(e)),
+    `rejection names the hunk-less line citation (got: ${(ghostMerge.errors || []).join('; ')})`);
+});
+
+test('CR-002 round 4 regression: rejected subset re-emit removes a stale verdict and a successful re-emit invalidates the previous verdict', () => {
+  const scriptPath = path.resolve(__dirname, '../skills/sdw-run/scripts/score_evaluator.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-split-stale-verdict-'));
+  try {
+    const specPath = path.join(root, 'split-judge-spec.md');
+    fs.writeFileSync(specPath, SPEC_BODY);
+    const uncappedPath = path.join(root, 'step-5-judge-uncapped.diff.txt');
+    fs.writeFileSync(uncappedPath, ROUND2_UNCAPPED);
+    const outDir = path.join(root, 'run');
+    const verdictPath = path.join(outDir, 'step-5-judge-subset-supp-a.verdict.json');
+    const artifactNames = [
+      'step-5-judge-subset-supp-a.criteria.txt',
+      'step-5-judge-subset-supp-a.diff.txt',
+      'step-5-judge-subset-supp-a.prompt.md'
+    ];
+    const runSubset = (ids) => spawnSync(process.execPath,
+      [scriptPath, 'subset', '--spec', specPath, '--uncapped', uncappedPath, '--label', 'supp-a', '--ids', ids, '--files', 'tail.cjs', '--out-dir', outDir],
+      { encoding: 'utf8' });
+    const writeStaleVerdict = () => fs.writeFileSync(verdictPath, JSON.stringify({
+      verdicts: [verdictEntry('AC3', 'verified', 'tail.cjs:10 evidence for AC3')]
+    }, null, 2));
+
+    assert.equal(runSubset('AC3').status, 0, 'subset emit exits 0 before the stale-verdict shape');
+    writeStaleVerdict();
+    assert.ok(fs.existsSync(verdictPath), 'judge verdict exists after the first emit round');
+
+    const rejected = runSubset('AC99');
+    assert.equal(rejected.status, 1, `rejected subset re-emit exits 1 (stderr: ${rejected.stderr || ''})`);
+    assert.ok(!fs.existsSync(verdictPath), 'stale subset verdict does not survive a rejected re-emit');
+    for (const name of artifactNames) {
+      assert.ok(!fs.existsSync(path.join(outDir, name)), `stale ${name} does not survive the rejected re-emit`);
+    }
+
+    assert.equal(runSubset('AC3').status, 0, 'subset re-emit succeeds after the rejected attempt');
+    writeStaleVerdict();
+    const reEmitted = runSubset('AC3');
+    assert.equal(reEmitted.status, 0, `successful subset re-emit exits 0 (stderr: ${reEmitted.stderr || ''})`);
+    assert.ok(!fs.existsSync(verdictPath),
+      'a successful re-emit invalidates the previous verdict so only a fresh judge write can merge');
+    for (const name of artifactNames) {
+      assert.ok(fs.existsSync(path.join(outDir, name)), `fresh ${name} is written by the successful re-emit`);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CR-003 round 4 regression: protocol names the sliced-primary --diffs entry and scopes the capped-diff prohibition to carving', () => {
+  const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
+  const protocol = fs.readFileSync(protocolPath, 'utf8');
+  const step5 = protocol.slice(protocol.indexOf('LLM-Judge Conformance Scoring (Step 5'),
+    protocol.indexOf('Delivery Commit Guard'));
+  assertMatch(step5, /--diffs` entry for the sliced primary part is the capped `step-5-judge\.diff\.txt` that the primary judge actually saw/,
+    'protocol names the capped judge diff as the sliced primary --diffs entry');
+  assertMatch(step5, /never the uncapped full diff/,
+    'protocol forbids the uncapped diff as the sliced primary --diffs entry');
+  assertMatch(step5, /in option \(b\) it is the emitted head-subset diff file `step-5-judge-subset-primary\.diff\.txt`/,
+    'protocol names the head carve as the re-emitted primary --diffs entry');
+  assertMatch(step5, /scopes to carving supplementary subset diffs only, not to attesting the primary part's own visible provenance/,
+    'protocol scopes the capped-diff prohibition to carving, not primary provenance attestation');
+  assertMatch(step5, /its `--diffs` entry is the capped `step-5-judge\.diff\.txt` the primary judge saw \(option \(a\)\)/,
+    'protocol merge anchor restates the sliced primary --diffs entry');
+  assertMatch(step5, /emitted subset diff is itself capped at 120000 bytes/,
+    'protocol states the subset emitter caps an over-cap carve');
+  assertMatch(step5, /one oversized file section, or many files whose sections sum past the cap/,
+    'protocol names both over-cap carve shapes');
+  assertMatch(step5, /successful \(re-\)emit likewise removes that previous verdict file/,
+    'protocol states a successful re-emit removes the previous verdict file');
+});
