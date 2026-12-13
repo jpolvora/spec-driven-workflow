@@ -229,7 +229,7 @@ const TOKEN_RESOLUTIONS = [
 // Spec 00104: keyword families match exact tokenized domain words in the
 // leading slug/title phrase only. A family word seen only as letters inside
 // a larger token (secretary is not secret) or only in a trailing clause
-// after with/for/and/while/via/using does not assign its area.
+// after with/for/and/while/via/using/when does not assign its area.
 const KEYWORD_AREAS = [
   [['retro', 'retrospective', 'retrospectives'], 'sdw-retro'],
   [['batch', 'batches'], 'sdw-batch'],
@@ -240,14 +240,16 @@ const KEYWORD_AREAS = [
   [['memory', 'memo', 'memos', 'vault', 'vaults'], 'sdw-memory']
 ];
 
-const INCIDENTAL_CLAUSE_STARTERS = new Set(['with', 'for', 'and', 'while', 'via', 'using']);
+const INCIDENTAL_CLAUSE_STARTERS = new Set(['with', 'for', 'and', 'while', 'via', 'using', 'when']);
 
 function leadingDomainTokens(text, dropNumericPrefix) {
   const tokens = String(text || '').toLowerCase().match(/[a-z0-9]+/g) || [];
-  if (dropNumericPrefix && tokens.length > 0 && /^\d{5}$/.test(tokens[0])) tokens.shift();
+  if (dropNumericPrefix) {
+    while (tokens.length && (/^\d+$/.test(tokens[0]) || tokens[0] === 'us')) tokens.shift();
+  }
   const starterIndex = tokens.findIndex((token, index) => index > 0 && INCIDENTAL_CLAUSE_STARTERS.has(token));
   const leading = starterIndex === -1 ? tokens : tokens.slice(0, starterIndex);
-  return leading.slice(0, 3);
+  return leading;
 }
 
 function tokenArea(text) {

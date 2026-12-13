@@ -138,10 +138,10 @@ test('AC1 (00104): incidental trailing credentials in a worker provisioning titl
   ]);
   const area = areas.get(rows[0].slug);
   assert.ok(area, `${rows[0].slug} is assigned exactly one area`);
-  assert.notEqual(
+  assert.equal(
     area,
-    'sdw-security-checks',
-    'the provisioning domain, not the trailing "credentials" mention, decides the area'
+    'general',
+    'no family word in the leading phrase, so the documented fallback applies; the trailing "credentials" mention does not assign sdw-security-checks'
   );
 });
 
@@ -155,10 +155,10 @@ test('AC1 (00104): incidental packaging words in an MVP title do not fold into p
   ]);
   const area = areas.get(rows[0].slug);
   assert.ok(area, `${rows[0].slug} is assigned exactly one area`);
-  assert.notEqual(
+  assert.equal(
     area,
-    'packaging',
-    'the MVP product domain, not the trailing hybrid/packaging/install mention, decides the area'
+    'general',
+    'no family word in the leading phrase, so the documented fallback applies; the trailing hybrid/packaging/install mention does not assign packaging'
   );
 });
 
@@ -172,11 +172,40 @@ test('AC1 (00104): a keyword seen only as letters inside a larger unrelated toke
   ]);
   const area = areas.get(rows[0].slug);
   assert.ok(area, `${rows[0].slug} is assigned exactly one area`);
-  assert.notEqual(
+  assert.equal(
     area,
-    'sdw-security-checks',
-    '"secretary" is one unrelated token, not the tokenized domain word "secret"'
+    'general',
+    'no family word in the leading phrase, so the documented fallback applies; "secretary" is one unrelated token, not the tokenized domain word "secret"'
   );
+});
+
+test('AC1 (00104): a family word later in the leading phrase still assigns its family area', (t) => {
+  const { rows, areas } = bootstrapAreas(t, 'late-leading-token', [
+    specFor(
+      '00080',
+      'us-97-always-carry-the-scm-closing-refe',
+      'Always carry the SCM closing reference for specs imported from a provider'
+    ),
+    specFor(
+      '00031',
+      'sdw-delivery-records-retro-learning-lifecycle',
+      'SDW Delivery Records, Retrospective, Learning Loop, and Prompt-Task Lifecycle'
+    ),
+    specFor(
+      '00051',
+      'issue-linkage-imported-scm-issues-close-',
+      'issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id'
+    ),
+    specFor(
+      '00092',
+      'sdw-static-site-github-pages',
+      'SDW static presentation site (GitHub Pages) mirroring workflow-skills'
+    )
+  ]);
+  assert.equal(areas.get(rows[0].slug), 'scm', '"scm" is the fourth token of the leading title phrase, after the us-97 slug filler');
+  assert.equal(areas.get(rows[1].slug), 'sdw-retro', '"retrospective" is a later token of the leading title phrase');
+  assert.equal(areas.get(rows[2].slug), 'scm', '"scm" is the fourth token of the leading title phrase');
+  assert.equal(areas.get(rows[3].slug), 'scm', '"github" is a later token of the leading slug/title phrase');
 });
 
 test('AC1 (00104): a leading security domain keyword still folds into sdw-security-checks', (t) => {
