@@ -221,6 +221,7 @@ function reconcileCompletedState(state) {
     }
   }
   state.status = 'completed';
+  if (state.blockedGate !== undefined) delete state.blockedGate;
   for (let s = 1; s <= totalSteps; s++) {
     if (state.steps[s].error) delete state.steps[s].error;
   }
@@ -281,6 +282,9 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
     // A step that now completes supersedes any earlier error recorded on it.
     if ((status === 'completed' || status === 'skipped') && stepObj.error) {
       delete stepObj.error;
+    }
+    if ((status === 'completed' || status === 'skipped') && Array.isArray(state.errors)) {
+      state.errors = state.errors.filter((entry) => !entry || entry.warning || entry.step !== stepNum);
     }
     reconcileCompletedState(state);
   }

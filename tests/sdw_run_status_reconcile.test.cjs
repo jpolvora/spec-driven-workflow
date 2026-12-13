@@ -99,20 +99,23 @@ test('AC1: status reports completed when all steps completed despite superseded 
   assert.doesNotMatch(output, /Status:\s+failed/, 'the superseded Step 8 error must not pin the run to failed');
 });
 
-test('AC1: status persists reconciled completed status and clears superseded Step 8 error', (t) => {
+test('AC1: status reconciles in memory only and does not persist or rewrite the state file (CR-002)', (t) => {
   const root = makeProject(t);
   const runId = 'run-persisted-reconcile';
   writeDeliveredButFailedState(root, runId, 'status-persist-fixture');
+  const stateFile = stateManager.getStateFilePath(root, runId);
+  const rawBefore = fs.readFileSync(stateFile, 'utf8');
+  const mtimeBefore = fs.statSync(stateFile).mtimeMs;
 
-  captureConsole(() => sdwRun.cmdStatus({ root, runId }));
+  const { code, logs } = captureConsole(() => sdwRun.cmdStatus({ root, runId }));
+  const output = logs.join('\n');
 
+  assert.equal(code, 0, output);
+  assert.match(output, /Status:\s+completed/, 'the displayed view reconciles to the delivered outcome');
+  assert.equal(fs.readFileSync(stateFile, 'utf8'), rawBefore, 'a display command must not rewrite run state');
+  assert.equal(fs.statSync(stateFile).mtimeMs, mtimeBefore, 'a display command must not bump state file mtime');
   const persisted = readRawState(root, runId);
-  assert.equal(persisted.status, 'completed', 'resume guards reading the state file see the delivered outcome');
-  assert.ok(
-    !(persisted.errors || []).some((entry) => entry.error === SUPERSEDED_ERROR),
-    'the superseded Step 8 error is cleared from recorded errors'
-  );
-  assert.ok(!persisted.steps[8].error, 'the superseded Step 8 error is cleared from the step record');
+  assert.equal(persisted.status, 'failed', 'on-disk state is unchanged until a writer path (updateStepState/redelivery) persists it');
 });
 
 test('AC1: status --json reports reconciled completed status', (t) => {
@@ -149,17 +152,18 @@ test('AC1: marking Step 8 completed after a recorded Step 8 error clears failed 
   );
 });
 
-test('AC1: reconciled completed run carries retroCommand so auto-retro reflects the delivery', (t) => {
+test('AC1: reconciled completed run carries retroCommand in the displayed view (advisory, CR-004)', (t) => {
   const root = makeProject(t);
   const runId = 'run-retro-reconcile';
   writeDeliveredButFailedState(root, runId, 'status-retro-fixture');
 
-  captureConsole(() => sdwRun.cmdStatus({ root, runId }));
+  const { code, logs } = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
 
-  const persisted = readRawState(root, runId);
-  assert.equal(persisted.status, 'completed');
-  assert.equal(typeof persisted.retroCommand, 'string', 'reconciliation records the retro command like normal completion');
-  assert.ok(persisted.retroCommand.includes(`run --run-id ${runId}`), 'retroCommand names this run');
+  assert.equal(code, 0, logs.join('\n'));
+  const reported = JSON.parse(logs.join('\n'));
+  assert.equal(reported.status, 'completed');
+  assert.equal(typeof reported.retroCommand, 'string', 'the displayed view carries the retro command like normal completion');
+  assert.ok(reported.retroCommand.includes(`run --run-id ${runId}`), 'retroCommand names this run');
 });
 
 test('AC1: status stays failed when Step 8 genuinely failed (not all steps completed)', (t) => {
@@ -179,5 +183,79 @@ test('AC1: status stays failed when Step 8 genuinely failed (not all steps compl
   assert.ok(
     (persisted.errors || []).some((entry) => entry.error === SUPERSEDED_ERROR),
     'a genuine failure keeps its recorded error'
+  );
+});
+
+test('CR-001: reconciling to completed clears stale blockedGate (display and writer path)', (t) => {
+  const root = makeProject(t);
+  const runId = 'run-blocked-gate-reconcile';
+  const state = writeDeliveredButFailedState(root, runId, 'status-blocked-gate-fixture');
+  state.blockedGate = { gate: 'convergence', step: 8, detail: 'ship failed', at: new Date().toISOString() };
+  stateManager.saveRunState(root, state);
+
+  const { code, logs } = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
+  assert.equal(code, 0, logs.join('\n'));
+  const reported = JSON.parse(logs.join('\n'));
+  assert.equal(reported.status, 'completed');
+  assert.equal(reported.blockedGate, undefined, 'a completed run must not keep reporting a blocking gate');
+
+  // Writer path: redelivering Step 8 persists the cleared gate.
+  const runId2 = 'run-blocked-gate-writer';
+  stateManager.createRunState({ root, slug: 'status-blocked-gate-writer-fixture', runId: runId2, overwrite: true });
+  completeStepsBeforeStep8(root, runId2);
+  stateManager.recordError(root, runId2, 8, SUPERSEDED_ERROR);
+  const blocked = readRawState(root, runId2);
+  blocked.blockedGate = { gate: 'convergence', step: 8, detail: 'ship failed', at: new Date().toISOString() };
+  stateManager.saveRunState(root, blocked);
+  stateManager.updateStepState(root, runId2, 8, 'completed', DELIVERED_STEP8_OUTPUT);
+  const persisted = readRawState(root, runId2);
+  assert.equal(persisted.status, 'completed');
+  assert.equal(persisted.blockedGate, undefined, 'redelivery completion clears the stale blockedGate on disk');
+});
+
+test('CR-002: status on an older delivered run does not flip findLatestRunState / resume target', (t) => {
+  const root = makeProject(t);
+  const olderRunId = 'run-older-delivered-direct';
+  const newerRunId = 'run-newer-inprogress';
+  writeDeliveredButFailedState(root, olderRunId, 'status-older-fixture');
+  stateManager.createRunState({ root, slug: 'status-newer-fixture', runId: newerRunId, overwrite: true });
+
+  const olderFile = stateManager.getStateFilePath(root, olderRunId);
+  const backdated = new Date(Date.now() - 60 * 60 * 1000);
+  fs.utimesSync(olderFile, backdated, backdated);
+  // Ensure the newer run is strictly the most recently modified file.
+  const newerFile = stateManager.getStateFilePath(root, newerRunId);
+  fs.utimesSync(newerFile, new Date(), new Date());
+
+  assert.equal(stateManager.findLatestRunState(root).runId, newerRunId, 'precondition: newer run is latest');
+
+  const { code } = captureConsole(() => sdwRun.cmdStatus({ root, runId: olderRunId }));
+  assert.equal(code, 0);
+  assert.equal(
+    stateManager.findLatestRunState(root).runId,
+    newerRunId,
+    'inspecting the older run must not make it the resume target'
+  );
+});
+
+test('CR-003: completing a step clears its superseded recorded error but preserves warnings', (t) => {
+  const root = makeProject(t);
+  const runId = 'run-superseded-step3-error';
+  stateManager.createRunState({ root, slug: 'status-step3-error-fixture', runId, overwrite: true });
+  stateManager.recordError(root, runId, 3, 'step 3 blew up');
+  stateManager.recordWarning(root, runId, 3, 'step 3 warning history');
+
+  stateManager.updateStepState(root, runId, 3, 'completed', {});
+
+  const persisted = readRawState(root, runId);
+  assert.equal(persisted.steps[3].status, 'completed');
+  assert.ok(!persisted.steps[3].error, 'the completed step record loses its superseded error');
+  assert.ok(
+    !(persisted.errors || []).some((entry) => !entry.warning && entry.step === 3),
+    'the superseded non-warning recorded error is cleared for the completed step'
+  );
+  assert.ok(
+    (persisted.errors || []).some((entry) => entry.warning && entry.step === 3),
+    'warning entries are history and are preserved'
   );
 });

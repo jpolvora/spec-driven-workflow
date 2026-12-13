@@ -4220,16 +4220,17 @@ function cmdStatus(options) {
 
   // Spec 00101 (issue #131): a run whose steps all completed (e.g. via a
   // direct ship/merge redelivery) reconciles to completed even when an
-  // earlier Step 8 error is still recorded; persist the reconciled status,
-  // cleared superseded errors, and retroCommand so resume guards and
-  // auto-retro see the delivered outcome.
+  // earlier Step 8 error is still recorded. Reconcile the displayed view
+  // in memory only: persistence belongs to the writer paths
+  // (updateStepState / redelivery), which already save state. Saving here
+  // would bump updatedAt and file mtime, and findLatestRunState (mtime
+  // order) would then select the inspected run for a later resume.
+  // Retro remains advisory here (run retroCommand manually); execute it
+  // on the redelivery completion path when config.retro.enabled, as
+  // cmdRun does.
   if (stateManager.reconcileCompletedState) {
-    const beforeReconcile = JSON.stringify(state);
     if (stateManager.reconcileCompletedState(state) && !state.retroCommand) {
       state.retroCommand = retroCommandFor(targetRoot, state.runId);
-    }
-    if (JSON.stringify(state) !== beforeReconcile) {
-      state = stateManager.saveRunState(targetRoot, state);
     }
   }
 
