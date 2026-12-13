@@ -520,3 +520,586 @@ test('CR-003 regression: protocol subset-diff convention and score_evaluator mer
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Round 2 regression coverage (CR-001 / CR-002 same-class sweep):
+// uncapped subset carve source, supplementary output contract, stale --out
+// removal, and coverage-by-provenance in the merge.
+// ---------------------------------------------------------------------------
+
+function sectionDiff(file, body, start = 1) {
+  return `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -${start},1 +${start},1 @@\n+${body}\n`;
+}
+
+const APP_SECTION = sectionDiff('app.cjs', 'AC1 visible head');
+const TAIL_SECTION = sectionDiff('tail.cjs', 'AC6 hunk beyond truncation', 10);
+const OTHER_SECTION = sectionDiff('other.cjs', 'unrelated hunk');
+const TRUNCATED_APP_DIFF = APP_SECTION + '\n... [diff truncated at 120000 bytes]\n';
+const ROUND2_UNCAPPED = APP_SECTION + TAIL_SECTION + OTHER_SECTION;
+
+function provenanceParts(primaryVerdicts, suppVerdicts) {
+  return [{ verdicts: primaryVerdicts }, { verdicts: suppVerdicts }];
+}
+
+function visiblePart(ids, evidenceFor, verdict = 'verified') {
+  return ids.map(id => verdictEntry(id, verdict, evidenceFor(id)));
+}
+
+test('CR-001 round 2 regression: protocol and judge prompt pin uncapped carve source and supplementary contract', () => {
+  const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
+  const protocol = fs.readFileSync(protocolPath, 'utf8');
+  const step5 = protocol.slice(protocol.indexOf('LLM-Judge Conformance Scoring (Step 5'),
+    protocol.indexOf('Delivery Commit Guard'));
+  assertMatch(step5, /step-5-judge\.diff\.txt` is capped at 120000 bytes/, 'protocol states the capped judge diff byte cap');
+  assertMatch(step5, /step-5-judge-uncapped\.diff\.txt/, 'protocol names the uncapped Step 5 artifact as the carve source');
+  assertMatch(step5, /judgeUncappedDiffPath/, 'protocol records where the uncapped artifact path is recorded');
+  assertMatch(step5, /git diff <state\.baseCommit>/, 'protocol regeneration fallback uses the full diff from the base commit');
+  assertMatch(step5, /Never reuse the capped `step-5-judge\.diff\.txt` as a subset diff/, 'protocol forbids carving from the capped artifact');
+  assertMatch(step5, /score_evaluator\.cjs subset --spec/, 'protocol anchors the deterministic subset emitter');
+  assertMatch(step5, /step-5-judge-subset-<label>\.prompt\.md/, 'protocol states the supplementary prompt file convention');
+  assertMatch(step5, /buildSupplementaryJudgePrompt/, 'protocol anchors the supplementary prompt builder');
+  assertMatch(step5, /one entry per supplied criterion/, 'protocol requires the supplementary prompt to restate the one-entry rule');
+  assertMatch(step5, /criticity rubric/, 'protocol requires the supplementary prompt to restate the criticity rubric');
+  assertMatch(step5, /--diffs/, 'protocol merge anchor carries per-part visible diffs');
+  assertMatch(step5, /--uncapped-diff/, 'protocol merge anchor carries the uncapped diff source');
+  assertMatch(step5, /pre-existing `--out` file is removed/, 'protocol states stale --out removal on merge failure');
+  assertMatch(step5, /coverage-by-provenance/i, 'protocol states the coverage-by-provenance guard');
+
+  const bundle = scoreEvaluator.buildJudgePrompt({
+    slug: 'split-judge-spec',
+    acs: ACS,
+    diff: bigTruncatedDiff(),
+    criticity: 'strict',
+    skillsRoot: 'skills',
+    judge: { judgeMode: 'subagent', model: null }
+  });
+  assertMatch(bundle.prompt, /step-5-judge-uncapped\.diff\.txt/, 'truncated judge prompt names the uncapped artifact');
+  assertMatch(bundle.prompt, /never from the capped judge diff/, 'truncated judge prompt forbids the capped artifact as carve source');
+  assertMatch(bundle.prompt, /Each supplementary dispatch prompt restates the verdict output contract/, 'truncated judge prompt states the supplementary contract restatement');
+  assertMatch(bundle.prompt, /one entry per supplied criterion, non-empty evidence, `qualitativeFindings`, and the subset note/, 'truncated judge prompt enumerates the supplementary contract fields');
+});
+
+test('CR-001 round 2 regression: supplementary prompt builder restates the verdict contract and criticity rubric', () => {
+  const subsetAcs = ACS.slice(2, 4); // AC3, AC4 only
+  const bundle = scoreEvaluator.buildSupplementaryJudgePrompt({
+    slug: 'split-judge-spec',
+    label: 'supp-a',
+    acs: subsetAcs,
+    diff: { text: APP_SECTION, files: ['app.cjs'], bytes: Buffer.byteLength(APP_SECTION), truncated: false },
+    criticity: 'perfectionist',
+    skillsRoot: 'skills'
+  });
+  assert.equal(bundle.diffTruncated, false, 'non-truncated subset diff stays unflagged');
+  assert.deepEqual(bundle.acIds, ['AC3', 'AC4'], 'builder records only the supplied subset ids');
+  assert.ok(!bundle.prompt.includes('- AC1:'), 'supplementary prompt carries no non-subset criteria');
+  assert.ok(!bundle.prompt.includes('"AC1"'), 'supplementary output example uses a supplied criterion id, not an unsupplied one');
+  assertMatch(bundle.prompt, /## Criticity: perfectionist/, 'supplementary prompt restates the criticity level');
+  assert.ok(bundle.prompt.includes(scoreEvaluator.CRITICITY_RUBRIC.perfectionist), 'supplementary prompt restates the criticity rubric verbatim');
+  assertMatch(bundle.prompt, /## Output contract/, 'supplementary prompt carries an output contract');
+  assertMatch(bundle.prompt, /One entry per supplied criterion/, 'supplementary prompt states the one-entry-per-criterion rule');
+  assertMatch(bundle.prompt, /exactly once in `verdicts`/, 'supplementary prompt states each supplied criterion appears exactly once');
+  assertMatch(bundle.prompt, /`evidence` is a non-empty string citing a file path visible in the subset diff/, 'supplementary prompt requires non-empty visible evidence');
+  assertMatch(bundle.prompt, /`qualitativeFindings` is required/, 'supplementary prompt requires qualitativeFindings for the subset part');
+  assertMatch(bundle.prompt, /must state that this is a split-judge subset \(supp-a\)/, 'supplementary prompt requires the subset note naming the label');
+  assertMatch(bundle.prompt, /carved from the uncapped full diff, never from the capped/, 'supplementary prompt states subset diff provenance');
+  assertMatch(bundle.prompt, /Do not merge subset verdicts yourself/, 'supplementary prompt forbids judge-side merging');
+  assertMatch(bundle.prompt, /merging is host work/, 'supplementary prompt attributes merging to the host');
+  assert.equal(bundle.criteriaText, ACS.slice(2, 4).map(ac => `- ${ac.id}: ${ac.text}`).join('\n') + '\n',
+    'supplementary criteria text carries only the subset criteria');
+
+  const truncated = scoreEvaluator.buildSupplementaryJudgePrompt({
+    slug: 'split-judge-spec',
+    label: 'supp-b',
+    acs: subsetAcs,
+    diff: { text: TRUNCATED_APP_DIFF, files: ['app.cjs'] },
+    criticity: 'strict'
+  });
+  assert.equal(truncated.diffTruncated, true, 'a truncation marker in the supplied subset diff flags it truncated even without a flag');
+  assert.ok(truncated.prompt.includes(', TRUNCATED'), 'truncated supplementary prompt carries the TRUNCATED header flag');
+  assertMatch(truncated.prompt, /judge only what is visible and say so in `notes`/, 'truncated supplementary prompt requires visible-only judging disclosed in notes');
+});
+
+test('CR-001 round 2 regression: subset carve and deterministic subset artifacts carve only from the uncapped diff', () => {
+  const carved = scoreEvaluator.carveSubsetDiff(ROUND2_UNCAPPED, ['tail.cjs']);
+  assert.deepEqual(carved.files, ['tail.cjs'], 'carve reports only the requested file present in the uncapped diff');
+  assert.deepEqual(carved.missingFiles, [], 'carve of a present file reports no missing files');
+  assert.ok(carved.text.includes('a/tail.cjs b/tail.cjs'), 'carve contains the requested file section');
+  assert.ok(!carved.text.includes('a/app.cjs b/app.cjs'), 'carve excludes non-requested file sections');
+
+  const carvedMissing = scoreEvaluator.carveSubsetDiff(ROUND2_UNCAPPED, ['tail.cjs', 'nope.cjs']);
+  assert.deepEqual(carvedMissing.missingFiles, ['nope.cjs'], 'carve names requested files absent from the uncapped diff instead of silently dropping them');
+
+  const carvedAll = scoreEvaluator.carveSubsetDiff(ROUND2_UNCAPPED);
+  assert.deepEqual(carvedAll.files, ['app.cjs', 'tail.cjs', 'other.cjs'], 'carve with no file list returns every file in diff order');
+
+  const built = scoreEvaluator.buildSplitSubsetArtifacts({
+    slug: 'split-judge-spec',
+    label: 'supp-a',
+    acs: ACS,
+    criterionIds: ['AC6', 'AC3'],
+    uncappedDiffText: ROUND2_UNCAPPED,
+    files: ['tail.cjs'],
+    criticity: 'strict'
+  });
+  assert.equal(built.valid, true, `subset artifacts build (errors: ${(built.errors || []).join('; ')})`);
+  assert.deepEqual(built.data.acIds, ['AC3', 'AC6'], 'subset criteria follow specification order regardless of listed id order');
+  assert.equal(built.data.criteriaFileName, 'step-5-judge-subset-supp-a.criteria.txt', 'subset criteria file follows the convention name');
+  assert.equal(built.data.diffFileName, 'step-5-judge-subset-supp-a.diff.txt', 'subset diff file follows the convention name');
+  assert.equal(built.data.promptFileName, 'step-5-judge-subset-supp-a.prompt.md', 'subset prompt file follows the convention name');
+  assert.equal(built.data.verdictFileName, 'step-5-judge-subset-supp-a.verdict.json', 'subset verdict file follows the convention name');
+  assert.ok(!built.data.criteriaText.includes('- AC1:'), 'subset criteria artifacts carry no non-subset criteria');
+  assert.ok(!built.data.diffText.includes('a/other.cjs'), 'subset diff artifacts carry no non-requested hunks');
+  assertMatch(built.data.prompt, /One entry per supplied criterion/, 'emitted subset prompt restates the verdict contract');
+
+  const invalidCases = [
+    ['unknown criterion id', { criterionIds: ['AC99'] }],
+    ['duplicate criterion id', { criterionIds: ['AC3', 'AC3'] }],
+    ['empty criterion ids', { criterionIds: [] }],
+    ['unsafe label', { label: '../x' }],
+    ['requested file absent from uncapped diff', { files: ['nope.cjs'] }],
+    ['empty uncapped diff', { uncappedDiffText: '  \n' }]
+  ];
+  for (const [label2, overrides] of invalidCases) {
+    const result = scoreEvaluator.buildSplitSubsetArtifacts({
+      slug: 'split-judge-spec',
+      label: 'supp-a',
+      acs: ACS,
+      criterionIds: ['AC3'],
+      uncappedDiffText: ROUND2_UNCAPPED,
+      files: ['app.cjs'],
+      ...overrides
+    });
+    assert.equal(result.valid, false, `${label2}: rejected`);
+    assert.equal(result.data, null, `${label2}: exact fallback data is null`);
+    assert.ok(Array.isArray(result.errors) && result.errors.length > 0, `${label2}: carries descriptive errors`);
+  }
+});
+
+test('CR-001 round 2 regression: subset CLI emits artifacts and removes stale artifacts on a rejected re-emit', () => {
+  const scriptPath = path.resolve(__dirname, '../skills/sdw-run/scripts/score_evaluator.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-split-subset-cli-'));
+  try {
+    const specPath = path.join(root, 'split-judge-spec.md');
+    fs.writeFileSync(specPath, SPEC_BODY);
+    const uncappedPath = path.join(root, 'step-5-judge-uncapped.diff.txt');
+    fs.writeFileSync(uncappedPath, ROUND2_UNCAPPED);
+    const outDir = path.join(root, 'run');
+    const runSubset = (extra) => spawnSync(process.execPath,
+      [scriptPath, 'subset', '--spec', specPath, '--uncapped', uncappedPath, '--label', 'supp-a', '--ids', 'AC6,AC3', '--files', 'tail.cjs', '--out-dir', outDir, ...extra],
+      { encoding: 'utf8' });
+
+    const ok = runSubset([]);
+    assert.equal(ok.status, 0, `subset CLI exits 0 (stderr: ${ok.stderr || ''})`);
+    const criteriaText = fs.readFileSync(path.join(outDir, 'step-5-judge-subset-supp-a.criteria.txt'), 'utf8');
+    assert.ok(criteriaText.includes('- AC3:') && criteriaText.includes('- AC6:'), 'subset CLI criteria file carries the requested subset');
+    assert.ok(!criteriaText.includes('- AC1:'), 'subset CLI criteria file carries no non-subset criteria');
+    const diffText = fs.readFileSync(path.join(outDir, 'step-5-judge-subset-supp-a.diff.txt'), 'utf8');
+    assert.ok(diffText.includes('a/tail.cjs b/tail.cjs') && !diffText.includes('a/app.cjs b/app.cjs'),
+      'subset CLI diff file carries only the carved file hunks');
+    const promptText = fs.readFileSync(path.join(outDir, 'step-5-judge-subset-supp-a.prompt.md'), 'utf8');
+    assertMatch(promptText, /One entry per supplied criterion/, 'subset CLI prompt restates the verdict contract');
+
+    const rejected = spawnSync(process.execPath,
+      [scriptPath, 'subset', '--spec', specPath, '--uncapped', uncappedPath, '--label', 'supp-a', '--ids', 'AC99', '--out-dir', outDir],
+      { encoding: 'utf8' });
+    assert.equal(rejected.status, 1, `rejected subset re-emit exits 1 (stderr: ${rejected.stderr || ''})`);
+    for (const name of ['step-5-judge-subset-supp-a.criteria.txt', 'step-5-judge-subset-supp-a.diff.txt', 'step-5-judge-subset-supp-a.prompt.md']) {
+      assert.ok(!fs.existsSync(path.join(outDir, name)), `stale ${name} does not survive a rejected subset re-emit`);
+    }
+
+    const okAgain = runSubset([]);
+    assert.equal(okAgain.status, 0, 'subset CLI re-emit succeeds after the rejected attempt');
+    const unreadable = spawnSync(process.execPath,
+      [scriptPath, 'subset', '--spec', specPath, '--uncapped', path.join(root, 'missing.diff.txt'), '--label', 'supp-a', '--ids', 'AC3', '--out-dir', outDir],
+      { encoding: 'utf8' });
+    assert.equal(unreadable.status, 2, `unreadable uncapped input exits 2 (stderr: ${unreadable.stderr || ''})`);
+    assert.ok(!fs.existsSync(path.join(outDir, 'step-5-judge-subset-supp-a.diff.txt')),
+      'stale subset diff does not survive an unreadable-input failure');
+
+    // An artifact path aliased as the --uncapped input is preserved on
+    // failure (it is an input, not a stale output); its sibling artifacts
+    // for the same label are still removed.
+    const okAgain2 = runSubset([]);
+    assert.equal(okAgain2.status, 0, 'subset CLI re-emit succeeds for the aliasing shape');
+    const emittedDiff = path.join(outDir, 'step-5-judge-subset-supp-a.diff.txt');
+    const aliased = spawnSync(process.execPath,
+      [scriptPath, 'subset', '--spec', specPath, '--uncapped', emittedDiff, '--label', 'supp-a', '--ids', 'AC99', '--out-dir', outDir],
+      { encoding: 'utf8' });
+    assert.equal(aliased.status, 1, `aliased-input subset failure exits 1 (stderr: ${aliased.stderr || ''})`);
+    assert.ok(fs.existsSync(emittedDiff), 'subset artifact aliased as an input is preserved on failure');
+    assert.ok(!fs.existsSync(path.join(outDir, 'step-5-judge-subset-supp-a.criteria.txt')),
+      'non-aliased stale subset criteria are still removed on failure');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CR-001 round 2 regression: merge coverage-by-provenance rejects verdicts the part judge could not have seen', () => {
+  const primaryIds = ['AC1', 'AC2'];
+  const suppIds = ['AC3', 'AC4', 'AC5', 'AC6'];
+  const appEvidence = (id) => `app.cjs:1 evidence for ${id}`;
+  const tailEvidence = (id) => `tail.cjs:10 evidence for ${id}`;
+  const mergeProv = (parts, visibleDiffs, uncappedDiffText) => scoreEvaluator.mergeSplitVerdicts(parts, {
+    acs: ACS,
+    visibleDiffs,
+    ...(uncappedDiffText !== undefined ? { uncappedDiffText } : {})
+  });
+  const expectReject = (result, label2, patterns) => {
+    assert.equal(result.valid, false, `${label2}: rejected`);
+    assert.equal(result.data, null, `${label2}: exact fallback data is null`);
+    for (const pattern of patterns) {
+      assert.ok((result.errors || []).some(e => pattern.test(e)),
+        `${label2}: error matches ${pattern} (got: ${(result.errors || []).join('; ')})`);
+    }
+  };
+
+  // Accept: every verified verdict cites a file visible in its part diff,
+  // including the primary head criteria in a truncated visible diff.
+  const accepted = mergeProv(
+    provenanceParts(visiblePart(primaryIds, appEvidence), visiblePart(suppIds, tailEvidence)),
+    [TRUNCATED_APP_DIFF, TAIL_SECTION]
+  );
+  assert.equal(accepted.valid, true, `visible-citation split merges (errors: ${(accepted.errors || []).join('; ')})`);
+  assert.equal(accepted.data.score, 10, 'accepted provenance merge derives exactly 10');
+
+  // Verified citing a file that only sat beyond truncation (supplementary
+  // diff wrongly carved from the capped head): must not count.
+  expectReject(mergeProv(
+    provenanceParts(
+      visiblePart(primaryIds, appEvidence),
+      [...visiblePart(['AC3', 'AC4', 'AC5'], appEvidence), verdictEntry('AC6', 'verified', 'tail.cjs:10 beyond the cap')]
+    ),
+    [TRUNCATED_APP_DIFF, APP_SECTION]
+  ), 'verified beyond truncation', [/AC6/, /visible diff/]);
+
+  // Verified with no file citation at all in a truncated visible diff.
+  expectReject(mergeProv(
+    provenanceParts(
+      [verdictEntry('AC1', 'verified', 'AC1 looks done'), verdictEntry('AC2', 'verified', appEvidence('AC2'))],
+      visiblePart(suppIds, tailEvidence)
+    ),
+    [TRUNCATED_APP_DIFF, TAIL_SECTION]
+  ), 'verified without citation in truncated diff', [/AC1/, /no file visible/]);
+
+  // Verified with no file citation in a complete (non-truncated) diff counts.
+  const noPathFull = mergeProv(
+    provenanceParts(
+      [verdictEntry('AC1', 'verified', 'AC1 looks done'), verdictEntry('AC2', 'verified', appEvidence('AC2'))],
+      visiblePart(suppIds, tailEvidence)
+    ),
+    [APP_SECTION, TAIL_SECTION]
+  );
+  assert.equal(noPathFull.valid, true, 'verified without a file citation counts when the part diff is complete');
+
+  // Verified against an empty visible diff counts for nothing.
+  expectReject(mergeProv(
+    provenanceParts(visiblePart(primaryIds, appEvidence), visiblePart(suppIds, tailEvidence)),
+    ['', TAIL_SECTION]
+  ), 'verified against empty visible diff', [/AC1/, /no hunks|empty/]);
+
+  // Verified citing a line outside the visible hunks of a truncated diff.
+  expectReject(mergeProv(
+    provenanceParts(
+      [verdictEntry('AC1', 'verified', 'app.cjs:999 evidence beyond the visible hunks'), verdictEntry('AC2', 'verified', appEvidence('AC2'))],
+      visiblePart(suppIds, tailEvidence)
+    ),
+    [TRUNCATED_APP_DIFF, TAIL_SECTION]
+  ), 'verified citing a line beyond the visible hunks', [/AC1/, /line outside/]);
+
+  // Failed solely because the hunks were beyond truncation (marker-truncated
+  // visible diff, evidence cites the invisible file): must not silently count.
+  expectReject(mergeProv(
+    provenanceParts(
+      visiblePart(primaryIds, appEvidence),
+      [...visiblePart(['AC3', 'AC4', 'AC5'], appEvidence), verdictEntry('AC6', 'failed', 'tail.cjs does not implement AC6')]
+    ),
+    [APP_SECTION, TRUNCATED_APP_DIFF]
+  ), 'failed beyond truncation in a truncated visible diff', [/AC6/, /beyond truncation/]);
+
+  // Same shape without a marker: the cited file section starts beyond the
+  // 120000-byte cap in the uncapped source supplied to the merge.
+  const beyondCapUncapped = APP_SECTION + sectionDiff('filler.cjs', 'x'.repeat(125000)) + TAIL_SECTION;
+  expectReject(mergeProv(
+    provenanceParts(
+      visiblePart(primaryIds, appEvidence),
+      [...visiblePart(['AC3', 'AC4', 'AC5'], appEvidence), verdictEntry('AC6', 'failed', 'tail.cjs does not implement AC6')]
+    ),
+    [APP_SECTION, APP_SECTION],
+    beyondCapUncapped
+  ), 'failed on a file beyond the cap in the uncapped source', [/AC6/, /beyond truncation/]);
+
+  // Failed with no file citation still counts (fail-closed direction).
+  const failedNoPath = mergeProv(
+    provenanceParts(
+      visiblePart(primaryIds, appEvidence),
+      [...visiblePart(['AC3', 'AC4', 'AC5'], tailEvidence), verdictEntry('AC6', 'failed', 'AC6 behaviour is not present in the subset diff')]
+    ),
+    [TRUNCATED_APP_DIFF, TAIL_SECTION]
+  );
+  assert.equal(failedNoPath.valid, true, 'failed verdict without a file citation still counts');
+  assert.equal(failedNoPath.data.score, 8, 'failed no-citation merge derives exactly 8');
+  assert.equal(failedNoPath.data.verdicts.find(v => v.id === 'AC6').verdict, 'failed', 'the failed verdict is preserved');
+
+  // Failed citing a file absent from a complete subset diff counts (the
+  // behaviour is genuinely missing from what that judge was supplied).
+  const failedAbsent = mergeProv(
+    provenanceParts(
+      visiblePart(primaryIds, appEvidence),
+      [...visiblePart(['AC3', 'AC4', 'AC5'], tailEvidence), verdictEntry('AC6', 'failed', 'missing.cjs does not implement AC6')]
+    ),
+    [TRUNCATED_APP_DIFF, TAIL_SECTION],
+    APP_SECTION + TAIL_SECTION
+  );
+  assert.equal(failedAbsent.valid, true, 'failed verdict citing an absent file in a complete subset diff still counts');
+  assert.equal(failedAbsent.data.score, 8, 'failed absent-file merge derives exactly 8');
+
+  // A truncation marker in the text wins over an explicit truncated:false.
+  expectReject(mergeProv(
+    provenanceParts(
+      [verdictEntry('AC1', 'verified', 'AC1 looks done'), verdictEntry('AC2', 'verified', appEvidence('AC2'))],
+      visiblePart(suppIds, tailEvidence)
+    ),
+    [{ text: TRUNCATED_APP_DIFF, truncated: false }, TAIL_SECTION]
+  ), 'truncation marker overrides truncated:false', [/AC1/, /no file visible/]);
+
+  // criterionIds attestation: a part counts only for criteria it was supplied.
+  expectReject(mergeProv(
+    provenanceParts(visiblePart(primaryIds, appEvidence), visiblePart(suppIds, tailEvidence)),
+    [{ text: TRUNCATED_APP_DIFF, criterionIds: ['AC1'] }, { text: TAIL_SECTION, criterionIds: suppIds }]
+  ), 'part judges a criterion it was not supplied', [/AC2/, /criterionIds/]);
+
+  expectReject(mergeProv(
+    provenanceParts(
+      visiblePart(['AC1', 'AC2', 'AC6'], (id) => id === 'AC6' ? tailEvidence(id) : appEvidence(id)),
+      visiblePart(['AC3', 'AC4', 'AC5'], tailEvidence)
+    ),
+    [
+      { text: APP_SECTION + TAIL_SECTION, criterionIds: ['AC1', 'AC2', 'AC6'] },
+      { text: TAIL_SECTION, criterionIds: ['AC3', 'AC4', 'AC5', 'AC6'] }
+    ]
+  ), 'supplied criterion missing from the part that was supplied it', [/AC6/, /supplied/]);
+
+  // Malformed provenance shapes fail closed.
+  expectReject(mergeProv(
+    provenanceParts(visiblePart(primaryIds, appEvidence), visiblePart(suppIds, tailEvidence)),
+    [TRUNCATED_APP_DIFF]
+  ), 'visibleDiffs length mismatch', [/visibleDiffs/]);
+
+  expectReject(mergeProv(
+    provenanceParts(visiblePart(primaryIds, appEvidence), visiblePart(suppIds, tailEvidence)),
+    [{}, TAIL_SECTION]
+  ), 'visibleDiffs entry without diff text', [/visibleDiffs\[0\]/]);
+
+  // Legacy id-only merge (no visibleDiffs) is unchanged.
+  const legacy = scoreEvaluator.mergeSplitVerdicts(
+    provenanceParts(visiblePart(primaryIds, appEvidence), visiblePart(suppIds, tailEvidence)),
+    { acs: ACS }
+  );
+  assert.equal(legacy.valid, true, 'legacy merge without visibleDiffs remains valid');
+  assert.equal(legacy.data.score, 10, 'legacy merge still derives exactly 10');
+});
+
+test('CR-002 round 2 regression: merge CLI removes a stale --out on every failure shape and enforces --diffs provenance', () => {
+  const scriptPath = path.resolve(__dirname, '../skills/sdw-run/scripts/score_evaluator.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-split-stale-out-'));
+  try {
+    const specPath = path.join(root, 'split-judge-spec.md');
+    fs.writeFileSync(specPath, SPEC_BODY);
+    const partA = path.join(root, 'a.verdict.json');
+    const partB = path.join(root, 'b.verdict.json');
+    fs.writeFileSync(partA, JSON.stringify({ verdicts: ['AC1', 'AC2'].map(id => verdictEntry(id, 'verified', `app.cjs:1 ${id}`)) }));
+    fs.writeFileSync(partB, JSON.stringify({ verdicts: ['AC3', 'AC4', 'AC5', 'AC6'].map(id => verdictEntry(id, 'verified', `tail.cjs:10 ${id}`)) }));
+    const primaryDiff = path.join(root, 'primary.diff.txt');
+    fs.writeFileSync(primaryDiff, TRUNCATED_APP_DIFF);
+    const suppDiff = path.join(root, 'supp.diff.txt');
+    fs.writeFileSync(suppDiff, TAIL_SECTION);
+    const uncappedPath = path.join(root, 'uncapped.diff.txt');
+    fs.writeFileSync(uncappedPath, APP_SECTION + TAIL_SECTION);
+    const outPath = path.join(root, 'merged-verdict.json');
+    const staleOut = () => fs.writeFileSync(outPath, '{"score":10,"stale":true}\n');
+    const mergeWith = (partsArg, diffsArg) => spawnSync(process.execPath,
+      [scriptPath, 'merge', '--spec', specPath, '--parts', partsArg,
+        ...(diffsArg ? ['--diffs', diffsArg, '--uncapped-diff', uncappedPath] : []),
+        '--out', outPath],
+      { encoding: 'utf8' });
+
+    const ok = mergeWith(`${partA},${partB}`, `${primaryDiff},${suppDiff}`);
+    assert.equal(ok.status, 0, `provenance merge CLI exits 0 (stderr: ${ok.stderr || ''})`);
+    assert.equal(JSON.parse(fs.readFileSync(outPath, 'utf8')).score, 10, 'provenance CLI merge derives exactly 10');
+
+    // Rejected merge (supplementary diff wrongly carved from the capped
+    // head, so AC6 cites a file its judge never saw): stale out removed.
+    staleOut();
+    const wrongCarve = mergeWith(`${partA},${partB}`, `${primaryDiff},${primaryDiff}`);
+    assert.equal(wrongCarve.status, 1, `provenance rejection exits 1 (stderr: ${wrongCarve.stderr || ''})`);
+    assert.ok(/AC6/.test(wrongCarve.stderr || '') && /visible diff/.test(wrongCarve.stderr || ''),
+      `rejection names the provenance failure (got: ${wrongCarve.stderr || ''})`);
+    assert.ok(!fs.existsSync(outPath), 'stale merged verdict does not survive a provenance-rejected merge');
+
+    // Rejected merge (overlap): stale out removed.
+    const overlapPath = path.join(root, 'overlap.verdict.json');
+    fs.writeFileSync(overlapPath, JSON.stringify({ verdicts: [verdictEntry('AC1')] }));
+    staleOut();
+    const overlap = mergeWith(`${partA},${overlapPath}`, null);
+    assert.equal(overlap.status, 1, `overlapping merge exits 1 (stderr: ${overlap.stderr || ''})`);
+    assert.ok(!fs.existsSync(outPath), 'stale merged verdict does not survive an overlap-rejected merge');
+
+    // Malformed JSON input (exit 2): stale out removed.
+    const badJsonPath = path.join(root, 'bad.verdict.json');
+    fs.writeFileSync(badJsonPath, '{not json');
+    staleOut();
+    const badJson = mergeWith(`${partA},${badJsonPath}`, null);
+    assert.equal(badJson.status, 2, `malformed JSON exits 2 (stderr: ${badJson.stderr || ''})`);
+    assert.ok(!fs.existsSync(outPath), 'stale merged verdict does not survive a malformed-input failure');
+
+    // Usage error after --out was supplied: stale out removed.
+    staleOut();
+    const usage = spawnSync(process.execPath,
+      [scriptPath, 'merge', '--spec', specPath, '--parts', `${partA},${partB}`, '--out', outPath, '--bogus', 'x'],
+      { encoding: 'utf8' });
+    assert.equal(usage.status, 2, `unknown argument exits 2 (stderr: ${usage.stderr || ''})`);
+    assert.ok(!fs.existsSync(outPath), 'stale merged verdict does not survive a usage failure');
+
+    // --diffs count mismatch (exit 2): stale out removed.
+    staleOut();
+    const mismatch = spawnSync(process.execPath,
+      [scriptPath, 'merge', '--spec', specPath, '--parts', `${partA},${partB}`, '--diffs', primaryDiff, '--out', outPath],
+      { encoding: 'utf8' });
+    assert.equal(mismatch.status, 2, `--diffs count mismatch exits 2 (stderr: ${mismatch.stderr || ''})`);
+    assert.ok(!fs.existsSync(outPath), 'stale merged verdict does not survive a --diffs mismatch');
+
+    // Unreadable diff input (exit 2): stale out removed.
+    staleOut();
+    const unreadable = mergeWith(`${partA},${partB}`, `${primaryDiff},${path.join(root, 'missing.diff.txt')}`);
+    assert.equal(unreadable.status, 2, `unreadable diff input exits 2 (stderr: ${unreadable.stderr || ''})`);
+    assert.ok(!fs.existsSync(outPath), 'stale merged verdict does not survive an unreadable-diff failure');
+
+    // --out aliasing an input path: a usage failure before the inputs are
+    // read preserves the input file, while a rejected merge after the
+    // inputs were read removes the aliased path like any stale output.
+    const partABefore = fs.readFileSync(partA, 'utf8');
+    const aliasUsage = spawnSync(process.execPath,
+      [scriptPath, 'merge', '--spec', specPath, '--parts', `${partA},${partB}`, '--out', partA, '--bogus', 'x'],
+      { encoding: 'utf8' });
+    assert.equal(aliasUsage.status, 2, `aliased --out usage failure exits 2 (stderr: ${aliasUsage.stderr || ''})`);
+    assert.equal(fs.readFileSync(partA, 'utf8'), partABefore, 'input aliased as --out survives a failure before inputs are read');
+
+    const aliasRejected = mergeWith(`${partA},${overlapPath}`, null);
+    // mergeWith writes to outPath, so drive the aliased path explicitly:
+    assert.equal(aliasRejected.status, 1, `aliased sanity merge exits 1 (stderr: ${aliasRejected.stderr || ''})`);
+    const aliasReject = spawnSync(process.execPath,
+      [scriptPath, 'merge', '--spec', specPath, '--parts', `${partA},${overlapPath}`, '--out', partA],
+      { encoding: 'utf8' });
+    assert.equal(aliasReject.status, 1, `aliased --out rejected merge exits 1 (stderr: ${aliasReject.stderr || ''})`);
+    assert.ok(!fs.existsSync(partA), 'input aliased as --out is removed once inputs were read and the merge is rejected');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CR-001 round 2 regression: collectDiff caps while collectUncappedDiff returns the full diff from the same source', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-uncapped-collect-'));
+  try {
+    execSync('git init -q', { cwd: root, stdio: 'ignore' });
+    execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+    execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+    fs.writeFileSync(path.join(root, 'app.cjs'), '// baseline\n');
+    execSync('git add app.cjs', { cwd: root, stdio: 'ignore' });
+    execSync('git commit -qm baseline', { cwd: root, stdio: 'ignore' });
+    const base = execSync('git rev-parse HEAD', { cwd: root, encoding: 'utf8' }).trim();
+    fs.appendFileSync(path.join(root, 'app.cjs'), 'x'.repeat(130000) + '\n+tail beyond the cap\n');
+
+    const capped = scoreEvaluator.collectDiff(root, base);
+    assert.equal(capped.truncated, true, 'collectDiff still flags truncation');
+    assert.ok(capped.bytes > scoreEvaluator.DIFF_BYTE_LIMIT, 'collectDiff records the over-cap byte count');
+    assert.ok(Buffer.byteLength(capped.text, 'utf8') <= scoreEvaluator.DIFF_BYTE_LIMIT + 100, 'collectDiff text stays at the cap plus the marker');
+    assert.ok(!capped.text.includes('tail beyond the cap'), 'capped text does not contain the beyond-cap tail');
+
+    const uncapped = scoreEvaluator.collectUncappedDiff(root, base);
+    assert.equal(uncapped.truncated, false, 'collectUncappedDiff never flags truncation');
+    assert.ok(uncapped.text.includes('tail beyond the cap'), 'uncapped text contains the beyond-cap tail from the same git diff source');
+    assert.equal(uncapped.bytes, Buffer.byteLength(uncapped.text, 'utf8'), 'uncapped byte count matches the full text');
+    assert.ok(uncapped.bytes > scoreEvaluator.DIFF_BYTE_LIMIT, 'uncapped byte count exceeds the cap');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CR-001 round 2 regression: sdw_run Step 5 emits the uncapped diff artifact beside the capped judge diff', () => {
+  const previousEnv = process.env.SDW_JUDGE_COMMAND;
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-split-uncapped-emit-'));
+  try {
+    const specsDir = path.join(root, '.sdw', 'specs');
+    fs.mkdirSync(specsDir, { recursive: true });
+    fs.writeFileSync(path.join(specsDir, 'split-judge-spec.md'), SPEC_BODY);
+    execSync('git init -q', { cwd: root, stdio: 'ignore' });
+    execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+    execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+    fs.writeFileSync(path.join(root, 'app.cjs'), '// baseline\n');
+    execSync('git add .sdw app.cjs', { cwd: root, stdio: 'ignore' });
+    execSync('git commit -qm "baseline"', { cwd: root, stdio: 'ignore' });
+
+    const implScript = [
+      "const fs = require('fs');",
+      "fs.appendFileSync('app.cjs', 'x'.repeat(150000) + '\\n+AC6 tail beyond truncation\\n');",
+      'fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify({',
+      "  taskId: process.env.SDW_TASK_ID,",
+      "  status: 'success',",
+      `  acIds: ${JSON.stringify(AC_IDS)},`,
+      "  filesChanged: ['app.cjs'],",
+      "  tests: [],",
+      "  summary: 'large diff implementation'",
+      '}));'
+    ].join(' ');
+
+    clearJudgeEnv();
+    const exitCode = sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/split-judge-spec.md',
+      skipReview: true,
+      skipPr: true,
+      implementation: {
+        mode: 'command',
+        segregateTests: false,
+        command: `node -e "${implScript.replace(/"/g, '\\"')}"`
+      }
+    });
+    assert.equal(exitCode, 5, 'Step 5 pauses awaiting judgment on the truncated diff');
+
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[5].output.judge.diffTruncated, true, 'judge metadata flags the truncated diff');
+    const uncappedRel = state.steps[5].output.judgeUncappedDiffPath;
+    assert.ok(typeof uncappedRel === 'string' && uncappedRel.endsWith('step-5-judge-uncapped.diff.txt'),
+      `Step 5 output records the uncapped diff path (got: ${uncappedRel})`);
+    const runDir = path.dirname(path.resolve(root, state.steps[5].output.judgePromptPath));
+    const uncappedText = fs.readFileSync(path.resolve(root, uncappedRel), 'utf8');
+    assert.ok(Buffer.byteLength(uncappedText, 'utf8') > scoreEvaluator.DIFF_BYTE_LIMIT, 'emitted uncapped diff exceeds the cap');
+    assert.ok(uncappedText.includes('AC6 tail beyond truncation'), 'emitted uncapped diff contains the beyond-cap tail');
+
+    const cappedText = fs.readFileSync(path.join(runDir, 'step-5-judge.diff.txt'), 'utf8');
+    assert.ok(Buffer.byteLength(cappedText, 'utf8') <= scoreEvaluator.DIFF_BYTE_LIMIT + 100, 'capped judge diff stays at the cap plus the marker');
+    assert.ok(!cappedText.includes('AC6 tail beyond truncation'), 'capped judge diff does not contain the beyond-cap tail');
+
+    const prompt = fs.readFileSync(path.resolve(root, state.steps[5].output.judgePromptPath), 'utf8');
+    assertMatch(prompt, /step-5-judge-uncapped\.diff\.txt/, 'emitted judge prompt names the uncapped artifact');
+    assertMatch(prompt, /never from the capped judge diff/, 'emitted judge prompt forbids carving from the capped diff');
+
+    const merged = scoreEvaluator.mergeSplitVerdicts([
+      { verdicts: [verdictEntry('AC1'), verdictEntry('AC2')], notes: 'primary judge on the visible head' },
+      { verdicts: AC_IDS.slice(2).map(id => verdictEntry(id)), notes: 'supplementary judge on the subset diff' }
+    ], { acs: ACS });
+    assert.equal(merged.valid, true, `subset verdicts merge (errors: ${(merged.errors || []).join('; ')})`);
+    const verdictRel = 'merged-split-verdict.json';
+    fs.writeFileSync(path.join(root, verdictRel), JSON.stringify(merged.data, null, 2));
+    const submitExit = sdwRun.cmdScoreSubmit({ root, runId: state.runId, verdictPath: verdictRel });
+    assert.equal(submitExit, 0, 'score submit accepts the merged split verdict');
+    const submitted = stateManager.loadRunState(root, state.runId);
+    assert.ok(typeof submitted.steps[5].output.judgeUncappedDiffPath === 'string'
+      && submitted.steps[5].output.judgeUncappedDiffPath.endsWith('step-5-judge-uncapped.diff.txt'),
+      'submitted Step 5 output carries the uncapped diff path through');
+  } finally {
+    if (previousEnv !== undefined) process.env.SDW_JUDGE_COMMAND = previousEnv;
+    else clearJudgeEnv();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -2194,6 +2194,17 @@ function cmdRun(options) {
       fs.mkdirSync(judgePaths.dir, { recursive: true });
       fs.writeFileSync(judgePaths.promptFileAbs, judgeBundle.prompt, 'utf8');
       fs.writeFileSync(judgePaths.diffFileAbs, judgeDiff.text || '', 'utf8');
+      // Spec 00119 round 2: the capped judge diff above can never be the
+      // carve source for split-judge subsets. When truncated, freeze the
+      // full uncapped diff beside it at Step 5 capture time so subset
+      // diffs are carved from this artifact instead of a later
+      // regeneration that could drift with HEAD or the worktree.
+      let uncappedDiffRel = null;
+      if (judgeBundle.diffTruncated && typeof scoreEvaluator.collectUncappedDiff === 'function') {
+        const uncappedDiff = scoreEvaluator.collectUncappedDiff(targetRoot, state.baseCommit);
+        fs.writeFileSync(judgePaths.uncappedDiffFileAbs, uncappedDiff.text || '', 'utf8');
+        uncappedDiffRel = judgePaths.uncappedDiffFileRel;
+      }
       fs.writeFileSync(judgePaths.criteriaFileAbs, judgeBundle.criteriaText, 'utf8');
 
       judgeMeta = {
@@ -2260,6 +2271,7 @@ function cmdRun(options) {
           dispatchedAt: continuingSubagentWait ? priorScoring.dispatchedAt : new Date().toISOString(),
           judgePromptPath: judgePaths.promptFileRel,
           judgeVerdictPath: judgePaths.verdictFileRel,
+          ...(uncappedDiffRel ? { judgeUncappedDiffPath: uncappedDiffRel } : {}),
           judgeAcIds: specAcs.map(ac => ac.id),
           judgeResolution: isSubagent ? 'subagent' : 'host',
           judgeTimedOut: false,
@@ -2281,6 +2293,7 @@ function cmdRun(options) {
           console.log(`Judge context is fenced to the acceptance criteria and the generated diff only (${judgeBundle.diffBytes} bytes${judgeBundle.diffTruncated ? ', truncated' : ''}).`);
           console.log(`  Prompt:  ${judgePaths.promptFileRel}`);
           console.log(`  Verdict: ${judgePaths.verdictFileRel}`);
+          if (uncappedDiffRel) console.log(`  Uncapped diff (split-judge carve source, never the capped diff above): ${uncappedDiffRel}`);
           console.log(`\nJudge each criterion against the diff, write the verdict JSON, then submit it with:`);
           console.log(`  node "${runCommandPath()}" score submit --run-id ${state.runId} --verdict <verdictFile>${followUpRootFlag(targetRoot)}`);
         }
@@ -2290,6 +2303,7 @@ function cmdRun(options) {
           currentStep: 5,
           judgePromptPath: judgePaths.promptFileRel,
           judgeVerdictPath: judgePaths.verdictFileRel,
+          ...(uncappedDiffRel ? { judgeUncappedDiffPath: uncappedDiffRel } : {}),
           envelope: envelope || undefined
         };
         return 5;
@@ -2333,6 +2347,7 @@ function cmdRun(options) {
       judgeResolution,
       judgePromptPath: judgePaths.promptFileRel,
       judgeVerdictPath: judgePaths.verdictFileRel,
+      ...(fs.existsSync(judgePaths.uncappedDiffFileAbs) ? { judgeUncappedDiffPath: judgePaths.uncappedDiffFileRel } : {}),
       judgeAcIds: judgeCriteria.map(ac => ac.id),
       judgedAt: new Date().toISOString()
     };
@@ -4530,6 +4545,7 @@ function cmdScoreSubmit(options) {
     judgeResolution: 'submitted',
     judgePromptPath: priorOutput.judgePromptPath || null,
     judgeVerdictPath: priorOutput.judgeVerdictPath || null,
+    ...(priorOutput.judgeUncappedDiffPath ? { judgeUncappedDiffPath: priorOutput.judgeUncappedDiffPath } : {}),
     judgedAt: new Date().toISOString(),
     ...(judgeTimeoutWarning ? { judgeTimeoutWarning } : {})
   };
