@@ -102,6 +102,13 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00102 | 00102-us-132-review-fix-fence-rejects-regress | Review-fix fence rejects regression test files omitted from fixer envelope | completed | medium | github | 2026-12-13 | PASS | - |
 | 00103 | 00103-us-133-fixer-brief-omits-verification-p | Fixer brief omits verification.passed evidence schema required by fix-finish | completed | medium | github | 2026-12-13 | PASS | - |
 | 00104 | 00104-us-134-constitution-area-inference-misa | Constitution area inference misassigns specs by incidental title keywords | completed | medium | github | 2026-12-13 | PASS | - |
+| 00105 | 00105-us-141-improve-spec-brief-quality-so-im | Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit | pending | medium | github | 2026-12-13 | PASS | - |
+| 00106 | 00106-us-142-raise-default-conformance-gate-s | Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs) | pending | medium | github | 2026-12-13 | PASS | - |
+| 00107 | 00107-us-145-retro-retro-001-sdw-batch-resume | Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip | pending | medium | github | 2026-12-13 | PASS | - |
+| 00108 | 00108-us-146-retro-retro-002-sdw-ship-pr-merg | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) | pending | medium | github | 2026-12-13 | PASS | - |
+| 00109 | 00109-us-147-retro-retro-003-close-verified-d | Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge | pending | medium | github | 2026-12-13 | PASS | - |
+| 00110 | 00110-us-148-retro-retro-004-host-agents-md-a | Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change) | pending | medium | github | 2026-12-13 | PASS | - |
+| 00111 | 00111-us-149-retro-retro-005-document-review | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols | pending | medium | github | 2026-12-13 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

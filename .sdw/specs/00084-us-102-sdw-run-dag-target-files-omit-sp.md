@@ -3,7 +3,7 @@ id: "102"
 slug: 00084-us-102-sdw-run-dag-target-files-omit-sp
 title: "sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs"
 source: github
-type: feature
+type: bugfix
 status: ready-to-implement
 specDate: 2026-11-30
 ---
