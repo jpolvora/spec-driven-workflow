@@ -977,12 +977,14 @@ function executeQueue(manifest, config, options) {
     // Re-check the registry per item so a spec completed since the manifest was
     // created is never implemented twice, including on resume. A recorded run
     // reconciles first (RETRO-001): Step 6 writes the registry `completed`
-    // before Step 8, so a paused/in-progress run must delegate `sdw-run resume`
-    // and a completed run must reconcile, never skip past delivery. The
-    // registry skip applies only to items with no open run.
+    // before Step 8, so a paused/in-progress run must delegate `sdw-run resume`,
+    // a completed run must reconcile, and a failed run must be delegated again
+    // with its recorded runId rather than masked as `already_implemented`.
+    // The registry skip applies only to items with no open run.
     const priorRunState = readRunState(config, item.runId);
+    const openRunStatuses = ['paused', 'in_progress', 'completed', 'failed'];
     const hasOpenRun = Boolean(item.runId) && (
-      (priorRunState && ['paused', 'in_progress', 'completed'].includes(priorRunState.status))
+      (priorRunState && openRunStatuses.includes(priorRunState.status))
       || ['in_progress', 'awaiting_implementation', 'awaiting_judgment'].includes(item.status)
     );
     if (!hasOpenRun && item.status !== 'already_implemented' && implemented.has(item.slug)) {

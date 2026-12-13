@@ -6,7 +6,9 @@
 // run paused after Step 6 (Step 7 judgment pause) must still be delegated
 // through `sdw-run resume` on batch resume; it must never be skipped past
 // delivery as `already_implemented`. The registry skip applies only to
-// items with no open run.
+// items with no open run. A `failed` recorded run is treated the same way
+// (CR-002): it must be delegated again with its recorded runId, never
+// masked as `already_implemented` with the failure dropped.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -279,6 +281,68 @@ test('resume: a registry-completed item with no open run is still skipped', () =
     assert.equal(updated.queue[0].status, 'already_implemented');
     assert.match(updated.queue[0].skipReason, /already implemented/);
     assert.equal(updated.queue[1].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('resume: a failed run is delegated again before the registry skip, never masked as already_implemented', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-failed' }, config });
+    manifest.status = 'halted';
+    manifest.queue[0].status = 'failed';
+    manifest.queue[0].runId = 'run-failed';
+    manifest.queue[0].error = 'step 8 exploded';
+    queue.saveManifest(config, manifest);
+    // The run failed after Step 6, so the registry already reads completed.
+    writeState(root, 'run-failed', 'failed');
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+
+    const calls = [];
+    let alphaAttempts = 0;
+    const invoke = ({ runId }) => {
+      calls.push(runId);
+      if (runId === 'run-failed') {
+        alphaAttempts += 1;
+        if (alphaAttempts === 1) {
+          writeState(root, runId, 'failed');
+          return 1;
+        }
+        writeState(root, runId, 'completed', { deliveryCommit: 'failed-then-done' });
+        return 0;
+      }
+      writeState(root, runId, 'paused');
+      return 4;
+    };
+
+    // First resume: the failed run is re-delegated and fails again, so the
+    // failure stays visible instead of becoming already_implemented exit 0.
+    const first = captureLogs(() => queue.resumeBatch('batch-failed', { root, noSync: true, _invoke: invoke }));
+    assert.equal(first.result, 1, 'a re-delegated run that fails again halts the queue with failure');
+    assert.deepEqual(calls, ['run-failed'], 'only the failed recorded run is delegated; beta is not reached');
+    let updated = queue.loadManifest(config, 'batch-failed');
+    assert.equal(updated.status, 'halted');
+    assert.equal(updated.queue[0].status, 'failed',
+      'a failed recorded run is never rewritten as already_implemented');
+    assert.match(updated.queue[0].error, /exited with code 1/);
+    assert.equal(updated.queue[1].status, 'pending');
+
+    // Second resume: the same recorded run now completes through delivery.
+    const second = captureLogs(() => queue.resumeBatch('batch-failed', { root, noSync: true, _invoke: invoke }));
+    assert.equal(second.result, 4, 'the queue advances past alpha and pauses on beta');
+    assert.equal(calls.length, 3, 'alpha is delegated on each resume before beta is reached');
+    assert.deepEqual(calls.slice(0, 2), ['run-failed', 'run-failed'],
+      'the failed run is delegated again with its recorded runId before beta');
+    updated = queue.loadManifest(config, 'batch-failed');
+    assert.equal(updated.queue[0].status, 'completed');
+    assert.equal(updated.queue[0].runId, 'run-failed');
+    assert.equal(updated.queue[0].deliveryCommit, 'failed-then-done');
+    assert.equal(updated.queue[0].error, null);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
