@@ -7,7 +7,7 @@ sourceIssue: 141
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/141
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit
@@ -118,6 +118,7 @@ Reviewed existing workspace implementations and tracker references prior to spec
 ## Notes
 
 - Imported from github as item #141.
+- Review-fix round 1: `sdw-spec import --candidate <retro-candidate.json>` (plus repeatable `--invariants-touched` / `--known-consumers` flags) now reaches the import lift, so retro hints are reachable from the shipped CLI (CR-001). Untouched import scaffold prompts are flagged by authoring validation as `invariants-scaffold` instead of counting as filled facts, while missing or empty sections remain errors (CR-002). `sdw-rules audit-spec` mirrors the validate gate applicability signal and warns on applicable imported specs without the section (CR-003).
 - All helper scripts and tooling anchors must use Node.js CommonJS (.cjs) using standard library modules only.
 - Adhere strictly to the 3-Tier skill authoring standard and EARS acceptance criteria conventions.
 

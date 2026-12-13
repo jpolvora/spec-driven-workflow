@@ -192,7 +192,10 @@ function renderTaskPrompt(options) {
 
   if (role === 'test_author') {
     prompt += `## Test Authoring Instructions\n`;
-    prompt += `Write failing tests strictly asserting assigned acceptance criteria without modifying production code.\n\n`;
+    prompt += `Write failing tests strictly asserting assigned acceptance criteria without modifying production code.\n`;
+    prompt += `- For stateful specs (persisted state or multi-step lifecycles), write adversarial sequence tests covering multi-attempt/repeated attempts with distinct errors, failure recorded after completion (failure-after-completion/failure-after-success), read-only inputs, and legacy records predating any new marker/tag.\n`;
+    prompt += `- Derive at least one test from a named consumer/producer outside the spec's own files when the spec or the invariant sweep names one.\n`;
+    prompt += `- Negative tests must pin the exact expected fallback value: assert the exact fallback, not only a notEqual inequality check against the wrong outcome.\n\n`;
   } else if (role === 'implementation') {
     prompt += `## Implementation Instructions\n`;
     if (enableTestingFeatures) {
@@ -200,6 +203,13 @@ function renderTaskPrompt(options) {
     } else {
       prompt += `Satisfy assigned acceptance criteria directly in accordance with sdw-rules.\n\n`;
     }
+  }
+
+  if (role === 'implementation') {
+    prompt += `## Invariant Sweep (sdw-rules)\n`;
+    prompt += `Before coding, run a mandatory invariant sweep: grep the repository (including other skills) for producers and consumers of every touched field/symbol, sibling writers of shared state files, and ordering metadata that selection logic depends on. Cover legacy-data handling when persisted formats change.\n`;
+    prompt += `When the change alters general inference, mapping, parsing, or classification logic, run a differential/corpus check over in-repo fixtures/specs and report the diff count.\n`;
+    prompt += `Your evidence \`summary\` must list invariants considered and sibling writers checked (and the differential diff count when applicable).\n\n`;
   }
 
   prompt += `## Implementation Rules (sdw-rules)\n`;
@@ -251,7 +261,9 @@ function renderTaskPrompt(options) {
   prompt += `- \`acIds\`: the assigned criteria this task satisfies.\n`;
   prompt += `- \`filesChanged\`: project-relative paths you actually modified or created${refineMode ? '; \`[]\` is required when the refinement changed nothing' : ''}.\n`;
   prompt += `- \`tests\`: only commands you actually ran, with their real result; \`[]\` when nothing is testable. Each entry must be \`{"name": "...", "status": "passed|failed|skipped", "command": "...", "result": "..."}\` with a non-empty \`name\` and \`status\` one of \`passed\` | \`failed\` | \`skipped\`. Record TDD red runs and other failing runs honestly as \`failed\`; never omit a failing run or mark it \`passed\`.\n`;
-  prompt += `- \`summary\`: one or two sentences describing what changed.\n\n`;
+  prompt += role === 'implementation'
+    ? `- \`summary\`: one or two sentences describing what changed; the summary must also list invariants considered and sibling writers checked (and the differential diff count when applicable).\n\n`
+    : `- \`summary\`: one or two sentences describing what changed.\n\n`;
 
   prompt += `## Report Contract\n`;
   prompt += `Reply to the parent agent with a compact report, not code and not logs:\n`;

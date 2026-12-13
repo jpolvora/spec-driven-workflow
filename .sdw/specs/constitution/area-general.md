@@ -77,4 +77,5 @@ dispatch, and model configuration.
 | 00102 | Review-fix fence rejects regression test files omitted from fixer envelope |
 | 00104 | Constitution area inference misassigns specs by incidental title keywords |
 | 00101 | Run state status stays failed after successful direct ship and merge |
+| 00105 | Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit |
 <!-- /sdw-constitution:managed -->

@@ -853,6 +853,8 @@ The coordinates are the source of truth for the SCM closing reference.
 - Spec 00051 defined the issue linkage.
 ## Acceptance Criteria
 - AC1: The system shall validate the coordinate shapes.
+## Invariants & Edge Cases
+n/a because coordinate shapes are validated from frontmatter alone and touch no persisted state, shared files, or sibling writers.
 ## Notes
 None.
 ## Out of Scope

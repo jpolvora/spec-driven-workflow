@@ -574,6 +574,12 @@ function buildFixerPrompt(options = {}) {
     lines.push('');
   });
 
+  lines.push('## Post-Fix Re-Audit & Regression Tests');
+  lines.push('- After applying the fix, perform a post-fix re-audit: re-check the producers and consumers of every changed field/behavior, scoped to the fix delta (not the whole repository).');
+  lines.push('- Add regression tests per finding: at least one regression test per finding, covering the fixed behavior.');
+  lines.push('- The evidence `summary` must state which neighboring writers/consumers were re-checked (the sibling writers and producers/consumers re-audited for the fix delta).');
+  lines.push('');
+
   lines.push('## Instructions');
   lines.push('1. Surgically edit only the permitted target files to resolve the reported findings.');
   lines.push('2. Run verification checks to confirm fixes are correct and no regressions exist.');
@@ -597,6 +603,7 @@ function buildFixerPrompt(options = {}) {
   lines.push('- "modifiedFiles": list every file you modified (must stay inside the scope fence above).');
   lines.push('- "findingsFixed": list the finding ids you fixed.');
   lines.push('- "verification": { "passed": true, "commands": [...] } where passed must be exactly true and commands lists each verification command you ran; fix-finish refuses to commit otherwise (evidence.verification.passed must be true).');
+  lines.push('- "summary": state which neighboring writers/consumers were re-checked in the post-fix re-audit (sibling writers/producers re-audited for the fix delta).');
 
   return lines.join('\n');
 }
