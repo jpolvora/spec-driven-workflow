@@ -348,6 +348,41 @@ test('resume: a failed run is delegated again before the registry skip, never ma
   }
 });
 
+test('resume: an already_implemented item with a paused recorded run is resumed, not skipped again', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-incident' }, config });
+    manifest.status = 'paused';
+    manifest.queue[0].status = 'already_implemented';
+    manifest.queue[0].runId = 'run-incident';
+    manifest.queue[0].skipReason = 'already implemented (index.specs.md status: completed)';
+    queue.saveManifest(config, manifest);
+    writeState(root, 'run-incident', 'paused');
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+    const calls = [];
+    const { result } = captureLogs(() => queue.resumeBatch('batch-incident', {
+      root,
+      noSync: true,
+      _invoke: ({ runId, resume }) => {
+        calls.push({ runId, resume });
+        writeState(root, runId, 'completed', { deliveryCommit: 'incident-done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+    assert.deepEqual(calls[0], { runId: 'run-incident', resume: true });
+    const updated = queue.loadManifest(config, 'batch-incident');
+    assert.equal(updated.queue[0].status, 'completed');
+    assert.equal(updated.queue[0].skipReason, null);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('resume: an unknown batch id is rejected without delegating anything', () => {
   const { root } = setup();
   try {

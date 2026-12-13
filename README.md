@@ -453,7 +453,7 @@ node skills/sdw-batch/scripts/sdw_batch.cjs resume [batchId]
 node skills/sdw-batch/scripts/sdw_batch.cjs status [batchId]
 ```
 
-Queue state lives in `.sdw/state/batch-{batchId}.json`. Dispatch (`4`) and judgment (`5`) pauses stop the loop; the host agent drives the paused run and then resumes the queue. Specifications already recorded as `completed` or `archived` in `index.specs.md` are skipped, so a queue never re-implements delivered work.
+Queue state lives in `.sdw/state/batch-{batchId}.json`. Dispatch (`4`) and judgment (`5`) pauses stop the loop; the host agent drives the paused run and then resumes the queue. Specifications recorded as `completed` or `archived` in `index.specs.md` are skipped only when the item records no open run; an item whose recorded run is `paused`, `in_progress`, or `completed` is resumed or reconciled first (a `failed` run is delegated again), so a queue never skips past delivery or masks a failure as implemented.
 
 A batch never refines a delivered specification. Refinement is an explicit single-spec call: `sdw-run run <spec> --second-pass` (alias `--refine`) audits what was delivered, fills acceptance criteria that are missing or drifted from the spec, applies clear simplifications, always writes a `{slug}-refine.md` report, commits only when the pass changed code, and reaches `sdw-ship-pr` only when that commit exists.
 
