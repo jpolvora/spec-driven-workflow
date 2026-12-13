@@ -7,7 +7,7 @@ sourceIssue: 134
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/134
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Constitution area inference misassigns specs by incidental title keywords
