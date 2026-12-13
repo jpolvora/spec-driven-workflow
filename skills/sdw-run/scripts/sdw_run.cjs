@@ -109,6 +109,7 @@ function parseArgs(args) {
     json: false,
     latest: false,
     unattended: false,
+    interactive: false,
     skipSecurity: false,
     sandbox: false,
     noWorktrees: false,
@@ -143,8 +144,8 @@ function parseArgs(args) {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--json') result.json = true;
-    else if (arg === '--unattended') result.unattended = true;
-    else if (arg === '--interactive') result.unattended = false;
+    else if (arg === '--unattended') { result.unattended = true; result.interactive = false; }
+    else if (arg === '--interactive') { result.unattended = false; result.interactive = true; }
     else if (arg === '--skip-security') result.skipSecurity = true;
     else if (arg === '--no-worktrees') result.noWorktrees = true;
     else if (arg === '--worktrees') result.worktrees = true;
@@ -4876,6 +4877,23 @@ function cmdReviewFixFinish(options) {
   return 0;
 }
 
+// Read one line from stdin synchronously, byte at a time so a piped
+// multi-promote keeps later answer lines for later prompts. EOF yields ''.
+function readStdinLine() {
+  const chunks = [];
+  const buffer = Buffer.alloc(1);
+  try {
+    for (;;) {
+      const bytesRead = fs.readSync(0, buffer, 0, 1, null);
+      if (bytesRead === 0) break;
+      const ch = buffer.toString('utf8');
+      if (ch === '\n') break;
+      chunks.push(ch);
+    }
+  } catch (e) {}
+  return chunks.join('');
+}
+
 function cmdSandbox(options) {
   const sourceRoot = options.root ? path.resolve(options.root) : process.cwd();
   const action = String((options.specPaths && options.specPaths[0]) || options.target || 'list').trim().split(/\s+/)[0] || 'list';
@@ -4980,6 +4998,7 @@ function cmdSandbox(options) {
       console.log(`[sandbox] Promotion outcome for run "${runId}" on feature branch "${outcomeFeatureBranch(runId, result)}": ${status}`);
     };
     const results = [];
+    const promptedRunIds = new Set();
     let dryRunFailed = false;
     for (let index = 0; index < runIds.length; index++) {
       const runId = runIds[index];
@@ -4996,6 +5015,35 @@ function cmdSandbox(options) {
         }
         if (result && (result.dryRun || result.status === 'dry-run')) {
           printOutcome(runId, 'dry-run', result);
+        } else if (result && (result.promoteStatus === 'ship-ready' || result.status === 'ship-ready')) {
+          // A repeat occurrence (already promoted, or already prompted in
+          // this invocation) never prompts again: re-prompting would consume
+          // the next run's piped answer and misalign the sequence.
+          const skipPrompt = Boolean(result.alreadyPromoted) || promptedRunIds.has(runId);
+          const canPrompt = !skipPrompt && !options.unattended && (Boolean(options.interactive) || Boolean(process.stdin && process.stdin.isTTY));
+          if (!canPrompt) {
+            if (!skipPrompt) {
+              console.log(`[sandbox] Sandbox clone kept for run "${runId}". To remove it later, run: node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id ${runId}`);
+            }
+          } else {
+            promptedRunIds.add(runId);
+            process.stdout.write(`Remove the sandbox clone for run "${runId}" now? [y/N] (default: no) `);
+            const answer = readStdinLine().trim().toLowerCase();
+            if (/^y(es)?$/.test(answer)) {
+              try {
+                sandbox.cleanSandbox(sourceRoot, runId, sandboxDir);
+              } catch (cleanErr) {
+                console.error(`[sandbox] ${cleanErr.message}`);
+                for (const laterRunId of runIds.slice(index + 1)) {
+                  printOutcome(laterRunId, 'not-attempted');
+                }
+                return 1;
+              }
+              console.log(`[sandbox] Removed clone for run "${runId}". Report kept at ${sandbox.normalizePath(path.relative(sourceRoot, sandbox.getReportPath(sourceRoot, runId, sandboxDir)))}.`);
+            } else {
+              console.log(`[sandbox] Kept sandbox clone for run "${runId}". To remove it later, run: node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id ${runId}`);
+            }
+          }
         }
       } catch (err) {
         console.error(`[sandbox] ${err.message}`);
