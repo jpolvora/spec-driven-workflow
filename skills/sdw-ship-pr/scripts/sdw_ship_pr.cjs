@@ -2260,6 +2260,12 @@ async function runShipPr(options = {}, customExecutor = null) {
 
           stateData.pullRequest = report.pullRequest;
           stateData.shipStatus = report.shipStatus;
+          // Mirror steps[8].output.merge at top level (same `|| null` shape):
+          // sdw-batch reconciliation reads state.merge.ok, so a steps-only
+          // observed merge left the top level stale ok:false after a direct
+          // invocation. Unconditional assignment also clears a stale refusal
+          // when this invocation records no merge.
+          stateData.merge = report.merge || null;
           if (report.branchingSync) stateData.branchingSync = report.branchingSync;
           if (report.merge && report.merge.ok === true) {
             stateData.status = 'completed';

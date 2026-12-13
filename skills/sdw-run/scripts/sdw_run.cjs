@@ -590,15 +590,21 @@ function isAutonomousDelivery(config) {
 // that exact shape on every re-drive, so treating it as pending would
 // re-drive Step 8 forever. ok therefore decides, not requested/attempted.
 // Legacy records predating both markers carry no proven pending delivery.
+// Mirror divergence: an observed merge (shipStatus delivered and
+// merge.ok === true in either mirror) settles the run before the ok:false
+// check. A direct sdw-ship-pr invocation predating top-level merge
+// mirroring wrote the observed merge only to steps[8].output.merge, leaving
+// top-level merge.ok stale false; re-driving would attack an already-merged
+// PR. An explicit review_pending/awaiting_merge shipStatus in either mirror
+// still re-drives: that marker, not the merge record, is the pending fact.
 function hasPendingShipDelivery(state) {
   if (!state || typeof state !== 'object') return false;
-  const sources = [state, state.steps && state.steps[8] && state.steps[8].output];
-  return sources.some((source) => {
-    if (!source || typeof source !== 'object') return false;
-    if (source.shipStatus === 'review_pending' || source.shipStatus === 'awaiting_merge') return true;
-    const merge = source.merge;
-    return Boolean(merge && typeof merge === 'object' && merge.ok === false);
-  });
+  const sources = [state, state.steps && state.steps[8] && state.steps[8].output]
+    .filter((source) => source && typeof source === 'object');
+  if (sources.some((source) => source.shipStatus === 'review_pending' || source.shipStatus === 'awaiting_merge')) return true;
+  if (sources.some((source) => source.shipStatus === 'delivered'
+    && source.merge && typeof source.merge === 'object' && source.merge.ok === true)) return false;
+  return sources.some((source) => source.merge && typeof source.merge === 'object' && source.merge.ok === false);
 }
 
 // Spec 00071 AC4: fail closed. When any delivery gate fails, the orchestrator

@@ -11,7 +11,8 @@
 // but never applied (review convergence disabled, no pull request, SCM
 // provider disabled) and is NOT pending: producers re-record that shape on
 // every re-drive, so it must stay a no-op. A run with `shipStatus:
-// delivered` and an observed merge stays a no-op.
+// delivered` and an observed merge stays a no-op, including when only one
+// mirror observed it and the other still carries stale `ok: false`.
 //
 // Expected (issue #171):
 // - completed + review_pending -> resume invokes sdw-ship-pr instead of
@@ -528,8 +529,13 @@ test('CR-001 sweep: hasPendingShipDelivery truth table over shipStatus x merge.o
   assert.equal(pending(undefined), false, 'undefined state is a no-op');
 
   // Mirror cells: either mirror proving pending re-drives (one re-drive, after
-  // which sdw-run rewrites both mirrors); a settled mirror never cancels a
-  // pending one, and ok:null in a single mirror is still just ok:null.
+  // which sdw-run rewrites both mirrors); ok:null in a single mirror is still
+  // just ok:null. Two cells flipped from the earlier sweep (explicitly): an
+  // observed merge (delivered + ok:true in either mirror) now settles a
+  // divergent ok:false mirror, because direct sdw-ship-pr invocations wrote
+  // the observed merge only to steps[8].output.merge and left the other
+  // mirror stale false; re-driving would attack an already-merged PR. An
+  // explicit pending shipStatus in either mirror still re-drives.
   assert.equal(pending(both(
     { shipStatus: 'review_pending' },
     { shipStatus: 'delivered', merge: MERGE_OBSERVED }
@@ -541,11 +547,11 @@ test('CR-001 sweep: hasPendingShipDelivery truth table over shipStatus x merge.o
   assert.equal(pending(both(
     { shipStatus: 'delivered', merge: { requested: true, attempted: true, ok: false } },
     { shipStatus: 'delivered', merge: MERGE_OBSERVED }
-  )), true, 'top-level-only ok:false re-drives over an observed Step 8 mirror');
+  )), false, 'FLIPPED: top-level-only stale ok:false is settled by an observed Step 8 merge (delivered in both mirrors)');
   assert.equal(pending(both(
     { shipStatus: 'delivered', merge: MERGE_OBSERVED },
     { shipStatus: 'delivered', merge: { requested: true, attempted: true, ok: false } }
-  )), true, 'Step 8-only ok:false re-drives over an observed top-level mirror');
+  )), false, 'FLIPPED: Step 8-only stale ok:false is settled by an observed top-level merge (delivered in both mirrors)');
   assert.equal(pending(both(
     { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: null } },
     { shipStatus: 'delivered' }
@@ -554,4 +560,166 @@ test('CR-001 sweep: hasPendingShipDelivery truth table over shipStatus x merge.o
     { shipStatus: 'delivered' },
     { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: null } }
   )), false, 'Step 8-only ok:null with a markerless top-level mirror is a no-op');
+
+  // Divergent ok:false vs ok:null (neither mirror observed): still pending.
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: { requested: true, attempted: true, ok: false } },
+    { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: null } }
+  )), true, 'top-level ok:false re-drives over a divergent ok:null Step 8 mirror (no observed merge)');
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: null } },
+    { shipStatus: 'delivered', merge: { requested: true, attempted: true, ok: false } }
+  )), true, 'Step 8 ok:false re-drives over a divergent ok:null top-level mirror (no observed merge)');
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: MERGE_OBSERVED },
+    { shipStatus: 'delivered', merge: { requested: true, attempted: false, ok: null } }
+  )), false, 'an observed merge settles a divergent ok:null mirror');
+
+  // Explicit pending shipStatus still wins over an observed merge elsewhere.
+  assert.equal(pending(both(
+    { shipStatus: 'delivered', merge: MERGE_OBSERVED },
+    { shipStatus: 'review_pending' }
+  )), true, 'Step 8-only review_pending re-drives over an observed top-level merge');
+  assert.equal(pending(both(
+    { shipStatus: 'awaiting_merge', merge: MERGE_OBSERVED },
+    { shipStatus: 'awaiting_merge', merge: MERGE_OBSERVED }
+  )), true, 'awaiting_merge re-drives even with merge.ok:true (explicit pending marker decides)');
+
+  // Legacy one-mirror-missing shapes.
+  assert.equal(pending({ shipStatus: 'delivered', merge: MERGE_OBSERVED }),
+    false, 'top-level-only observed merge (no Step 8 output) is a no-op');
+  assert.equal(pending({ steps: { 8: { output: { shipStatus: 'delivered', merge: { requested: true, attempted: true, ok: false } } } } }),
+    true, 'Step 8-only ok:false (no top-level markers) re-drives');
+  assert.equal(pending({ steps: { 8: { output: { shipStatus: 'review_pending' } } } }),
+    true, 'Step 8-only review_pending (no top-level markers) re-drives');
+  assert.equal(pending({ shipStatus: 'delivered', merge: { requested: true, attempted: true, ok: false }, steps: {} }),
+    true, 'top-level-only ok:false (no Step 8 output) re-drives');
+});
+
+// Divergent-mirror regression (PR #177 thread): a successful direct
+// sdw-ship-pr invocation wrote the observed merge only to steps[8].output,
+// leaving top-level merge.ok stale false with shipStatus delivered in both
+// mirrors. Resume must treat the observed merge as settled, not re-drive
+// ship against the already-merged PR.
+test('AC1 divergent mirrors: steps-only observed merge with stale top-level ok:false is an exact no-op on resume', (t) => {
+  const ctx = makeProject(t, {
+    config: AUTONOMOUS,
+    reports: [deliveredMergedReport()],
+    initial: {
+      shipStatus: 'delivered',
+      merge: { requested: true, attempted: true, ok: false, reason: 'merge refused: checks pending' }
+    }
+  });
+  const divergent = ctx.state();
+  divergent.steps[8].output.merge = MERGE_OBSERVED;
+  stateManager.saveRunState(ctx.root, divergent);
+
+  const { code, output } = ctx.resume();
+
+  assert.equal(code, 0, output);
+  assert.equal(ctx.readArgvs().length, 0, 'exact fallback: an observed merge in either mirror settles the run');
+  const state = ctx.state();
+  assert.equal(state.status, 'completed', 'the exact fallback status is completed');
+  assert.equal(state.steps[8].output.merge.ok, true, 'precondition: the Step 8 mirror observed the merge');
+  assert.equal(state.merge.ok, false, 'the no-op leaves the stale top-level mirror untouched');
+  assert.equal(state.steps[8].completedAt, STEP_COMPLETED_AT[8], 'Step 8 keeps its exact completedAt (not re-executed)');
+});
+
+test('AC1 divergent mirrors: top-level-only observed merge with stale Step 8 ok:false is an exact no-op on resume', (t) => {
+  const ctx = makeProject(t, {
+    config: AUTONOMOUS,
+    reports: [deliveredMergedReport()],
+    initial: {
+      shipStatus: 'delivered',
+      merge: { requested: true, attempted: true, ok: false, reason: 'merge refused: checks pending' }
+    }
+  });
+  const divergent = ctx.state();
+  divergent.merge = MERGE_OBSERVED;
+  stateManager.saveRunState(ctx.root, divergent);
+
+  const { code, output } = ctx.resume();
+
+  assert.equal(code, 0, output);
+  assert.equal(ctx.readArgvs().length, 0, 'exact fallback: an observed merge in either mirror settles the run');
+  assert.equal(ctx.state().steps[8].completedAt, STEP_COMPLETED_AT[8], 'Step 8 keeps its exact completedAt (not re-executed)');
+});
+
+// Writer symmetry regression: a direct sdw-ship-pr invocation must mirror
+// the merge at top level alongside shipStatus (sdw-batch reads
+// state.merge.ok), clearing a stale top-level refusal. The fake executor
+// plays the settled GitHub PR #42 merge, mirroring sdw_ship_pr.test.cjs.
+test('direct sdw-ship-pr mirrors merge at top level alongside shipStatus', async (t) => {
+  const realShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ship-top-merge-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, '.sdw', 'state'), { recursive: true });
+  const config = {
+    scmProvider: 'github',
+    baseBranch: 'master',
+    pushDelivery: false,
+    scmCodeReviewEnabled: true,
+    requiredBuild: false,
+    runAllTests: false,
+    securityChecksEnabled: false
+  };
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+  const runId = 'run-ship-top-merge';
+  const stateFile = path.join(root, '.sdw', 'state', `${runId}.state.json`);
+  const staleMerge = { requested: true, attempted: true, ok: false, reason: 'merge refused: checks pending' };
+  fs.writeFileSync(stateFile, JSON.stringify({
+    runId,
+    status: 'completed',
+    score: 9,
+    shipStatus: 'delivered',
+    merge: staleMerge,
+    steps: {
+      4: { step: 4, name: 'code_review', status: 'completed' },
+      6: { step: 6, name: 'conformance_score', status: 'completed' },
+      7: { step: 7, name: 'delegated_review', status: 'completed' },
+      8: {
+        step: 8, name: 'pr_preparation', status: 'completed',
+        output: { shipStatus: 'delivered', merge: staleMerge }
+      }
+    }
+  }, null, 2), 'utf8');
+
+  const fakeExecutor = (cmd) => {
+    if (cmd.includes('--input')) {
+      const match = cmd.match(/--input\s+"([^"]+)"/);
+      if (match && fs.existsSync(match[1]) && fs.readFileSync(match[1], 'utf8').includes('reviewThreads')) {
+        return JSON.stringify({ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } });
+      }
+    }
+    if (cmd.includes('gh pr view') && cmd.includes('--json state')) return 'MERGED';
+    if (cmd.includes('pr checks')) return JSON.stringify([{ name: 'ci/build', state: 'pass', bucket: 'pass' }]);
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    if (cmd.includes('gh pr list')) {
+      return JSON.stringify([{ number: 42, url: 'https://example.invalid/pull/42', headRefName: 'develop', baseRefName: 'master' }]);
+    }
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('gh pr merge')) return '';
+    return '';
+  };
+
+  const report = await realShipPr.runShipPr({
+    projectRoot: root, config, head: 'develop', base: 'master', runId,
+    maxIterations: 1, pollIntervalMs: 0, merge: true
+  }, fakeExecutor);
+  assert.equal(report.merge.ok, true, 'precondition: the direct ship observed the merge');
+
+  let saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  assert.equal(saved.shipStatus, 'delivered');
+  assert.equal(saved.merge && saved.merge.ok, true, 'top-level merge mirrors the observed merge for batch reconciliation');
+  assert.deepEqual(saved.merge, saved.steps[8].output.merge, 'top-level and Step 8 merge mirrors agree');
+
+  // A later invocation recording no merge clears both mirrors to null.
+  await realShipPr.runShipPr({
+    projectRoot: root, config, head: 'develop', base: 'master', runId,
+    maxIterations: 1, pollIntervalMs: 0
+  }, fakeExecutor);
+  saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  assert.equal(saved.merge, null, 'a merge-less invocation clears the stale top-level merge');
+  assert.equal(saved.steps[8].output.merge, null, 'both mirrors stay in agreement');
 });
