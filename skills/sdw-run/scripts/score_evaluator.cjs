@@ -376,10 +376,10 @@ function buildJudgePrompt(options) {
   if (diff.truncated) {
     lines.push('');
     lines.push('## Split-judge completion for a truncated diff (diffTruncated)');
-    lines.push('- When `diffTruncated` is true, use split-judge completion: the host may dispatch supplementary fresh-context judge(s) fenced to disjoint criterion subsets, each supplementary judge receiving only its subset diff.');
-    lines.push('- The host must merge the subset verdicts mechanically before `score submit` with `mergeSplitVerdicts`, and each criterion is judged exactly once by a fresh judge across the disjoint subsets.');
-    lines.push('- No criterion may be host-judged: the host must not host-judge any criterion, and no criterion may be judged from outside its subset diff.');
-    lines.push('- Record the split in the merged verdict `notes` (the split note must record the split in `notes`), and judge only what is visible in the diff supplied to you.');
+    lines.push('- When `diffTruncated` is true, this prompt may be one of several disjoint criterion subsets: if you were dispatched as a supplementary fresh-context judge, judge only the criteria and the subset diff supplied to you.');
+    lines.push('- State in `notes` that this is a split-judge subset, and judge each criterion supplied to you exactly once from the diff supplied to you.');
+    lines.push('- Do not merge subset verdicts yourself and do not judge any criterion outside your subset diff: merging is host work (the host merges disjoint subset verdicts mechanically before `score submit`), not judge work.');
+    lines.push('- No criterion may be host-judged: judge only what is visible in the diff supplied to you, and say so in `notes` when the diff is truncated.');
   }
   lines.push('');
 
@@ -494,6 +494,21 @@ function validateVerdict(raw, options) {
  * `notes`. Derived score through production code only; overlaps, missing or
  * unknown criteria, and malformed entries fail closed with `data: null`.
  * Legacy parts carrying only `verdicts` (no score, no notes) merge the same way.
+ *
+ * Carry-through semantics for every other Step 5 contract field, pinned
+ * deterministically (CR-001): part `score` values are ignored and the score
+ * is derived from the merged verdicts; non-empty `notes` are trimmed and
+ * joined in part order after the split marker; per-criterion `evidence` is
+ * trimmed and the merged verdicts are emitted in criterion order.
+ * `qualitativeFindings` merge per dimension over the union of dimension
+ * names (trimmed) from all parts, in part order: differing non-empty string
+ * assessments for one dimension join with ` | `, exact duplicates collapse
+ * to one, empty-string/null/missing dimensions contribute nothing, unknown
+ * dimensions are preserved, and no non-empty findings anywhere yields
+ * `qualitativeFindings: null`. A non-string dimension value or an empty
+ * dimension name is malformed and fails closed. Unknown top-level part and
+ * verdict-entry fields are dropped (the merged verdict is rebuilt from the
+ * contract fields only).
  */
 function mergeSplitVerdicts(parts, options) {
   const fail = (errors) => ({ valid: false, errors, data: null });
@@ -521,6 +536,7 @@ function mergeSplitVerdicts(parts, options) {
   const errors = [];
   const byId = new Map();
   const partNotes = [];
+  const partFindings = [];
   parts.forEach((part, partIndex) => {
     const label = `parts[${partIndex}]`;
     if (!part || typeof part !== 'object' || Array.isArray(part)) {
@@ -533,12 +549,23 @@ function mergeSplitVerdicts(parts, options) {
     if (part.qualitativeFindings !== undefined && part.qualitativeFindings !== null
       && (typeof part.qualitativeFindings !== 'object' || Array.isArray(part.qualitativeFindings))) {
       errors.push(`${label}.qualitativeFindings must be an object when present.`);
+    } else if (part.qualitativeFindings && typeof part.qualitativeFindings === 'object') {
+      for (const [dimension, value] of Object.entries(part.qualitativeFindings)) {
+        if (!dimension.trim()) {
+          errors.push(`${label}.qualitativeFindings dimension names must be non-empty.`);
+        } else if (value !== undefined && value !== null && typeof value !== 'string') {
+          errors.push(`${label}.qualitativeFindings.${dimension.trim()} must be a string when present.`);
+        }
+      }
     }
     if (!Array.isArray(part.verdicts) || part.verdicts.length === 0) {
       errors.push(`${label}.verdicts must be a non-empty array of verdict entries.`);
       return;
     }
     if (typeof part.notes === 'string' && part.notes.trim()) partNotes.push(part.notes.trim());
+    if (part.qualitativeFindings && typeof part.qualitativeFindings === 'object' && !Array.isArray(part.qualitativeFindings)) {
+      partFindings.push(part.qualitativeFindings);
+    }
     part.verdicts.forEach((entry, entryIndex) => {
       const entryLabel = `${label}.verdicts[${entryIndex}]`;
       if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
@@ -587,10 +614,24 @@ function mergeSplitVerdicts(parts, options) {
   const score = Math.max(0, Math.min(10, Math.round((verifiedCount / acIds.length) * 10)));
   const notes = ['split-judge merge: disjoint subset verdicts merged mechanically, each criterion judged exactly once by a fresh judge',
     ...partNotes].join(' | ');
+  const findingsByDimension = new Map();
+  for (const findings of partFindings) {
+    for (const [rawDimension, rawValue] of Object.entries(findings)) {
+      const dimension = rawDimension.trim();
+      const value = typeof rawValue === 'string' ? rawValue.trim() : '';
+      if (!dimension || !value) continue;
+      if (!findingsByDimension.has(dimension)) findingsByDimension.set(dimension, []);
+      const values = findingsByDimension.get(dimension);
+      if (!values.includes(value)) values.push(value);
+    }
+  }
+  const qualitativeFindings = findingsByDimension.size === 0
+    ? null
+    : Object.fromEntries(Array.from(findingsByDimension.entries(), ([dimension, values]) => [dimension, values.join(' | ')]));
   return {
     valid: true,
     errors: [],
-    data: { score, verdicts, qualitativeFindings: null, notes }
+    data: { score, verdicts, qualitativeFindings, notes }
   };
 }
 
@@ -757,6 +798,67 @@ function readVerdictFile(verdictFileAbs) {
   return { ok: true, verdict: parsed };
 }
 
+const MERGE_CLI_USAGE = 'Usage: node skills/sdw-run/scripts/score_evaluator.cjs merge --spec <specFile> --parts <a.json>,<b.json> [--parts <c.json>] --out <verdictFile>';
+
+/**
+ * Deterministic host anchor for merging split-judge subset verdicts
+ * (CR-003): reads the spec criteria and every subset verdict JSON file,
+ * merges mechanically, and writes the merged verdict for `score submit`.
+ * Exit codes: 0 merged and written, 1 merge rejected (errors on stderr,
+ * no output written), 2 usage / unreadable input / malformed JSON.
+ */
+function mergeCliMain(argv) {
+  const args = Array.isArray(argv) ? argv : [];
+  if (args[0] !== 'merge') {
+    console.error(MERGE_CLI_USAGE);
+    return 2;
+  }
+  let specFile = null;
+  let outFile = null;
+  const partFiles = [];
+  for (let i = 1; i < args.length; i++) {
+    const arg = args[i];
+    if (arg !== '--spec' && arg !== '--parts' && arg !== '--out') {
+      console.error(`Unknown argument "${arg}". ${MERGE_CLI_USAGE}`);
+      return 2;
+    }
+    const value = args[++i];
+    if (!value || value.startsWith('--')) {
+      console.error(`Missing value for ${arg}. ${MERGE_CLI_USAGE}`);
+      return 2;
+    }
+    if (arg === '--spec') specFile = value;
+    else if (arg === '--out') outFile = value;
+    else partFiles.push(...value.split(',').map(s => s.trim()).filter(Boolean));
+  }
+  if (!specFile || !outFile || partFiles.length === 0) {
+    console.error(MERGE_CLI_USAGE);
+    return 2;
+  }
+  let acs;
+  let parts;
+  try {
+    acs = parseAcceptanceCriteria(fs.readFileSync(specFile, 'utf8'));
+    parts = partFiles.map(f => JSON.parse(fs.readFileSync(f, 'utf8')));
+  } catch (err) {
+    console.error(`merge: ${err.message}`);
+    return 2;
+  }
+  const merged = mergeSplitVerdicts(parts, { acs });
+  if (!merged.valid) {
+    console.error(merged.errors.join('\n'));
+    return 1;
+  }
+  try {
+    fs.writeFileSync(outFile, JSON.stringify(merged.data, null, 2) + '\n');
+  } catch (err) {
+    console.error(`merge: ${err.message}`);
+    return 2;
+  }
+  console.log(`Merged ${parts.length} subset verdict(s) into ${outFile} (score ${merged.data.score}/10).`);
+  return 0;
+}
+
 module.exports = {
   CRITICITY_LEVELS,
   DEFAULT_CRITICITY,
@@ -771,8 +873,13 @@ module.exports = {
   buildJudgePrompt,
   validateVerdict,
   mergeSplitVerdicts,
+  mergeCliMain,
   applyVerdict,
   runJudgeCommand,
   readVerdictFile,
   parseAcceptanceCriteria
 };
+
+if (require.main === module) {
+  process.exitCode = mergeCliMain(process.argv.slice(2));
+}

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execSync } = require('child_process');
+const { execSync, spawnSync } = require('child_process');
 
 const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
 const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
@@ -337,6 +337,186 @@ test('AC1: sdw_run Step 5 over a real >120000-byte git diff pauses truncated and
   } finally {
     if (previousEnv !== undefined) process.env.SDW_JUDGE_COMMAND = previousEnv;
     else clearJudgeEnv();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// CR-001 regression: merged verdict carries every Step 5 contract field
+// through the merge (qualitativeFindings per dimension, notes, derived
+// score, verdict evidence), pinned deterministically.
+test('CR-001 regression: merge carries qualitativeFindings per dimension across all part shapes', () => {
+  const p1 = {
+    score: 0,
+    notes: '   ',
+    qualitativeFindings: { quality: ' sound ', simplicity: '', performance: null, security: ' audited ', elsewhere: '   ' },
+    unexpectedTopLevel: 'dropped',
+    verdicts: [
+      { id: 'AC1', verdict: ' Verified ', evidence: '  app.cjs evidence for AC1  ', unexpectedEntryField: 'dropped' },
+      verdictEntry('AC2')
+    ]
+  };
+  const p2 = {
+    score: 'bogus',
+    notes: null,
+    qualitativeFindings: { quality: 'sound', simplicity: 'simple', performance: 'fast' },
+    verdicts: [verdictEntry('AC3'), verdictEntry('AC4')]
+  };
+  const p3 = {
+    score: 10,
+    notes: '  supp note  ',
+    qualitativeFindings: { quality: 'weaker', ' simplicity ': 'simple' },
+    verdicts: [
+      verdictEntry('AC5'),
+      verdictEntry('AC6', 'failed', 'AC6 behaviour is not present in the subset diff')
+    ]
+  };
+
+  const merged = scoreEvaluator.mergeSplitVerdicts([p1, p2, p3], { acs: ACS });
+  assert.equal(merged.valid, true, `three-part merge succeeds (errors: ${(merged.errors || []).join('; ')})`);
+  assert.equal(merged.data.score, 8,
+    'part scores (0, bogus, 10) are ignored: score derived as round(5/6 * 10) = 8');
+  assert.deepEqual(merged.data.qualitativeFindings, {
+    quality: 'sound | weaker',
+    security: 'audited',
+    simplicity: 'simple',
+    performance: 'fast'
+  }, 'per-dimension union in part order: duplicates collapse, empty/null dimensions omitted, unknown dimension kept');
+  assert.ok(!('elsewhere' in merged.data.qualitativeFindings),
+    'a dimension whose only value is empty is omitted, not carried as an empty string');
+  assert.equal(merged.data.notes,
+    'split-judge merge: disjoint subset verdicts merged mechanically, each criterion judged exactly once by a fresh judge | supp note',
+    'whitespace-only and null notes contribute nothing; non-empty notes trim and join in part order');
+  assert.deepEqual(merged.data.verdicts.map(v => v.id), AC_IDS, 'merged verdicts stay in criterion order');
+  assert.deepEqual(merged.data.verdicts[0],
+    { id: 'AC1', verdict: 'verified', evidence: 'app.cjs evidence for AC1' },
+    'verdict value normalizes case/whitespace and evidence trims');
+  assert.deepEqual(Object.keys(merged.data.verdicts[0]).sort(), ['evidence', 'id', 'verdict'],
+    'unknown verdict-entry fields are dropped');
+  assert.deepEqual(Object.keys(merged.data).sort(), ['notes', 'qualitativeFindings', 'score', 'verdicts'],
+    'unknown top-level part fields are dropped from the merged verdict');
+  assert.equal(scoreEvaluator.validateVerdict(merged.data, { acs: ACS }).valid, true,
+    'merged verdict passes the score-submit validation contract');
+
+  const reversed = scoreEvaluator.mergeSplitVerdicts([p3, p2, p1], { acs: ACS });
+  assert.equal(reversed.valid, true, 'reversed part order still merges');
+  assert.equal(reversed.data.qualitativeFindings.quality, 'weaker | sound',
+    'same-dimension join order follows part order deterministically');
+  assert.equal(reversed.data.score, 8, 'score derivation is part-order independent');
+
+  const noFindings = scoreEvaluator.mergeSplitVerdicts([
+    { verdicts: [verdictEntry('AC1'), verdictEntry('AC2')] },
+    { qualitativeFindings: {}, verdicts: AC_IDS.slice(2).map(id => verdictEntry(id)) }
+  ], { acs: ACS });
+  assert.equal(noFindings.valid, true, 'parts with no findings still merge (legacy shape)');
+  assert.equal(noFindings.data.qualitativeFindings, null,
+    'no non-empty findings in any part yields qualitativeFindings null');
+});
+
+test('CR-001 regression: malformed qualitativeFindings shapes fail closed with data null', () => {
+  const allVerdicts = () => AC_IDS.map(id => verdictEntry(id));
+  const cases = [
+    ['numeric dimension value', { qualitativeFindings: { quality: 42 }, verdicts: allVerdicts() }],
+    ['array dimension value', { qualitativeFindings: { quality: ['sound'] }, verdicts: allVerdicts() }],
+    ['empty dimension name', { qualitativeFindings: { '': 'sound' }, verdicts: allVerdicts() }],
+    ['array qualitativeFindings', { qualitativeFindings: ['sound'], verdicts: allVerdicts() }],
+    ['string qualitativeFindings', { qualitativeFindings: 'sound', verdicts: allVerdicts() }]
+  ];
+  for (const [label, part] of cases) {
+    const result = scoreEvaluator.mergeSplitVerdicts([part], { acs: ACS });
+    assert.equal(result.valid, false, `${label}: rejected`);
+    assert.equal(result.data, null, `${label}: exact fallback data is null`);
+    assert.ok((result.errors || []).some(e => /qualitativeFindings/.test(e)),
+      `${label}: error names qualitativeFindings (got: ${(result.errors || []).join('; ')})`);
+  }
+});
+
+// CR-002 regression: the judge prompt must not hand the judge host-only
+// merge work; merging is attributed to the host, judging stays judge work.
+test('CR-002 regression: truncated judge prompt attributes merging to the host, not the judge', () => {
+  const bundle = scoreEvaluator.buildJudgePrompt({
+    slug: 'split-judge-spec',
+    acs: ACS,
+    diff: bigTruncatedDiff(),
+    criticity: 'strict',
+    skillsRoot: 'skills',
+    judge: { judgeMode: 'subagent', model: null }
+  });
+  assert.ok(!/host must merge/i.test(bundle.prompt), 'prompt must not instruct a merge as host obligation to the judge');
+  assert.ok(!/host may dispatch supplementary/i.test(bundle.prompt), 'prompt must not instruct the judge about host dispatch');
+  assert.ok(!/must merge the subset verdicts/i.test(bundle.prompt), 'prompt must not instruct the judge to merge subset verdicts');
+  assertMatch(bundle.prompt, /do not merge subset verdicts yourself/i, 'prompt tells the judge merging is not its work');
+  assertMatch(bundle.prompt, /merging is host work/i, 'prompt attributes merging to the host');
+  assertMatch(bundle.prompt, /supplementary fresh-context judge/i, 'prompt still names the supplementary judge role');
+  assertMatch(bundle.prompt, /state in `notes` that this is a split-judge subset/i, 'prompt still requires the subset note');
+
+  const small = scoreEvaluator.buildJudgePrompt({
+    slug: 'split-judge-spec',
+    acs: ACS,
+    diff: { text: '+small change\n', bytes: 14, truncated: false, files: ['app.cjs'] },
+    criticity: 'strict',
+    skillsRoot: 'skills',
+    judge: { judgeMode: 'subagent', model: null }
+  });
+  assert.ok(!small.prompt.includes('split-judge subset'), 'non-truncated prompt carries no split-judge subset guidance');
+  assert.ok(!/do not merge subset verdicts/i.test(small.prompt), 'non-truncated prompt carries no merge guidance');
+});
+
+// CR-003 regression: the protocol documents the subset-diff file convention
+// and a deterministic CLI merge anchor, and that anchor executes for real.
+test('CR-003 regression: protocol subset-diff convention and score_evaluator merge CLI anchor execute', () => {
+  const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
+  const protocol = fs.readFileSync(protocolPath, 'utf8');
+  const step5 = protocol.slice(protocol.indexOf('LLM-Judge Conformance Scoring (Step 5'),
+    protocol.indexOf('Delivery Commit Guard'));
+  assertMatch(step5, /step-5-judge-subset-<label>\.criteria\.txt/, 'protocol states the subset criteria file convention');
+  assertMatch(step5, /step-5-judge-subset-<label>\.diff\.txt/, 'protocol states the subset diff file convention');
+  assertMatch(step5, /step-5-judge-subset-<label>\.verdict\.json/, 'protocol states the subset verdict file convention');
+  assertMatch(step5, /score_evaluator\.cjs merge --spec/, 'protocol anchors the deterministic merge CLI');
+  assertMatch(step5, /differing non-empty string assessments/, 'protocol states the qualitativeFindings per-dimension merge semantics');
+
+  const scriptPath = path.resolve(__dirname, '../skills/sdw-run/scripts/score_evaluator.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-split-judge-cli-'));
+  try {
+    const specPath = path.join(root, 'split-judge-spec.md');
+    fs.writeFileSync(specPath, SPEC_BODY);
+    const partA = path.join(root, 'step-5-judge-subset-supp-a.verdict.json');
+    const partB = path.join(root, 'step-5-judge-subset-supp-b.verdict.json');
+    fs.writeFileSync(partA, JSON.stringify({
+      score: 0,
+      notes: 'subset a',
+      qualitativeFindings: { quality: 'sound' },
+      verdicts: [verdictEntry('AC1'), verdictEntry('AC2')]
+    }));
+    fs.writeFileSync(partB, JSON.stringify({
+      score: 10,
+      qualitativeFindings: { performance: 'fast' },
+      verdicts: AC_IDS.slice(2).map(id => verdictEntry(id))
+    }));
+
+    const outPath = path.join(root, 'merged-verdict.json');
+    const ok = spawnSync(process.execPath,
+      [scriptPath, 'merge', '--spec', specPath, '--parts', `${partA},${partB}`, '--out', outPath],
+      { encoding: 'utf8' });
+    assert.equal(ok.status, 0, `merge CLI exits 0 (stderr: ${ok.stderr || ''})`);
+    const mergedData = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+    assert.deepEqual(mergedData.qualitativeFindings, { quality: 'sound', performance: 'fast' },
+      'CLI-merged verdict carries qualitativeFindings from every subset');
+    assert.equal(mergedData.score, 10, 'CLI-merged score derives from the merged verdicts');
+    assert.equal(scoreEvaluator.validateVerdict(mergedData, { acs: ACS }).valid, true,
+      'CLI output passes the score-submit validation contract');
+
+    const overlapPath = path.join(root, 'overlap-verdict.json');
+    fs.writeFileSync(overlapPath, JSON.stringify({ verdicts: [verdictEntry('AC1')] }));
+    const badOut = path.join(root, 'merged-bad.json');
+    const bad = spawnSync(process.execPath,
+      [scriptPath, 'merge', '--spec', specPath, '--parts', `${partA},${overlapPath}`, '--out', badOut],
+      { encoding: 'utf8' });
+    assert.equal(bad.status, 1, `overlapping CLI merge exits 1 (stderr: ${bad.stderr || ''})`);
+    assert.ok(!fs.existsSync(badOut), 'rejected CLI merge writes no output file');
+
+    const usage = spawnSync(process.execPath, [scriptPath], { encoding: 'utf8' });
+    assert.equal(usage.status, 2, 'merge CLI with no subcommand exits 2 (usage)');
+  } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
