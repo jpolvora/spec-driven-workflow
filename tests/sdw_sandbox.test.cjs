@@ -2689,3 +2689,218 @@ test('00112 AC4+AC5: a pending-eval attempt offers no removal, and the resumed s
     removePromotableFixture(fx);
   }
 });
+
+// --- Spec 00112 follow-up (PR #167 thread): duplicated run ids in an
+// interactive multi-promote. A repeat occurrence must report the existing
+// ship-ready promotion, continue the sequence, and never prompt again:
+// re-prompting consumes the next distinct run's piped answer, and the
+// cleaned-clone refusal used to stop the sequence after a confirmed
+// removal. ---
+
+function runMultiPromoteWithInput(dir, promoteArgs, input) {
+  const proc = spawnSync(process.execPath, [SDW_RUN_CLI, 'sandbox', 'promote', ...promoteArgs, '--root', dir], {
+    cwd: dir,
+    encoding: 'utf8',
+    input: typeof input === 'string' ? input : '',
+    timeout: 120000
+  });
+  const stdout = proc.stdout || '';
+  const stderr = proc.stderr || '';
+  return { status: proc.status, error: proc.error || null, stdout, stderr, output: `${stdout}\n${stderr}` };
+}
+
+function removalPromptCount(result, runId) {
+  return countOccurrences(result.output, `Remove the sandbox clone for run "${runId}" now?`);
+}
+
+test('00112 duplicate after confirm: repeat reports already ship-ready, prompts once per distinct run, and piped answers stay aligned', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    // Answers: A confirms removal, B declines. The duplicate A in between
+    // must consume nothing, so the second line still belongs to B.
+    const result = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--run-id', runA.runId, '--run-id', runB.runId, '--interactive'], 'y\nn\n');
+    assert.equal(result.error, null, `promote must not hang: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /already ship-ready/i, 'the repeat reports the existing ship-ready promotion');
+    assert.equal(removalPromptCount(result, runA.runId), 1, `duplicate A must not prompt again:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runB.runId), 1, `B prompts exactly once:\n${result.output}`);
+    assert.deepEqual(introducedMarkers(fx.scriptsDir, 'gate-order.txt'), ['work-a.txt', 'work-b.txt'], 'post-merge gates ran once per distinct run');
+    assertOutcomeLine(result, runA, /ship-ready/, 'duplicated run outcome');
+    assertOutcomeLine(result, runB, /ship-ready/, 'run after the duplicate');
+    // A: confirmed removal, recorded ship-ready retained like sandbox clean.
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), false, 'confirmed removal deletes the A clone');
+    const metaA = sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot);
+    assert.equal(metaA.status, 'cleaned', 'A metadata matches sandbox clean status');
+    assert.equal(metaA.promoteStatus, 'ship-ready', 'A promotion fact is retained after removal');
+    assert.ok(metaA.cleanedAt, 'A records cleanedAt');
+    assert.ok(fs.existsSync(path.join(fx.sandboxRoot, runA.runId, 'report.md')), 'A report is retained');
+    // B: its piped decline kept the clone exactly.
+    assertMultiShipReady(fx, runB);
+    assert.equal(fs.existsSync(runB.meta.absoluteRoot), true, 'B clone is kept by its own decline answer');
+    assert.ok(!sandbox.readMetadata(fx.dir, runB.runId, fx.sandboxRoot).cleanedAt, 'B records no cleanedAt');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00112 duplicate after decline: repeat does not prompt again and the next run receives its own piped answer', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    // Answers: A declines, B confirms. If the duplicate A prompted again it
+    // would consume B's "y" and remove A instead of B.
+    const result = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--run-id', runA.runId, '--run-id', runB.runId, '--interactive'], 'n\ny\n');
+    assert.equal(result.error, null, `promote must not hang: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(removalPromptCount(result, runA.runId), 1, `duplicate A must not prompt again:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runB.runId), 1, `B prompts exactly once:\n${result.output}`);
+    assert.deepEqual(introducedMarkers(fx.scriptsDir, 'gate-order.txt'), ['work-a.txt', 'work-b.txt'], 'post-merge gates ran once per distinct run');
+    // A kept exactly by its decline; B removed by its own confirm.
+    assertMultiShipReady(fx, runA);
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), true, 'A clone is kept by its decline answer');
+    assert.ok(!sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot).cleanedAt, 'A records no cleanedAt');
+    assert.equal(fs.existsSync(runB.meta.absoluteRoot), false, 'B clone is removed by its own confirm answer');
+    const metaB = sandbox.readMetadata(fx.dir, runB.runId, fx.sandboxRoot);
+    assert.equal(metaB.status, 'cleaned', 'B metadata matches sandbox clean status');
+    assert.equal(metaB.promoteStatus, 'ship-ready', 'B promotion fact is retained after removal');
+    assert.ok(metaB.cleanedAt, 'B records cleanedAt');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00112 interleaved duplicate: A,B,A prompts once per distinct run and continues to completion', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    const result = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--run-id', runB.runId, '--run-id', runA.runId, '--interactive'], 'y\nn\n');
+    assert.equal(result.error, null, `promote must not hang: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(removalPromptCount(result, runA.runId), 1, `interleaved repeat A must not prompt again:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runB.runId), 1, `B prompts exactly once:\n${result.output}`);
+    assert.deepEqual(introducedMarkers(fx.scriptsDir, 'gate-order.txt'), ['work-a.txt', 'work-b.txt'], 'post-merge gates ran once per distinct run');
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), false, 'A clone removed by its confirm answer');
+    assert.equal(sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot).promoteStatus, 'ship-ready', 'A stays ship-ready after removal');
+    assertMultiShipReady(fx, runB);
+    assert.equal(fs.existsSync(runB.meta.absoluteRoot), true, 'B clone kept by its decline answer');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00112 single repeat invocation after decline: already-promoted re-promote exits 0 without prompting or removing', () => {
+  const fx = createPromotableFixture();
+  try {
+    const first = runPromoteWithInput(fx.dir, fx.runId, { input: 'n\n', extraArgs: ['--interactive'] });
+    assert.equal(first.status, 0, first.output);
+    assert.equal(removalPromptCount(first, fx.runId), 1, `first invocation prompts once:\n${first.output}`);
+    assertCloneKeptExactly(fx);
+    const tipAfterFirst = gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]);
+    const countAfterFirst = gitOut(fx.dir, ['rev-list', '--count', PROMOTE_FEATURE_BRANCH]);
+
+    const second = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(second.error, null, `repeat invocation must not hang: ${second.error && second.error.message}`);
+    assert.equal(second.status, 0, second.output);
+    assert.match(second.output, /already ship-ready/i, 'repeat invocation reports the existing promotion');
+    assert.equal(removalPromptCount(second, fx.runId), 0, `already-promoted repeat must not prompt again:\n${second.output}`);
+    assertCloneKeptExactly(fx);
+    assert.equal(gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]), tipAfterFirst, 'no second merge moved the feature branch');
+    assert.equal(gitOut(fx.dir, ['rev-list', '--count', PROMOTE_FEATURE_BRANCH]), countAfterFirst, 'no second merge commit was created');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 single repeat invocation after confirm: cleaned ship-ready re-promote reports already promoted, prompts nothing, exits 0', () => {
+  const fx = createPromotableFixture();
+  try {
+    const first = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(first.status, 0, first.output);
+    assert.equal(fs.existsSync(fx.meta.absoluteRoot), false, 'confirmed removal deletes the clone');
+    const tipAfterFirst = gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]);
+    const metaAfterFirst = readPromoteMetadata(fx);
+    assert.equal(metaAfterFirst.status, 'cleaned');
+    assert.equal(metaAfterFirst.promoteStatus, 'ship-ready');
+
+    const second = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
+    assert.equal(second.error, null, `repeat invocation must not hang: ${second.error && second.error.message}`);
+    assert.equal(second.status, 0, second.output);
+    assert.match(second.output, /already ship-ready/i, 'cleaned ship-ready repeat reports the existing promotion instead of the cleaned refusal');
+    assert.equal(removalPromptCount(second, fx.runId), 0, `cleaned already-promoted repeat must not prompt:\n${second.output}`);
+    assert.equal(fs.existsSync(fx.meta.absoluteRoot), false, 'clone stays removed');
+    const meta = readPromoteMetadata(fx);
+    assert.equal(meta.status, 'cleaned', 'cleaned status is retained');
+    assert.equal(meta.promoteStatus, 'ship-ready', 'ship-ready fact is retained');
+    assert.equal(meta.cleanedAt, metaAfterFirst.cleanedAt, 'cleanedAt is not rewritten by the repeat');
+    assert.equal(gitOut(fx.dir, ['rev-parse', PROMOTE_FEATURE_BRANCH]), tipAfterFirst, 'no second merge moved the feature branch');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00112 removal failure stops multi-promote with not-attempted outcomes for later runs and keeps the ship-ready clone', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  const [runA, runB] = fx.runs;
+  try {
+    // A read-only clone root makes the confirmed cleanSandbox removal fail
+    // deterministically (EACCES on unlink) after promotion is ship-ready.
+    fs.chmodSync(runA.meta.absoluteRoot, 0o555);
+    const result = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--run-id', runB.runId, '--interactive'], 'y\n');
+    assert.equal(result.error, null, `promote must not hang: ${result.error && result.error.message}`);
+    assert.notEqual(result.status, 0, `removal failure must exit non-zero:\n${result.output}`);
+    assert.match(result.output, /EACCES|permission denied|failed to remove/i, `output names the removal failure:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runA.runId), 1, `A prompted once before the failed removal:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runB.runId), 0, `stopped sequence never prompts for B:\n${result.output}`);
+    assert.doesNotMatch(result.output, new RegExp(`Removed clone for run "${runA.runId}"`), `failed removal must not claim the clone was removed:\n${result.output}`);
+    assertOutcomeLine(result, runA, /ship-ready/, 'run whose removal failed stays ship-ready');
+    assertOutcomeLine(result, runB, /not[- ]attempted/, 'later run left unattempted by the removal-failure stop');
+    const metaA = sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot);
+    assert.equal(metaA.promoteStatus, 'ship-ready', 'promotion stays ship-ready after the failed removal');
+    assert.equal(metaA.status, 'promoted', 'failed removal does not mark the run cleaned');
+    assert.ok(!metaA.cleanedAt, 'failed removal records no cleanedAt');
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), true, 'clone is kept when its removal fails');
+    assertMultiNotPromoted(fx, runB);
+    assert.equal(gitOut(runB.meta.absoluteRoot, ['rev-parse', 'HEAD']), runB.sandboxTip, 'later sandbox clone untouched');
+  } finally {
+    try { fs.chmodSync(runA.meta.absoluteRoot, 0o755); } catch (e) {}
+    removeMultiPromoteFixture(fx);
+  }
+});
+
+test('00112 dry-run on an already-promoted cleaned run prompts nothing, removes nothing, and still plans later runs', () => {
+  const a = mRun('a', '00001-demo');
+  const b = mRun('b', '00002-second');
+  const fx = createMultiPromoteFixture({ runs: [a, b] });
+  try {
+    const [runA, runB] = fx.runs;
+    const first = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--interactive'], 'y\n');
+    assert.equal(first.status, 0, first.output);
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), false, 'setup: A clone removed after confirm');
+    const metaAAfterFirst = sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot);
+    const before = promoteSnapshot(fx.dir);
+
+    const result = runMultiPromoteWithInput(fx.dir, ['--run-id', runA.runId, '--run-id', runB.runId, '--interactive', '--dry-run'], 'y\n');
+    assert.equal(result.error, null, `dry-run must not hang: ${result.error && result.error.message}`);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /already ship-ready/i, 'dry-run repeat of the cleaned ship-ready run reports the existing promotion');
+    assert.equal(removalPromptCount(result, runA.runId), 0, `dry-run already-promoted run must not prompt:\n${result.output}`);
+    assert.equal(removalPromptCount(result, runB.runId), 0, `dry-run must not prompt for a removal:\n${result.output}`);
+    assert.ok(result.output.includes(`Dry-run promotion plan for run "${runB.runId}"`), `later run still gets its dry-run plan:\n${result.output}`);
+    const metaA = sandbox.readMetadata(fx.dir, runA.runId, fx.sandboxRoot);
+    assert.equal(metaA.cleanedAt, metaAAfterFirst.cleanedAt, 'dry-run does not rewrite A metadata');
+    assert.equal(fs.existsSync(runA.meta.absoluteRoot), false, 'dry-run does not resurrect or re-remove the A clone');
+    assertMultiNotPromoted(fx, runB);
+    assert.deepEqual(promoteSnapshot(fx.dir), before, 'dry-run mutated the real workspace');
+  } finally {
+    removeMultiPromoteFixture(fx);
+  }
+});

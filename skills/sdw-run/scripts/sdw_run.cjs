@@ -4998,6 +4998,7 @@ function cmdSandbox(options) {
       console.log(`[sandbox] Promotion outcome for run "${runId}" on feature branch "${outcomeFeatureBranch(runId, result)}": ${status}`);
     };
     const results = [];
+    const promptedRunIds = new Set();
     let dryRunFailed = false;
     for (let index = 0; index < runIds.length; index++) {
       const runId = runIds[index];
@@ -5015,10 +5016,17 @@ function cmdSandbox(options) {
         if (result && (result.dryRun || result.status === 'dry-run')) {
           printOutcome(runId, 'dry-run', result);
         } else if (result && (result.promoteStatus === 'ship-ready' || result.status === 'ship-ready')) {
-          const canPrompt = !options.unattended && (Boolean(options.interactive) || Boolean(process.stdin && process.stdin.isTTY));
+          // A repeat occurrence (already promoted, or already prompted in
+          // this invocation) never prompts again: re-prompting would consume
+          // the next run's piped answer and misalign the sequence.
+          const skipPrompt = Boolean(result.alreadyPromoted) || promptedRunIds.has(runId);
+          const canPrompt = !skipPrompt && !options.unattended && (Boolean(options.interactive) || Boolean(process.stdin && process.stdin.isTTY));
           if (!canPrompt) {
-            console.log(`[sandbox] Sandbox clone kept for run "${runId}". To remove it later, run: node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id ${runId}`);
+            if (!skipPrompt) {
+              console.log(`[sandbox] Sandbox clone kept for run "${runId}". To remove it later, run: node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id ${runId}`);
+            }
           } else {
+            promptedRunIds.add(runId);
             process.stdout.write(`Remove the sandbox clone for run "${runId}" now? [y/N] (default: no) `);
             const answer = readStdinLine().trim().toLowerCase();
             if (/^y(es)?$/.test(answer)) {
@@ -5026,6 +5034,9 @@ function cmdSandbox(options) {
                 sandbox.cleanSandbox(sourceRoot, runId, sandboxDir);
               } catch (cleanErr) {
                 console.error(`[sandbox] ${cleanErr.message}`);
+                for (const laterRunId of runIds.slice(index + 1)) {
+                  printOutcome(laterRunId, 'not-attempted');
+                }
                 return 1;
               }
               console.log(`[sandbox] Removed clone for run "${runId}". Report kept at ${sandbox.normalizePath(path.relative(sourceRoot, sandbox.getReportPath(sourceRoot, runId, sandboxDir)))}.`);
