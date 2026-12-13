@@ -7,7 +7,7 @@ sourceIssue: 182
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/182
 type: bugfix
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model
