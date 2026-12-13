@@ -105,6 +105,60 @@ function setupScriptedWorkspace(script, options = {}) {
   return { tmpDir, config, calls, mergeEvents, fakeExecutor };
 }
 
+// CR-201/CR-202/CR-203 regression scripted ADO workspace. Policy snapshots
+// follow `policyScript` in call order (clamped at the last entry): index 0 is
+// the convergence round and index 1 the confirmation snapshot (pollIntervalMs
+// 0 still pays the >=1000ms confirmation settle), so index 2 onward is what
+// the merge settle gate observes. An existing active PR #42 is reused, which
+// also exercises the reused-PR description update path; only the completing
+// `az repos pr update --status completed` counts as a merge event.
+const ADO_POLICY_PASS = { id: 1, status: 'approved', configuration: { type: { displayName: 'build' } } };
+const ADO_POLICY_PENDING = { id: 1, status: 'queued', configuration: { type: { displayName: 'build' } } };
+
+function setupAdoScriptedWorkspace(policyScript, options = {}) {
+  const { tmpDir, config: githubConfig } = setupTestWorkspace();
+  const config = { ...githubConfig, scmProvider: 'ado' };
+  const calls = [];
+  const mergeEvents = [];
+  let policyCalls = 0;
+  const fakeExecutor = (cmd) => {
+    calls.push(cmd);
+    if (cmd.includes('command -v az') || cmd.includes('where az')) return '/usr/bin/az';
+    if (cmd.includes('az account show')) return '';
+    if (cmd.includes('az repos pr policy list')) {
+      return JSON.stringify(policyScript[Math.min(policyCalls++, policyScript.length - 1)]);
+    }
+    if (cmd.includes('az repos pr update') && cmd.includes('--status completed')) {
+      mergeEvents.push({ cmd, policyCalls });
+      if (options.mergeFailure) {
+        const err = new Error(options.mergeFailure);
+        err.stderr = options.mergeFailure;
+        throw err;
+      }
+      return '';
+    }
+    if (cmd.includes('az repos pr show') && cmd.includes('--query status')) {
+      return options.prState || 'completed';
+    }
+    if (cmd.includes('az repos pr show')) return '';
+    if (cmd.includes('pullRequestThreads')) return JSON.stringify({ value: [] });
+    if (cmd.includes('az repos pr list')) {
+      return JSON.stringify([{
+        pullRequestId: 42,
+        url: 'https://dev.azure.com/fake-org/fake-project/_pullRequest/42',
+        sourceRefName: 'refs/heads/develop',
+        targetRefName: 'refs/heads/master',
+        title: 'feat: fake ADO pull request'
+      }]);
+    }
+    if (cmd.includes('az repos pr create')) {
+      return JSON.stringify({ pullRequestId: 42, url: 'https://dev.azure.com/fake-org/fake-project/_pullRequest/42' });
+    }
+    return '';
+  };
+  return { tmpDir, config, calls, mergeEvents, fakeExecutor };
+}
+
 test('00108 AC1: GitHub mergePullRequest with auto:true enables GitHub auto-merge (--auto)', async () => {
   const issued = [];
   const provider = createScmProvider('github', { executor: (cmd) => { issued.push(cmd); return ''; } });
@@ -371,6 +425,103 @@ test('00108 CR-002: pollIntervalMs 0 fallback is floored to 1000ms for the merge
     assert.strictEqual(report.merge.status, 'awaiting_merge', 'Unsettled required checks at the bound are awaiting_merge');
     assert.strictEqual(report.shipStatus, 'awaiting_merge');
     assert.strictEqual(report.success, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-201 regression: an ADO PR whose branch policies settle to an empty set
+// at the merge gate has nothing to wait for. `checkPrStatus` reports
+// `completed: false` and `pendingCount: 0` for zero policies (spec 00099), so
+// the gate must treat that empty set as vacuously settled and issue the
+// completing merge instead of burning the settle bound in awaiting_merge.
+test('00108 CR-201: ADO merge gate treats zero policies as settled and completes the pull request', { timeout: 30000 }, async () => {
+  const policyScript = [
+    [ADO_POLICY_PASS], // convergence round
+    [ADO_POLICY_PASS], // confirmation snapshot -> converged
+    []                 // merge gate: no policies remain; nothing to wait for
+  ];
+  const { tmpDir, config, calls, mergeEvents, fakeExecutor } = setupAdoScriptedWorkspace(policyScript, { prState: 'completed' });
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      merge: true,
+      mergePollIntervalMs: 5,
+      mergeSettleTimeoutMs: 5000
+    }, fakeExecutor);
+
+    assert.strictEqual(report.reviewConvergence.converged, true, 'Review converged before the ADO merge gate');
+    assert.strictEqual(mergeEvents.length, 1, 'The zero-policy ADO pull request is completed exactly once');
+    assert.strictEqual(mergeEvents[0].cmd, 'az repos pr update --id 42 --status completed', 'ADO completion is issued with no settle wait');
+    assert.ok(calls.some((c) => c.includes('az repos pr show') && c.includes('--query status')), 'The completed state is observed after the merge command');
+    assert.strictEqual(report.merge.settled, true, 'An empty check set with pendingCount 0 is vacuously settled');
+    assert.strictEqual(report.merge.attempted, true, 'The merge command was issued');
+    assert.strictEqual(report.merge.ok, true, 'Observed completed records merge success');
+    assert.strictEqual(report.merge.status, 'merged');
+    assert.strictEqual(report.shipStatus, 'delivered');
+    assert.strictEqual(report.success, true);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-202 + CR-203 regression: a non-GitHub PR whose required checks are still
+// pending at the settle bound never issues a merge command, so the audit
+// record must say `attempted: false`. With `--run-id` and an active PR, the
+// same awaiting_merge outcome pauses Step 8 (`completed` step, preserved
+// shipStatus) instead of recording a step failure, matching sdw-run.
+test('00108 CR-202/CR-203: unsettled ADO checks record attempted false and pause Step 8 as awaiting_merge', { timeout: 30000 }, async () => {
+  const policyScript = [
+    [ADO_POLICY_PASS],   // convergence round
+    [ADO_POLICY_PASS],   // confirmation snapshot -> converged
+    [ADO_POLICY_PENDING] // merge gate: required policy never settles (clamped)
+  ];
+  const { tmpDir, config, mergeEvents, fakeExecutor } = setupAdoScriptedWorkspace(policyScript, { prState: 'active' });
+  const runId = 'run-ado-unsettled-merge';
+  const stateFilePath = writeRunState(tmpDir, runId, {
+    runId,
+    status: 'in_progress',
+    score: 9,
+    steps: {
+      4: { step: 4, name: 'code_review', status: 'completed' },
+      6: { step: 6, name: 'conformance_score', status: 'completed' },
+      7: { step: 7, name: 'delegated_review', status: 'completed' },
+      8: { step: 8, name: 'pr_preparation', status: 'in_progress' }
+    }
+  });
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      runId,
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      merge: true,
+      mergePollIntervalMs: 5,
+      mergeSettleTimeoutMs: 300
+    }, fakeExecutor);
+
+    assert.strictEqual(mergeEvents.length, 0, 'No plain ADO completion is issued while required policies are pending');
+    assert.strictEqual(report.merge.settled, false, 'The pending policy never settled within the bound');
+    assert.strictEqual(report.merge.attempted, false, 'No merge command was issued, so attempted must be false');
+    assert.strictEqual(report.merge.ok, false);
+    assert.strictEqual(report.merge.status, 'awaiting_merge');
+    assert.strictEqual(report.shipStatus, 'awaiting_merge');
+    assert.strictEqual(report.success, false, 'The standalone CLI still reports not delivered');
+
+    const saved = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
+    assert.strictEqual(saved.steps[8].status, 'completed', 'awaiting_merge with an active PR pauses Step 8 instead of failing it');
+    assert.strictEqual(saved.steps[8].output.shipStatus, 'awaiting_merge', 'Run state preserves the awaiting_merge verdict');
+    assert.strictEqual(saved.steps[8].output.merge.status, 'awaiting_merge');
+    assert.strictEqual(saved.steps[8].output.merge.attempted, false, 'Run state merge output records that no merge was attempted');
+    assert.notStrictEqual(saved.status, 'completed', 'Run state must not be completed while the merge is awaiting');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

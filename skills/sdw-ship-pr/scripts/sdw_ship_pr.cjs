@@ -1961,7 +1961,6 @@ async function runShipPr(options = {}, customExecutor = null) {
       } else if (scmProviderName === 'none' || !scmContract) {
         report.merge.reason = 'scm provider disabled';
       } else {
-        report.merge.attempted = true;
         const mergeStartedAt = Date.now();
         try {
           const mergeProvider = providerEarly || scmContract.createScmProvider(scmProviderName, { executor });
@@ -1977,8 +1976,15 @@ async function runShipPr(options = {}, customExecutor = null) {
           // Required-check settlement: the provider reports every check for the
           // PR head in a terminal state (none pending), including checks that
           // associate only after convergence declared the PR delivered-ready.
+          // An empty check set is vacuously settled: there is no required check
+          // to wait for. Non-empty sets must reach a terminal state.
           const checksTerminal = (status) => {
-            if (!status || !Array.isArray(status.checks) || status.checks.length === 0) return false;
+            if (!status || !Array.isArray(status.checks)) return false;
+            if (status.checks.length === 0) {
+              if (typeof status.pendingCount === 'number') return status.pendingCount === 0;
+              if (typeof status.completed === 'boolean') return status.completed || status.allPassed === true;
+              return status.allPassed === true;
+            }
             if (typeof status.completed === 'boolean') return status.completed;
             if (typeof status.pendingCount === 'number') return status.pendingCount === 0;
             return status.allPassed === true;
@@ -2003,11 +2009,13 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (!settled && !isGitHubProvider) {
             // No auto-merge equivalent to queue behind unsettled checks: never
             // issue a plain complete while required checks are still running.
+            report.merge.attempted = false;
             report.merge.ok = false;
             report.merge.status = 'awaiting_merge';
             report.merge.error = `required checks did not settle within ${mergeSettleTimeoutMs}ms`;
             warn(`[sdw-ship-pr] Merge for PR #${mergePrNumber} is awaiting_merge: ${report.merge.error}.`);
           } else {
+            report.merge.attempted = true;
             const mergeResult = await mergeProvider.mergePullRequest({
               prNumber: mergePrNumber,
               ...(isGitHubProvider ? { auto: true } : {})
@@ -2109,7 +2117,8 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (!stateData.steps) stateData.steps = {};
           
           const hasActivePr = Boolean(report.pullRequest && (report.pullRequest.url || report.pullRequest.number));
-          const isStepCompleted = report.success || (hasActivePr && report.shipStatus === 'review_pending');
+          const isStepCompleted = report.success
+            || (hasActivePr && (report.shipStatus === 'review_pending' || report.shipStatus === 'awaiting_merge'));
           const existingStep8 = stateData.steps[8] || {};
           const nowIso = new Date().toISOString();
           stateData.steps[8] = {
