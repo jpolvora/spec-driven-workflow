@@ -658,6 +658,7 @@ test('AC9: when sdw-ship-pr completes a pull request merge and updates run state
         }
       }
     }
+    if (cmd.includes('gh pr view') && cmd.includes('--json state')) return 'MERGED';
     if (cmd.includes('pr checks')) return JSON.stringify([{ name: 'ci/build', state: 'pass', bucket: 'pass' }]);
     if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
     if (cmd.includes('gh pr list')) {

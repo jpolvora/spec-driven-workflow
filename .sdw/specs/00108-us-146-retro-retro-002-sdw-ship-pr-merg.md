@@ -7,7 +7,7 @@ sourceIssue: 146
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/146
 type: bugfix
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics)

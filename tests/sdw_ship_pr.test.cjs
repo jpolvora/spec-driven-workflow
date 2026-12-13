@@ -938,6 +938,7 @@ function setupMergeWorkspace(options = {}) {
         }
       }
     }
+    if (cmd.includes('gh pr view') && cmd.includes('--json state')) return 'MERGED';
     if (cmd.includes('pr checks')) return JSON.stringify([{ name: 'ci/build', state: 'pass', bucket: 'pass' }]);
     if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
     if (cmd.includes('gh pr list')) {
@@ -1032,7 +1033,7 @@ test('sdw-ship-pr - --merge merges the PR after convergence and records the outc
     assert.strictEqual(report.merge.attempted, true, 'Merge is attempted once converged');
     assert.strictEqual(report.merge.ok, true);
     assert.strictEqual(report.merge.reason, null);
-    assert.ok(calls.some(c => c === 'gh pr merge 42 --merge'), 'The SCM merge command was issued');
+    assert.ok(calls.some(c => c.startsWith('gh pr merge 42') && c.includes('--auto')), 'The SCM merge command was issued with --auto');
     assert.strictEqual(report.success, true, 'Delivery stays successful');
     assert.strictEqual(report.shipStatus, 'delivered');
   } finally {
@@ -1115,7 +1116,7 @@ test('sdw-ship-pr - CR-001 (round 4): failure path tags the Step 8 entry stepFai
   }
 });
 
-test('sdw-ship-pr - a failing merge is recorded but never fails the delivery', async () => {
+test('sdw-ship-pr - a failing merge is recorded as awaiting_merge, not delivered (00108 AC1)', async () => {
   const { tmpDir, config, calls, fakeExecutor } = setupMergeWorkspace({ mergeFailure: 'Pull request is not mergeable: required status check pending' });
   try {
     const report = await sdwShipPr.runShipPr({
@@ -1131,8 +1132,9 @@ test('sdw-ship-pr - a failing merge is recorded but never fails the delivery', a
     assert.strictEqual(report.merge.attempted, true);
     assert.strictEqual(report.merge.ok, false, 'The failure is recorded');
     assert.match(report.merge.error, /not mergeable/, 'The CLI message is preserved for audit');
-    assert.strictEqual(report.success, true, 'Fire and forget: delivery still succeeds');
-    assert.strictEqual(report.shipStatus, 'delivered');
+    assert.strictEqual(report.success, false, 'A refused merge is not a successful delivery');
+    assert.strictEqual(report.merge.status, 'awaiting_merge', 'A refused merge maps to awaiting_merge');
+    assert.strictEqual(report.shipStatus, 'awaiting_merge', 'A refused merge must not coexist with an unqualified delivered verdict');
     assert.ok(calls.some(c => c.startsWith('gh pr merge')), 'The merge was still attempted');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -240,7 +240,7 @@ Step 8 delegates all final PR verification gates, remote publishing, SCM submiss
   - Remote branch pushing (`pushDelivery` or `--push`).
   - Pull request creation and idempotent reuse across SCM providers (`github`, `ado`, `none`). The PR base is `branching.integrationBranch`; an explicit `--base` and the legacy fallbacks keep lower priority.
   - Post-PR review convergence loop, remote CI polling, cooperative defect class fixing, and thread resolution.
-  - Opt-in merge after convergence (`--merge` / `--allow-merge`): one SCM merge command, fire and forget. The outcome is recorded in `steps[8].output.merge` and never changes the delivery result, because permissions, approvals, and branch rules are operator concerns.
+  - Opt-in merge after convergence (`--merge` / `--allow-merge`): settle-gated (provider checks terminal within the bound), GitHub `--auto` preferred, success only on observed MERGED. The outcome is recorded in `steps[8].output.merge`; a refused, unsettled, or unobserved merge records `awaiting_merge` (`shipStatus: "awaiting_merge"`, `success: false`) instead of an unqualified delivered verdict.
   - Post-merge synchronization when the pull request reaches `MERGED` and `branching.syncWorkBranchAfterMerge` is `true`: switch to the work lane, fast-forward it to the integration lane, then push it when `branching.pushSyncedWorkBranch` is `true`. A dirty tree or a non-fast-forward leaves every local branch untouched and records `branchingSync.status: "blocked"` with the reason; the delivery still succeeds.
 - **Orchestrator Lifecycle Finalization:**
   - Consumes structured JSON report from `sdw-ship-pr`.

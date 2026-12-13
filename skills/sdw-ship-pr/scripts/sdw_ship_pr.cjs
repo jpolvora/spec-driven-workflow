@@ -434,6 +434,12 @@ function parseArgs(args) {
     } else if (arg === '--checks-start-interval' && args[i + 1]) {
       const parsedStartInterval = parseInt(args[++i], 10);
       options.checksStartIntervalMs = Number.isFinite(parsedStartInterval) && parsedStartInterval >= 0 ? parsedStartInterval : 5000;
+    } else if (arg === '--merge-settle-timeout' && args[i + 1]) {
+      const parsedTimeout = parseInt(args[++i], 10);
+      options.mergeSettleTimeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout >= 0 ? parsedTimeout : 30000;
+    } else if (arg === '--merge-poll-interval' && args[i + 1]) {
+      const parsedInterval = parseInt(args[++i], 10);
+      options.mergePollIntervalMs = Number.isFinite(parsedInterval) && parsedInterval >= 0 ? parsedInterval : 20000;
     } else if (arg === '--max-preemptions' && args[i + 1]) {
       const parsedPreemptions = parseInt(args[++i], 10);
       options.maxPreemptions = Number.isFinite(parsedPreemptions) && parsedPreemptions >= 0 ? parsedPreemptions : 3;
@@ -1932,11 +1938,13 @@ async function runShipPr(options = {}, customExecutor = null) {
       }
     }
 
-    // Step 4.5: Optional merge (opt-in, fire and forget)
-    // `--merge` / `--allow-merge` asks the SCM CLI to merge the converged pull
-    // request. The outcome is advisory: missing permissions, approvals, or
-    // unmet branch rules are outside this skill's contract and must never fail
-    // the delivery.
+    // Step 4.5: Optional merge (opt-in, spec 00108)
+    // `--merge` / `--allow-merge` merges the converged pull request only after
+    // its required checks settle (bounded wait on provider checkPrStatus).
+    // GitHub prefers `--auto` so branch rules queue the merge instead of
+    // refusing it outright. Success is recorded only once the MERGED state is
+    // observed; a refusal, unsettled checks, or an unobserved merge maps to
+    // `awaiting_merge` and is never an unqualified delivered verdict.
     if (options.merge) {
       const mergePrNumber = report.pullRequest ? report.pullRequest.number : null;
       const convergedOk = Boolean(report.reviewConvergence && report.reviewConvergence.converged);
@@ -1953,24 +1961,102 @@ async function runShipPr(options = {}, customExecutor = null) {
       } else if (scmProviderName === 'none' || !scmContract) {
         report.merge.reason = 'scm provider disabled';
       } else {
-        report.merge.attempted = true;
         const mergeStartedAt = Date.now();
         try {
           const mergeProvider = providerEarly || scmContract.createScmProvider(scmProviderName, { executor });
-          const mergeResult = await mergeProvider.mergePullRequest({ prNumber: mergePrNumber });
-          report.merge.ok = true;
-          report.merge.result = mergeResult;
-          log(`[sdw-ship-pr] Merge command accepted for PR #${mergePrNumber} (fire and forget).`);
+          const isGitHubProvider = ['github', 'gh'].includes(String(scmProviderName || '').toLowerCase());
+          const mergePollIntervalMs = options.mergePollIntervalMs !== undefined && Number.isFinite(Number(options.mergePollIntervalMs))
+            ? Math.max(1000, Number(options.mergePollIntervalMs))
+            : (options.pollIntervalMs !== undefined && Number.isFinite(Number(options.pollIntervalMs))
+              ? Math.max(1000, Number(options.pollIntervalMs))
+              : 20000);
+          const mergeSettleTimeoutMs = options.mergeSettleTimeoutMs !== undefined && Number.isFinite(Number(options.mergeSettleTimeoutMs))
+            ? Math.max(0, Number(options.mergeSettleTimeoutMs))
+            : 30000;
+          // Required-check settlement: the provider reports every check for the
+          // PR head in a terminal state (none pending), including checks that
+          // associate only after convergence declared the PR delivered-ready.
+          // An empty check set is vacuously settled: there is no required check
+          // to wait for. Non-empty sets must reach a terminal state.
+          const checksTerminal = (status) => {
+            if (!status || !Array.isArray(status.checks)) return false;
+            if (status.checks.length === 0) {
+              if (typeof status.pendingCount === 'number') return status.pendingCount === 0;
+              if (typeof status.completed === 'boolean') return status.completed || status.allPassed === true;
+              return status.allPassed === true;
+            }
+            if (typeof status.completed === 'boolean') return status.completed;
+            if (typeof status.pendingCount === 'number') return status.pendingCount === 0;
+            return status.allPassed === true;
+          };
+          let settled = false;
+          const settleStartedAt = Date.now();
+          while (true) {
+            let status = null;
+            try {
+              status = await mergeProvider.checkPrStatus(mergePrNumber);
+            } catch (statusErr) {
+              status = null;
+            }
+            if (checksTerminal(status)) {
+              settled = true;
+              break;
+            }
+            if (Date.now() - settleStartedAt + mergePollIntervalMs > mergeSettleTimeoutMs) break;
+            await new Promise(r => setTimeout(r, mergePollIntervalMs));
+          }
+          report.merge.settled = settled;
+          if (!settled && !isGitHubProvider) {
+            // No auto-merge equivalent to queue behind unsettled checks: never
+            // issue a plain complete while required checks are still running.
+            report.merge.attempted = false;
+            report.merge.ok = false;
+            report.merge.status = 'awaiting_merge';
+            report.merge.error = `required checks did not settle within ${mergeSettleTimeoutMs}ms`;
+            warn(`[sdw-ship-pr] Merge for PR #${mergePrNumber} is awaiting_merge: ${report.merge.error}.`);
+          } else {
+            report.merge.attempted = true;
+            const mergeResult = await mergeProvider.mergePullRequest({
+              prNumber: mergePrNumber,
+              ...(isGitHubProvider ? { auto: true } : {})
+            });
+            let observedMerged = false;
+            if (mergeProvider && typeof mergeProvider.isPullRequestMerged === 'function') {
+              try {
+                observedMerged = Boolean(await mergeProvider.isPullRequestMerged(mergePrNumber));
+              } catch (observeErr) {
+                observedMerged = false;
+              }
+            }
+            report.merge.result = mergeResult;
+            if (observedMerged) {
+              report.merge.ok = true;
+              report.merge.status = 'merged';
+              log(`[sdw-ship-pr] Merge observed MERGED for PR #${mergePrNumber}.`);
+            } else {
+              report.merge.ok = false;
+              report.merge.status = 'awaiting_merge';
+              report.merge.error = settled
+                ? `merge for PR #${mergePrNumber} was accepted but the MERGED state was not observed`
+                : `required checks did not settle within ${mergeSettleTimeoutMs}ms and the MERGED state was not observed`;
+              warn(`[sdw-ship-pr] Merge for PR #${mergePrNumber} is awaiting_merge: ${report.merge.error}.`);
+            }
+          }
         } catch (mergeErr) {
           report.merge.ok = false;
+          report.merge.status = 'awaiting_merge';
           report.merge.error = mergeErr.message;
-          warn(`[sdw-ship-pr] Merge attempt for PR #${mergePrNumber} did not complete (${mergeErr.message}). Ignored by design: permissions, approvals, and branch rules are outside this skill's contract.`);
+          warn(`[sdw-ship-pr] Merge attempt for PR #${mergePrNumber} did not complete (${mergeErr.message}); recorded as awaiting_merge.`);
         }
         report.merge.durationMs = Date.now() - mergeStartedAt;
       }
 
       if (report.merge.reason) {
         log(`[sdw-ship-pr] Merge skipped: ${report.merge.reason}.`);
+      }
+      if (report.merge.status === 'awaiting_merge') {
+        report.shipStatus = 'awaiting_merge';
+        report.success = false;
       }
     }
 
@@ -2031,7 +2117,8 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (!stateData.steps) stateData.steps = {};
           
           const hasActivePr = Boolean(report.pullRequest && (report.pullRequest.url || report.pullRequest.number));
-          const isStepCompleted = report.success || (hasActivePr && report.shipStatus === 'review_pending');
+          const isStepCompleted = report.success
+            || (hasActivePr && (report.shipStatus === 'review_pending' || report.shipStatus === 'awaiting_merge'));
           const existingStep8 = stateData.steps[8] || {};
           const nowIso = new Date().toISOString();
           stateData.steps[8] = {
