@@ -7,7 +7,7 @@ sourceIssue: 153
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/153
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record)

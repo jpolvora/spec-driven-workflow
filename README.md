@@ -455,6 +455,8 @@ node skills/sdw-batch/scripts/sdw_batch.cjs status [batchId]
 
 Queue state lives in `.sdw/state/batch-{batchId}.json`. Dispatch (`4`) and judgment (`5`) pauses stop the loop; the host agent drives the paused run and then resumes the queue. Specifications recorded as `completed` or `archived` in `index.specs.md` are skipped only when the item records no open run; an item whose recorded run is `paused`, `in_progress`, or `completed` is resumed or reconciled first (a `failed` run is delegated again), so a queue never skips past delivery or masks a failure as implemented.
 
+Between items, `sdw-batch` fingerprints the harness surface (`skills/`, `.agents/skills/`, `AGENTS.md`) at each delegation (`harnessDigest` in the manifest item). When that surface changed since the previous completed item's delegation, it prints `[sdw-batch] Harness changed by <slug>: reload before next delegation: <files>` and records `harnessReload` (`{ previousSlug, changedFiles, atHead }`) on the next item, its run state, and its Step 2 artifact; in host-driven mode the host re-reads the listed skill files before the next delegation, and in unattended command mode the notice and record suffice because workers are fresh subprocesses. An unchanged surface emits no notice and no `harnessReload` field.
+
 A batch never refines a delivered specification. Refinement is an explicit single-spec call: `sdw-run run <spec> --second-pass` (alias `--refine`) audits what was delivered, fills acceptance criteria that are missing or drifted from the spec, applies clear simplifications, always writes a `{slug}-refine.md` report, commits only when the pass changed code, and reaches `sdw-ship-pr` only when that commit exists.
 
 ### Using `sdw-retro` (Run Retrospective)

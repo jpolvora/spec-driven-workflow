@@ -26,6 +26,8 @@ With `automation.autoMerge` enabled (or `--auto-merge`), exit `0` completes an i
 
 The host agent owns the paused single run: `task next`, `task finish`, `score submit`, then `sdw-batch resume`.
 
+Harness reload: at each delegation `sdw-batch` records a `harnessDigest` of the harness surface (`skills/`, `.agents/skills/`, `AGENTS.md`) at HEAD in the manifest item; when that surface changed since the previous completed item's delegation, it prints `[sdw-batch] Harness changed by <slug>: reload before next delegation: <files>` and records `harnessReload` (`{ previousSlug, changedFiles, atHead }`) on the next manifest item, passing it to that item's `sdw-run` delegation so the run state and Step 2 artifact carry it; in host-driven mode the host must re-read the listed skill files (reload them into context) before the next delegation, while in unattended command mode the notice and record suffice because workers are fresh subprocesses reading generated prompts.
+
 ### 1.1 Zero Work Loss in Batch Queues
 - **Preserve Unowned Work:** While a batch is running, developers or concurrent agents may author new specifications in `.sdw/specs/` or edit files in the workspace. `sdw-batch` and its delegated runs must never reset, clean, or discard unowned working-tree files.
 - **Surgical Isolation:** Each delegated run commits only its own task-owned changes. Unowned files must never be swept into a batch item's delivery commit.

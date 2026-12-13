@@ -4,9 +4,15 @@
 // sdw-run as one independent single-specification run. This module owns the
 // manifest and the loop; it never duplicates orchestrator step logic.
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+
+// Spec 00113 (issue 153): the harness surface whose change between items must
+// be signalled to the next delegation. Fixed paths only (spec out of scope:
+// no consumer-side surfaces beyond these three).
+const HARNESS_PATHS = ['skills', '.agents/skills', 'AGENTS.md'];
 
 // Batch delegation is unattended and never passes --abort-on-gaps, so the only
 // pause codes sdw-run can return here are dispatch (4) and judgment (5).
@@ -496,11 +502,12 @@ function orchestratorScript() {
   return path.resolve(__dirname, '..', '..', 'sdw-run', 'scripts', 'sdw_run.cjs');
 }
 
-function invokeOrchestrator({ config, runId, specPath, resume }) {
+function invokeOrchestrator({ config, runId, specPath, resume, harnessReload }) {
   const script = orchestratorScript();
   const args = resume
     ? [script, 'resume', '--run-id', runId, '--root', config.root]
     : [script, 'run', path.resolve(config.root, specPath), '--run-id', runId, '--unattended', '--root', config.root];
+  if (harnessReload) args.push('--harness-reload', JSON.stringify(harnessReload));
   const result = spawnSync(process.execPath, args, { cwd: config.root, stdio: 'inherit' });
   if (result.error) throw result.error;
   return typeof result.status === 'number' ? result.status : 1;
@@ -703,6 +710,60 @@ function runGit(config, args) {
 function verifyCommit(config, ref) {
   const result = runGit(config, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
   return result.ok ? result.stdout : null;
+}
+
+// Harness fingerprint at delegation time (spec 00113 AC1): a digest of the
+// tree/blob ids of the harness surface at HEAD. No HEAD (non-git workspace)
+// yields the exact fallback digest null, never a fabricated digest.
+function harnessSnapshot(config) {
+  const head = verifyCommit(config, 'HEAD');
+  if (!head) return { head: null, digest: null };
+  const parts = HARNESS_PATHS.map(surface => {
+    const result = runGit(config, ['rev-parse', '--verify', '--quiet', `HEAD:${surface}`]);
+    return `${surface}:${result.ok ? result.stdout : 'missing'}`;
+  });
+  const digest = crypto.createHash('sha256').update(parts.join('\n')).digest('hex');
+  return { head, digest };
+}
+
+function harnessChangedFiles(config, fromHead, toHead) {
+  if (!fromHead || !toHead || fromHead === toHead) return [];
+  const result = runGit(config, ['diff', '--name-only', fromHead, toHead, '--', ...HARNESS_PATHS]);
+  if (!result.ok || !result.stdout) return [];
+  return result.stdout.split('\n').map(line => line.trim()).filter(Boolean);
+}
+
+// Record this item's delegation fingerprint before it is delegated, and
+// detect a harness change against the most recent prior delegation (spec
+// 00113 AC2/AC3). Detection fires only when that prior item completed: a
+// failed predecessor becomes the new baseline silently, and a legacy item
+// with no recorded digest never fabricates one (no notice without a prior
+// digest). Items already delegated (paused/resumed) keep their digest and
+// reload record verbatim, so the notice fires exactly once per crossing.
+function recordHarnessAtDelegation({ config, manifest, item, index, options }) {
+  if (!item || item.harnessDigest !== undefined) return false;
+  const snapshot = harnessSnapshot(config);
+  item.harnessDigest = snapshot.digest;
+  item.harnessHead = snapshot.head;
+  let previous = null;
+  for (let j = index - 1; j >= 0; j -= 1) {
+    const candidate = manifest.queue[j];
+    if (candidate && candidate.harnessDigest !== undefined) { previous = candidate; break; }
+  }
+  if (previous
+    && previous.status === 'completed'
+    && typeof previous.harnessDigest === 'string'
+    && typeof snapshot.digest === 'string'
+    && previous.harnessDigest !== snapshot.digest
+    && previous.harnessHead
+    && snapshot.head) {
+    const changedFiles = harnessChangedFiles(config, previous.harnessHead, snapshot.head);
+    if (changedFiles.length > 0) {
+      item.harnessReload = { previousSlug: previous.slug, changedFiles, atHead: snapshot.head };
+      say(options, `[sdw-batch] Harness changed by ${previous.slug}: reload before next delegation: ${changedFiles.join(', ')}`);
+    }
+  }
+  return true;
 }
 
 // Fast-forward the work branch to the integration branch tip so the next
@@ -1017,10 +1078,16 @@ function executeQueue(manifest, config, options) {
     } else {
       const runId = item.runId || generateRunId(item.slug);
       item.runId = runId;
+      // The digest and any reload record must be persisted before the
+      // delegation happens (spec 00113 AC1-AC3); a resumed item keeps the
+      // record it was first delegated with.
+      if (recordHarnessAtDelegation({ config, manifest, item, index: i, options })) {
+        saveManifest(config, manifest);
+      }
       try {
         exitCode = options._invoke
-          ? options._invoke({ config, runId, specPath: item.spec, resume: Boolean(resumable), runState: prior })
-          : invokeOrchestrator({ config, runId, specPath: item.spec, resume: Boolean(resumable) });
+          ? options._invoke({ config, runId, specPath: item.spec, resume: Boolean(resumable), runState: prior, harnessReload: item.harnessReload })
+          : invokeOrchestrator({ config, runId, specPath: item.spec, resume: Boolean(resumable), harnessReload: item.harnessReload });
       } catch (err) {
         exitCode = 1;
         failureMessage = err.message;

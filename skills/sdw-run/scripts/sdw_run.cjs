@@ -126,7 +126,8 @@ function parseArgs(args) {
     implementationMode: null,
     refineMode: false,
     newRun: false,
-    ackPrepare: undefined
+    ackPrepare: undefined,
+    harnessReload: null
   };
 
   const positional = [];
@@ -192,6 +193,8 @@ function parseArgs(args) {
     else if (arg.startsWith('--reason=')) result.reason = arg.slice(9);
     else if (arg === '--ack-prepare') result.ackPrepare = args[++i] || '';
     else if (arg.startsWith('--ack-prepare=')) result.ackPrepare = arg.slice(14);
+    else if (arg === '--harness-reload') result.harnessReload = args[++i];
+    else if (arg.startsWith('--harness-reload=')) result.harnessReload = arg.slice(17);
     else if (arg === '--spec') result.spec = args[++i];
     else if (arg.startsWith('--spec=')) result.spec = arg.slice(7);
     else if (arg === '--step') result.step = parseInt(args[++i], 10);
@@ -1094,6 +1097,13 @@ function cmdRun(options) {
     options._runResult = { error: ackError };
     return 1;
   }
+  // Spec 00113 AC3: sdw-batch hands the reload record over as a JSON CLI
+  // argument (fresh delegations) or an object (programmatic callers).
+  let harnessReload = options.harnessReload || null;
+  if (typeof harnessReload === 'string') {
+    try { harnessReload = JSON.parse(harnessReload); } catch (e) { harnessReload = null; }
+  }
+  if (!harnessReload || typeof harnessReload !== 'object' || Array.isArray(harnessReload)) harnessReload = null;
   let targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   const sourceRoot = targetRoot;
   let sandboxMeta = null;
@@ -1528,6 +1538,13 @@ function cmdRun(options) {
     state = stateManager.saveRunState(targetRoot, state);
   }
 
+  // Spec 00113 AC3: a delegated reload record rides in run state verbatim;
+  // a resume without the record preserves the one already stored.
+  if (harnessReload && JSON.stringify(state.harnessReload || null) !== JSON.stringify(harnessReload)) {
+    state.harnessReload = harnessReload;
+    state = stateManager.saveRunState(targetRoot, state);
+  }
+
   console.log(`[sdw-run] Run "${state.runId}" active at step ${startStep}/8.`);
   console.log(`[sdw-run] State file: ${stateManager.getStateFilePath(targetRoot, state.runId)}`);
 
@@ -1598,7 +1615,8 @@ function cmdRun(options) {
       runId: state.runId,
       grillingResult,
       effectiveSpecContent,
-      artifactsDir: state.artifactsDir
+      artifactsDir: state.artifactsDir,
+      harnessReload: state.harnessReload || harnessReload
     });
     state = stateManager.updateStepState(targetRoot, state.runId, 2, 'completed', refinementOutput, null, { artifact: step2Artifact });
   }
