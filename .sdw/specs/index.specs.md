@@ -123,7 +123,9 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00123 | 00123-us-174-retro-retro-105-allow-no-change | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks | completed | medium | github | 2026-12-13 | PASS | - |
 | 00124 | 00124-us-179-llmconfig-xhigh-max-default-effort | Add xhigh, max, and default effort options to llmConfig | completed | medium | github | 2026-12-13 | PASS | - |
 | 00125 | 00125-us-182-ship-pr-resolution-llm-model-attribution | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model | completed | medium | github | 2026-12-13 | PASS | - |
-| 00126 | 00126-us-185-task-prompt-spec-prefix-id | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) | pending | medium | github | 2026-12-13 | PASS | - |
+| 00126 | 00126-us-185-task-prompt-spec-prefix-id | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) | completed | medium | github | 2026-12-13 | PASS | - |
+| 00127 | 00127-us-188-analysis-sdw-run-token-load-per | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) | completed | medium | github | 2026-12-13 | PASS | - |
+| 00128 | 00128-sdw-ship-pr-native-check-watch-never-ass | sdw-ship-pr native check watch never associates Actions runs on gh without pr checks --json and can block unbounded on a queued run | completed | medium | local | 2026-12-13 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

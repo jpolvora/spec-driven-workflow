@@ -436,7 +436,7 @@ node skills/sdw-run/scripts/sdw_run.cjs resume [--run-id <runId>]
 node skills/sdw-run/scripts/sdw_run.cjs status
 ```
 
-`run` is the canonical CLI subcommand. The `sdw-run` skill is invoked explicitly as `/sdw-run`, `@sdw-run`, or bare `sdw-run` through `sdw-router`.
+`run` is the canonical CLI subcommand. The `sdw-run` skill is invoked explicitly as `/sdw-run`, `@sdw-run`, or bare `sdw-run` through `sdw-router`. Dispatch prompt texts are stored as section fragments under `skills/sdw-run/templates/*.md` and loaded at render time by `scripts/prompt_templates.cjs` (fail closed when a template is missing); the builders keep conditionals, loops, and section ordering in code.
 
 ### Using `sdw-batch` (Specification Queue)
 
@@ -580,7 +580,7 @@ npm test         # node --test tests/*.test.cjs
 
 ### Local Agentic Code Review Dry Run
 
-Runs the same `agentic-code-reviewers` recipe as the PR code review in CI ([`.github/workflows/agentic-code-review.yml`](.github/workflows/agentic-code-review.yml): engine `opencode-v2`, model `opencode-go/muse-ember-1.1-free`, variant `low`) against the current branch (`develop` → `master`) without publishing PR threads:
+Runs the same `agentic-code-reviewers` recipe as the PR code review in CI ([`.github/workflows/agentic-code-review.yml`](.github/workflows/agentic-code-review.yml): engine `opencode-v2`, model `opencode-go/muse-ember-1.1-free`, variant `high`) against the current branch (`develop` → `master`) without publishing PR threads:
 
 ```bash
 npm install          # installs the pinned @opencode/cli@2.5.1 dev dependency (OpenCode 2 binary: opencode2)
@@ -591,15 +591,15 @@ The helper uses the `OPENCODE_API_KEY` from the OS environment through the `open
 
 ## 6. Versioning & Releases
 
-- The packaging version is **0.11.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
+- The packaging version is **0.12.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
 - Delivery history is append-only in [CHANGELOG.md](CHANGELOG.md), written through `sdw-changelog`.
 - Release tags follow `vMAJOR.MINOR.PATCH`. Pushing a `v*.*.*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which re-validates every specification, runs `npm test`, verifies packaging, and then publishes the GitHub Release with generated notes. No build artifacts are produced; skills are consumed from the repository sources.
 - Branches flow `feature/*` → `develop` → `master`. `master` accepts promotions from `develop` plus the explicit `release/*` and `hotfix/*` exceptions; branch protection is declared in [`.github/rulesets/`](.github/rulesets/).
 
 ```bash
 npm test                                   # verification before tagging
-git tag v0.11.0                            # tag the promoted master commit
-git push origin v0.11.0                    # triggers release.yml and publishes the release
+git tag v0.12.0                            # tag the promoted master commit
+git push origin v0.12.0                    # triggers release.yml and publishes the release
 ```
 
 ## 7. License & Contribution

@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 95 -->
+<!-- synthesized-through: 96 -->
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
 owns: branching, specification metadata, test discipline, quality evaluation, harness
 dispatch, and model configuration.
@@ -73,6 +73,8 @@ dispatch, and model configuration.
   across schemas, the validator, and dispatch envelopes.
 - Ship convergence tolerates older `gh` versions without `pr checks --json` support
   through fallback polling.
+- Task dispatch prompts carry spec-prefixed task ids (00126), so a rendered
+  prompt file stays self-describing outside its run context.
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
@@ -111,4 +113,5 @@ dispatch, and model configuration.
 | 00117 | Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches |
 | 00118 | Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only) |
 | 00124 | Add xhigh, max, and default effort options to llmConfig |
+| 00126 | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) |
 <!-- /sdw-constitution:managed -->

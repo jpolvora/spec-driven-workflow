@@ -76,7 +76,13 @@ test('AC1: orchestrator_protocol Step 5 formalizes split-judge completion for tr
   assert.ok(start >= 0, 'Step 5 scoring section exists in orchestrator_protocol.md');
   let end = protocol.indexOf('Delivery Commit Guard', start);
   if (end < 0) end = protocol.length;
-  const step5 = protocol.slice(start, end);
+  const protocolStep5 = protocol.slice(start, end);
+  // Spec 00127 candidate A: split-judge protocol moved to
+  // references/split_judge_protocol.md behind a stub; pin combined text.
+  assertMatch(protocolStep5, /loaded on demand only when `diffTruncated` is true/,
+    'Step 5 stub must state the split-judge load trigger');
+  const step5 = protocolStep5 + '\n' +
+    fs.readFileSync(path.resolve(__dirname, '../skills/sdw-run/references/split_judge_protocol.md'), 'utf8');
 
   splitGuidanceAssertions(step5, 'orchestrator_protocol.md Step 5');
   assertMatch(step5, /diffTruncated/, 'Step 5 procedure must trigger on diffTruncated');
@@ -466,8 +472,12 @@ test('CR-002 regression: truncated judge prompt attributes merging to the host, 
 test('CR-003 regression: protocol subset-diff convention and score_evaluator merge CLI anchor execute', () => {
   const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
   const protocol = fs.readFileSync(protocolPath, 'utf8');
+  // Spec 00127 candidate A: the split-judge protocol moved to
+  // references/split_judge_protocol.md behind a stub in this section;
+  // pin the combined Step 5 text (stub plus referenced protocol).
   const step5 = protocol.slice(protocol.indexOf('LLM-Judge Conformance Scoring (Step 5'),
-    protocol.indexOf('Delivery Commit Guard'));
+    protocol.indexOf('Delivery Commit Guard')) + '\n' +
+    fs.readFileSync(path.resolve(__dirname, '../skills/sdw-run/references/split_judge_protocol.md'), 'utf8');
   assertMatch(step5, /step-5-judge-subset-<label>\.criteria\.txt/, 'protocol states the subset criteria file convention');
   assertMatch(step5, /step-5-judge-subset-<label>\.diff\.txt/, 'protocol states the subset diff file convention');
   assertMatch(step5, /step-5-judge-subset-<label>\.verdict\.json/, 'protocol states the subset verdict file convention');
@@ -548,8 +558,12 @@ function visiblePart(ids, evidenceFor, verdict = 'verified') {
 test('CR-001 round 2 regression: protocol and judge prompt pin uncapped carve source and supplementary contract', () => {
   const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
   const protocol = fs.readFileSync(protocolPath, 'utf8');
+  // Spec 00127 candidate A: the split-judge protocol moved to
+  // references/split_judge_protocol.md behind a stub in this section;
+  // pin the combined Step 5 text (stub plus referenced protocol).
   const step5 = protocol.slice(protocol.indexOf('LLM-Judge Conformance Scoring (Step 5'),
-    protocol.indexOf('Delivery Commit Guard'));
+    protocol.indexOf('Delivery Commit Guard')) + '\n' +
+    fs.readFileSync(path.resolve(__dirname, '../skills/sdw-run/references/split_judge_protocol.md'), 'utf8');
   assertMatch(step5, /step-5-judge\.diff\.txt` is capped at 120000 bytes/, 'protocol states the capped judge diff byte cap');
   assertMatch(step5, /step-5-judge-uncapped\.diff\.txt/, 'protocol names the uncapped Step 5 artifact as the carve source');
   assertMatch(step5, /judgeUncappedDiffPath/, 'protocol records where the uncapped artifact path is recorded');
@@ -1116,8 +1130,12 @@ const { JUDGE_STUB: ROUND3_JUDGE_STUB } = require('./fixtures/judge_env.cjs');
 test('CR-001 round 3 regression: protocol pins primary disjointness, the slice anchor, and the stale-uncapped rule', () => {
   const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
   const protocol = fs.readFileSync(protocolPath, 'utf8');
+  // Spec 00127 candidate A: the split-judge protocol moved to
+  // references/split_judge_protocol.md behind a stub in this section;
+  // pin the combined Step 5 text (stub plus referenced protocol).
   const step5 = protocol.slice(protocol.indexOf('LLM-Judge Conformance Scoring (Step 5'),
-    protocol.indexOf('Delivery Commit Guard'));
+    protocol.indexOf('Delivery Commit Guard')) + '\n' +
+    fs.readFileSync(path.resolve(__dirname, '../skills/sdw-run/references/split_judge_protocol.md'), 'utf8');
   assertMatch(step5, /full-coverage primary verdict is never merged as-is beside a supplementary part/,
     'protocol states the full-coverage primary verdict is never merged as-is');
   assertMatch(step5, /score_evaluator\.cjs slice --in <step-5-judge\.verdict\.json>/, 'protocol anchors the deterministic slice CLI');
@@ -1710,8 +1728,12 @@ test('CR-002 round 4 regression: rejected subset re-emit removes a stale verdict
 test('CR-003 round 4 regression: protocol names the sliced-primary --diffs entry and scopes the capped-diff prohibition to carving', () => {
   const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
   const protocol = fs.readFileSync(protocolPath, 'utf8');
+  // Spec 00127 candidate A: the split-judge protocol moved to
+  // references/split_judge_protocol.md behind a stub in this section;
+  // pin the combined Step 5 text (stub plus referenced protocol).
   const step5 = protocol.slice(protocol.indexOf('LLM-Judge Conformance Scoring (Step 5'),
-    protocol.indexOf('Delivery Commit Guard'));
+    protocol.indexOf('Delivery Commit Guard')) + '\n' +
+    fs.readFileSync(path.resolve(__dirname, '../skills/sdw-run/references/split_judge_protocol.md'), 'utf8');
   assertMatch(step5, /--diffs` entry for the sliced primary part is the capped `step-5-judge\.diff\.txt` that the primary judge actually saw/,
     'protocol names the capped judge diff as the sliced primary --diffs entry');
   assertMatch(step5, /never the uncapped full diff/,

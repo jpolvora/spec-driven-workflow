@@ -7,7 +7,7 @@ sourceIssue: 185
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/185
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl)

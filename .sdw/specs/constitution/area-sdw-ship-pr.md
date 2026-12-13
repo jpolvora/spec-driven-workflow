@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-ship-pr -->
-<!-- synthesized-through: 95 -->
+<!-- synthesized-through: 98 -->
 `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing,
 pull-request creation or reuse, check polling, review-thread convergence, and merge
 handoff.
@@ -37,6 +37,10 @@ handoff.
   the shared role/envelope resolution; when no identity is detected the footer renders
   `LLM model: unknown - maybe <id> (detected in config.json)`, never a skill sentinel
   and never omitted.
+- The GitHub native check watch derives Actions runs from the check rollup and
+  bounds every watch with a timeout, falling back to bounded polling when no
+  run watches successfully (00128); Azure DevOps always uses the bounded poll
+  fallback, and Gitea is not a supported provider.
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
@@ -49,4 +53,5 @@ handoff.
 | 00099 | sdw-ship-pr convergence declares success before CI checks finish |
 | 00108 | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) |
 | 00125 | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model |
+| 00128 | sdw-ship-pr native check watch never associates Actions runs on gh without pr checks --json and can block unbounded on a queued run |
 <!-- /sdw-constitution:managed -->
