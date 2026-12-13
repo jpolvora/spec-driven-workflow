@@ -19,7 +19,9 @@ const SCHEMA_PATH = path.join(REPO_ROOT, '.sdw', 'config.schema.json');
 const REF_SCHEMA_PATH =
   path.join(REPO_ROOT, 'skills', 'sdw-config', 'references', 'config.schema.json');
 const DIRECTORY_STRUCTURE_PATH = path.join(REPO_ROOT, '.sdw', 'directory-structure.md');
-const NESTED_NPM_GUARD = 'SDW_00116_AC7_NESTED_NPM_TEST';
+const SKILL_PATH = path.join(REPO_ROOT, 'skills', 'sdw-run', 'SKILL.md');
+const RUN_CLI_PATH = path.join(REPO_ROOT, 'skills', 'sdw-run', 'scripts', 'sdw_run.cjs');
+const SITE_INDEX_PATH = path.join(REPO_ROOT, 'docs', 'index.html');
 
 function cleanEnv(extra = {}) {
   const env = { ...process.env, ...extra };
@@ -61,27 +63,20 @@ test('00116 AC7: sdw-rules doctor passes with exit exactly 0', () => {
   assert.match(result.output, /0 violations/, result.output);
 });
 
-test('00116 AC7: npm test passes', {
-  skip: process.env[NESTED_NPM_GUARD]
-    ? 'nested npm test run: re-running the full suite here would recurse'
-    : false,
-  timeout: 900000
-}, () => {
+// CR-003 regression: the gate already runs the suite, so AC7 asserts the
+// wiring instead of re-running the whole suite recursively from inside it.
+test('00116 AC7: npm test wiring points at the full suite and doctor passes (no nested suite)', () => {
   // The AC7 entry point itself must be the suite it claims to run.
   const pkg = readJson(path.join(REPO_ROOT, 'package.json'));
   assert.equal(pkg.scripts.test, 'node --test tests/*.test.cjs');
 
-  const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const proc = spawnSync(npmBin, ['test'], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-    timeout: 840000,
-    maxBuffer: 64 * 1024 * 1024,
-    env: cleanEnv({ [NESTED_NPM_GUARD]: '1' })
-  });
-  assert.equal(proc.error, undefined, proc.error ? proc.error.message : '');
-  const output = `${proc.stdout || ''}\n${proc.stderr || ''}`;
-  assert.equal(proc.status, 0, `nested npm test failed; tail:\n${output.slice(-3000)}`);
+  const result = spawnNode([DOCTOR_CLI, 'doctor']);
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /sdw-rules doctor passed/, result.output);
+
+  const ownSource = fs.readFileSync(__filename, 'utf8');
+  assert.doesNotMatch(ownSource, /spawnSync\s*\(\s*npmBin/,
+    'governance suite must not spawn a nested npm test run');
 });
 
 test('00116 AC8: every .sdw/config.json key is synced in both config schemas', () => {
@@ -173,4 +168,39 @@ test('00116 AC9: no 00018 surface was revived in config, scripts, or the CLI', (
   const option = spawnNode([CLI, '--audit']);
   assert.equal(option.status, 2, option.output);
   assert.match(option.output, /unknown option --audit/, option.output);
+});
+
+// CR-002 regression: fault-injection documents a direct CLI anchor, so it
+// must not sit under "Subcommands" (every entry there is a sdw_run.cjs
+// subcommand). It lives under "Standalone Tools" and the published site
+// island carries the same placement.
+test('00116 CR-002: fault-injection bullet is a standalone tool, not a sdw_run.cjs subcommand', () => {
+  const skill = fs.readFileSync(SKILL_PATH, 'utf8');
+  const subcommandsStart = skill.indexOf('## Subcommands');
+  const standaloneStart = skill.indexOf('## Standalone Tools');
+  assert.ok(subcommandsStart !== -1, 'SKILL.md carries a Subcommands section');
+  assert.ok(standaloneStart > subcommandsStart, 'SKILL.md carries a Standalone Tools section after Subcommands');
+
+  const subcommandsSection = skill.slice(subcommandsStart, standaloneStart);
+  assert.doesNotMatch(subcommandsSection, /`fault-injection/,
+    'fault-injection must not be listed as a sdw_run.cjs subcommand');
+
+  const standaloneSection = skill.slice(standaloneStart, skill.indexOf('## One Specification Per Run'));
+  assert.match(standaloneSection, /`fault-injection/,
+    'fault-injection is documented under Standalone Tools');
+  assert.ok(standaloneSection.includes('node skills/sdw-run/scripts/fault_injection.cjs'),
+    'standalone bullet names the direct CLI anchor');
+  assert.ok(standaloneSection.includes('not a `sdw_run.cjs` subcommand'),
+    'standalone bullet states it is not a sdw_run.cjs subcommand');
+
+  // The documented anchor is the direct CLI; sdw_run.cjs has no such subcommand.
+  const help = spawnNode([CLI, '--help']);
+  assert.equal(help.status, 0, help.output);
+  const viaRun = spawnNode([RUN_CLI_PATH, 'fault-injection']);
+  assert.equal(viaRun.status, 1, viaRun.output);
+  assert.match(viaRun.output, /Unknown subcommand: "fault-injection"/, viaRun.output);
+
+  const html = fs.readFileSync(SITE_INDEX_PATH, 'utf8');
+  assert.ok(html.includes('\\n## Standalone Tools\\n\\n- `fault-injection'),
+    'docs/index.html island places the fault-injection bullet directly under Standalone Tools');
 });

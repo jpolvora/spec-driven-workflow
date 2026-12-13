@@ -29,7 +29,7 @@ function countOccurrences(haystack, needle) {
   let idx = haystack.indexOf(needle);
   while (idx !== -1) {
     count += 1;
-    idx = haystack.indexOf(needle, idx + needle.length);
+    idx = haystack.indexOf(needle, idx + 1);
   }
   return count;
 }
@@ -114,11 +114,8 @@ function parseJsonStdout(result) {
 }
 
 function faultEntries(report) {
-  if (Array.isArray(report)) return report;
-  for (const key of ['faults', 'results', 'perFault', 'entries', 'faultResults']) {
-    if (Array.isArray(report[key])) return report[key];
-  }
-  assert.fail(`--json report carries a per-fault array: ${JSON.stringify(report).slice(0, 400)}`);
+  assert.ok(report && Array.isArray(report.faults), '--json report carries a faults array');
+  return report.faults;
 }
 
 test('00116 AC4: absent anchor exits 2, is invalid, and changes no file', () => {
@@ -341,5 +338,71 @@ test('00116 AC6: dogfood catalog (.sdw/faults.json) has at least 4 faults, each 
   for (const [file, hashBefore] of targetHashesBefore) {
     const after = sha256(fs.readFileSync(path.join(REPO_ROOT, ...file.split('/')), 'utf8'));
     assert.equal(after, hashBefore, `dogfood run left ${file} byte-identical`);
+  }
+});
+
+// CR-004 regression (overlap): 'aa' occurs twice (overlapping) in 'aaa', so
+// the anchor is ambiguous and must be invalid, not silently counted once.
+test('00116 CR-004: overlapping anchor occurrences count as ambiguous and exit 2', () => {
+  const fault = {
+    id: 'overlapping-anchor',
+    file: 'overlap.js',
+    anchor: 'aa',
+    replacement: 'b',
+    testCommand: 'node --test lib.test.cjs'
+  };
+  const overlapSource = "'use strict';\nmodule.exports = 'aaa';\n";
+  const fx = createFixture([fault], { 'overlap.js': overlapSource });
+  try {
+    assert.equal(countOccurrences(overlapSource, 'aa'), 2, 'fixture sanity: overlapping occurrences are 2');
+    const beforeTree = snapshotTree(fx.dir);
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 2, result.output);
+    const entries = faultEntries(parseJsonStdout(result));
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'overlapping-anchor');
+    assert.equal(entries[0].status, 'invalid');
+    assert.equal(entries[0].detected, false);
+    assert.match(entries[0].error || '', /2 times/, `error reports 2 occurrences: ${entries[0].error}`);
+    assert.deepEqual(snapshotTree(fx.dir), beforeTree, 'overlapping-anchor run changed a file byte');
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+// CR-004 regression (literal replacement): '$$' and '$&' in the replacement
+// must stay literal. The fixture test expects the literal mutated token, so
+// a literal replacement passes there (undetected); String.replace pattern
+// semantics would mutate it to '$-ORIGINAL', fail the test, and falsely
+// count the fault as detected.
+const TOKEN_SOURCE = "'use strict';\nmodule.exports = { token: 'ORIGINAL' };\n";
+const TOKEN_TEST_SOURCE = `'use strict';
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { token } = require("./token.js");
+test('token keeps literal dollar patterns', () => { assert.equal(token, "$$-$&"); });
+`;
+
+test('00116 CR-004: replacement dollar patterns are applied literally, not as replace patterns', () => {
+  const fault = {
+    id: 'literal-dollar-replacement',
+    file: 'token.js',
+    anchor: 'ORIGINAL',
+    replacement: '$$-$&',
+    testCommand: 'node --test token.test.cjs'
+  };
+  const fx = createFixture([fault], { 'token.js': TOKEN_SOURCE, 'token.test.cjs': TOKEN_TEST_SOURCE });
+  try {
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 1, result.output);
+    const entries = faultEntries(parseJsonStdout(result));
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'literal-dollar-replacement');
+    assert.equal(entries[0].status, 'undetected');
+    assert.equal(entries[0].detected, false);
+    assert.equal(entries[0].exitCode, 0, 'literal $$-$& satisfies the fixture test, so the fault is undetected');
+    assert.deepEqual(entries[0].failingTests, []);
+  } finally {
+    removeTree(fx.dir);
   }
 });

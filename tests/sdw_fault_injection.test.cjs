@@ -126,25 +126,18 @@ function runFaultInjection(fixtureDir, catalog, extraArgs = []) {
 }
 
 function faultEntries(report) {
-  if (Array.isArray(report)) return report;
-  for (const key of ['faults', 'results', 'perFault', 'entries', 'faultResults']) {
-    if (Array.isArray(report[key])) return report[key];
-  }
-  assert.fail(`--json report carries a per-fault array (faults/results): ${JSON.stringify(report).slice(0, 400)}`);
+  assert.ok(report && Array.isArray(report.faults), '--json report carries a faults array');
+  return report.faults;
 }
 
 function summaryCounts(report) {
-  const candidates = [report.summary, report.counts, report.totals, report.batchSummary, report.summaryCounts, report];
-  for (const candidate of candidates) {
-    if (!candidate || typeof candidate !== 'object') continue;
-    const detected = candidate.detected !== undefined ? candidate.detected : candidate.detectedCount;
-    const undetected = candidate.undetected !== undefined ? candidate.undetected : candidate.undetectedCount;
-    const invalid = candidate.invalid !== undefined ? candidate.invalid : candidate.invalidCount;
-    if (typeof detected === 'number' && typeof undetected === 'number' && typeof invalid === 'number') {
-      return { detected, undetected, invalid };
-    }
-  }
-  assert.fail(`--json report carries a batch summary with detected/undetected/invalid counts: ${JSON.stringify(report).slice(0, 400)}`);
+  assert.ok(report && report.summary && typeof report.summary === 'object',
+    '--json report carries a summary object');
+  const { detected, undetected, invalid } = report.summary;
+  assert.equal(typeof detected, 'number', 'summary.detected is a number');
+  assert.equal(typeof undetected, 'number', 'summary.undetected is a number');
+  assert.equal(typeof invalid, 'number', 'summary.invalid is a number');
+  return { detected, undetected, invalid };
 }
 
 function entryContainsValue(entry, expected) {
@@ -307,4 +300,60 @@ test('00116 AC3: working tree is byte-identical after an undetected run with unr
 test('00116 AC3: working tree is byte-identical after an invalid run with unrelated dirty files present', () => {
   const absentAnchor = { ...DETECTED_FAULT, id: 'absent-anchor', anchor: 'score > min' };
   assertByteIdenticalAfterRun([absentAnchor], 2);
+});
+
+// CR-001 regression: node_modules is excluded from the isolated copy, so a
+// test file requiring an installed dependency fails to load there. That
+// file-level load failure must be undetected, never a false-positive detected.
+test('00116 CR-001: module-load failure from excluded node_modules is undetected, not detected', () => {
+  const fault = {
+    id: 'unused-label-dep',
+    file: 'unused.js',
+    anchor: "'original'",
+    replacement: "'mutated'",
+    testCommand: 'node --test dep.test.cjs'
+  };
+  const fx = createFixture([fault]);
+  try {
+    const depTest = `'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const dep = require('tinydep');
+test('dependency loads', () => { assert.equal(dep.value, 42); });
+`;
+    fs.writeFileSync(path.join(fx.dir, 'dep.test.cjs'), depTest, 'utf8');
+    const depDir = path.join(fx.dir, 'node_modules', 'tinydep');
+    fs.mkdirSync(depDir, { recursive: true });
+    fs.writeFileSync(path.join(depDir, 'package.json'),
+      JSON.stringify({ name: 'tinydep', version: '1.0.0', main: 'index.js' }) + '\n', 'utf8');
+    fs.writeFileSync(path.join(depDir, 'index.js'), "'use strict';\nmodule.exports = { value: 42 };\n", 'utf8');
+
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 1, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'unused-label-dep');
+    assert.equal(entries[0].status, 'undetected');
+    assert.equal(entries[0].detected, false);
+    assert.equal(entries[0].exitCode, 1, 'the copy test command fails to load, yet proves nothing');
+    assert.deepEqual(report.summary, { detected: 0, undetected: 1, invalid: 0, total: 1 });
+    assert.match(entries[0].error || '', /module-resolution failure/, `error names the load failure: ${entries[0].error}`);
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+// CR-005 regression: the schema helpers read only the documented faults /
+// summary keys; alias shapes must fail instead of silently passing AC2.
+test('00116 CR-005: report schema helpers reject alias keys and read faults/summary directly', () => {
+  assert.throws(() => faultEntries({ results: [] }), /faults array/);
+  assert.throws(() => faultEntries({ perFault: [] }), /faults array/);
+  assert.throws(() => summaryCounts({ counts: { detected: 0, undetected: 0, invalid: 0 } }), /summary object/);
+  const report = {
+    faults: [{ id: 'x' }],
+    summary: { detected: 1, undetected: 0, invalid: 0, total: 1 }
+  };
+  assert.deepEqual(faultEntries(report), [{ id: 'x' }]);
+  assert.deepEqual(summaryCounts(report), { detected: 1, undetected: 0, invalid: 0 });
 });

@@ -22,6 +22,11 @@ Each fault names: id, file (project-relative), anchor (exact literal),
 replacement, testCommand, and optionally expectTest / timeoutMs.
 Faults are applied only in an isolated copy of --root; the original
 working tree is never mutated, including dirty or untracked files.
+The isolated copy excludes .git, node_modules, and .sdw/state /
+.sdw/sandbox, so a test command that loads an installed dependency
+fails to load in the copy. A module-resolution failure (Cannot find
+module / ERR_MODULE_NOT_FOUND / MODULE_NOT_FOUND) names the test file,
+not a test, and is undetected, never detected.
 
 Exit codes:
   0  all faults detected
@@ -87,7 +92,7 @@ function countOccurrences(haystack, needle) {
   let idx = haystack.indexOf(needle);
   while (idx !== -1) {
     count += 1;
-    idx = haystack.indexOf(needle, idx + needle.length);
+    idx = haystack.indexOf(needle, idx + 1);
   }
   return count;
 }
@@ -250,7 +255,7 @@ function runOneFault(root, fault, defaultTimeoutMs) {
       return base;
     }
 
-    const mutated = content.replace(fault.anchor, fault.replacement);
+    const mutated = content.replace(fault.anchor, () => fault.replacement);
     fs.writeFileSync(isoTarget, mutated, 'utf8');
 
     const timeoutMs = Number(fault.timeoutMs) > 0 ? Number(fault.timeoutMs) : defaultTimeoutMs;
@@ -272,9 +277,15 @@ function runOneFault(root, fault, defaultTimeoutMs) {
     base.exitCode = exitCode;
     base.failingTests = failingTests;
 
-    let detected = exitCode !== null && exitCode !== 0 && failingTests.length > 0;
+    // A module-resolution failure names the test file, not a test: it proves the
+    // isolated copy is incomplete, never that the fault was detected.
+    const moduleLoadFailure = /Cannot find module|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND/.test(output);
+    let detected = !moduleLoadFailure && exitCode !== null && exitCode !== 0 && failingTests.length > 0;
     if (detected && fault.expectTest) {
       detected = failingTests.some((n) => n.includes(fault.expectTest) || fault.expectTest.includes(n));
+    }
+    if (!detected && moduleLoadFailure) {
+      base.error = `undetected fault "${fault.id}": module-resolution failure is not a named test failure (file ${fault.file})`;
     }
     if (proc.error && exitCode === null) {
       // Timeout / spawn failure: no named test failure can be proven.
