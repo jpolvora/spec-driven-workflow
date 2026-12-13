@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-13 · Specs folded: 97 · Areas: 15
+- Updated: 2026-12-13 · Specs folded: 98 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 97 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 98 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
@@ -16,7 +16,7 @@ The product is currently delivered by 97 implemented specification(s) across 15 
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 5 | [area-scm.md](constitution/area-scm.md) |
-| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 6 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
+| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 7 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
 | general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 33 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
@@ -127,4 +127,5 @@ The product is currently delivered by 97 implemented specification(s) across 15 
 | 95 | 00125 | 00125-us-182-ship-pr-resolution-llm-model-attribution | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model | sdw-ship-pr |
 | 96 | 00126 | 00126-us-185-task-prompt-spec-prefix-id | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) | general |
 | 97 | 00127 | 00127-us-188-analysis-sdw-run-token-load-per | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) | sdw-run |
+| 98 | 00128 | 00128-sdw-ship-pr-native-check-watch-never-ass | sdw-ship-pr native check watch never associates Actions runs on gh without pr checks --json and can block unbounded on a queued run | sdw-ship-pr |
 <!-- /sdw-constitution:managed -->
