@@ -52,4 +52,5 @@ artifacts, and named transcripts.
 | 00111 | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols |
 | 00110 | Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change) |
 | 00122 | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts |
+| 00119 | Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs |
 <!-- /sdw-constitution:managed -->
