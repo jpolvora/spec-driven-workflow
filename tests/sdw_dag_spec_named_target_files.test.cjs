@@ -193,3 +193,18 @@ test('AC1 negative: an ambiguous or placeholder doc token is not planned as a ro
   assert.ok(!files.includes('SKILL.md'), 'ambiguous basename is not a root target');
   assert.ok(!files.includes('000NN-v01-slug.md'), 'placeholder is not a root target');
 });
+
+test('AC1 negative: a prohibited root doc named by an AC is not fenced', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall document the rule in the `skills/sdw-run/references/orchestrator_protocol.md` section and shall not duplicate it in `AGENTS.md`.'
+  ]);
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: ['skills/sdw-run/references/orchestrator_protocol.md'] },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  const files = implTargetFiles(plan);
+  assert.ok(!files.includes('AGENTS.md'), 'prohibited root doc is not a target');
+});

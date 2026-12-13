@@ -98,14 +98,22 @@ function extractSpecNamedTargetFiles(specContent, targetRoot) {
     for (const match of ac.text.matchAll(/`([^`\n]+)`/g)) {
       for (const token of match[1].trim().split(/\s+/)) {
         const candidate = token.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
-        // A bare `.md` name is ambiguous: it only names a root doc when that
-        // doc exists. New docs still arrive through the `New files` declaration.
+        // A bare `.md` name is ambiguous: it names a root doc only when that doc
+        // exists and the clause mandates updating it. A prohibition such as
+        // "shall not duplicate it in `AGENTS.md`" names the file to leave alone.
         if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)
-          && fs.existsSync(path.join(targetRoot, candidate))) files.add(candidate);
+          && fs.existsSync(path.join(targetRoot, candidate))
+          && !isProhibitedByClause(ac.text, match.index)) files.add(candidate);
       }
     }
   }
   return [...files];
+}
+
+/** True when the clause ending at the token negates the edit ("not ... `AGENTS.md`"). */
+function isProhibitedByClause(text, tokenIndex) {
+  const clause = text.slice(Math.max(0, text.lastIndexOf(';', tokenIndex) + 1), tokenIndex);
+  return /\b(not|never|avoid|without|no)\b/i.test(clause);
 }
 
 function parseAcceptanceCriteria(specContent) {
