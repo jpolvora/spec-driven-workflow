@@ -2840,3 +2840,317 @@ test('sdw-ship-pr - 00080 AC12: the SCM contract and ship protocol document the 
   assert.match(protocol, /(refus|fail)/i, 'the ship protocol documents that the gate fails closed');
 });
 
+// ---------------------------------------------------------------------------
+// Spec 00125 (US 182): resolution-comment model attribution.
+// Red pins for AC1-AC3 plus the AC4 regression pins; production code untouched.
+// ---------------------------------------------------------------------------
+
+function githubResolveExecutor() {
+  return (cmd) => {
+    if (cmd.includes('gh api graphql')) {
+      return JSON.stringify({ data: { resolveReviewThread: { thread: { isResolved: true } } } });
+    }
+    return '';
+  };
+}
+
+function createAttributionConvergenceExecutor(capturedBodies) {
+  let threadResolved = false;
+  return (cmd) => {
+    if (cmd.includes('--input')) {
+      const match = cmd.match(/--input\s+"([^"]+)"/);
+      if (match && fs.existsSync(match[1])) {
+        const fileContent = fs.readFileSync(match[1], 'utf8');
+        if (fileContent.includes('resolveReviewThread')) {
+          threadResolved = true;
+          try {
+            const payload = JSON.parse(fileContent);
+            if (payload && payload.variables && typeof payload.variables.body === 'string') {
+              capturedBodies.push(payload.variables.body);
+            }
+          } catch (e) {}
+          return JSON.stringify({ data: { resolveReviewThread: { thread: { isResolved: true } } } });
+        }
+        if (fileContent.includes('reviewThreads')) {
+          return JSON.stringify({
+            data: {
+              repository: {
+                pullRequest: {
+                  reviewThreads: {
+                    nodes: [
+                      {
+                        id: 'PRRT_kwTEST123',
+                        isResolved: threadResolved,
+                        path: 'src/index.js',
+                        line: 10,
+                        comments: {
+                          nodes: [
+                            { id: 'PRRC_1', body: 'Missing null check on config object', author: { login: 'reviewer' } }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+    }
+    if (cmd.includes('pr checks')) {
+      return JSON.stringify([{ name: 'ci/build', state: 'pass', bucket: 'pass' }]);
+    }
+    if (cmd.includes('gh repo view')) {
+      return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    }
+    if (cmd.includes('gh api graphql') && cmd.includes('reviewThreads')) {
+      return JSON.stringify({
+        data: {
+          repository: {
+            pullRequest: {
+              reviewThreads: {
+                nodes: [
+                  {
+                    id: 'PRRT_kwTEST123',
+                    isResolved: threadResolved,
+                    path: 'src/index.js',
+                    line: 10,
+                    comments: {
+                      nodes: [
+                        { id: 'PRRC_1', body: 'Missing null check on config object', author: { login: 'reviewer' } }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      });
+    }
+    if (cmd.includes('resolveReviewThread')) {
+      return JSON.stringify({ data: { resolveReviewThread: { thread: { isResolved: true } } } });
+    }
+    if (cmd.includes('gh pr list')) {
+      return JSON.stringify([{ number: 42, url: 'https://github.com/fake-owner/fake-repo/pull/42', headRefName: 'develop', baseRefName: 'master' }]);
+    }
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) {
+      return '/usr/bin/gh';
+    }
+    if (cmd.includes('gh auth status')) {
+      return 'Logged in';
+    }
+    return '';
+  };
+}
+
+test('sdw-ship-pr - 00125 AC1: resolve-thread --model posts the canonical id verbatim through the GitHub provider', async () => {
+  const { tmpDir } = setupTestWorkspace();
+  try {
+    const options = sdwShipPr.parseArgs([
+      'resolve-thread',
+      '--pr', '3',
+      '--thread', 'PRRT_kwTEST123',
+      '--comment', 'Fixed the null check on the config object.',
+      '--model', 'anthropic/claude-sonnet-4'
+    ]);
+    assert.strictEqual(options.model, 'anthropic/claude-sonnet-4', 'the CLI parser must accept --model for resolve-thread');
+
+    const result = await sdwShipPr.cmdResolveThread({ ...options, provider: 'github', projectRoot: tmpDir }, githubResolveExecutor());
+
+    assert.strictEqual(result.resolved, true);
+    assert.ok(result.comment.includes('LLM model: anthropic/claude-sonnet-4'), `footer must carry the canonical id verbatim, got: ${result.comment}`);
+    assert.ok(!result.comment.includes('LLM model: sdw-ship-pr'), 'the skill name must never appear as a model value');
+    assert.ok(result.comment.includes('<!-- resolution-reply -->'), 'the footer line must never be omitted');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - 00125 AC1: resolve-thread --model re-resolves attribution per attempt through the Azure DevOps provider', async () => {
+  const { tmpDir } = setupTestWorkspace();
+  let postAttempts = 0;
+  const executor = (cmd) => {
+    if (cmd.includes('pullRequestThreadComments') && cmd.includes('POST')) {
+      postAttempts += 1;
+      if (postAttempts === 1) throw new Error('E1-transient-comment-rejected');
+      if (postAttempts === 3) throw new Error('E2-failure-after-success');
+      return JSON.stringify({ id: 500, status: 'active' });
+    }
+    return JSON.stringify({ id: 101, status: 'fixed' });
+  };
+  try {
+    const first = sdwShipPr.parseArgs([
+      'resolve-thread',
+      '--pr', '500',
+      '--thread', '101',
+      '--comment', 'Added undefined check to avoid TypeError.',
+      '--model', 'anthropic/claude-sonnet-4'
+    ]);
+    first.provider = 'ado';
+    first.projectRoot = tmpDir;
+    assert.strictEqual(first.model, 'anthropic/claude-sonnet-4', 'the CLI parser must accept --model for resolve-thread');
+
+    await assert.rejects(
+      () => sdwShipPr.cmdResolveThread(first, executor),
+      /E1-transient-comment-rejected/,
+      'a failed provider call surfaces the existing error path unchanged'
+    );
+
+    const second = sdwShipPr.parseArgs([
+      'resolve-thread',
+      '--pr', '500',
+      '--thread', '101',
+      '--comment', 'Added undefined check to avoid TypeError.',
+      '--model', 'google/gemini-2.5-pro'
+    ]);
+    second.provider = 'ado';
+    second.projectRoot = tmpDir;
+
+    const result = await sdwShipPr.cmdResolveThread(second, executor);
+    assert.strictEqual(result.resolved, true);
+    assert.ok(result.comment.includes('LLM model: google/gemini-2.5-pro'), `attempt 2 re-resolves attribution per attempt, got: ${result.comment}`);
+    assert.ok(!result.comment.includes('LLM model: anthropic/claude-sonnet-4'), 'attempts carry distinct attribution, never a stale value');
+    assert.ok(!result.comment.includes('LLM model: sdw-ship-pr'), 'the skill name must never appear as a model value');
+    assert.ok(result.comment.includes('<!-- resolution-reply -->'), 'the footer line must never be omitted');
+
+    await assert.rejects(
+      () => sdwShipPr.cmdResolveThread(second, executor),
+      /E2-failure-after-success/,
+      'a failure after a successful resolution surfaces unchanged'
+    );
+    assert.strictEqual(postAttempts, 3, 'three resolution attempts reached the provider');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - 00125 AC2: convergence attributes the footer through the ship role in config.json, never the skill sentinel', async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  config.scmProvider = 'github';
+  config.scmCodeReviewEnabled = true;
+  config.llmConfig = { ship: 'ops-model-a' };
+  const postedBodies = [];
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      threadFixer: async () => ({ fixed: true, summary: 'Added the missing null check and verified tests' })
+    }, createAttributionConvergenceExecutor(postedBodies));
+
+    assert.strictEqual(report.success, true);
+    assert.strictEqual(report.reviewConvergence.enabled, true);
+    assert.strictEqual(report.reviewConvergence.resolvedThreads, 1);
+    assert.strictEqual(postedBodies.length, 1, 'exactly one resolution comment is posted');
+    const body = postedBodies[0];
+    assert.ok(body.includes('LLM model: ops-model-a'), `footer must carry the config-detected ship role value verbatim, got: ${body}`);
+    assert.ok(!body.includes('LLM model: sdw-ship-pr'), 'the skill name must never appear as a model value');
+    assert.ok(body.includes('<!-- resolution-reply -->'), 'the footer must never be omitted');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - 00125 AC3: convergence with unresolvable identity posts the exact unknown footer, never the sentinel', async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  config.scmProvider = 'github';
+  config.scmCodeReviewEnabled = true;
+  const postedBodies = [];
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      threadFixer: async () => ({ fixed: true, summary: 'Added the missing null check and verified tests' })
+    }, createAttributionConvergenceExecutor(postedBodies));
+
+    assert.strictEqual(report.success, true);
+    assert.strictEqual(report.reviewConvergence.resolvedThreads, 1);
+    assert.strictEqual(postedBodies.length, 1, 'exactly one resolution comment is posted');
+    const body = postedBodies[0];
+    // No llmConfig in config.json: the config-detected ship role value is the
+    // framework default "current" (an inherit sentinel, never a concrete id).
+    assert.ok(
+      body.includes('LLM model: unknown - maybe current (detected in config.json)'),
+      `the exact unknown footer must be posted, got: ${body}`
+    );
+    assert.ok(!body.includes('LLM model: sdw-ship-pr'), 'the skill name must never appear as a model value');
+    assert.ok(body.includes('<!-- resolution-reply -->'), 'the footer must never be omitted');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - 00125 AC3: resolve-thread with unresolvable identity posts the exact unknown footer, never the sentinel', async () => {
+  const { tmpDir } = setupTestWorkspace();
+  try {
+    const options = sdwShipPr.parseArgs([
+      'resolve-thread',
+      '--pr', '3',
+      '--thread', 'PRRT_kwTEST123',
+      '--comment', 'Fixed the null check on the config object.'
+    ]);
+    const result = await sdwShipPr.cmdResolveThread({ ...options, provider: 'github', projectRoot: tmpDir }, githubResolveExecutor());
+
+    assert.strictEqual(result.resolved, true);
+    // No --model and no llmConfig role value: the config-detected role value
+    // is the framework default "current", so the fallback pins that exact id.
+    assert.ok(
+      result.comment.includes('LLM model: unknown - maybe current (detected in config.json)'),
+      `the exact unknown footer must be posted, got: ${result.comment}`
+    );
+    assert.ok(!result.comment.includes('LLM model: sdw-ship-pr'), 'the skill name must never appear as a model value');
+    assert.ok(result.comment.includes('<!-- resolution-reply -->'), 'the footer must never be omitted');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - 00125 AC2/AC4: sdw_ship_pr.cjs uses shared role resolution and keeps no model sentinel', () => {
+  const src = fs.readFileSync(path.resolve(__dirname, '../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs'), 'utf8');
+  assert.ok(src.includes('resolveLlmConfig'), 'the footer model must resolve through the shared role resolution (resolveLlmConfig)');
+  assert.ok(!/model:\s*['"]sdw-ship-pr['"]/.test(src), "no 'sdw-ship-pr' model sentinel may remain in sdw_ship_pr.cjs");
+  assert.ok(!/options\.model\s*\|\|\s*['"]sdw-ship-pr['"]/.test(src), 'resolve-thread must not fall back to the skill sentinel');
+});
+
+test('sdw-ship-pr - 00125 AC4: the resolution path carries no hardcoded provider prefix or vendor-CLI model probe', () => {
+  const src = fs.readFileSync(path.resolve(__dirname, '../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs'), 'utf8');
+  const codeOnly = src
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('//'))
+    .join('\n');
+  const providerPrefixes = [
+    'opencode-go/', 'openai/', 'anthropic/', 'deepseek/', 'google/', 'gemini/',
+    'mistral/', 'groq/', 'openrouter/', 'ollama/', 'cohere/', 'bedrock/',
+    'azure/', 'together/', 'perplexity/', 'xai/', 'huggingface/',
+    'gpt-', 'claude-', 'gemini-', 'deepseek-'
+  ];
+  for (const prefix of providerPrefixes) {
+    assert.ok(!codeOnly.includes(prefix), `hardcoded provider prefix must not appear in the resolution path: ${prefix}`);
+  }
+  const modelCliProbes = ['opencode', 'ollama', 'cursor-agent', 'lmstudio'];
+  for (const probe of modelCliProbes) {
+    assert.ok(!codeOnly.includes(probe), `vendor-CLI model probing must not appear: ${probe}`);
+  }
+});
+
+test('sdw-ship-pr - 00125 AC4: caller-supplied models still render verbatim through the GitHub provider', async () => {
+  const provider = createScmProvider('github', { executor: githubResolveExecutor() });
+  const result = await provider.resolveReviewThread({
+    prNumber: 3,
+    threadId: 'PRRT_kwTEST123',
+    comment: '<!-- resolution-reply -->\nFixed in the current tree.',
+    model: 'deepseek-chat'
+  });
+  assert.strictEqual(result.resolved, true);
+  assert.ok(result.comment.includes('LLM model: deepseek-chat'));
+  assert.ok(!result.comment.includes('LLM model: sdw-ship-pr'));
+});
+

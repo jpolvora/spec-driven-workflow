@@ -42,4 +42,5 @@ handoff.
 | 00059 | SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer Input |
 | 00099 | sdw-ship-pr convergence declares success before CI checks finish |
 | 00108 | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) |
+| 00125 | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model |
 <!-- /sdw-constitution:managed -->

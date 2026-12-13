@@ -952,3 +952,56 @@ test('sdw-scm-provider - 00080 AC1, AC3: a GitHub issue import persists sourceRe
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// Spec 00125 (US 182): the SCM providers are the named consumers of the
+// resolved model footer and must render every provider shape verbatim,
+// including the exact unknown fallback from the producer side.
+
+test('sdw-scm-provider - 00125 AC1/AC3: GitHub and AzureDevOps render the resolved footer verbatim for any provider shape', async () => {
+  const githubExecutor = (cmd) => {
+    if (cmd.includes('gh api graphql')) {
+      return JSON.stringify({ data: { resolveReviewThread: { thread: { isResolved: true } } } });
+    }
+    return '';
+  };
+  const adoExecutor = (cmd) => {
+    if (cmd.includes('pullRequestThreads') && cmd.includes('GET')) {
+      return JSON.stringify({ value: [] });
+    }
+    return JSON.stringify({ id: 101, status: 'fixed' });
+  };
+
+  const shapes = [
+    'anthropic/claude-sonnet-4',
+    'deepseek-chat',
+    'unknown - maybe current (detected in config.json)'
+  ];
+
+  for (const model of shapes) {
+    const gh = await createScmProvider('github', { executor: githubExecutor }).resolveReviewThread({
+      prNumber: 3,
+      threadId: 'PRRT_kwTEST123',
+      comment: 'Fixed the reported issue.',
+      model
+    });
+    assert.strictEqual(gh.resolved, true, `github resolves for ${model}`);
+    assert.ok(
+      gh.comment.includes(`LLM model: ${model}`),
+      `github must render the footer verbatim for "${model}", got: ${gh.comment}`
+    );
+    assert.ok(!gh.comment.includes('LLM model: sdw-ship-pr'), 'the skill name must never be posted as a model value');
+
+    const ado = await createScmProvider('ado', { executor: adoExecutor }).resolveReviewThread({
+      prNumber: '500',
+      threadId: '101',
+      comment: 'Fixed the reported issue.',
+      model
+    });
+    assert.strictEqual(ado.resolved, true, `ado resolves for ${model}`);
+    assert.ok(
+      ado.comment.includes(`LLM model: ${model}`),
+      `ado must render the footer verbatim for "${model}", got: ${ado.comment}`
+    );
+    assert.ok(!ado.comment.includes('LLM model: sdw-ship-pr'), 'the skill name must never be posted as a model value');
+  }
+});

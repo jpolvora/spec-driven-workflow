@@ -181,6 +181,7 @@ Defect class: {defectClass}
 Proactive sweep: {proactiveFixed or "None (single instance)"}
 ```
 
+- **Model attribution footer:** the providers append `LLM model: <value>` verbatim. Ship-pr resolves the value before posting: an explicit `--model <canonical-id>` on `resolve-thread` (or a dispatch-envelope model passed as `--model`) wins verbatim for any provider shape; otherwise the shared `resolveLlmConfig(config, role)` resolution supplies it (`ship` for convergence and `resolve-thread`, `fixer` when a delegated fixer resolution posts on its behalf). When no source yields a concrete canonical id (the role resolves to the inherit sentinel `current`), the footer renders exactly `LLM model: unknown - maybe <id> (detected in config.json)` with `<id>` the config-detected role value. The footer is never omitted and never shows a skill name as a model.
 - **GitHub:** Executed via GraphQL mutation atomically calling `addPullRequestReviewThreadReply` and `resolveReviewThread`.
 - **Azure DevOps:** Posts a reply comment via `pullRequestThreadComments` and updates thread status to `fixed` (`2`).
 

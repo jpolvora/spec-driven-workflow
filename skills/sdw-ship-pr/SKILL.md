@@ -22,7 +22,7 @@ Standalone CLI:
 ```bash
 node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs [options]
 node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs list-threads --pr <number>
-node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs resolve-thread --pr <number> --thread <id> --comment "<text>"
+node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs resolve-thread --pr <number> --thread <id> --comment "<text>" [--model <canonical-id>]
 node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs check-status --pr <number>
 ```
 
@@ -48,7 +48,7 @@ Parameters:
 - `--dry-run`: Simulate pre-PR checks, branch push, PR creation, and review polling without remote mutations or run-state writes.
 - `--json`: Output structured JSON execution report.
 
-Detailed protocol: [`references/ship_protocol.md`](references/ship_protocol.md). Honor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.
+Detailed protocol: [`references/ship_protocol.md`](references/ship_protocol.md). Honor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names. Resolution comments attribute the acting agent through `--model` when supplied, else the shared `resolveLlmConfig` role resolution (`ship`, or `fixer` for a delegated fixer resolution), else exactly `LLM model: unknown - maybe <id> (detected in config.json)`; the footer is never omitted.
 
 ## State Machine Steps
 
