@@ -1,0 +1,36 @@
+{
+  "faults": [
+    {
+      "id": "invert-score-gate",
+      "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "anchor": "score >= minScore",
+      "replacement": "score < minScore",
+      "testCommand": "node --test tests/sdw_run_scoring.test.cjs",
+      "requirement": "REQ-score-gate: a conformance score at or above scoreMin passes Step 5"
+    },
+    {
+      "id": "disable-aws-secret-pattern",
+      "file": "skills/sdw-security-checks/scripts/sdw_security_checks.cjs",
+      "anchor": "AKIA[0-9A-Z]{16}",
+      "replacement": "AKIA[0-9A-Z]{17}",
+      "testCommand": "node --test tests/sdw_security_checks.test.cjs",
+      "requirement": "REQ-security-scan: an AWS access key in scanned content is a HIGH blocking finding"
+    },
+    {
+      "id": "accept-out-of-range-scoreMin",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "anchor": "config.scoreMin > 10",
+      "replacement": "config.scoreMin > 1000",
+      "testCommand": "node --test tests/sdw_config.test.cjs",
+      "requirement": "REQ-config-validator: a scoreMin above 10 is rejected as invalid"
+    },
+    {
+      "id": "disable-doctor-line-budget",
+      "file": "skills/sdw-rules/scripts/sdw_rules.cjs",
+      "anchor": "lineCount > 120",
+      "replacement": "lineCount > 100000",
+      "testCommand": "node --test tests/sdw_rules.test.cjs",
+      "requirement": "REQ-doctor-line-budget: a SKILL.md over 120 lines fails the sdw-rules doctor"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ sourceIssue: 157
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/157
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018)
