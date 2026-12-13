@@ -159,7 +159,7 @@ test('00099 CR-001: native-watch confirmation settle is bounded even when the wa
   };
   const fakeExecutor = (cmd) => {
     calls.push(cmd);
-    if (cmd.includes('gh run watch --help')) return 'FLAGS\n      --exit-status   Exit with non-zero status if run fails';
+    if (cmd.includes('gh run watch --help')) return 'FLAGS\n      --exit-status   Exit with non-zero status if run fails\n      --interval      Refresh interval';
     if (cmd.includes('gh run watch')) return '';
     if (cmd.includes('pr checks --help')) return '';
     if (cmd.includes('pr checks')) return JSON.stringify(checksNow());

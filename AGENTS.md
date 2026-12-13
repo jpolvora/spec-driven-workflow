@@ -54,7 +54,7 @@ When authoring or modifying skills under `skills/<skill-name>/`, adhere to the 3
   - Immediately after the `# <skill-name>` title, include `> When this skill is loaded, output "<skill-name> loaded."` and a version directive that reads `version` from `package.json` and renders `v<version>`; never hardcode a version.
   - Compact state-machine steps with checkable `Done when:` gates; no prompt sediment.
 - **Tier 2: `references/*.md`** — schemas, examples, edge cases, and vocabulary, loaded on demand.
-- **Tier 3: `scripts/*.cjs`** — deterministic validators/parsers/scaffolders with pass/fail exit codes.
+- **Tier 3: `scripts/*.cjs`** — deterministic validators/parsers/scaffolders with pass/fail exit codes. Machine-read prompt/data fragments may live under `templates/*.md` (loaded by Tier 3 scripts at render time, failing closed when missing); templates are package assets consumed by scripts, not Tier 2 agent-loaded references.
 
 `sdw-spec`, `sdw-run`, and every other skill except `sdw-rules` must reference `sdw-rules`; `sdw-rules doctor` enforces it.
 
@@ -164,7 +164,7 @@ npm run review:dry
 |---|---|
 | `AGENTIC_CODE_REVIEWERS_ENGINE` | `opencode-v2` |
 | `AGENTIC_CODE_REVIEWERS_MODEL` | `opencode-go/muse-ember-1.1-free` |
-| `AGENTIC_CODE_REVIEWERS_VARIANT` | `low` |
+| `AGENTIC_CODE_REVIEWERS_VARIANT` | `high` |
 | `AGENTIC_CODE_REVIEWERS_TARGET_BRANCH` | `refs/heads/master` |
 | `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN` | pinned `@opencode/cli@2.5.1` binary (`opencode2`) |
 | `AGENTIC_CODE_REVIEWERS_TIMEOUT_MS` | `180000` |
