@@ -577,6 +577,25 @@ function isAutonomousDelivery(config) {
   return automation.autoShip === true && automation.autoMerge === true;
 }
 
+// Spec 00120 (issue #171, RETRO-102): a run whose steps all resolved can
+// still have undelivered Step 8 work. Producers record the pending facts at
+// top level and in steps[8].output (sdw-run Step 8 re-applies prPayload at
+// top level after updateStepState; sdw-ship-pr writes both in one save):
+// shipStatus review_pending/awaiting_merge, or a merge that was requested
+// but never observed (merge.requested with merge.ok !== true, the shape
+// sdw-batch awaiting-merge reconciliation also reads via state.merge.ok).
+// Legacy records predating both markers carry no proven pending delivery.
+function hasPendingShipDelivery(state) {
+  if (!state || typeof state !== 'object') return false;
+  const sources = [state, state.steps && state.steps[8] && state.steps[8].output];
+  return sources.some((source) => {
+    if (!source || typeof source !== 'object') return false;
+    if (source.shipStatus === 'review_pending' || source.shipStatus === 'awaiting_merge') return true;
+    const merge = source.merge;
+    return Boolean(merge && typeof merge === 'object' && merge.requested === true && merge.ok !== true);
+  });
+}
+
 // Spec 00071 AC4: fail closed. When any delivery gate fails, the orchestrator
 // must not attempt ship or merge and must record which gate blocked delivery
 // in the run state (state.blockedGate), a field the parent can read back.
@@ -2870,10 +2889,20 @@ function cmdRun(options) {
   const hasShipPr = fs.existsSync(shipPrScript);
 
   const refineSkipShip = refineMode && state.deliveryCommitCreated === false;
+  // Spec 00120 (issue #171): resume on a completed review_pending /
+  // awaiting_merge (or requested-but-unobserved merge) run re-drives Step 8
+  // instead of declaring workflow-completed; delivered+observed-merge and
+  // legacy no-marker runs keep the exact no-op fallback.
+  const pendingShipDelivery = hasPendingShipDelivery(state);
+  const redriveStep8 = pendingShipDelivery && !refineSkipShip
+    && (state.steps[8].status === 'completed' || state.steps[8].status === 'skipped');
   if (refineSkipShip && state.steps[8].status !== 'completed' && state.steps[8].status !== 'skipped') {
     console.log('[Step 8: PR Preparation] Second pass produced no new commit; nothing to ship.');
     state = stateManager.updateStepState(targetRoot, state.runId, 8, 'skipped', { reason: 'second pass produced no code to ship' });
-  } else if (startStep <= 8 && state.steps[8].status !== 'completed' && !options.skipPr) {
+  } else if (startStep <= 8 && (state.steps[8].status !== 'completed' || redriveStep8) && !options.skipPr) {
+    if (redriveStep8) {
+      console.log(`[sdw-run Step 8] Re-driving ship convergence/merge for pending delivery (shipStatus: ${state.shipStatus || (state.steps[8].output && state.steps[8].output.shipStatus) || 'pending'}).`);
+    }
     state = stateManager.updateStepState(targetRoot, state.runId, 8, 'in_progress');
 
     // If sdw-ship-pr is available and no unit-test fixer hooks are passed, delegate pre-PR gates to sdw-ship-pr as single owner
@@ -3087,9 +3116,11 @@ function cmdRun(options) {
         // false), ship, converge, and merge ride in this same invocation.
         // Otherwise the flags below are exactly the legacy behavior (no merge).
         const autonomous = isAutonomousDelivery(config);
-        const wantPush = Boolean(options.push || config.pushDelivery || autonomous);
-        const wantPoll = Boolean(pollPr || autonomous);
-        const wantMerge = Boolean(autonomous);
+        // Spec 00120: a pending-delivery re-drive converges and merges like
+        // the manual sdw-ship-pr workaround, regardless of autonomous config.
+        const wantPush = Boolean(options.push || config.pushDelivery || autonomous || pendingShipDelivery);
+        const wantPoll = Boolean(pollPr || autonomous || pendingShipDelivery);
+        const wantMerge = Boolean(autonomous || pendingShipDelivery);
         if (autonomous) {
           console.log(`[sdw-run Step 8] Autonomous delivery enabled: invoking sdw-ship-pr with --push --poll-pr --merge.`);
         }
@@ -5223,6 +5254,7 @@ module.exports = {
   resolveSpecPath,
   collectDeliveryFiles,
   isAutonomousDelivery,
+  hasPendingShipDelivery,
   failedDeliveryGates,
   recordBlockedGate,
   clearBlockedGate,
