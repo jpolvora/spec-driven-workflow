@@ -320,6 +320,50 @@ test('AC1-AC3: plan-only dry run prints the plan and returns 0', () => {
   assert.equal(code, 0);
 });
 
+test('00106 AC2/AC3: dry-run settings and loadProjectConfig resolve absent scoreMin to exactly 9 and preserve explicit values', () => {
+  const root = path.resolve(__dirname, '..');
+  const specDir = path.join(root, '.sdw', 'specs');
+  const specFile = fs.readdirSync(specDir).find((name) => name.startsWith('00029-') && name.endsWith('.md'));
+  const spec = path.join(specDir, specFile);
+  const runPlan = (config) => {
+    const lines = [];
+    const originalLog = console.log;
+    console.log = (...args) => lines.push(args.join(' '));
+    try {
+      const code = sdwRun.printRunDryRunPlan({
+        targetRoot: root,
+        resolvedSpec: spec,
+        specSlug: specFile.replace(/\.md$/, ''),
+        config,
+        options: { json: true }
+      });
+      assert.equal(code, 0, 'dry-run plan succeeds');
+    } finally {
+      console.log = originalLog;
+    }
+    return JSON.parse(lines.join('\n'));
+  };
+  assert.equal(runPlan({}).settings.scoreMin, 9, 'absent scoreMin resolves to exactly 9 in dry-run settings');
+  assert.equal(runPlan({ scoreMin: 8 }).settings.scoreMin, 8, 'explicit scoreMin 8 is preserved in dry-run settings');
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-scorecfg-'));
+  try {
+    const sdwDir = path.join(dir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    const cfgPath = path.join(sdwDir, 'config.json');
+    const write = (cfg) => fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+
+    write({ specsDir: '{projectRoot}/.sdw/specs' });
+    assert.equal(sdwRun.loadProjectConfig(dir, {}).scoreMin, 9, 'loadProjectConfig resolves an absent scoreMin to exactly 9');
+    write({ specsDir: '{projectRoot}/.sdw/specs', scoreMin: 8 });
+    assert.equal(sdwRun.loadProjectConfig(dir, {}).scoreMin, 8, 'loadProjectConfig preserves an explicit scoreMin 8');
+    write({ specsDir: '{projectRoot}/.sdw/specs', scoreMin: 4 });
+    assert.equal(sdwRun.loadProjectConfig(dir, {}).scoreMin, 4, 'loadProjectConfig preserves an explicit scoreMin 4');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('AC42: dry run fails closed when the validator cannot run', () => {
   const root = path.resolve(__dirname, '..');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-plan-'));
@@ -646,6 +690,21 @@ test('00093 AC5: promote refuses when the Step 5 score is below threshold', () =
     assert.match(result.output, /5/, 'message names the score');
     assert.match(result.output, /8/, 'message names the threshold');
     assert.match(result.output, /score|threshold/i, 'message names score versus threshold');
+  } finally {
+    removePromoteFixture(fx);
+  }
+});
+
+test('00106 AC2: sandbox promote resolves an absent threshold to exactly 9', () => {
+  const fx = createPromoteFixture({
+    configOverrides: { scoreMin: undefined },
+    mutateState: (state) => { delete state.scoreThreshold; state.score = 8; }
+  });
+  try {
+    const before = promoteSnapshot(fx.dir);
+    const result = runPromote(fx.dir, fx.runId);
+    assertPromoteRefusedCleanly(fx, before, result);
+    assert.match(result.output, /score 8 is below threshold 9/, 'absent scoreMin and scoreThreshold resolve to exactly 9');
   } finally {
     removePromoteFixture(fx);
   }

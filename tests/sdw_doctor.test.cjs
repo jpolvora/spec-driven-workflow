@@ -205,6 +205,12 @@ test('sdw-doctor: canonical repository passes the upstream audit', () => {
   assert.equal(result.presentSkills.length, EXPECTED_SKILLS.length);
 });
 
+test('00106 AC1: doctor smoke default config seeds scoreMin 9', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs'), 'utf8');
+  assert.match(source, /scoreMin:\s*9\b/, 'doctor default config fixture seeds scoreMin 9');
+  assert.doesNotMatch(source, /scoreMin:\s*8\b/, 'doctor default config no longer seeds the old scoreMin 8');
+});
+
 test('sdw-doctor: issue report captures errors and suggestions', () => {
   const report = buildIssueReport({
     mode: 'smoke',
