@@ -124,6 +124,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00124 | 00124-us-179-llmconfig-xhigh-max-default-effort | Add xhigh, max, and default effort options to llmConfig | completed | medium | github | 2026-12-13 | PASS | - |
 | 00125 | 00125-us-182-ship-pr-resolution-llm-model-attribution | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model | completed | medium | github | 2026-12-13 | PASS | - |
 | 00126 | 00126-us-185-task-prompt-spec-prefix-id | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) | completed | medium | github | 2026-12-13 | PASS | - |
+| 00127 | 00127-us-188-analysis-sdw-run-token-load-per | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) | completed | medium | github | 2026-12-13 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

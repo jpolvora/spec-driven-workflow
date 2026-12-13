@@ -1,16 +1,16 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-13 · Specs folded: 96 · Areas: 15
+- Updated: 2026-12-13 · Specs folded: 97 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 96 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 97 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 20 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 21 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 4 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -126,4 +126,5 @@ The product is currently delivered by 96 implemented specification(s) across 15 
 | 94 | 00124 | 00124-us-179-llmconfig-xhigh-max-default-effort | Add xhigh, max, and default effort options to llmConfig | general |
 | 95 | 00125 | 00125-us-182-ship-pr-resolution-llm-model-attribution | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model | sdw-ship-pr |
 | 96 | 00126 | 00126-us-185-task-prompt-spec-prefix-id | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) | general |
+| 97 | 00127 | 00127-us-188-analysis-sdw-run-token-load-per | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) | sdw-run |
 <!-- /sdw-constitution:managed -->

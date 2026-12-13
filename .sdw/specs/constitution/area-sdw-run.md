@@ -76,4 +76,5 @@ review, and pull-request shipping.
 | 00094 | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root |
 | 00100 | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) |
 | 00120 | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs |
+| 00127 | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) |
 <!-- /sdw-constitution:managed -->

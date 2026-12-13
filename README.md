@@ -436,7 +436,7 @@ node skills/sdw-run/scripts/sdw_run.cjs resume [--run-id <runId>]
 node skills/sdw-run/scripts/sdw_run.cjs status
 ```
 
-`run` is the canonical CLI subcommand. The `sdw-run` skill is invoked explicitly as `/sdw-run`, `@sdw-run`, or bare `sdw-run` through `sdw-router`.
+`run` is the canonical CLI subcommand. The `sdw-run` skill is invoked explicitly as `/sdw-run`, `@sdw-run`, or bare `sdw-run` through `sdw-router`. Dispatch prompt texts are stored as section fragments under `skills/sdw-run/templates/*.md` and loaded at render time by `scripts/prompt_templates.cjs` (fail closed when a template is missing); the builders keep conditionals, loops, and section ordering in code.
 
 ### Using `sdw-batch` (Specification Queue)
 
