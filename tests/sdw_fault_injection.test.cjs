@@ -406,6 +406,51 @@ test('00116 regression: normal behavior-breaking fault is still detected via a n
   }
 });
 
+// Regression (PR #161 expectTest pinning): the pinned name must appear
+// among the failures (n.includes(expectTest)). A long pinned name that
+// merely contains a shorter failing test name must not satisfy the pin,
+// or the gate exits 0 although the pinned test never failed.
+test('00116 regression: expectTest pinning is undetected when only a shorter failing test name appears inside the pinned name', () => {
+  const pinned = 'gate allows equal score at the production threshold';
+  const fault = { ...DETECTED_FAULT, id: 'expect-test-substring-trap', expectTest: pinned };
+  assert.ok(pinned.includes('gate allows equal score'), 'fixture sanity: pinned name contains the short failing test name');
+  const fx = createFixture([fault]);
+  try {
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 1, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'expect-test-substring-trap');
+    assert.equal(entries[0].status, 'undetected');
+    assert.equal(entries[0].detected, false);
+    assert.equal(entries[0].expectTest, pinned);
+    assert.ok(entries[0].failingTests.includes('gate allows equal score'), `failingTests names the short failing test: ${JSON.stringify(entries[0].failingTests)}`);
+    assert.deepEqual(report.summary, { detected: 0, undetected: 1, invalid: 0, total: 1 });
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00116 regression: expectTest pinning is detected when the pinned test appears among the failures', () => {
+  const fault = { ...DETECTED_FAULT, id: 'expect-test-matching', expectTest: 'gate allows equal score' };
+  const fx = createFixture([fault]);
+  try {
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 0, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'expect-test-matching');
+    assert.equal(entries[0].status, 'detected');
+    assert.equal(entries[0].detected, true);
+    assert.ok(entries[0].failingTests.includes('gate allows equal score'), `failingTests names the pinned test: ${JSON.stringify(entries[0].failingTests)}`);
+    assert.deepEqual(report.summary, { detected: 1, undetected: 0, invalid: 0, total: 1 });
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
 // CR-005 regression: the schema helpers read only the documented faults /
 // summary keys; alias shapes must fail instead of silently passing AC2.
 test('00116 CR-005: report schema helpers reject alias keys and read faults/summary directly', () => {

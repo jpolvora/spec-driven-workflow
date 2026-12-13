@@ -304,7 +304,7 @@ function runOneFault(root, fault, defaultTimeoutMs) {
     const effectiveFailingTests = loadTimeFailure ? namedFailures : failingTests;
     let detected = exitCode !== null && exitCode !== 0 && effectiveFailingTests.length > 0;
     if (detected && fault.expectTest) {
-      detected = effectiveFailingTests.some((n) => n.includes(fault.expectTest) || fault.expectTest.includes(n));
+      detected = effectiveFailingTests.some((n) => n.includes(fault.expectTest));
     }
     if (!detected && loadTimeFailure && namedFailures.length === 0) {
       base.error = moduleResolutionFailure
