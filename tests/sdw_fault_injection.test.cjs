@@ -1,0 +1,310 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+const { execFileSync, spawnSync } = require('child_process');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const CLI = path.join(REPO_ROOT, 'skills', 'sdw-run', 'scripts', 'fault_injection.cjs');
+
+function sha256(data) {
+  return crypto.createHash('sha256').update(data).digest('hex');
+}
+
+function git(cwd, args) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+}
+
+function removeTree(dir) {
+  if (!dir) return;
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  } catch (e) {}
+}
+
+const LIB_SOURCE = `'use strict';
+function isAllowed(score, min) { return score >= min; }
+module.exports = { isAllowed };
+`;
+
+const UNUSED_SOURCE = `'use strict';
+module.exports = { label: 'original' };
+`;
+
+const LIB_TEST_SOURCE = `'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { isAllowed } = require('./lib.js');
+test('gate allows equal score', () => { assert.equal(isAllowed(8, 8), true); });
+test('gate rejects below-min score', () => { assert.equal(isAllowed(7, 8), false); });
+`;
+
+const DETECTED_FAULT = {
+  id: 'invert-gate',
+  file: 'lib.js',
+  anchor: 'score >= min',
+  replacement: 'score < min',
+  testCommand: 'node --test lib.test.cjs'
+};
+
+const UNDETECTED_FAULT = {
+  id: 'change-unused-label',
+  file: 'unused.js',
+  anchor: "'original'",
+  replacement: "'mutated'",
+  testCommand: 'node --test lib.test.cjs'
+};
+
+// Fixture is a committed git repo (so filesystem-copy and git-worktree/clone
+// isolation both work) plus, optionally, unrelated dirty files added after
+// the commit. The catalog is committed as part of the fixture.
+function createFixture(faults, options = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fault-injection-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'lib.js'), LIB_SOURCE, 'utf8');
+    fs.writeFileSync(path.join(dir, 'unused.js'), UNUSED_SOURCE, 'utf8');
+    fs.writeFileSync(path.join(dir, 'lib.test.cjs'), LIB_TEST_SOURCE, 'utf8');
+    fs.writeFileSync(path.join(dir, 'README.md'), '# fixture\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'faults.json'), JSON.stringify({ faults }, null, 2) + '\n', 'utf8');
+    git(dir, ['init', '-q']);
+    git(dir, ['config', 'user.email', 'test@example.com']);
+    git(dir, ['config', 'user.name', 'Test']);
+    git(dir, ['add', '-A']);
+    git(dir, ['commit', '-qm', 'init']);
+    if (options.dirty) {
+      fs.appendFileSync(path.join(dir, 'README.md'), 'unrelated dirty change\n', 'utf8');
+      fs.writeFileSync(path.join(dir, 'unrelated.txt'), 'unrelated dirty file\n', 'utf8');
+    }
+    return { dir, catalog: path.join(dir, 'faults.json') };
+  } catch (err) {
+    removeTree(dir);
+    throw err;
+  }
+}
+
+function snapshotTree(root) {
+  const files = [];
+  const walk = (absDir, relDir) => {
+    const names = fs.readdirSync(absDir).sort();
+    for (const name of names) {
+      if (!relDir && name === '.git') continue;
+      const rel = relDir ? `${relDir}/${name}` : name;
+      const abs = path.join(absDir, name);
+      const stat = fs.lstatSync(abs);
+      if (stat.isDirectory()) {
+        walk(abs, rel);
+      } else if (stat.isFile()) {
+        files.push(`${rel}:${sha256(fs.readFileSync(abs))}`);
+      } else if (stat.isSymbolicLink()) {
+        files.push(`${rel}:link:${fs.readlinkSync(abs)}`);
+      }
+    }
+  };
+  walk(root, '');
+  return {
+    files,
+    status: git(root, ['status', '--porcelain']),
+    head: git(root, ['rev-parse', 'HEAD'])
+  };
+}
+
+function runFaultInjection(fixtureDir, catalog, extraArgs = []) {
+  assert.ok(fs.existsSync(CLI), `CLI anchor exists at skills/sdw-run/scripts/fault_injection.cjs`);
+  const proc = spawnSync(
+    process.execPath,
+    [CLI, '--root', fixtureDir, '--faults', catalog, ...extraArgs],
+    { cwd: fixtureDir, encoding: 'utf8', timeout: 120000 }
+  );
+  assert.equal(proc.error, undefined, proc.error ? proc.error.message : '');
+  const stdout = proc.stdout || '';
+  const stderr = proc.stderr || '';
+  return { status: proc.status, stdout, stderr, output: `${stdout}\n${stderr}` };
+}
+
+function faultEntries(report) {
+  if (Array.isArray(report)) return report;
+  for (const key of ['faults', 'results', 'perFault', 'entries', 'faultResults']) {
+    if (Array.isArray(report[key])) return report[key];
+  }
+  assert.fail(`--json report carries a per-fault array (faults/results): ${JSON.stringify(report).slice(0, 400)}`);
+}
+
+function summaryCounts(report) {
+  const candidates = [report.summary, report.counts, report.totals, report.batchSummary, report.summaryCounts, report];
+  for (const candidate of candidates) {
+    if (!candidate || typeof candidate !== 'object') continue;
+    const detected = candidate.detected !== undefined ? candidate.detected : candidate.detectedCount;
+    const undetected = candidate.undetected !== undefined ? candidate.undetected : candidate.undetectedCount;
+    const invalid = candidate.invalid !== undefined ? candidate.invalid : candidate.invalidCount;
+    if (typeof detected === 'number' && typeof undetected === 'number' && typeof invalid === 'number') {
+      return { detected, undetected, invalid };
+    }
+  }
+  assert.fail(`--json report carries a batch summary with detected/undetected/invalid counts: ${JSON.stringify(report).slice(0, 400)}`);
+}
+
+function entryContainsValue(entry, expected) {
+  const stack = [entry];
+  while (stack.length > 0) {
+    const value = stack.pop();
+    if (value === expected) return true;
+    if (value && typeof value === 'object') {
+      for (const child of Object.values(value)) stack.push(child);
+    }
+  }
+  return false;
+}
+
+function parseJsonStdout(result) {
+  assert.doesNotMatch(result.output, /Cannot find module/, 'failure must not be the missing CLI module');
+  return JSON.parse(result.stdout.trim());
+}
+
+test('00116 AC1: CLI anchor exists and --help documents exit codes 0/1/2', () => {
+  assert.ok(fs.existsSync(CLI), 'CLI anchor exists at skills/sdw-run/scripts/fault_injection.cjs');
+  const help = spawnSync(process.execPath, [CLI, '--help'], { cwd: REPO_ROOT, encoding: 'utf8', timeout: 30000 });
+  const output = `${help.stdout || ''}\n${help.stderr || ''}`;
+  assert.equal(help.status, 0, output);
+  assert.match(output, /0[^\n]*all faults detected/i, 'exit 0 documented as all faults detected');
+  assert.match(output, /1[^\n]*at least one fault undetected/i, 'exit 1 documented as at least one fault undetected');
+  assert.match(output, /2[^\n]*(invalid|isolation)[^\n]*fail closed/i, 'exit 2 documented as invalid/isolation, fail closed');
+  assert.match(output, /--json/, 'help documents --json');
+  assert.match(output, /--faults/, 'help documents --faults');
+  assert.match(output, /--root/, 'help documents --root');
+});
+
+test('00116 AC1: a detected fault exits 0', () => {
+  const fx = createFixture([DETECTED_FAULT]);
+  try {
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 0, result.output);
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00116 AC1: an undetected fault exits 1 with detected exactly false and no failing tests', () => {
+  const fx = createFixture([UNDETECTED_FAULT]);
+  try {
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 1, result.output);
+    const entries = faultEntries(parseJsonStdout(result));
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, 'change-unused-label');
+    assert.equal(entries[0].detected, false);
+    assert.deepEqual(entries[0].failingTests, []);
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00116 AC1: an invalid fault (missing anchor field) exits exactly 2, names the fault and field, and mutates nothing', () => {
+  const broken = {
+    id: 'invalid-no-anchor',
+    file: 'lib.js',
+    replacement: 'score < min',
+    testCommand: 'node --test lib.test.cjs'
+  };
+  const fx = createFixture([broken]);
+  try {
+    const libBefore = sha256(fs.readFileSync(path.join(fx.dir, 'lib.js')));
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 2, result.output);
+    assert.ok(result.output.includes('invalid-no-anchor'), `message names the invalid fault: ${result.output}`);
+    assert.match(result.output, /anchor/i, `message names the missing anchor field: ${result.output}`);
+    assert.equal(sha256(fs.readFileSync(path.join(fx.dir, 'lib.js'))), libBefore, 'invalid fault mutated lib.js');
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00116 AC1: malformed options are rejected with exit exactly 2 and a descriptive message, mutating nothing', () => {
+  const fx = createFixture([DETECTED_FAULT]);
+  try {
+    const libBefore = sha256(fs.readFileSync(path.join(fx.dir, 'lib.js')));
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json', '--bogus-option']);
+    assert.equal(result.status, 2, result.output);
+    assert.match(result.output, /--bogus-option|unknown/i, `message names the malformed option: ${result.output}`);
+    assert.equal(sha256(fs.readFileSync(path.join(fx.dir, 'lib.js'))), libBefore, 'malformed option mutated lib.js');
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00116 AC2: --json report carries the per-fault schema, restored:true with hash check, and batch summary', () => {
+  const fx = createFixture([DETECTED_FAULT, UNDETECTED_FAULT]);
+  try {
+    const libHash = sha256(fs.readFileSync(path.join(fx.dir, 'lib.js')));
+    const unusedHash = sha256(fs.readFileSync(path.join(fx.dir, 'unused.js')));
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 1, result.output);
+
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, 2, JSON.stringify(entries));
+    const byId = new Map(entries.map((entry) => [entry.id, entry]));
+
+    const detected = byId.get('invert-gate');
+    assert.ok(detected, 'report carries the detected fault entry');
+    assert.equal(detected.file, 'lib.js');
+    assert.equal(detected.anchor, 'score >= min');
+    assert.equal(detected.replacement, 'score < min');
+    assert.equal(detected.testCommand, 'node --test lib.test.cjs');
+    assert.equal(detected.exitCode, 1, 'detected fault records the failing test command exit code');
+    assert.ok(Array.isArray(detected.failingTests), 'failingTests is an array');
+    assert.ok(detected.failingTests.includes('gate allows equal score'), `failingTests names the failing test: ${JSON.stringify(detected.failingTests)}`);
+    assert.equal(detected.detected, true);
+    assert.equal(detected.restored, true);
+    assert.ok(typeof detected.durationMs === 'number' && detected.durationMs >= 0, `durationMs recorded: ${detected.durationMs}`);
+    assert.ok(entryContainsValue(detected, libHash), 'detected entry carries the pre-fault/restored hash check value for lib.js');
+
+    const undetected = byId.get('change-unused-label');
+    assert.ok(undetected, 'report carries the undetected fault entry');
+    assert.equal(undetected.file, 'unused.js');
+    assert.equal(undetected.anchor, "'original'");
+    assert.equal(undetected.replacement, "'mutated'");
+    assert.equal(undetected.testCommand, 'node --test lib.test.cjs');
+    assert.equal(undetected.exitCode, 0, 'undetected fault records the passing test command exit code');
+    assert.deepEqual(undetected.failingTests, []);
+    assert.equal(undetected.detected, false);
+    assert.equal(undetected.restored, true);
+    assert.ok(typeof undetected.durationMs === 'number' && undetected.durationMs >= 0, `durationMs recorded: ${undetected.durationMs}`);
+    assert.ok(entryContainsValue(undetected, unusedHash), 'undetected entry carries the pre-fault/restored hash check value for unused.js');
+
+    assert.deepEqual(summaryCounts(report), { detected: 1, undetected: 1, invalid: 0 });
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+function assertByteIdenticalAfterRun(faults, expectedStatus) {
+  const fx = createFixture(faults, { dirty: true });
+  try {
+    const before = snapshotTree(fx.dir);
+    assert.match(before.status, /README\.md/, 'fixture sanity: tracked dirty file present');
+    assert.match(before.status, /unrelated\.txt/, 'fixture sanity: untracked dirty file present');
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, expectedStatus, result.output);
+    const after = snapshotTree(fx.dir);
+    assert.deepEqual(after, before, 'working tree changed bytes, dirty files, or HEAD across the run');
+  } finally {
+    removeTree(fx.dir);
+  }
+}
+
+test('00116 AC3: working tree is byte-identical after a detected run with unrelated dirty files present', () => {
+  assertByteIdenticalAfterRun([DETECTED_FAULT], 0);
+});
+
+test('00116 AC3: working tree is byte-identical after an undetected run with unrelated dirty files present', () => {
+  assertByteIdenticalAfterRun([UNDETECTED_FAULT], 1);
+});
+
+test('00116 AC3: working tree is byte-identical after an invalid run with unrelated dirty files present', () => {
+  const absentAnchor = { ...DETECTED_FAULT, id: 'absent-anchor', anchor: 'score > min' };
+  assertByteIdenticalAfterRun([absentAnchor], 2);
+});
