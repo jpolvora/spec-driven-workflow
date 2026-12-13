@@ -1456,6 +1456,68 @@ test('sdw-ship-pr - PR115 PRRT_kwDOVPKGU87DAo3v: backslash-separated specsDir re
   }
 });
 
+test('sdw-ship-pr - CR-001: constitution hook regenerates docs/constitution.html after the fold and packs it for delivery', async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  try {
+    config.constitution = { enabled: true };
+
+    // Stub sdw-project update: folds a fresh token into the constitution source.
+    const projectScriptDir = path.join(tmpDir, 'skills', 'sdw-project', 'scripts');
+    fs.mkdirSync(projectScriptDir, { recursive: true });
+    fs.writeFileSync(path.join(projectScriptDir, 'sdw_project.cjs'), [
+      "const fs = require('fs');",
+      "const path = require('path');",
+      "const rootArg = process.argv.indexOf('--root');",
+      "const root = rootArg >= 0 ? process.argv[rootArg + 1] : process.cwd();",
+      "const specsDir = path.join(root, '.sdw', 'specs');",
+      "fs.mkdirSync(path.join(specsDir, 'constitution'), { recursive: true });",
+      "fs.writeFileSync(path.join(specsDir, 'constitution.md'), 'folded-token-00114');",
+      "fs.writeFileSync(path.join(specsDir, 'constitution', 'area-test.md'), 'area-token');"
+    ].join('\n'), 'utf8');
+
+    // Stub generator: refuses to run before the fold lands, then renders the page.
+    const siteScriptDir = path.join(tmpDir, 'scripts');
+    fs.mkdirSync(siteScriptDir, { recursive: true });
+    fs.writeFileSync(path.join(siteScriptDir, 'build-site.cjs'), [
+      "const fs = require('fs');",
+      "const path = require('path');",
+      "const rootArg = process.argv.indexOf('--root');",
+      "const root = rootArg >= 0 ? process.argv[rootArg + 1] : process.cwd();",
+      "const source = fs.readFileSync(path.join(root, '.sdw', 'specs', 'constitution.md'), 'utf8');",
+      "if (!source.includes('folded-token-00114')) process.exit(1);",
+      "const pagePath = path.join(root, 'docs', 'constitution.html');",
+      "fs.mkdirSync(path.dirname(pagePath), { recursive: true });",
+      "fs.writeFileSync(pagePath, '<html>' + source + '</html>');"
+    ].join('\n'), 'utf8');
+
+    fs.mkdirSync(path.join(tmpDir, 'docs'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'docs', 'constitution.html'), 'stale-page', 'utf8');
+    writeIssueSpec(tmpDir, 'test-spec');
+
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      spec: 'test-spec'
+    });
+
+    const constitutionRow = report.prePrBoard.find((row) => row.check === 'constitution');
+    assert.ok(constitutionRow, 'constitution hook must emit a board row');
+    assert.strictEqual(constitutionRow.status, 'pass', 'constitution hook must pass when fold and regeneration succeed');
+    const page = fs.readFileSync(path.join(tmpDir, 'docs', 'constitution.html'), 'utf8');
+    assert.ok(page.includes('folded-token-00114'), 'generated page must be regenerated after the constitution fold (CR-001)');
+    assert.ok(!page.includes('stale-page'), 'generated page must not retain the pre-fold stale content');
+
+    const deliveryFiles = sdwShipPr.constitutionDeliveryFiles(tmpDir, config);
+    assert.ok(deliveryFiles.includes('.sdw/specs/constitution.md'), 'delivery files must include the folded constitution router');
+    assert.ok(deliveryFiles.includes('.sdw/specs/constitution/area-test.md'), 'delivery files must include folded constitution area files');
+    assert.ok(deliveryFiles.includes('docs/constitution.html'), 'delivery files must include the regenerated constitution page in the same commit (CR-001)');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('sdw-ship-pr - a failed dirty commit aborts before publishing the branch', async () => {
   const { tmpDir, config } = setupTestWorkspace();
   config.scmProvider = 'github';

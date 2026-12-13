@@ -148,31 +148,54 @@ function cardHtml(skill) {
 
 // Inline Markdown subset used by the constitution sources, flattened to
 // escaped text per physical line: links, code spans, and emphasis become
-// their text and pipes act as cell separators. Block structure (headings,
-// lists, tables, paragraphs) is preserved by markdownToHtml below.
+// their text. Pipes are preserved here; they separate cells only in genuine
+// table rows, which splitTableRow splits before calling inlineText per cell.
+// Block structure (headings, lists, tables, paragraphs) is preserved by
+// markdownToHtml below.
 function inlineText(value) {
-  let text = String(value);
-  if (text.includes('|')) {
-    text = text.split('|')
-      .map((cell) => cell.trim())
-      .filter((cell) => cell && !/^:?-{3,}:?$/.test(cell))
-      .join(' ');
-  }
-  text = text
+  const text = String(value)
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/`([^`]*)`/g, '$1')
-    .replace(/\*([^*]+)\*/g, '$1');
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/\\([|\\`])/g, '$1');
   return escapeHtml(text);
 }
 
+// Splits one genuine table row on separator pipes only: a pipe escaped as
+// \| or inside a code span stays in its cell (inlineText renders it as a
+// literal |), while every other unescaped pipe separates cells.
 function splitTableRow(line) {
-  const cells = String(line).trim().split('|').map((cell) => cell.trim());
-  if (cells[0] === '') cells.shift();
-  if (cells[cells.length - 1] === '') cells.pop();
-  return cells;
+  const text = String(line).trim();
+  const cells = [];
+  let cell = '';
+  let inCode = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\\' && i + 1 < text.length && (text[i + 1] === '|' || text[i + 1] === '\\' || text[i + 1] === '`')) {
+      cell += ch + text[i + 1];
+      i++;
+      continue;
+    }
+    if (ch === '`') {
+      inCode = !inCode;
+      cell += ch;
+      continue;
+    }
+    if (ch === '|' && !inCode) {
+      cells.push(cell);
+      cell = '';
+      continue;
+    }
+    cell += ch;
+  }
+  cells.push(cell);
+  const trimmed = cells.map((value) => value.trim());
+  if (trimmed[0] === '') trimmed.shift();
+  if (trimmed[trimmed.length - 1] === '') trimmed.pop();
+  return trimmed;
 }
 
 function isTableSeparator(line) {

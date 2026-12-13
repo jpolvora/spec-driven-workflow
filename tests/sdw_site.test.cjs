@@ -106,10 +106,13 @@ function htmlToText(html) {
   return decodeHtmlEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 }
 
-// Plain-text equivalent of one Markdown source line: heading/list/table
-// markers, link destinations, emphasis, and code ticks dropped; link text,
-// code-span text, and table cell text kept. HTML comments and fence or
-// rule lines yield '' and are skipped by the freshness assertions.
+// Plain-text equivalent of one Markdown source line: heading/list markers,
+// link destinations, emphasis, and code ticks dropped; link text and
+// code-span text kept. Pipes are preserved (CR-002): only genuine table
+// rows split on pipes, and callers split those per cell before calling this
+// helper, so a pipe in a heading, list item, or paragraph stays literal.
+// HTML comments and fence or rule lines yield '' and are skipped by the
+// freshness assertions.
 function markdownLineToText(line) {
   let text = line.trim();
   if (!text || text.startsWith('<!--') || /^(`{3,}|~{3,})/.test(text) || /^[-*_]{3,}$/.test(text)) return '';
@@ -117,17 +120,13 @@ function markdownLineToText(line) {
   text = text.replace(/^>\s?/, '');
   text = text.replace(/^[-*+]\s+/, '');
   text = text.replace(/^\d+[.)]\s+/, '');
-  if (text.includes('|')) {
-    text = text.split('|').map((cell) => cell.trim())
-      .filter((cell) => cell && !/^:?-{3,}:?$/.test(cell))
-      .join(' ');
-  }
   text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
   text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
   text = text.replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1');
   text = text.replace(/\*\*([^*]+)\*\*/g, '$1');
   text = text.replace(/`([^`]*)`/g, '$1');
   text = text.replace(/\*([^*]+)\*/g, '$1');
+  text = text.replace(/\\([|\\`])/g, '$1');
   return text.replace(/\s+/g, ' ').trim();
 }
 
@@ -521,8 +520,26 @@ test('00114 AC1/AC3: committed docs/constitution.html renders every constitution
   for (const sourceFile of constitutionSourceFiles()) {
     const rel = path.relative(repoRoot, sourceFile);
     const lines = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/);
+    // CR-002 normalizer correction: pipes split only for genuine table rows
+    // (a header whose next line is a separator, the separator row itself,
+    // and body rows while inside such a table); every other line keeps its
+    // pipes literal via markdownLineToText.
+    let inTable = false;
     lines.forEach((rawLine, index) => {
-      const expected = markdownLineToText(rawLine);
+      const trimmed = rawLine.trim();
+      let expected;
+      if (constitutionIsTableSeparator(trimmed)) {
+        expected = '';
+        inTable = true;
+      } else if (trimmed.includes('|') && index + 1 < lines.length && constitutionIsTableSeparator(lines[index + 1])) {
+        expected = constitutionSplitTableRow(trimmed).map((cell) => markdownLineToText(cell)).filter(Boolean).join(' ');
+        inTable = true;
+      } else if (inTable && trimmed && trimmed.includes('|')) {
+        expected = constitutionSplitTableRow(trimmed).map((cell) => markdownLineToText(cell)).filter(Boolean).join(' ');
+      } else {
+        inTable = false;
+        expected = markdownLineToText(rawLine);
+      }
       if (!expected || /^[-_=*]{3,}$/.test(expected)) return;
       assert.ok(
         rendered.includes(expected),
@@ -637,11 +654,37 @@ function tagCount(html, tag) {
   return (html.match(new RegExp(`<${tag}(?=[\\s>])`, 'g')) || []).length;
 }
 
+// Mirror of the generator's splitTableRow: only unescaped pipes outside
+// code spans separate cells, so \| and `a|b` stay inside their cell.
 function constitutionSplitTableRow(line) {
-  const cells = String(line).trim().split('|').map((cell) => cell.trim());
-  if (cells[0] === '') cells.shift();
-  if (cells[cells.length - 1] === '') cells.pop();
-  return cells;
+  const text = String(line).trim();
+  const cells = [];
+  let cell = '';
+  let inCode = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\\' && i + 1 < text.length && (text[i + 1] === '|' || text[i + 1] === '\\' || text[i + 1] === '`')) {
+      cell += ch + text[i + 1];
+      i++;
+      continue;
+    }
+    if (ch === '`') {
+      inCode = !inCode;
+      cell += ch;
+      continue;
+    }
+    if (ch === '|' && !inCode) {
+      cells.push(cell);
+      cell = '';
+      continue;
+    }
+    cell += ch;
+  }
+  cells.push(cell);
+  const trimmed = cells.map((value) => value.trim());
+  if (trimmed[0] === '') trimmed.shift();
+  if (trimmed[trimmed.length - 1] === '') trimmed.pop();
+  return trimmed;
 }
 
 function constitutionIsTableSeparator(line) {
@@ -835,6 +878,99 @@ test('00114 AC4: generator renders the Markdown subset as exact HTML structure i
     ['fixture cell a1', 'fixture cell b1', 'fixture cell a2', 'fixture cell b2'],
     'fixture data cells must render exactly (separator row excluded)'
   );
+});
+
+test('00114 CR-002 regression: pipes stay literal in headings, paragraphs, blockquotes, and list items', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution.md'),
+    [
+      '# Heading with a | pipe',
+      '',
+      'Paragraph with a bare | pipe and an escaped \\| pipe and `code | span`.',
+      '',
+      '> Quote with a | pipe.',
+      '',
+      '- List item with `|` code span',
+      '- List item with a bare | pipe',
+      '  continuation | line',
+      '',
+      '1. Numbered item with a | pipe',
+      '2. Numbered `x|y` code span',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution', 'area-fixture-alpha.md'),
+    [
+      '## Area fixture alpha',
+      '',
+      'Fixture area alpha token constitution-fixture-alpha-token-00114.',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.rmSync(path.join(specsDir, 'constitution', 'area-fixture-beta.md'));
+
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the pipe fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const page = fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8');
+
+  assert.deepEqual(tagTexts(page, 'h1'), ['Heading with a | pipe'], 'heading pipe must render literal, not split as cells');
+  assert.ok(
+    tagTexts(page, 'p').includes('Paragraph with a bare | pipe and an escaped | pipe and code | span.'),
+    'paragraph bare, escaped, and code-span pipes must all render literal'
+  );
+  assert.deepEqual(tagTexts(page, 'blockquote'), ['Quote with a | pipe.'], 'blockquote pipe must render literal');
+  assert.deepEqual(
+    tagTexts(page, 'li'),
+    [
+      'List item with | code span',
+      'List item with a bare | pipe continuation | line',
+      'Numbered item with a | pipe',
+      'Numbered x|y code span'
+    ],
+    'list item, continuation, and code-span pipes must render literal (CR-002)'
+  );
+});
+
+test('00114 CR-002 regression: only genuine table rows split on pipes; escaped and code-span pipes stay in their cell', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution.md'),
+    [
+      '# Table pipe fixture',
+      '',
+      '| Col \\| esc | `code|span` | Plain |',
+      '| --- | --- | --- |',
+      '| a \\| b | `x|y` | plain |',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(specsDir, 'constitution', 'area-fixture-alpha.md'),
+    [
+      '## Fixture Area Alpha Heading',
+      '',
+      '- fixture alpha bullet',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  fs.rmSync(path.join(specsDir, 'constitution', 'area-fixture-beta.md'));
+
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the table pipe fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const page = fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8');
+
+  assert.equal(tagCount(page, 'table'), 1, 'fixture must render exactly one table');
+  assert.equal(tagCount(page, 'tr'), 2, 'fixture table must render exactly one header row plus one data row');
+  assert.deepEqual(tagTexts(page, 'th'), ['Col | esc', 'code|span', 'Plain'], 'escaped and code-span pipes in header cells must not split cells');
+  assert.deepEqual(tagTexts(page, 'td'), ['a | b', 'x|y', 'plain'], 'escaped and code-span pipes in data cells must not split cells');
 });
 
 test('00114 AC5: package.json declares no runtime dependencies and the site generator uses Node stdlib only', () => {

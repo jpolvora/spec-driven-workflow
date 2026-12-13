@@ -307,7 +307,7 @@
 <li>import brings remote tracker items from GitHub issues or Azure DevOps work items into local specifications through the unified SCM provider contract.</li>
 <li>The update drift-repair path compares working-tree, index, and untracked changes against a base commit, restricts attention to files already named by the target specification, and shows a proposed Notes insertion and revision line.</li>
 <li>Drift repair is read-only by default and writes the proposed insertion only with explicit --apply; related but unreferenced files stay visible as unmatched instead of being assigned to the wrong specification.</li>
-<li>Registry rows round-trip titles containing   intact: the writer escapes pipes and the reader honors escaped pipes, so the nine-column row survives repeated sync and status rewrites.</li>
+<li>Registry rows round-trip titles containing | intact: the writer escapes pipes and the reader honors escaped pipes, so the nine-column row survives repeated sync and status rewrites.</li>
 <li>Completed runs are marked completed and active runs pending in the registry, keeping the index, specification headers, and run state in one consistent status picture.</li>
 </ul>
 <h2>Delivered features</h2>
