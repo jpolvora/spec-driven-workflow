@@ -10,6 +10,7 @@ const { execFileSync, spawnSync } = require('child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const CLI = path.join(REPO_ROOT, 'skills', 'sdw-run', 'scripts', 'fault_injection.cjs');
+const { normalizeFault, structuralError } = require(CLI);
 
 function sha256(data) {
   return crypto.createHash('sha256').update(data).digest('hex');
@@ -582,4 +583,241 @@ test('00116 CR-005: report schema helpers reject alias keys and read faults/summ
   };
   assert.deepEqual(faultEntries(report), [{ id: 'x' }]);
   assert.deepEqual(summaryCounts(report), { detected: 1, undetected: 0, invalid: 0 });
+});
+
+// Regression (PR #161): falsy or wrong-type raw values (timeoutMs "abc"/-5/0,
+// expectTest 0/""/false, and the same defect class on every other field) were
+// silently dropped by `||` normalization or never validated. Normalization
+// must preserve the first defined raw value (null only when undefined) so
+// structuralError fails closed on it; alias-only and explicit-null shapes and
+// the empty-string replacement (fault deletion) stay valid.
+test('00116 regression: malformed timeoutMs/expectTest and same-class wrong-type fields fail structural validation', () => {
+  const base = { ...DETECTED_FAULT };
+  const validCases = [
+    base,
+    { ...base, replacement: '' },
+    { ...base, expectTest: null, requirement: null, timeoutMs: null },
+    {
+      name: 'alias-only',
+      path: 'lib.js',
+      match: 'score >= min',
+      replace: 'score < min',
+      command: 'node --test lib.test.cjs',
+      expect_test: 'gate allows equal score',
+      timeout_ms: 60000
+    }
+  ];
+  for (const raw of validCases) {
+    assert.equal(structuralError(normalizeFault(raw)), null,
+      `valid shape must pass structural validation: ${JSON.stringify(raw)}`);
+  }
+
+  assert.equal(normalizeFault({ ...base, expectTest: 0 }).expectTest, 0,
+    'falsy expectTest is preserved through normalization, not dropped to null');
+  assert.equal(normalizeFault({ ...base, timeoutMs: 0 }).timeoutMs, 0,
+    'falsy timeoutMs is preserved through normalization, not dropped to null');
+  assert.equal(normalizeFault(base).timeoutMs, null,
+    'absent timeoutMs normalizes to null');
+  assert.equal(normalizeFault(base).expectTest, null,
+    'absent expectTest normalizes to null');
+
+  const invalidCases = [
+    [{ ...base, timeoutMs: 'abc' }, /timeoutMs/],
+    [{ ...base, timeoutMs: -5 }, /timeoutMs/],
+    [{ ...base, timeoutMs: 0 }, /timeoutMs/],
+    [{ ...base, timeoutMs: '5000' }, /timeoutMs/],
+    [{ ...base, timeoutMs: Infinity }, /timeoutMs/],
+    [{ ...base, timeoutMs: NaN }, /timeoutMs/],
+    [{ ...base, timeoutMs: true }, /timeoutMs/],
+    [{ ...base, timeoutMs: {} }, /timeoutMs/],
+    [{ ...base, timeout_ms: 'abc' }, /timeoutMs/],
+    [{ ...base, timeoutMs: 0, timeout_ms: 60000 }, /timeoutMs/],
+    [{ ...base, expectTest: 0 }, /expectTest/],
+    [{ ...base, expectTest: '' }, /expectTest/],
+    [{ ...base, expectTest: false }, /expectTest/],
+    [{ ...base, expectTest: 42 }, /expectTest/],
+    [{ ...base, expectTest: {} }, /expectTest/],
+    [{ ...base, expect_test: 0 }, /expectTest/],
+    [{ ...base, expectTest: 0, expect_test: 'gate allows equal score' }, /expectTest/],
+    [{ ...base, requirement: 42 }, /requirement/],
+    [{ ...base, requirement: '' }, /requirement/],
+    [{ ...base, requirement: 0 }, /requirement/],
+    [{ ...base, requirement: false }, /requirement/],
+    [{ ...base, id: 123 }, /"id"/],
+    [{ ...base, id: '', name: 'alias-id' }, /"id"/],
+    [{ ...base, id: 0, name: 'alias-id' }, /"id"/],
+    [{ ...base, file: '', path: 'lib.js' }, /"file"/],
+    [{ ...base, file: 0, path: 'lib.js' }, /"file"/],
+    [{ ...base, file: 123 }, /"file"/],
+    [{ ...base, testCommand: '', command: 'node --test lib.test.cjs' }, /testCommand/],
+    [{ ...base, testCommand: 0, command: 'node --test lib.test.cjs' }, /testCommand/],
+    [{ ...base, testCommand: 42 }, /testCommand/],
+    [{ ...base, anchor: '', match: 'score >= min' }, /anchor/],
+    [{ ...base, anchor: 0, match: 'score >= min' }, /anchor/],
+    [{ ...base, replacement: 0, replace: 'score < min' }, /replacement/],
+    [{ ...base, replacement: null }, /replacement/],
+    [{ ...base, replacement: false }, /replacement/],
+    [null, /"id"/],
+    ['not-an-object', /"id"/],
+    [42, /"id"/],
+    [['array-entry'], /"id"/],
+    [{}, /"id"/]
+  ];
+  for (const [raw, pattern] of invalidCases) {
+    const error = structuralError(normalizeFault(raw));
+    assert.match(error || '', pattern,
+      `malformed shape must fail structural validation naming the field: ${JSON.stringify(raw)}`);
+  }
+});
+
+test('00116 regression: malformed per-fault timeoutMs and falsy expectTest exit 2 invalid and mutate nothing', () => {
+  const faults = [
+    { ...DETECTED_FAULT, id: 'bad-timeout-string', timeoutMs: 'abc' },
+    { ...DETECTED_FAULT, id: 'bad-timeout-negative', timeoutMs: -5 },
+    { ...DETECTED_FAULT, id: 'bad-timeout-numeric-string', timeoutMs: '5000' },
+    { ...DETECTED_FAULT, id: 'bad-expect-test-zero', expectTest: 0 },
+    { ...DETECTED_FAULT, id: 'bad-expect-test-empty', expectTest: '' },
+    { ...DETECTED_FAULT, id: 'bad-requirement-type', requirement: 42 }
+  ];
+  const fx = createFixture(faults);
+  try {
+    const libBefore = sha256(fs.readFileSync(path.join(fx.dir, 'lib.js')));
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 2, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, faults.length, `every malformed fault is reported: ${result.output}`);
+    const byId = new Map(entries.map((entry) => [entry.id, entry]));
+    for (const fault of faults) {
+      const entry = byId.get(fault.id);
+      assert.ok(entry, `report carries malformed fault ${fault.id}`);
+      assert.equal(entry.status, 'invalid', `fault ${fault.id} is invalid`);
+      assert.equal(entry.detected, false, `fault ${fault.id} is not detected`);
+    }
+    assert.match(byId.get('bad-timeout-string').error || '', /timeoutMs/, 'error names timeoutMs');
+    assert.match(byId.get('bad-timeout-negative').error || '', /timeoutMs/, 'error names timeoutMs');
+    assert.match(byId.get('bad-timeout-numeric-string').error || '', /timeoutMs/, 'error names timeoutMs');
+    assert.match(byId.get('bad-expect-test-zero').error || '', /expectTest/, 'error names expectTest');
+    assert.match(byId.get('bad-expect-test-empty').error || '', /expectTest/, 'error names expectTest');
+    assert.match(byId.get('bad-requirement-type').error || '', /requirement/, 'error names requirement');
+    assert.deepEqual(summaryCounts(report), { detected: 0, undetected: 0, invalid: faults.length });
+    assert.equal(sha256(fs.readFileSync(path.join(fx.dir, 'lib.js'))), libBefore, 'malformed faults mutated lib.js');
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00116 regression: non-object fault entries and alias-shadowed malformed primaries exit 2 invalid', () => {
+  const faults = [
+    null,
+    'not-an-object',
+    42,
+    { ...DETECTED_FAULT, id: 'shadowed-test-command', testCommand: '', command: 'node --test lib.test.cjs' },
+    { ...DETECTED_FAULT, id: 'shadowed-file', file: 0, path: 'lib.js' }
+  ];
+  const fx = createFixture(faults);
+  try {
+    const libBefore = sha256(fs.readFileSync(path.join(fx.dir, 'lib.js')));
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 2, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, faults.length, `every entry is reported: ${result.output}`);
+    for (const entry of entries) {
+      assert.equal(entry.status, 'invalid', `entry ${JSON.stringify(entry.id)} is invalid: ${entry.error}`);
+      assert.equal(entry.detected, false);
+    }
+    const byId = new Map(entries.map((entry) => [entry.id, entry]));
+    assert.match(byId.get('shadowed-test-command').error || '', /testCommand/, 'error names testCommand');
+    assert.match(byId.get('shadowed-file').error || '', /"file"/, 'error names file');
+    assert.deepEqual(summaryCounts(report), { detected: 0, undetected: 0, invalid: faults.length });
+    assert.equal(sha256(fs.readFileSync(path.join(fx.dir, 'lib.js'))), libBefore, 'malformed entries mutated lib.js');
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00116 regression: duplicate fault ids exit 2 invalid and mutate nothing', () => {
+  const fx = createFixture([DETECTED_FAULT, { ...DETECTED_FAULT }]);
+  try {
+    const libBefore = sha256(fs.readFileSync(path.join(fx.dir, 'lib.js')));
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 2, result.output);
+    const report = parseJsonStdout(result);
+    const entries = faultEntries(report);
+    assert.equal(entries.length, 2, `both duplicate entries are reported: ${result.output}`);
+    for (const entry of entries) {
+      assert.equal(entry.id, 'invert-gate');
+      assert.equal(entry.status, 'invalid', `duplicate entry is invalid: ${entry.error}`);
+      assert.equal(entry.detected, false);
+      assert.match(entry.error || '', /duplicate fault id "invert-gate"/, `error names the duplicate id: ${entry.error}`);
+    }
+    assert.deepEqual(summaryCounts(report), { detected: 0, undetected: 0, invalid: 2 });
+    assert.equal(sha256(fs.readFileSync(path.join(fx.dir, 'lib.js'))), libBefore, 'duplicate-id run mutated lib.js');
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00116 regression: malformed top-level catalog shapes exit 2 invalid and mutate nothing', () => {
+  const fx = createFixture([DETECTED_FAULT]);
+  try {
+    const libBefore = sha256(fs.readFileSync(path.join(fx.dir, 'lib.js')));
+    const shapes = [
+      '"just a string"',
+      '42',
+      'null',
+      'true',
+      '{}',
+      '{"faults":{}}',
+      '{"faults":"nope"}',
+      '{"faults":null}',
+      '{"faults":[]}',
+      JSON.stringify({ faults: 'nope', ...DETECTED_FAULT })
+    ];
+    for (const text of shapes) {
+      fs.writeFileSync(fx.catalog, text, 'utf8');
+      const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+      assert.equal(result.status, 2, `catalog shape ${text} must exit 2: ${result.output}`);
+      assert.match(result.output, /invalid fault catalog/, `catalog shape ${text} is named invalid: ${result.output}`);
+      assert.equal(sha256(fs.readFileSync(path.join(fx.dir, 'lib.js'))), libBefore,
+        `catalog shape ${text} mutated lib.js`);
+    }
+  } finally {
+    removeTree(fx.dir);
+  }
+});
+
+test('00116 regression: alias-only faults, explicit-null optionals, empty replacement, and bare-array catalogs still pass', () => {
+  const aliasFault = {
+    name: 'alias-detected',
+    path: 'lib.js',
+    match: 'score >= min',
+    replace: 'score < min',
+    command: 'node --test lib.test.cjs',
+    expect_test: 'gate allows equal score',
+    timeout_ms: 60000
+  };
+  const nullOptionalsFault = {
+    ...DETECTED_FAULT,
+    id: 'null-optionals',
+    expectTest: null,
+    requirement: null,
+    timeoutMs: null
+  };
+  const emptyReplacementFault = { ...DETECTED_FAULT, id: 'empty-replacement', replacement: '' };
+  const fx = createFixture([aliasFault, nullOptionalsFault, emptyReplacementFault]);
+  try {
+    const result = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(result.status, 0, result.output);
+    const report = parseJsonStdout(result);
+    assert.deepEqual(summaryCounts(report), { detected: 3, undetected: 0, invalid: 0 });
+
+    fs.writeFileSync(fx.catalog, `${JSON.stringify([DETECTED_FAULT], null, 2)}\n`, 'utf8');
+    const bare = runFaultInjection(fx.dir, fx.catalog, ['--json']);
+    assert.equal(bare.status, 0, bare.output);
+    assert.deepEqual(summaryCounts(parseJsonStdout(bare)), { detected: 1, undetected: 0, invalid: 0 });
+  } finally {
+    removeTree(fx.dir);
+  }
 });

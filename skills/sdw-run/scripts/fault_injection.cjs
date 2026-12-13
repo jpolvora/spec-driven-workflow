@@ -129,32 +129,41 @@ function isFilePathTestName(name) {
   return /\.(?:[cm]?js|[cm]?ts)$/i.test(value);
 }
 
+function pickFirstDefined(...values) {
+  for (const value of values) {
+    if (value !== undefined) return value;
+  }
+  return null;
+}
+
 function normalizeFault(raw) {
   const f = raw && typeof raw === 'object' ? raw : {};
   return {
     raw: f,
-    id: typeof f.id === 'string' && f.id ? f.id : (typeof f.name === 'string' && f.name ? f.name : null),
-    file: f.file || f.path || f.target || null,
-    anchor: f.anchor !== undefined ? f.anchor : (f.match !== undefined ? f.match : f.search),
-    replacement: f.replacement !== undefined ? f.replacement : (f.replace !== undefined ? f.replace : f.mutation),
-    testCommand: f.testCommand || f.test_command || f.command || f.test || null,
-    expectTest: f.expectTest || f.expect_test || f.expectedTest || null,
-    requirement: f.requirement || null,
-    timeoutMs: f.timeoutMs || f.timeout_ms || null
+    id: pickFirstDefined(f.id, f.name),
+    file: pickFirstDefined(f.file, f.path, f.target),
+    anchor: pickFirstDefined(f.anchor, f.match, f.search),
+    replacement: pickFirstDefined(f.replacement, f.replace, f.mutation),
+    testCommand: pickFirstDefined(f.testCommand, f.test_command, f.command, f.test),
+    expectTest: pickFirstDefined(f.expectTest, f.expect_test, f.expectedTest),
+    requirement: pickFirstDefined(f.requirement),
+    timeoutMs: pickFirstDefined(f.timeoutMs, f.timeout_ms)
   };
 }
 
 function structuralError(fault) {
-  const label = fault.id || '(missing id)';
-  if (!fault.id) return `invalid fault "${label}": missing required field "id"`;
-  if (typeof fault.file !== 'string' || !fault.file) return `invalid fault "${fault.id}": missing required field "file"`;
+  const label = typeof fault.id === 'string' && fault.id ? fault.id : '(missing id)';
+  if (typeof fault.id !== 'string' || !fault.id.trim()) return `invalid fault "${label}": missing required field "id" (must be a non-empty string)`;
+  if (typeof fault.file !== 'string' || !fault.file.trim()) return `invalid fault "${fault.id}": missing required field "file"`;
   if (path.isAbsolute(fault.file) || fault.file.split(/[\\/]/).includes('..')) {
     return `invalid fault "${fault.id}": field "file" must be a project-relative path without "..": ${fault.file}`;
   }
   if (typeof fault.anchor !== 'string' || !fault.anchor) return `invalid fault "${fault.id}": missing required field "anchor"`;
   if (typeof fault.replacement !== 'string') return `invalid fault "${fault.id}": missing required field "replacement"`;
-  if (typeof fault.testCommand !== 'string' || !fault.testCommand) return `invalid fault "${fault.id}": missing required field "testCommand"`;
-  if (fault.expectTest !== null && typeof fault.expectTest !== 'string') return `invalid fault "${fault.id}": field "expectTest" must be a string`;
+  if (typeof fault.testCommand !== 'string' || !fault.testCommand.trim()) return `invalid fault "${fault.id}": missing required field "testCommand"`;
+  if (fault.expectTest !== null && (typeof fault.expectTest !== 'string' || !fault.expectTest.trim())) return `invalid fault "${fault.id}": field "expectTest" must be a non-empty string`;
+  if (fault.requirement !== null && (typeof fault.requirement !== 'string' || !fault.requirement.trim())) return `invalid fault "${fault.id}": field "requirement" must be a non-empty string`;
+  if (fault.timeoutMs !== null && (typeof fault.timeoutMs !== 'number' || !Number.isFinite(fault.timeoutMs) || fault.timeoutMs <= 0)) return `invalid fault "${fault.id}": field "timeoutMs" must be a positive number`;
   return null;
 }
 
@@ -192,7 +201,7 @@ function removeTree(dir) {
   try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch (_) {}
 }
 
-function runOneFault(root, fault, defaultTimeoutMs) {
+function runOneFault(root, fault, defaultTimeoutMs, options = {}) {
   const started = Date.now();
   const base = {
     id: fault.id,
@@ -209,7 +218,10 @@ function runOneFault(root, fault, defaultTimeoutMs) {
   if (fault.requirement) base.requirement = fault.requirement;
   if (fault.expectTest) base.expectTest = fault.expectTest;
 
-  const structural = structuralError(fault);
+  let structural = structuralError(fault);
+  if (!structural && options && options.duplicateId) {
+    structural = `invalid fault "${fault.id}": duplicate fault id "${fault.id}" in catalog (fail closed, no mutations)`;
+  }
   const originalHash = hashFileIfPresent(root, fault.file);
   if (originalHash) {
     base.hash = originalHash;
@@ -271,7 +283,7 @@ function runOneFault(root, fault, defaultTimeoutMs) {
     const mutated = content.replace(fault.anchor, () => fault.replacement);
     fs.writeFileSync(isoTarget, mutated, 'utf8');
 
-    const timeoutMs = Number(fault.timeoutMs) > 0 ? Number(fault.timeoutMs) : defaultTimeoutMs;
+    const timeoutMs = typeof fault.timeoutMs === 'number' ? fault.timeoutMs : defaultTimeoutMs;
     // Strip the outer test-runner marker: an inherited NODE_TEST_CONTEXT makes a
     // nested `node --test` believe it is already a runner child and skip execution.
     const childEnv = { ...process.env };
@@ -374,8 +386,11 @@ function loadCatalog(catalogPath, root) {
   }
   let faultsRaw = null;
   if (Array.isArray(parsed)) faultsRaw = parsed;
-  else if (parsed && Array.isArray(parsed.faults)) faultsRaw = parsed.faults;
-  else if (parsed && typeof parsed === 'object' && (parsed.id || parsed.file || parsed.anchor)) faultsRaw = [parsed];
+  else if (parsed && typeof parsed === 'object') {
+    if ('faults' in parsed) {
+      if (Array.isArray(parsed.faults)) faultsRaw = parsed.faults;
+    } else if (parsed.id || parsed.file || parsed.anchor) faultsRaw = [parsed];
+  }
   if (!faultsRaw) {
     throw failClosed(`invalid fault catalog: --faults ${catalogPath} must carry a "faults" array (fail closed, no mutations)`);
   }
@@ -459,10 +474,18 @@ function main() {
     return;
   }
 
+  const faults = faultsRaw.map((raw) => normalizeFault(raw));
+  const idCounts = new Map();
+  for (const fault of faults) {
+    if (typeof fault.id === 'string' && fault.id.trim()) {
+      idCounts.set(fault.id, (idCounts.get(fault.id) || 0) + 1);
+    }
+  }
+
   const entries = [];
-  for (const raw of faultsRaw) {
-    const fault = normalizeFault(raw);
-    entries.push(runOneFault(root, fault, defaultTimeoutMs));
+  for (const fault of faults) {
+    const duplicateId = typeof fault.id === 'string' && (idCounts.get(fault.id) || 0) > 1;
+    entries.push(runOneFault(root, fault, defaultTimeoutMs, { duplicateId }));
   }
 
   const summary = { detected: 0, undetected: 0, invalid: 0, total: entries.length };
