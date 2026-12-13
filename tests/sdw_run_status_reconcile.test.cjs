@@ -343,3 +343,74 @@ test('CR-002 (round 2): completing Step 8 preserves a non-superseded error recor
     'a non-superseded error attached to the completed step is preserved by the writer path'
   );
 });
+
+test('CR-001 (round 3): status displays reconciled state when the state file is read-only', (t) => {
+  const root = makeProject(t);
+  const runId = 'run-readonly-status';
+  writeDeliveredButFailedState(root, runId, 'status-readonly-fixture');
+  const stateFile = stateManager.getStateFilePath(root, runId);
+  fs.chmodSync(stateFile, 0o444);
+  t.after(() => {
+    try { fs.chmodSync(stateFile, 0o644); } catch (e) {}
+  });
+
+  let result;
+  try {
+    result = captureConsole(() => sdwRun.cmdStatus({ root, runId }));
+  } finally {
+    fs.chmodSync(stateFile, 0o644);
+  }
+  const output = result.logs.join('\n');
+
+  assert.equal(result.code, 0, output);
+  assert.match(output, /Status:\s+completed/, 'status displays the in-memory reconciled state despite the failed persist');
+  assert.match(output, /reconciled state not persisted/, 'the persist failure is warned, not thrown as a stack trace');
+});
+
+test('CR-002 (round 3): completion clears every tagged recordError attempt but preserves an untagged push error', (t) => {
+  const root = makeProject(t);
+  const runId = 'run-multi-attempt-step8';
+  const secondAttempt = 'Step 8 build verification failed: compile error';
+  stateManager.createRunState({ root, slug: 'status-multi-attempt-fixture', runId, overwrite: true });
+  completeStepsBeforeStep8(root, runId);
+
+  stateManager.recordError(root, runId, 8, SUPERSEDED_ERROR);
+  stateManager.recordError(root, runId, 8, secondAttempt);
+  // Untagged entry (e.g. a git push failure appended outside recordError)
+  // is not a step failure and must survive completion.
+  const withPush = readRawState(root, runId);
+  withPush.errors.push({ step: 8, timestamp: new Date().toISOString(), error: 'git push failed: remote rejected' });
+  stateManager.saveRunState(root, withPush);
+
+  stateManager.updateStepState(root, runId, 8, 'completed', DELIVERED_STEP8_OUTPUT);
+
+  const persisted = readRawState(root, runId);
+  assert.equal(persisted.steps[8].status, 'completed');
+  assert.equal(persisted.status, 'completed');
+  assert.ok(!persisted.steps[8].error, 'the completed Step 8 record loses its pinned error');
+  assert.ok(
+    !(persisted.errors || []).some((entry) => entry.error === SUPERSEDED_ERROR),
+    'the first tagged attempt error is cleared on completion'
+  );
+  assert.ok(
+    !(persisted.errors || []).some((entry) => entry.error === secondAttempt),
+    'the second tagged attempt error is cleared on completion'
+  );
+  assert.ok(
+    (persisted.errors || []).some((entry) => entry.error === 'git push failed: remote rejected' && !entry.stepFailure),
+    'the untagged non-superseded push error survives completion'
+  );
+
+  const json = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
+  assert.equal(json.code, 0, json.logs.join('\n'));
+  const reported = JSON.parse(json.logs.join('\n'));
+  assert.equal(reported.status, 'completed');
+  assert.ok(
+    !(reported.errors || []).some((entry) => entry.error === SUPERSEDED_ERROR || entry.error === secondAttempt),
+    'status clears all tagged attempts from the displayed view'
+  );
+  assert.ok(
+    (reported.errors || []).some((entry) => entry.error === 'git push failed: remote rejected'),
+    'status still shows the untagged push error'
+  );
+});

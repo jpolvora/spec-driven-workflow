@@ -4240,8 +4240,14 @@ function cmdStatus(options) {
         const stat = fs.statSync(stateFile);
         previousTimes = { atime: stat.atime, mtime: stat.mtime };
       } catch (e) {}
-      state = stateManager.saveRunState(targetRoot, state);
-      if (previousTimes) {
+      let persisted = null;
+      try {
+        persisted = stateManager.saveRunState(targetRoot, state);
+      } catch (e) {
+        console.warn(`[sdw-run] status: reconciled state not persisted: ${e.message}`);
+      }
+      state = persisted || state;
+      if (persisted && previousTimes) {
         try {
           fs.utimesSync(stateFile, previousTimes.atime, previousTimes.mtime);
         } catch (e) {}

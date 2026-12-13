@@ -180,7 +180,7 @@ function getResumptionStep(state) {
 function recordError(targetRoot, runId, stepNum, errorMessage) {
   const state = loadRunState(targetRoot, runId);
   const now = new Date().toISOString();
-  state.errors.push({ step: stepNum, timestamp: now, error: String(errorMessage) });
+  state.errors.push({ step: stepNum, timestamp: now, error: String(errorMessage), stepFailure: true });
   state.status = 'failed';
   if (state.steps[stepNum]) {
     state.steps[stepNum].status = 'failed';
@@ -234,7 +234,7 @@ function reconcileCompletedState(state) {
       if (!entry || entry.warning) return true;
       const stepObj = state.steps[entry.step];
       if (!stepObj || (stepObj.status !== 'completed' && stepObj.status !== 'skipped')) return true;
-      return !superseded.has(String(entry.error));
+      return !entry.stepFailure && !superseded.has(String(entry.error));
     });
   }
   return true;
@@ -291,6 +291,7 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
       const supersededError = stepObj.error ? String(stepObj.error) : null;
       state.errors = state.errors.filter((entry) => {
         if (!entry || entry.warning || entry.step !== stepNum) return true;
+        if (entry.stepFailure) return false;
         return supersededError === null || String(entry.error) !== supersededError;
       });
     }
