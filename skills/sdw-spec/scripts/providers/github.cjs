@@ -9,7 +9,8 @@ const {
   assertSafeRef,
   assertResolutionComment,
   extractAcceptanceCriteria,
-  cliFailure
+  cliFailure,
+  validateCloseIssueInput
 } = require('./base.cjs');
 
 // Spec 00080: the item URL carries the repository that owns the issue, so the
@@ -20,14 +21,18 @@ function repoFromIssueUrl(url) {
 }
 
 class GitHubProvider extends ScmProvider {
-  async fetchWorkItem(itemId) {
+  async fetchWorkItem(itemId, options = {}) {
     if (!itemId || !/^\d+$/.test(String(itemId).trim())) {
       throw new Error(`Item identifier must be a valid numeric ID for GitHub fetchWorkItem: ${itemId}`);
     }
+    // Cross-repository reads qualify with --repo like closeIssue; validate
+    // the coordinate with the shared contract so it never reaches the shell.
+    const { repo } = validateCloseIssueInput({ issueId: itemId, repo: options && options.repo });
 
     try {
       const safeId = String(itemId).trim();
-      const cmd = `gh issue view ${safeId} --json number,title,body,url,state,labels`;
+      const repoArg = repo ? ` --repo ${repo}` : '';
+      const cmd = `gh issue view ${safeId}${repoArg} --json number,title,body,url,state,labels`;
       const stdout = this.executor(cmd);
       const data = JSON.parse(stdout);
 
@@ -648,6 +653,26 @@ class GitHubProvider extends ScmProvider {
       return { merged: true, dryRun: false, prNumber: Number(prNumber), method, auto };
     } catch (err) {
       throw cliFailure('GitHub mergePullRequest', err);
+    }
+  }
+
+  /**
+   * Closes a GitHub issue, optionally in an explicit owner/repo and with a
+   * delivery-reference comment. Callers observe the merge first; an
+   * accepted close command is the mutation, never a merge proof.
+   */
+  async closeIssue(options = {}) {
+    const { issueId, repo, comment, dryRun } = validateCloseIssueInput(options);
+    if (dryRun) {
+      return { closed: true, dryRun: true, issueId };
+    }
+    const repoArg = repo ? ` --repo ${repo}` : '';
+    const commentArg = comment ? ` --comment "${comment.replace(/(["\\$`])/g, '\\$1')}"` : '';
+    try {
+      this.executor(`gh issue close ${issueId}${repoArg}${commentArg}`);
+      return { closed: true, dryRun: false, issueId };
+    } catch (err) {
+      throw cliFailure('GitHub closeIssue', err);
     }
   }
 }

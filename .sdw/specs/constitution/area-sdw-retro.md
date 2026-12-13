@@ -48,4 +48,5 @@ artifacts, and named transcripts.
 | 00048 | Transcript Signal Precision — Command Shape and Repeated Invocation Matching |
 | 00049 | Agent-Agnostic Transcript Discovery — Environment Facts and Bounded Search |
 | 00079 | SDW Retro Autonomous Candidate Generation and Pipeline Execution Learning |
+| 00109 | Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge |
 <!-- /sdw-constitution:managed -->
