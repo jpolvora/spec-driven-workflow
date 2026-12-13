@@ -2143,19 +2143,23 @@ async function runShipPr(options = {}, customExecutor = null) {
     const mergeAccepted = Boolean(report.merge && report.merge.ok === true);
     const syncEnabled = Boolean(branching && branching.syncWorkBranchAfterMerge);
     const prNumberForSync = report.pullRequest && report.pullRequest.number;
-    let mergeObserver = null;
-    if (syncEnabled && !dryRun) {
+    // The observer is not gated on branch sync: a maintainer merge observed
+    // on a later run must discharge issue closure (Step 4.7) even when
+    // post-merge sync is disabled. It only supplies the merged observation;
+    // the sync below still runs solely when sync is enabled.
+    let observedMerged = mergeAccepted;
+    if (!mergeAccepted && !dryRun && prNumberForSync && scmProviderName !== 'none') {
       try {
-        mergeObserver = providerEarly || (scmContract && scmContract.createScmProvider
+        const mergeObserver = providerEarly || (scmContract && scmContract.createScmProvider
           ? scmContract.createScmProvider(scmProviderName, { executor })
           : null);
+        if (mergeObserver && typeof mergeObserver.isPullRequestMerged === 'function') {
+          observedMerged = Boolean(await mergeObserver.isPullRequestMerged(prNumberForSync));
+        }
       } catch (observerErr) {
-        mergeObserver = null;
+        observedMerged = false;
       }
     }
-    const observedMerged = mergeObserver && typeof mergeObserver.isPullRequestMerged === 'function'
-      ? Boolean(await mergeObserver.isPullRequestMerged(prNumberForSync))
-      : false;
     const prMerged = dryRun ? mergeAccepted : observedMerged;
     if (!prMerged && syncEnabled) {
       report.branchingSync = {
@@ -2185,8 +2189,9 @@ async function runShipPr(options = {}, customExecutor = null) {
 
     // Step 4.7: Source-issue closure on observed MERGED (spec 00109).
     // Discharge uses only observations already made above: this run's own
-    // --merge observation (mergeAccepted) or the sync observer's read of a
-    // later maintainer merge (prMerged). A closure failure is recorded on
+    // --merge observation (mergeAccepted) or the merge observer's read of a
+    // later maintainer merge (prMerged), independent of branch sync being
+    // enabled. A closure failure is recorded on
     // the report and never rewrites the landed delivery.
     if (report.pullRequest && report.pullRequest.number !== null && report.pullRequest.number !== undefined && String(report.pullRequest.number).trim() !== '') {
       const rawPrNumber = report.pullRequest.number;

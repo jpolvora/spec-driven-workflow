@@ -35,6 +35,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { spawnSync } = require('child_process');
 
 const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
 const { createScmProvider, ScmProvider } = require('../skills/sdw-spec/scripts/scm_provider_contract.cjs');
@@ -418,6 +419,90 @@ test('00109 AC1: a maintainer merge observed on a later ship run (sync path) clo
   }
 });
 
+// Round-2 regression: the later-observed merge observer must not be gated
+// on post-merge branch sync. With sync disabled and no --merge requested,
+// a reused PR observed MERGED on a later run still closes the source issue.
+test('00109 round2: later-observed merge closes the source issue when branch sync is disabled (reused PR, no merge requested)', async () => {
+  const ws = setupShipWorkspace({
+    branching: {
+      strategy: 'gitflow',
+      workBranch: 'develop',
+      integrationBranch: 'develop',
+      syncWorkBranchAfterMerge: false,
+      pushSyncedWorkBranch: false
+    }
+  });
+  try {
+    const report = await ws.runShip({ merge: undefined });
+
+    assert.strictEqual(report.success, true);
+    assert.strictEqual(report.pullRequest.reused, true, 'premise: the existing pull request is reused');
+    assert.strictEqual(String(report.pullRequest.number), String(PR_NUMBER));
+    assert.strictEqual(report.branchingSync, null, 'branch sync stays off; only the closure observation is independent of it');
+    assert.strictEqual(ws.closeCalls().length, 1, 'a later-observed merge still discharges the closure without sync');
+    assert.deepStrictEqual(report.issueClosure, {
+      status: 'closed',
+      issueId: '147',
+      provider: 'github',
+      prNumber: PR_NUMBER,
+      reason: null
+    });
+  } finally {
+    cleanupShip(ws);
+  }
+});
+
+test('00109 round2: with sync disabled and no merge requested, a still-open PR never closes the source issue', async () => {
+  const ws = setupShipWorkspace({
+    prState: 'OPEN',
+    branching: {
+      strategy: 'gitflow',
+      workBranch: 'develop',
+      integrationBranch: 'develop',
+      syncWorkBranchAfterMerge: false,
+      pushSyncedWorkBranch: false
+    }
+  });
+  try {
+    const report = await ws.runShip({ merge: undefined });
+
+    assert.deepStrictEqual(ws.closeCalls(), [], 'the widened observer still fires closure only on observed MERGED');
+    assert.deepStrictEqual(report.issueClosure, {
+      status: 'skipped',
+      issueId: '147',
+      provider: 'github',
+      prNumber: PR_NUMBER,
+      reason: 'pull request not observed as MERGED'
+    });
+  } finally {
+    cleanupShip(ws);
+  }
+});
+
+test('00109 round2: dry-run with sync disabled and no merge requested records the dry-run skip and closes nothing', async () => {
+  const ws = setupShipWorkspace({
+    branching: {
+      strategy: 'gitflow',
+      workBranch: 'develop',
+      integrationBranch: 'develop',
+      syncWorkBranchAfterMerge: false,
+      pushSyncedWorkBranch: false
+    }
+  });
+  try {
+    const report = await ws.runShip({ merge: undefined, dryRun: true });
+
+    assert.strictEqual(report.success, true);
+    assert.deepStrictEqual(ws.closeCalls(), [], 'dry-run performs no remote mutation');
+    assert.strictEqual(report.issueClosure.status, 'skipped');
+    assert.strictEqual(report.issueClosure.issueId, '147');
+    assert.strictEqual(report.issueClosure.provider, 'github');
+    assert.strictEqual(report.issueClosure.reason, 'dry-run');
+  } finally {
+    cleanupShip(ws);
+  }
+});
+
 test('00109 AC1: a local specification is a no-op closure with the exact skipped record', async () => {
   const ws = setupShipWorkspace({ spec: { id: null, source: 'local', sourceIssue: null, sourceRepo: null } });
   try {
@@ -789,6 +874,7 @@ test('00109 AC1: batch resume observing MERGED closes the source issue and recor
         calls.push(args);
         writeBatchRunState(root, args.runId, {
           specSlug: '00002-beta',
+          issueLink: { id: null, provider: 'local', keyword: null, present: false },
           pullRequest: { number: 123, state: 'MERGED', merged: true, url: 'https://github.com/fake-owner/fake-repo/pull/123' }
         });
         return 0;
@@ -909,6 +995,312 @@ test('00109 round1 CR-002: batch closure targets the spec azure-devops tracker i
   } finally {
     if (previousPath === undefined) delete process.env.PATH; else process.env.PATH = previousPath;
     if (previousLog === undefined) delete process.env.SDW_STUB_AZ_LOG; else process.env.SDW_STUB_AZ_LOG = previousLog;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Round-2 regressions: later-observed merges under disabled gates
+// ---------------------------------------------------------------------------
+
+const LOCAL_ISSUE_LINK = { id: null, provider: 'local', keyword: null, present: false };
+
+function batchCloseLines(log) {
+  return log.split('\n').filter((line) => line.startsWith('issue close 147'));
+}
+
+// A repository whose work branch (develop) has diverged from the integration
+// branch (main), so the batch work-branch sync fails by ancestry.
+function initDivergentBatchRepo(root) {
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${r.stderr || r.stdout}`);
+    return String(r.stdout || '').trim();
+  };
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'batch-close@example.invalid');
+  git('config', 'user.name', 'Batch Close');
+  git('config', 'commit.gpgsign', 'false');
+  fs.writeFileSync(path.join(root, 'base.txt'), 'base\n', 'utf8');
+  git('add', 'base.txt', '.sdw/specs', '.sdw/config.json');
+  git('commit', '-q', '-m', 'base');
+  git('branch', 'develop');
+  git('checkout', '-q', 'develop');
+  fs.writeFileSync(path.join(root, 'develop-only.txt'), 'develop\n', 'utf8');
+  git('add', 'develop-only.txt');
+  git('commit', '-q', '-m', 'develop only');
+  git('checkout', '-q', 'main');
+  fs.writeFileSync(path.join(root, 'main-only.txt'), 'main\n', 'utf8');
+  git('add', 'main-only.txt');
+  git('commit', '-q', '-m', 'main only');
+}
+
+const DIVERGENT_SYNC_STATE = {
+  status: 'skipped',
+  reason: 'pull request not observed as MERGED',
+  workBranch: 'develop',
+  integrationBranch: 'main'
+};
+
+test('00109 round2: batch awaiting_merge with autoMerge disabled closes the source issue when recon observed MERGED', () => {
+  const { root, specs } = setupBatchProject();
+  try {
+    const { config, manifest } = setupAwaitingBatch(root, specs);
+    writeBatchRunState(root, 'run-pr-122');
+    const calls = [];
+    const { result, log } = withBatchGhStub(root, 'MERGED', () => captureBatch(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: false,
+      _invoke: (args) => {
+        calls.push(args);
+        writeBatchRunState(root, args.runId, {
+          specSlug: '00002-beta',
+          issueLink: LOCAL_ISSUE_LINK,
+          pullRequest: { number: 123, state: 'MERGED', merged: true, url: 'https://github.com/fake-owner/fake-repo/pull/123' }
+        });
+        return 0;
+      }
+    })).result);
+
+    assert.strictEqual(result, 0, 'autoMerge disabled still advances on completion');
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.strictEqual(after.queue[0].status, 'completed');
+    assert.deepStrictEqual(after.queue[0].issueClosure, {
+      status: 'closed',
+      issueId: '147',
+      provider: 'github',
+      prNumber: BATCH_PR,
+      reason: null
+    }, 'the observed MERGED discharges the closure even though autoMerge is off');
+    assert.strictEqual(batchCloseLines(log).length, 1, 'the source issue is closed exactly once');
+    assert.strictEqual(calls.length, 1, 'only the next spec is delegated');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00109 round2: batch awaiting_merge with autoMerge disabled records the exact skipped closure while the PR is open', () => {
+  const { root, specs } = setupBatchProject();
+  try {
+    const { config, manifest } = setupAwaitingBatch(root, specs);
+    writeBatchRunState(root, 'run-pr-122');
+    const calls = [];
+    const { result, log } = withBatchGhStub(root, 'OPEN', () => captureBatch(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: false,
+      _invoke: (args) => {
+        calls.push(args);
+        writeBatchRunState(root, args.runId, {
+          specSlug: '00002-beta',
+          issueLink: LOCAL_ISSUE_LINK,
+          pullRequest: { number: 123, state: 'OPEN', merged: false, url: 'https://github.com/fake-owner/fake-repo/pull/123' }
+        });
+        return 0;
+      }
+    })).result);
+
+    assert.strictEqual(result, 0, 'autoMerge disabled advances without waiting for the merge');
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.strictEqual(after.queue[0].status, 'completed');
+    assert.deepStrictEqual(after.queue[0].issueClosure, {
+      status: 'skipped',
+      issueId: '147',
+      provider: 'github',
+      prNumber: BATCH_PR,
+      reason: 'pull request not observed as MERGED'
+    });
+    assert.strictEqual(batchCloseLines(log).length, 0, 'no tracker mutation while the PR is open');
+    assert.strictEqual(calls.length, 1, 'only the next spec is delegated');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function runFreshAlphaBatch(root, specs, { autoMerge, prState, mergedFlag, mergeOk }) {
+  const calls = [];
+  return withBatchGhStub(root, prState, () => captureBatch(() => queue.runBatch([specs[0]], {
+    root,
+    noSync: true,
+    autoMerge,
+    _invoke: ({ runId }) => {
+      calls.push(runId);
+      writeBatchRunState(root, runId, {
+        pullRequest: {
+          number: BATCH_PR,
+          state: prState,
+          merged: mergedFlag,
+          url: `https://github.com/fake-owner/fake-repo/pull/${BATCH_PR}`,
+          head: 'feature/00001-alpha',
+          base: 'develop'
+        },
+        merge: mergeOk
+          ? { requested: true, attempted: true, ok: true, reason: null }
+          : { requested: true, attempted: true, ok: false, reason: 'merge refused: checks pending', error: 'merge refused: checks pending' }
+      });
+      return 0;
+    }
+  })).result);
+}
+
+test('00109 round2: fresh batch completion with autoMerge disabled closes the source issue when the PR is MERGED', () => {
+  const { root, specs } = setupBatchProject();
+  try {
+    const { result, log } = runFreshAlphaBatch(root, specs, { autoMerge: false, prState: 'MERGED', mergedFlag: true, mergeOk: true });
+
+    assert.strictEqual(result, 0);
+    const after = queue.loadManifest(queue.loadConfig(root));
+    assert.strictEqual(after.queue[0].status, 'completed');
+    assert.deepStrictEqual(after.queue[0].issueClosure, {
+      status: 'closed',
+      issueId: '147',
+      provider: 'github',
+      prNumber: BATCH_PR,
+      reason: null
+    }, 'a merged PR at fresh completion discharges the closure without an awaiting_merge resume');
+    assert.strictEqual(batchCloseLines(log).length, 1);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00109 round2: fresh batch completion with autoMerge enabled closes the source issue when the PR is MERGED', () => {
+  const { root, specs } = setupBatchProject();
+  try {
+    const { result, log } = runFreshAlphaBatch(root, specs, { autoMerge: true, prState: 'MERGED', mergedFlag: true, mergeOk: true });
+
+    assert.strictEqual(result, 0);
+    const after = queue.loadManifest(queue.loadConfig(root));
+    assert.strictEqual(after.queue[0].status, 'completed');
+    assert.deepStrictEqual(after.queue[0].issueClosure, {
+      status: 'closed',
+      issueId: '147',
+      provider: 'github',
+      prNumber: BATCH_PR,
+      reason: null
+    }, 'a merged PR at fresh completion discharges the closure in the same invocation');
+    assert.strictEqual(batchCloseLines(log).length, 1);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00109 round2: fresh batch completion with autoMerge disabled records the exact skipped closure while the PR is open', () => {
+  const { root, specs } = setupBatchProject();
+  try {
+    const { result, log } = runFreshAlphaBatch(root, specs, { autoMerge: false, prState: 'OPEN', mergedFlag: false, mergeOk: false });
+
+    assert.strictEqual(result, 0);
+    const after = queue.loadManifest(queue.loadConfig(root));
+    assert.strictEqual(after.queue[0].status, 'completed');
+    assert.deepStrictEqual(after.queue[0].issueClosure, {
+      status: 'skipped',
+      issueId: '147',
+      provider: 'github',
+      prNumber: BATCH_PR,
+      reason: 'pull request not observed as MERGED'
+    });
+    assert.strictEqual(batchCloseLines(log).length, 0, 'no tracker mutation while the PR is open');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00109 round2: fresh batch completion with autoMerge enabled records the exact skipped closure on the awaiting_merge pause', () => {
+  const { root, specs } = setupBatchProject();
+  try {
+    const { result, log } = runFreshAlphaBatch(root, specs, { autoMerge: true, prState: 'OPEN', mergedFlag: false, mergeOk: false });
+
+    assert.strictEqual(result, 1, 'the queue pauses while the PR is open');
+    const after = queue.loadManifest(queue.loadConfig(root));
+    assert.strictEqual(after.queue[0].status, 'awaiting_merge');
+    assert.deepStrictEqual(after.queue[0].issueClosure, {
+      status: 'skipped',
+      issueId: '147',
+      provider: 'github',
+      prNumber: BATCH_PR,
+      reason: 'pull request not observed as MERGED'
+    });
+    assert.strictEqual(batchCloseLines(log).length, 0, 'no tracker mutation while the PR is open');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00109 round2: batch awaiting_merge sync failure pauses after discharging the closure for the observed MERGED PR', () => {
+  const { root, specs } = setupBatchProject();
+  try {
+    initDivergentBatchRepo(root);
+    const { config, manifest } = setupAwaitingBatch(root, specs);
+    writeBatchRunState(root, 'run-pr-122', { branchingSync: DIVERGENT_SYNC_STATE });
+    const calls = [];
+    const { result, log } = withBatchGhStub(root, 'MERGED', () => captureBatch(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: (args) => { calls.push(args); return 0; }
+    })).result);
+
+    assert.strictEqual(result, 1, 'the divergent sync still pauses the queue');
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.strictEqual(after.queue[0].status, 'awaiting_merge');
+    assert.match(after.queue[0].blockingReason || '', /diverged|fast-forward/i, 'the pause names the sync failure');
+    assert.deepStrictEqual(after.queue[0].issueClosure, {
+      status: 'closed',
+      issueId: '147',
+      provider: 'github',
+      prNumber: BATCH_PR,
+      reason: null
+    }, 'the observed MERGED discharges the closure before the sync pause returns');
+    assert.strictEqual(batchCloseLines(log).length, 1);
+    assert.strictEqual(calls.length, 0, 'the next spec is not delegated while sync is blocked');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00109 round2: fresh batch completion sync failure pauses after discharging the closure for the observed MERGED PR', () => {
+  const { root, specs } = setupBatchProject();
+  try {
+    initDivergentBatchRepo(root);
+    const calls = [];
+    const { result, log } = withBatchGhStub(root, 'MERGED', () => captureBatch(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: ({ runId }) => {
+        calls.push(runId);
+        writeBatchRunState(root, runId, {
+          pullRequest: {
+            number: BATCH_PR,
+            state: 'MERGED',
+            merged: true,
+            url: `https://github.com/fake-owner/fake-repo/pull/${BATCH_PR}`,
+            head: 'feature/00001-alpha',
+            base: 'develop'
+          },
+          merge: { requested: true, attempted: true, ok: true, reason: null },
+          branchingSync: DIVERGENT_SYNC_STATE
+        });
+        return 0;
+      }
+    })).result);
+
+    assert.strictEqual(result, 1, 'the divergent sync still pauses the queue');
+    const after = queue.loadManifest(queue.loadConfig(root));
+    assert.strictEqual(after.queue[0].status, 'awaiting_merge');
+    assert.strictEqual(after.queue[1].status, 'pending');
+    assert.deepStrictEqual(after.queue[0].issueClosure, {
+      status: 'closed',
+      issueId: '147',
+      provider: 'github',
+      prNumber: BATCH_PR,
+      reason: null
+    }, 'the observed MERGED discharges the closure before the sync pause returns');
+    assert.strictEqual(batchCloseLines(log).length, 1);
+    assert.strictEqual(calls.length, 1, 'the next spec is not delegated while sync is blocked');
+  } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });

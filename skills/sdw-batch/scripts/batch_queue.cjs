@@ -1119,6 +1119,17 @@ function executeQueue(manifest, config, options) {
         item.error = null;
         item.blockingReason = null;
         applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
+        // autoMerge off advances without waiting, but an already-observed
+        // MERGED pull request still discharges the source-issue closure;
+        // anything else records the exact skipped fallback.
+        item.issueClosure = reconcileBatchIssueClosure({
+          config,
+          item,
+          state: awaitingState,
+          merged: recon.merged,
+          prNumber: recon.prNumber,
+          prUrl: (item.pullRequest && item.pullRequest.url) || null
+        });
         say(options, `[sdw-batch] "${item.slug}" advanced on run completion for pull request ${prLabel} (autoMerge disabled).`);
         saveManifest(config, manifest);
         if (syncIndex) triggerSpecSync(config);
@@ -1159,6 +1170,16 @@ function executeQueue(manifest, config, options) {
         item.status = 'awaiting_merge';
         item.blockingReason = sync.reason;
         item.error = sync.reason;
+        // The merge is already observed, so the closure is not held hostage
+        // to the work-branch sync that paused the queue.
+        item.issueClosure = reconcileBatchIssueClosure({
+          config,
+          item,
+          state: awaitingState,
+          merged: true,
+          prNumber: recon.prNumber,
+          prUrl: (item.pullRequest && item.pullRequest.url) || null
+        });
         manifest.status = 'paused';
         saveManifest(config, manifest);
         say(options, `[sdw-batch] "${item.slug}" remains awaiting_merge for pull request ${prLabel}: ${sync.reason}.`);
@@ -1293,6 +1314,14 @@ function executeQueue(manifest, config, options) {
           item.status = 'awaiting_merge';
           item.blockingReason = reasonText;
           item.error = reasonText;
+          item.issueClosure = reconcileBatchIssueClosure({
+            config,
+            item,
+            state: finalState,
+            merged: false,
+            prNumber: prNumberOf(openPr),
+            prUrl: openPr.url || (item.pullRequest && item.pullRequest.url) || null
+          });
           manifest.status = 'paused';
           saveManifest(config, manifest);
           say(options, `[sdw-batch] "${item.slug}" completed with open pull request #${openPr.number ?? ''} (${normalizePrState(openPr.state) || 'OPEN'}): ${reasonText}.`);
@@ -1315,6 +1344,16 @@ function executeQueue(manifest, config, options) {
             item.blockingReason = sync.reason;
             item.error = sync.reason;
             item.workBranchSync = sync;
+            // Observed MERGED: discharge the closure before the sync pause,
+            // not only when a later resume finally syncs and completes.
+            item.issueClosure = reconcileBatchIssueClosure({
+              config,
+              item,
+              state: finalState,
+              merged: true,
+              prNumber: prNumberOf(effectivePr),
+              prUrl: effectivePr.url || (item.pullRequest && item.pullRequest.url) || null
+            });
             manifest.status = 'paused';
             saveManifest(config, manifest);
             say(options, `[sdw-batch] "${item.slug}" remains awaiting_merge for pull request #${prNumberOf(effectivePr) ?? ''}: ${sync.reason}.`);
@@ -1325,6 +1364,20 @@ function executeQueue(manifest, config, options) {
           item.workBranchSync = sync;
           if (sync.sha) item.syncedWorkBranchTip = sync.sha;
         }
+      }
+      // A freshly completed item discharges the same closure: an observed
+      // MERGED pull request closes its source issue here (idempotent when
+      // sdw-ship-pr already closed it during the run), an open or unmerged
+      // one records the exact skipped fallback. No pull request, no record.
+      if (effectivePr && prNumberOf(effectivePr) !== null && prNumberOf(effectivePr) !== undefined) {
+        item.issueClosure = reconcileBatchIssueClosure({
+          config,
+          item,
+          state: finalState,
+          merged: isMergedPr(effectivePr),
+          prNumber: prNumberOf(effectivePr),
+          prUrl: effectivePr.url || (item.pullRequest && item.pullRequest.url) || null
+        });
       }
       item.status = 'completed';
       item.error = null;
