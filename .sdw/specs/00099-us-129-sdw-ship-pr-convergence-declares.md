@@ -7,7 +7,7 @@ sourceIssue: 129
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/129
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — sdw-ship-pr convergence declares success before CI checks finish
