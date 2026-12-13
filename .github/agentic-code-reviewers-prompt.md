@@ -20,6 +20,7 @@ Report only findings that change behavior. Maximum 6 findings per review.
 
 ## Thread shape
 
+- For each finding, name its defect class and the sibling shapes probed in the same area, so the fixer sweep starts from your map instead of rediscovering it.
 - One thread per defect class, anchored at the first occurrence.
 - Never populate `relatedOccurrences` (each entry is published as its own thread). List every other affected location inside the comment body instead.
 - Body, in this order: one-line defect → `Evidence:` the concrete failing scenario with `file:line` → `Fix:` the minimal diff → `Other locations:` the remaining `file:line` anchors, or `none`.
