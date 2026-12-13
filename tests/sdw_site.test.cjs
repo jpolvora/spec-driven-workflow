@@ -284,7 +284,7 @@ test('AC3: hero carries the benefit headline, conformance proof tag, and Install
   assert.match(headlineText, /spec/i, 'headline must lead with the spec outcome');
   assert.match(headlineText, /verified|pull request|\bPR\b|gate/i, 'headline must promise a verified, gated outcome');
   assert.match(hero, /conformance/i, 'hero must carry the conformance proof tag');
-  assert.match(hero, /8\/10|configurable/i, 'hero proof tag must name the 8/10 default gate (configurable)');
+  assert.match(hero, /9\/10|configurable/i, 'hero proof tag must name the 9/10 default gate (configurable)');
   assert.match(hero, /<a[^>]*>\s*Install\b|<button[^>]*>\s*Install\b/i, 'hero must have an Install call to action');
   assert.match(hero, /<a[^>]*>[\s\S]{0,120}?Explore\b|<button[^>]*>[\s\S]{0,120}?Explore\b/i, 'hero must have an Explore call to action');
 });
@@ -299,7 +299,7 @@ test('AC3: hero install terminal has Project/Global scope tabs, a copy button, a
   assert.match(hero, /npx\s+skills/, 'install terminal must show the npx skills command');
   assert.match(hero, /8[-\s]step/i, 'metrics strip must carry the 8-step pipeline stat');
   assert.match(hero, /15\s+skills/i, 'metrics strip must carry the 15-skills stat');
-  assert.match(hero, /8\/10/, 'metrics strip must carry the conformance gate stat (8/10)');
+  assert.match(hero, /9\/10/, 'metrics strip must carry the conformance gate stat (9/10)');
   assert.match(hero, /zero runtime/i, 'metrics strip must carry the zero-runtime-dependencies stat');
 });
 
@@ -353,7 +353,7 @@ test('AC5: how-it-works renders the 8 sdw-run steps in README order with gate ou
     assert.ok(at > cursor, `step ${i + 1} (${pattern}) must appear after step ${i} in the section`);
     cursor = at;
   });
-  assert.match(stepsSection, /gate|8\/10|threshold|scoreMin|fail/i, 'steps section must state gate outcomes for the scored gate');
+  assert.match(stepsSection, /gate|9\/10|threshold|scoreMin|fail/i, 'steps section must state gate outcomes for the scored gate');
 });
 
 test('AC5: tabbed views cover single run, batch, second-pass, and sandbox', () => {
@@ -1045,4 +1045,65 @@ test('00114 AC5: package.json declares no runtime dependencies and the site gene
       `generator must use Node standard library only; found non-stdlib require: ${required}`
     );
   }
+});
+
+// --- Spec 00106: default conformance gate raised from 8 to 9 (AC5) ---
+// Every enumerated surface must state the 9/9/10 default and carry no
+// remaining current-default 8 claim. Historical spec records under
+// .sdw/specs/ are delivery records and stay out of this sweep. The
+// docs/index.html sweep covers the regenerated skills-data island too
+// (it embeds sdw-run/sdw-ship-pr SKILL.md text verbatim), and the AC8
+// freshness test above pins the committed page to a fresh generator run.
+test('00106 AC5: every default mention states 9/9/10 and no current-default 8 claim remains outside historical specs', () => {
+  const surfaces = [
+    'README.md',
+    'GLOSSARY.md',
+    'FEATURES.md',
+    'WS-SKILLS.MD',
+    'docs/llms.txt',
+    'docs/index.html',
+    'skills/sdw-run/SKILL.md',
+    'skills/sdw-run/references/orchestrator_protocol.md',
+    'skills/sdw-ship-pr/SKILL.md',
+    'skills/sdw-ship-pr/references/ship_protocol.md'
+  ];
+  const stalePatterns = [
+    { re: /8\/10/, label: '8/10' },
+    { re: /default[^.\n]{0,25}\b8\b/i, label: 'default 8' },
+    { re: /"scoreMin"\s*:\s*8\b/, label: '"scoreMin": 8 example payload' },
+    { re: /scoreMin`?\s+8\b/, label: 'scoreMin 8' }
+  ];
+  const violations = [];
+  for (const rel of surfaces) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    for (const { re, label } of stalePatterns) {
+      if (re.test(text)) violations.push(`${rel}: stale ${label} claim`);
+    }
+  }
+  assert.deepEqual(violations, [], 'no enumerated surface may keep a current-default 8 claim (historical .sdw/specs/ records excluded)');
+
+  const positives = [
+    ['README.md', /9\/10/, 'README.md must state the 9/10 default gate'],
+    ['GLOSSARY.md', /9\/10/, 'GLOSSARY.md re-implementation loop must state the 9/10 default'],
+    ['WS-SKILLS.MD', /scoreMin`?\s+default\s+9\b/, 'WS-SKILLS.MD comparison row must state scoreMin default 9'],
+    ['skills/sdw-run/SKILL.md', /default 9\/10/, 'sdw-run SKILL.md must state scoreMin (default 9/10)'],
+    ['skills/sdw-run/references/orchestrator_protocol.md', /default 9\/10/, 'orchestrator_protocol.md must state below threshold (default 9/10)'],
+    ['skills/sdw-ship-pr/SKILL.md', /default 9\b/, 'sdw-ship-pr SKILL.md must state score >= scoreMin (default 9)'],
+    ['skills/sdw-ship-pr/references/ship_protocol.md', /default `9`/, 'ship_protocol.md must state >= scoreMin (default `9`)'],
+    ['skills/sdw-ship-pr/references/ship_protocol.md', /"scoreMin":\s*9\b/, 'ship_protocol.md example payload must set "scoreMin": 9'],
+    ['docs/llms.txt', /9\/10/, 'docs/llms.txt must state default gate 9/10'],
+    ['docs/index.html', /9\/10/, 'docs/index.html (including regenerated skills-data island) must state the 9/10 default']
+  ];
+  for (const [rel, re, message] of positives) {
+    assert.match(readRequired(path.join(repoRoot, rel), rel), re, message);
+  }
+
+  // FEATURES.md states the mechanism generically ("below scoreMin") with
+  // no numeric default; the spec Notes allow that prose unchanged. The
+  // sweep above forbids an 8 claim there, and the mechanism naming must stay.
+  assert.match(
+    readRequired(path.join(repoRoot, 'FEATURES.md'), 'FEATURES.md'),
+    /scoreMin/,
+    'FEATURES.md must still name the scoreMin mechanism (generic prose allowed, no 8 default)'
+  );
 });

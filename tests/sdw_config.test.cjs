@@ -508,3 +508,14 @@ test('00106 AC1/AC3: sync adds absent scoreMin as exactly 9 and never overwrites
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('00106 AC4: repository .sdw/config.json sets scoreMin to exactly 9 (named consumers resolve exactly 9)', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const config = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
+  assert.equal(config.scoreMin, 9, 'this repository .sdw/config.json sets "scoreMin": 9 exactly');
+
+  // Named consumers outside this file: sdw-config's loader and sdw-run's
+  // project-config loader must both resolve the repository config to 9.
+  assert.equal(sdwConfig.loadConfig(repoRoot).scoreMin, 9, 'sdw-config loadConfig resolves the repository config to exactly 9');
+  assert.equal(sdwRun.loadProjectConfig(repoRoot, {}).scoreMin, 9, 'sdw-run loadProjectConfig resolves the repository config to exactly 9');
+});
