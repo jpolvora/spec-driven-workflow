@@ -18,7 +18,7 @@ The product is currently delivered by 68 implemented specification(s) across 15 
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 5 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 3 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 19 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 20 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 1 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -98,4 +98,5 @@ The product is currently delivered by 68 implemented specification(s) across 15 
 | 66 | 00097 | 00097-us-47-00030-sdw-complexity-gated-dag-pl | [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag | general |
 | 67 | 00098 | 00098-us-48-brainstorm-multi-agent-parallel-f | Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop | general |
 | 68 | 00100 | 00100-us-130-sdw-run-step-8-cannot-forward-ac | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) | sdw-run |
+| 69 | 00103 | 00103-us-133-fixer-brief-omits-verification-p | Fixer brief omits verification.passed evidence schema required by fix-finish | general |
 <!-- /sdw-constitution:managed -->

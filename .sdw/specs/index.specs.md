@@ -100,7 +100,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00100 | 00100-us-130-sdw-run-step-8-cannot-forward-ac | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) | completed | medium | github | 2026-12-13 | PASS | - |
 | 00101 | 00101-us-131-run-state-status-stays-failed-af | Run state status stays failed after successful direct ship and merge | pending | medium | github | 2026-12-13 | PASS | - |
 | 00102 | 00102-us-132-review-fix-fence-rejects-regress | Review-fix fence rejects regression test files omitted from fixer envelope | pending | medium | github | 2026-12-13 | PASS | - |
-| 00103 | 00103-us-133-fixer-brief-omits-verification-p | Fixer brief omits verification.passed evidence schema required by fix-finish | pending | medium | github | 2026-12-13 | PASS | - |
+| 00103 | 00103-us-133-fixer-brief-omits-verification-p | Fixer brief omits verification.passed evidence schema required by fix-finish | completed | medium | github | 2026-12-13 | PASS | - |
 | 00104 | 00104-us-134-constitution-area-inference-misa | Constitution area inference misassigns specs by incidental title keywords | pending | medium | github | 2026-12-13 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)

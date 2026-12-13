@@ -557,7 +557,26 @@ function buildFixerPrompt(options = {}) {
   lines.push('## Instructions');
   lines.push('1. Surgically edit only the permitted target files to resolve the reported findings.');
   lines.push('2. Run verification checks to confirm fixes are correct and no regressions exist.');
-  lines.push('3. Write the evidence JSON with changed files, verification results, and remediation summary.');
+  lines.push('3. Write the evidence JSON in the exact schema below. `review fix-finish` refuses evidence unless "verification": { "passed": true, "commands": [...] } is present; also record modifiedFiles and findingsFixed so the remediation is auditable.');
+  lines.push('');
+  lines.push('## Evidence Schema (required by review fix-finish)');
+  lines.push('Write the evidence JSON with this exact shape (replace the example values; keep the field names and types):');
+  lines.push('```json');
+  const exampleFindingIds = findings.map(f => f.id).filter(Boolean);
+  const evidenceExample = {
+    modifiedFiles: ['path/to/modified-file.js'],
+    findingsFixed: exampleFindingIds.length > 0 ? exampleFindingIds : ['CR-001'],
+    verification: {
+      passed: true,
+      commands: ['<exact verification command you ran>']
+    },
+    summary: '<one-sentence remediation summary>'
+  };
+  lines.push(JSON.stringify(evidenceExample, null, 2));
+  lines.push('```');
+  lines.push('- "modifiedFiles": list every file you modified (must stay inside the scope fence above).');
+  lines.push('- "findingsFixed": list the finding ids you fixed.');
+  lines.push('- "verification": { "passed": true, "commands": [...] } where passed must be exactly true and commands lists each verification command you ran; fix-finish refuses to commit otherwise (evidence.verification.passed must be true).');
 
   return lines.join('\n');
 }
