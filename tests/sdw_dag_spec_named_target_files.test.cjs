@@ -344,3 +344,70 @@ test('AC1 regression: a fronted list shares its negated predicate', () => {
   assert.ok(!files.includes('AGENTS.md'), 'first doc in a negated fronted list is not a target');
   assert.ok(!files.includes('README.md'), 'second doc in a negated fronted list is not a target');
 });
+
+test('AC1 regression (PR150 thread A): slash paths outside acceptance criteria do not seed the union', () => {
+  const body = [
+    '',
+    '## Evidence',
+    '- An earlier run touched `chatbots/evidenceOnly.js` and `src/legacy.js`.',
+    '',
+    '```js',
+    'examples/demo.js',
+    '```',
+    ''
+  ].join('\n');
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall keep responder behaviour unchanged.'
+  ], body);
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(files.includes('chatbots/evolutionService.js'), 'slash path named in an AC is a target');
+  assert.ok(!files.includes('chatbots/evidenceOnly.js'), 'slash path named only in Evidence is not a target');
+  assert.ok(!files.includes('src/legacy.js'), 'historical slash path outside the ACs is not a target');
+  assert.ok(!files.includes('examples/demo.js'), 'slash path named only in a fenced block is not a target');
+});
+
+test('AC1 regression (PR150 thread A): a prohibited slash path in an AC is not fenced', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall not modify `src/legacy.js`.'
+  ]);
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(files.includes('chatbots/evolutionService.js'), 'positive slash path in an AC is a target');
+  assert.ok(!files.includes('src/legacy.js'), 'slash path under a prohibiting clause is not a target');
+});
+
+test('AC1 regression (PR150 thread B): a negation of another phrase does not omit the doc being updated', () => {
+  const content = buildSpec([
+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',
+    '- AC2: The system shall, without exposing secrets, update `README.md`.',
+    '- AC3: The system shall never update `FEATURES.md`.'
+  ]);
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug: SLUG,
+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },
+    targetRoot: REPO_ROOT,
+    segregateTests: false
+  });
+  assert.ok(!plan.refused);
+  const files = implTargetFiles(plan);
+  assert.ok(files.includes('README.md'), 'README.md updates after a parenthetical without-phrase is a target');
+  assert.ok(!files.includes('FEATURES.md'), 'doc under a directly negated modal (shall never) is not a target');
+});

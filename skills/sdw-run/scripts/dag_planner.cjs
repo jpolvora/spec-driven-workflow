@@ -85,25 +85,28 @@ function readDeclaredNewFiles(opts, specContent) {
 }
 
 /**
- * Files the specification names outright: slash paths anywhere in the spec
- * (the same set the pathless fallback already plans) plus root-level
- * documentation files named by an acceptance criterion. Root docs such as
- * `AGENTS.md` carry no directory prefix, so the path extractor misses them;
- * a doc file is planned only when a criterion names it, never invented.
+ * Files an acceptance criterion names outright: slash paths named inside a
+ * criterion, plus root-level documentation files named by one. Slash paths
+ * elsewhere in the specification (Evidence, examples, fenced blocks) never
+ * seed this union. Root docs such as `AGENTS.md` carry no directory prefix,
+ * so the path extractor misses them; a doc file is planned only when a
+ * criterion names it, never invented. A candidate whose governing clause
+ * prohibits the edit ("shall not modify `src/legacy.js`", "shall not
+ * duplicate it in `AGENTS.md`") names the file to leave alone.
  */
 function extractSpecNamedTargetFiles(specContent, targetRoot) {
   const text = String(specContent || '');
-  const files = new Set(specGrilling.extractTargetFiles(text));
+  const files = new Set();
   for (const ac of parseAcceptanceCriteria(text)) {
     for (const match of ac.text.matchAll(/`([^`\n]+)`/g)) {
+      if (isProhibitedByClause(ac.text, match.index, match.index + match[0].length)) continue;
+      for (const candidate of specGrilling.extractTargetFiles(match[0])) files.add(candidate);
       for (const token of match[1].trim().split(/\s+/)) {
         const candidate = token.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
         // A bare `.md` name is ambiguous: it names a root doc only when that doc
-        // exists and the clause mandates updating it. A prohibition such as
-        // "shall not duplicate it in `AGENTS.md`" names the file to leave alone.
+        // exists and the clause mandates updating it.
         if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)
-          && fs.existsSync(path.join(targetRoot, candidate))
-          && !isProhibitedByClause(ac.text, match.index, match.index + match[0].length)) files.add(candidate);
+          && fs.existsSync(path.join(targetRoot, candidate))) files.add(candidate);
       }
     }
   }
@@ -149,7 +152,10 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   }
 
   const before = text.slice(start, tokenIndex);
-  if (/\b(not|never|avoid|without|no)\b/i.test(before)) return true;
+  // Only a directly negated modal prohibits the token. A bare negation
+  // negating another phrase ("shall, without exposing secrets, update
+  // `README.md`") leaves the token's own edit mandated.
+  if (/\b(?:shall|must|will|should)\s+(?:not|never)\b/i.test(before)) return true;
   if (tokenEnd === undefined) return false;
 
   // A fronted subject ("`README.md` shall not be updated") carries its negation

@@ -145,7 +145,7 @@ Step 4 turns each DAG task into a dispatched worker. Exactly one task is in flig
 
 ### Target-File Resolution (Step 3)
 - Resolution order: the Step 2 blueprint `targetFiles`, an explicit `targetFiles` option, the paths the specification names in backticks plus its `New files` declaration, then a known real-file bucket named by the skill it describes (`run`, `config`, `router`, `spec`).
-- The resolved set is then unioned with every backticked path the specification text names and with a repo-root `*.md` file an acceptance criterion names, that already exists, and that the criterion does not prohibit updating, so an explicitly named production or documentation file is never missing from the fence.
+- The resolved set is then unioned with every slash path an acceptance criterion names in backticks and with a repo-root `*.md` file an acceptance criterion names (root docs must already exist), when the governing clause does not prohibit updating the file, so an explicitly named production or documentation file is never missing from the fence. Slash paths named only outside acceptance criteria (Evidence, examples, fenced blocks) do not seed this union.
 - Documentation targets join the same production-file budget, so a documentation-heavy specification can reach the five-unit cap and be refused with a split proposal.
 - A bucket is accepted only when every file it names exists in the target repository. A missing bucket file refuses the plan: `DAG plan refused (missing-target-file)` names the rule and the missing paths, Step 3 records `failed`, and no task is dispatched.
 - No target path is ever synthesized from the slug. A specification that names no path and declares no new file plans no file fence and records the warning instead.
