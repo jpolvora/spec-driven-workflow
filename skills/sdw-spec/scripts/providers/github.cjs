@@ -235,16 +235,16 @@ class GitHubProvider extends ScmProvider {
 
     let tempBodyFile = null;
     try {
-      let bodyArg = '';
-      if (finalBody) {
+      const payload = {};
+      if (title) payload.title = title;
+      if (finalBody) payload.body = finalBody;
+      if (Object.keys(payload).length > 0) {
         const tmpDir = os.tmpdir();
-        tempBodyFile = path.join(tmpDir, `sdw-pr-update-${Date.now()}-${Math.random().toString(36).slice(2)}.md`);
-        fs.writeFileSync(tempBodyFile, finalBody, 'utf8');
-        bodyArg = `--body-file "${tempBodyFile.replace(/\\/g, '/')}"`;
-      }
-      const titleArg = title ? `--title "${title.replace(/["`$\\]/g, '\\$&')}"` : '';
-      if (bodyArg || titleArg) {
-        this.executor(`gh pr edit ${prNumber} ${titleArg} ${bodyArg}`.trim());
+        tempBodyFile = path.join(tmpDir, `sdw-pr-update-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
+        fs.writeFileSync(tempBodyFile, JSON.stringify(payload), 'utf8');
+        // REST pulls endpoint, not `gh pr edit`: the GraphQL updatePullRequest
+        // behind `gh pr edit` is broken by the Projects-classic deprecation.
+        this.executor(`gh api repos/:owner/:repo/pulls/${prNumber} -X PATCH --input "${tempBodyFile.replace(/\\/g, '/')}"`);
       }
       return {
         number: String(prNumber),
@@ -416,6 +416,19 @@ class GitHubProvider extends ScmProvider {
   // auto-merge pending, blocked by branch rules) must not be treated as merged.
   async isPullRequestMerged(prIdentifier) {
     if (!prIdentifier) return false;
+    // REST first (same GraphQL-avoidance as updatePullRequest); fall back to
+    // the pr view state read when REST yields no usable JSON answer.
+    try {
+      const out = String(this.executor(`gh api repos/:owner/:repo/pulls/${prIdentifier}`) || '').trim();
+      if (out) {
+        try {
+          const data = JSON.parse(out);
+          if (data && typeof data === 'object') {
+            return data.merged === true;
+          }
+        } catch (parseErr) {}
+      }
+    } catch (e) {}
     try {
       const state = String(this.executor(`gh pr view ${prIdentifier} --json state --jq .state`) || '').trim();
       return state.toUpperCase() === 'MERGED';
