@@ -1040,6 +1040,81 @@ test('sdw-ship-pr - --merge merges the PR after convergence and records the outc
   }
 });
 
+test('sdw-ship-pr - CR-001 (round 4): merge.ok success supersedes earlier Step 8 ship failures but preserves push advisory and warnings', async () => {
+  const { tmpDir, config, fakeExecutor } = setupMergeWorkspace();
+  try {
+    const runId = 'run-ship-merge-supersede';
+    const now = new Date().toISOString();
+    const stateFilePath = writeRunState(tmpDir, runId, completedRunState({
+      runId,
+      status: 'failed',
+      errors: [
+        { step: 8, timestamp: now, error: '[sdw-ship-pr] pre-PR gate failed: ack-prepare forwarding unavailable' },
+        { step: 8, timestamp: now, error: 'second gate failed', stepFailure: true },
+        { step: 8, timestamp: now, error: 'git push failed: remote rejected' },
+        { step: 8, timestamp: now, error: 'step 8 warning history', warning: true },
+        { step: 7, timestamp: now, error: 'step 7 historical error' }
+      ]
+    }));
+
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      runId,
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      merge: true
+    }, fakeExecutor);
+
+    assert.strictEqual(report.merge.ok, true);
+    const saved = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
+    assert.strictEqual(saved.status, 'completed');
+    assert.strictEqual(saved.steps[8].output.merge.ok, true);
+    assert.ok(!(saved.errors || []).some((e) => e.error.includes('pre-PR gate failed')), 'untagged pre-tag ship failure is superseded');
+    assert.ok(!(saved.errors || []).some((e) => e.error === 'second gate failed'), 'tagged ship failure is superseded');
+    assert.ok((saved.errors || []).some((e) => e.error === 'git push failed: remote rejected'), 'untagged git push advisory stays visible');
+    assert.ok((saved.errors || []).some((e) => e.warning && e.error === 'step 8 warning history'), 'warnings are preserved');
+    assert.ok((saved.errors || []).some((e) => e.step === 7), 'non-Step-8 errors are preserved');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - CR-001 (round 4): failure path tags the Step 8 entry stepFailure', async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  config.prePrCommand = 'node -e "process.exit(1)"';
+  try {
+    const runId = 'run-ship-failure-tagged';
+    const stateFilePath = writeRunState(tmpDir, runId, completedRunState({
+      runId,
+      status: 'in_progress',
+      errors: []
+    }));
+
+    await assert.rejects(
+      async () => {
+        await sdwShipPr.runShipPr({
+          projectRoot: tmpDir,
+          config,
+          head: 'develop',
+          base: 'master',
+          runId
+        });
+      },
+      /prePrCommand failed/
+    );
+
+    const saved = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
+    const tagged = (saved.errors || []).filter((e) => e.step === 8 && /prePrCommand failed/.test(e.error || ''));
+    assert.strictEqual(tagged.length, 1, 'exactly one Step 8 failure entry is recorded');
+    assert.strictEqual(tagged[0].stepFailure, true, 'the ship failure entry is tagged as a step failure');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('sdw-ship-pr - a failing merge is recorded but never fails the delivery', async () => {
   const { tmpDir, config, calls, fakeExecutor } = setupMergeWorkspace({ mergeFailure: 'Pull request is not mergeable: required status check pending' });
   try {

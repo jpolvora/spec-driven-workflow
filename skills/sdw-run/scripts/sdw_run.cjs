@@ -4222,8 +4222,9 @@ function cmdStatus(options) {
   // direct ship/merge redelivery) reconciles to completed even when an
   // earlier Step 8 error is still recorded. Persist the reconciled
   // terminal state so the run stops reporting 'failed' on disk, then
-  // restore the previous atime/mtime: findLatestRunState orders runs by
-  // file mtime, and inspecting a run must not make it the resume target.
+  // restore the previous atime/mtime and updatedAt: findLatestRunState
+  // orders runs by file mtime and findPriorDeliveryCommit by updatedAt,
+  // and inspecting a run must not change either selection.
   // Retro remains advisory here (run retroCommand manually); execute it
   // on the redelivery completion path when config.retro.enabled, as
   // cmdRun does.
@@ -4240,6 +4241,7 @@ function cmdStatus(options) {
         const stat = fs.statSync(stateFile);
         previousTimes = { atime: stat.atime, mtime: stat.mtime };
       } catch (e) {}
+      const previousUpdatedAt = state.updatedAt;
       let persisted = null;
       try {
         persisted = stateManager.saveRunState(targetRoot, state);
@@ -4247,6 +4249,15 @@ function cmdStatus(options) {
         console.warn(`[sdw-run] status: reconciled state not persisted: ${e.message}`);
       }
       state = persisted || state;
+      if (previousUpdatedAt) {
+        // findPriorDeliveryCommit orders delivered runs by updatedAt; inspecting
+        // a run must not make it the second-pass base (same invariant as mtime).
+        // Rewrite with the previous updatedAt before restoring mtime below.
+        state.updatedAt = previousUpdatedAt;
+        if (persisted) {
+          try { fs.writeFileSync(stateFile, JSON.stringify(state, null, 2) + '\n', 'utf8'); } catch (e) {}
+        }
+      }
       if (persisted && previousTimes) {
         try {
           fs.utimesSync(stateFile, previousTimes.atime, previousTimes.mtime);

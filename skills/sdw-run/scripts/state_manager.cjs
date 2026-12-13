@@ -229,12 +229,25 @@ function reconcileCompletedState(state) {
       delete state.steps[s].error;
     }
   }
+  // CR-001 (round 4): sdw-ship-pr overwrites steps[8] with a fresh object on
+  // success, so a pre-tag ship failure entry is untagged and unpinned. When
+  // Step 8 records merge.ok, such entries are superseded by the successful
+  // ship. The untagged 'git push failed:' advisory appended by sdw-run after
+  // delivery (sdw_run.cjs) is not a step failure and stays visible.
+  const step8 = state.steps[8];
+  const step8MergeOk = Boolean(step8 && step8.output && step8.output.merge && step8.output.merge.ok === true);
   if (Array.isArray(state.errors)) {
     state.errors = state.errors.filter((entry) => {
       if (!entry || entry.warning) return true;
       const stepObj = state.steps[entry.step];
       if (!stepObj || (stepObj.status !== 'completed' && stepObj.status !== 'skipped')) return true;
-      return !entry.stepFailure && !superseded.has(String(entry.error));
+      if (entry.stepFailure) return false;
+      if (superseded.has(String(entry.error))) return false;
+      if (step8MergeOk && Number(entry.step) === 8
+        && !(typeof entry.error === 'string' && entry.error.startsWith('git push failed:'))) {
+        return false;
+      }
+      return true;
     });
   }
   return true;

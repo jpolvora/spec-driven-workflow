@@ -414,3 +414,99 @@ test('CR-002 (round 3): completion clears every tagged recordError attempt but p
     'status still shows the untagged push error'
   );
 });
+
+test('CR-001 (round 4): status supersedes untagged sdw-ship-pr Step 8 failure on merge.ok but preserves push advisory', (t) => {
+  const root = makeProject(t);
+  const runId = 'run-ship-pr-untagged-step8';
+  const shipGateError = '[sdw-ship-pr] pre-PR gate failed: ack-prepare forwarding unavailable';
+  const pushError = 'git push failed: remote rejected';
+  const state = writeDeliveredButFailedState(root, runId, 'status-ship-pr-untagged-fixture');
+  // Exactly as the sdw-ship-pr success path leaves disk: steps[8] overwritten
+  // fresh (no pinned error), merge.ok recorded, pre-tag failure entry untagged.
+  delete state.steps[8].error;
+  state.steps[8].output = {
+    ...DELIVERED_STEP8_OUTPUT,
+    merge: { ok: true, status: 'merged', sha: DELIVERED_STEP8_OUTPUT.merge.sha }
+  };
+  const now = new Date().toISOString();
+  state.errors = [
+    { step: 8, timestamp: now, error: shipGateError },
+    { step: 8, timestamp: now, error: pushError },
+    { step: 8, timestamp: now, error: 'step 8 warning history', warning: true }
+  ];
+  stateManager.saveRunState(root, state);
+
+  const human = captureConsole(() => sdwRun.cmdStatus({ root, runId }));
+  const humanOutput = human.logs.join('\n');
+  assert.equal(human.code, 0, humanOutput);
+  assert.match(humanOutput, /Status:\s+completed/);
+  assert.ok(!humanOutput.includes(shipGateError), 'the stale sdw-ship-pr gate error is superseded on merge.ok');
+  assert.ok(humanOutput.includes(pushError), 'the untagged git push advisory stays visible');
+
+  const json = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
+  assert.equal(json.code, 0, json.logs.join('\n'));
+  const reported = JSON.parse(json.logs.join('\n'));
+  assert.equal(reported.status, 'completed');
+  assert.ok(!(reported.errors || []).some((entry) => entry.error === shipGateError), 'JSON status clears the ship gate error');
+  assert.ok((reported.errors || []).some((entry) => entry.error === pushError), 'JSON status keeps the push advisory');
+  assert.ok((reported.errors || []).some((entry) => entry.warning), 'warning history is preserved');
+
+  const persisted = readRawState(root, runId);
+  assert.equal(persisted.status, 'completed');
+  assert.ok(!(persisted.errors || []).some((entry) => entry.error === shipGateError), 'the ship gate error is cleared on disk');
+  assert.ok((persisted.errors || []).some((entry) => entry.error === pushError), 'the push advisory is preserved on disk');
+});
+
+test('CR-002 (round 4): status persist preserves updatedAt and mtime so older delivered run stays out of second-pass base', (t) => {
+  const root = makeProject(t);
+  const slug = 'shared-delivery-fixture';
+  const olderRunId = 'run-A-firstpass';
+  const newerRunId = 'run-B-secondpass';
+  const olderUpdatedAt = '2026-01-01T00:00:00.000Z';
+  const newerUpdatedAt = '2026-06-01T00:00:00.000Z';
+
+  const writeRaw = (runId, mutate) => {
+    const file = stateManager.getStateFilePath(root, runId);
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    mutate(raw);
+    fs.writeFileSync(file, JSON.stringify(raw, null, 2) + '\n', 'utf8');
+    return file;
+  };
+  const priorDeliveryByUpdatedAt = () => [olderRunId, newerRunId]
+    .map((id) => readRawState(root, id))
+    .filter((run) => run.status === 'completed' && run.deliveryCommit)
+    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0].deliveryCommit;
+
+  writeDeliveredButFailedState(root, olderRunId, slug);
+  const olderFile = writeRaw(olderRunId, (raw) => {
+    raw.status = 'completed';
+    raw.deliveryCommit = 'aaaa111';
+    raw.updatedAt = olderUpdatedAt;
+    delete raw.retroCommand;
+    delete raw.steps[8].error;
+    raw.errors = [];
+  });
+  writeDeliveredButFailedState(root, newerRunId, slug);
+  writeRaw(newerRunId, (raw) => {
+    raw.status = 'completed';
+    raw.deliveryCommit = 'bbbb222';
+    raw.updatedAt = newerUpdatedAt;
+    raw.retroCommand = `node skills/sdw-run/scripts/sdw_run.cjs run --run-id ${newerRunId}`;
+    delete raw.steps[8].error;
+    raw.errors = [];
+  });
+
+  const backdated = new Date(Date.now() - 60 * 60 * 1000);
+  fs.utimesSync(olderFile, backdated, backdated);
+  const mtimeBefore = fs.statSync(olderFile).mtimeMs;
+  assert.equal(priorDeliveryByUpdatedAt(), 'bbbb222', 'precondition: newer delivered run is the second-pass base');
+
+  const { code, logs } = captureConsole(() => sdwRun.cmdStatus({ root, runId: olderRunId }));
+  assert.equal(code, 0, logs.join('\n'));
+
+  const persisted = readRawState(root, olderRunId);
+  assert.equal(typeof persisted.retroCommand, 'string', 'precondition for the bug: reconcile persisted (retroCommand added) even though already completed');
+  assert.equal(persisted.updatedAt, olderUpdatedAt, 'inspecting must not bump updatedAt');
+  assert.equal(fs.statSync(olderFile).mtimeMs, mtimeBefore, 'inspecting must not bump file mtime');
+  assert.equal(priorDeliveryByUpdatedAt(), 'bbbb222', 'inspecting the older run must not flip the second-pass base');
+});

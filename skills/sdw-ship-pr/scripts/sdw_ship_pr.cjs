@@ -2057,6 +2057,17 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (report.branchingSync) stateData.branchingSync = report.branchingSync;
           if (report.merge && report.merge.ok === true) {
             stateData.status = 'completed';
+            // CR-001 (round 4): a successful ship/merge supersedes earlier
+            // Step 8 ship failures (tagged or pre-tag untagged), so status
+            // no longer advertises the stale gate error. Preserve warnings
+            // and the untagged 'git push failed:' advisory from sdw-run.
+            if (Array.isArray(stateData.errors)) {
+              stateData.errors = stateData.errors.filter((e) => {
+                if (!e) return false;
+                if (e.warning || Number(e.step) !== 8) return true;
+                return typeof e.error === 'string' && e.error.startsWith('git push failed:');
+              });
+            }
             if (config && config.retro && config.retro.enabled) {
               try {
                 let retroModule = null;
@@ -2114,7 +2125,8 @@ async function runShipPr(options = {}, customExecutor = null) {
           stateData.errors.push({
             step: 8,
             timestamp: new Date().toISOString(),
-            error: err.message
+            error: err.message,
+            stepFailure: true
           });
           fs.writeFileSync(stateFilePath, JSON.stringify(stateData, null, 2), 'utf8');
         } catch (e) {}
