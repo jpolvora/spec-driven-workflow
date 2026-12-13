@@ -307,20 +307,10 @@ class AzureDevOpsProvider extends ScmProvider {
         return s === 'rejected' || s === 'broken' || s === 'failed';
       }).length;
 
-      let allPassed = policies.length > 0 && pendingCount === 0 && failedCount === 0;
-
-      // If no explicit policies, verify PR is active
-      if (policies.length === 0) {
-        try {
-          const showCmd = `az repos pr show --id ${prIdentifier} --output json`;
-          const showStdout = this.executor(showCmd);
-          const prData = JSON.parse(showStdout || '{}');
-          const status = String(prData.status || '').toLowerCase();
-          allPassed = status === 'active';
-        } catch (e) {
-          throw new Error(`Azure DevOps checkPrStatus could not verify PR ${prIdentifier}: ${e.message}`);
-        }
-      }
+      // Spec 00099: no policy associated with the PR yet is pending, not
+      // passed (mirrors the GitHub no-checks contract), even while the PR
+      // itself is active.
+      const allPassed = policies.length > 0 && pendingCount === 0 && failedCount === 0;
 
       return {
         checks: policies.map(p => ({
@@ -331,7 +321,7 @@ class AzureDevOpsProvider extends ScmProvider {
         allPassed,
         pendingCount,
         failedCount,
-        completed: pendingCount === 0
+        completed: policies.length > 0 && pendingCount === 0
       };
     } catch (err) {
       throw cliFailure('Azure DevOps checkPrStatus', err);
