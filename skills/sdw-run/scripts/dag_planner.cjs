@@ -84,6 +84,27 @@ function readDeclaredNewFiles(opts, specContent) {
   return specGrilling.extractDeclaredNewFiles(specContent);
 }
 
+/**
+ * Files the specification names outright: slash paths anywhere in the spec
+ * (the same set the pathless fallback already plans) plus root-level
+ * documentation files named by an acceptance criterion. Root docs such as
+ * `AGENTS.md` carry no directory prefix, so the path extractor misses them;
+ * a doc file is planned only when a criterion names it, never invented.
+ */
+function extractSpecNamedTargetFiles(specContent) {
+  const text = String(specContent || '');
+  const files = new Set(specGrilling.extractTargetFiles(text));
+  for (const ac of parseAcceptanceCriteria(text)) {
+    for (const match of ac.text.matchAll(/`([^`\n]+)`/g)) {
+      for (const token of match[1].trim().split(/\s+/)) {
+        const candidate = token.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
+        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)) files.add(candidate);
+      }
+    }
+  }
+  return [...files];
+}
+
 function parseAcceptanceCriteria(specContent) {
   const matches = [...specContent.matchAll(/^- (AC\d+):\s*(.+)$/gm)];
   return matches.map(m => ({
@@ -166,6 +187,14 @@ function generateDagPlan(specContent, options) {
       const namedFiles = specGrilling.extractTargetFiles(specContent || '');
       defaultTargetFiles = [...new Set([...namedFiles, ...declaredNewFiles])];
     }
+  }
+
+  // Heuristic, blueprint, and fallback-bucket targets union with the files
+  // the specification itself names, so an explicitly named production file or
+  // a documentation file a doc AC requires is never omitted from the fence.
+  const specNamedFiles = extractSpecNamedTargetFiles(specContent || '');
+  if (specNamedFiles.length > 0) {
+    defaultTargetFiles = [...new Set([...defaultTargetFiles, ...specNamedFiles])];
   }
 
   // A specification that names no path and declares no new file plans no file
