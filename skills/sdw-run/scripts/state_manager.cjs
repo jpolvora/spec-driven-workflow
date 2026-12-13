@@ -242,8 +242,9 @@ function reconcileCompletedState(state) {
       const stepObj = state.steps[entry.step];
       if (!stepObj || (stepObj.status !== 'completed' && stepObj.status !== 'skipped')) return true;
       if (entry.stepFailure) {
-        return !(entry.timestamp && stepObj.completedAt
-          && String(entry.timestamp) <= String(stepObj.completedAt));
+        const completedAt = stepObj.completedAt || stepObj.timestamp;
+        return !(entry.timestamp && completedAt
+          && String(entry.timestamp) <= String(completedAt));
       }
       if (superseded.has(String(entry.error))) return false;
       if (step8MergeOk && Number(entry.step) === 8
@@ -297,7 +298,7 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
 
   if (error) {
     stepObj.error = error;
-    state.errors.push({ step: stepNum, timestamp: now, error: String(error) });
+    state.errors.push({ step: stepNum, timestamp: now, error: String(error), stepFailure: true });
     state.status = 'failed';
   } else {
     // A step that now completes supersedes only the error pinned on it
@@ -308,8 +309,9 @@ function updateStepState(targetRoot, runId, stepNum, status, outputData, error, 
       state.errors = state.errors.filter((entry) => {
         if (!entry || entry.warning || entry.step !== stepNum) return true;
         if (entry.stepFailure) {
-          return !(entry.timestamp && stepObj.completedAt
-            && String(entry.timestamp) <= String(stepObj.completedAt));
+          const completedAt = stepObj.completedAt || stepObj.timestamp;
+          return !(entry.timestamp && completedAt
+            && String(entry.timestamp) <= String(completedAt));
         }
         return supersededError === null || String(entry.error) !== supersededError;
       });

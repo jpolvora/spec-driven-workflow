@@ -637,3 +637,114 @@ test('CR-001 (round 5): only step failures recorded at or before completedAt are
     'the later tagged attempt survives the writer path'
   );
 });
+
+test('CR-001 (round 6): ship-pr Step 8 rewrite without completedAt still supersedes tagged failure at or before its timestamp', (t) => {
+  const root = makeProject(t);
+  const runId = 'run-shippr-timestamp-fallback';
+  stateManager.createRunState({ root, slug: 'status-shippr-timestamp-fallback-fixture', runId, overwrite: true });
+  completeStepsBeforeStep8(root, runId);
+
+  // Rewrite steps[8] exactly as the sdw-ship-pr success path did before
+  // round 6: status completed, timestamp set, no completedAt, and no
+  // merge.ok ( PR left review_pending, so errors were not cleared there).
+  const state = readRawState(root, runId);
+  const shipTimestamp = '2026-01-01T00:00:00.000Z';
+  state.steps[8] = {
+    step: 8,
+    name: 'pr_preparation',
+    status: 'completed',
+    timestamp: shipTimestamp,
+    artifact: null,
+    output: {
+      pullRequest: { number: 9, url: 'https://example.invalid/pull/9', state: 'OPEN' },
+      shipStatus: 'review_pending',
+      merge: null
+    }
+  };
+  state.status = 'failed';
+  state.errors = [
+    { step: 8, timestamp: '2025-12-31T00:00:00.000Z', error: '[sdw-ship-pr] pre-PR gate failed: ack-prepare forwarding unavailable', stepFailure: true },
+    { step: 8, timestamp: '2026-01-02T00:00:00.000Z', error: 'post-completion ship failure', stepFailure: true }
+  ];
+  stateManager.saveRunState(root, state);
+  assert.equal(readRawState(root, runId).steps[8].completedAt, undefined, 'precondition: ship-pr rewrite carries no completedAt');
+
+  const json = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
+  assert.equal(json.code, 0, json.logs.join('\n'));
+  const reported = JSON.parse(json.logs.join('\n'));
+  assert.equal(reported.status, 'completed', 'cmdStatus reconciles via the step timestamp fallback');
+  assert.ok(
+    !(reported.errors || []).some((entry) => entry.error.includes('pre-PR gate failed')),
+    'the pre-ship tagged attempt is superseded by the timestamp fallback'
+  );
+  assert.ok(
+    (reported.errors || []).some((entry) => entry.error === 'post-completion ship failure' && entry.stepFailure),
+    'the tagged attempt timestamped after the ship timestamp survives'
+  );
+
+  const persisted = readRawState(root, runId);
+  assert.equal(persisted.steps[8].completedAt, undefined, 'the fallback does not invent a completedAt on disk');
+  assert.ok(
+    !(persisted.errors || []).some((entry) => entry.error.includes('pre-PR gate failed')),
+    'the superseded entry is cleared on disk'
+  );
+});
+
+test('CR-002 (round 6): distinct updateStepState error attempts are tagged and all cleared on completion, untagged advisory survives', (t) => {
+  const root = makeProject(t);
+  const runId = 'run-updatestepstate-attempts';
+  stateManager.createRunState({ root, slug: 'status-updatestepstate-attempts-fixture', runId, overwrite: true });
+  for (let s = 1; s <= 4; s++) {
+    stateManager.updateStepState(root, runId, s, 'completed', {});
+  }
+
+  stateManager.updateStepState(root, runId, 5, 'in_progress');
+  stateManager.updateStepState(root, runId, 5, 'reimplementation_needed', {}, 'judge attempt one failed');
+  stateManager.updateStepState(root, runId, 5, 'reimplementation_needed', {}, 'judge attempt two failed');
+
+  let persisted = readRawState(root, runId);
+  const attempts = (persisted.errors || []).filter((entry) => entry.step === 5);
+  assert.equal(attempts.length, 2, 'both distinct failed attempts are recorded');
+  assert.ok(
+    attempts.every((entry) => entry.stepFailure === true),
+    'updateStepState tags error-parameter attempts like recordError does'
+  );
+
+  // Untagged advisory recorded outside either step-failure writer.
+  const withAdvisory = readRawState(root, runId);
+  withAdvisory.errors.push({ step: 8, timestamp: new Date().toISOString(), error: 'git push failed: network unreachable' });
+  stateManager.saveRunState(root, withAdvisory);
+
+  stateManager.updateStepState(root, runId, 5, 'completed', { score: 10, passed: true });
+
+  persisted = readRawState(root, runId);
+  assert.equal(persisted.steps[5].status, 'completed');
+  assert.ok(
+    !(persisted.errors || []).some((entry) => entry.error === 'judge attempt one failed'),
+    'the earlier distinct attempt is cleared on completion'
+  );
+  assert.ok(
+    !(persisted.errors || []).some((entry) => entry.error === 'judge attempt two failed'),
+    'the latest attempt is cleared on completion'
+  );
+  assert.ok(
+    (persisted.errors || []).some((entry) => entry.step === 8 && String(entry.error).startsWith('git push failed:')),
+    'the untagged git push advisory survives step completion'
+  );
+
+  for (let s = 6; s <= 8; s++) {
+    stateManager.updateStepState(root, runId, s, 'completed', {});
+  }
+  const json = captureConsole(() => sdwRun.cmdStatus({ root, runId, json: true }));
+  assert.equal(json.code, 0, json.logs.join('\n'));
+  const reported = JSON.parse(json.logs.join('\n'));
+  assert.equal(reported.status, 'completed');
+  assert.ok(
+    (reported.errors || []).some((entry) => entry.step === 8 && String(entry.error).startsWith('git push failed:')),
+    'the untagged git push advisory still survives reconcile on a completed run'
+  );
+  assert.ok(
+    !(reported.errors || []).some((entry) => entry.error === 'judge attempt one failed' || entry.error === 'judge attempt two failed'),
+    'no stale judge attempt is reported on the completed run'
+  );
+});

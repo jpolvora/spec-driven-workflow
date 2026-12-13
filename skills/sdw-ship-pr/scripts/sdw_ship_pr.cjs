@@ -2033,11 +2033,13 @@ async function runShipPr(options = {}, customExecutor = null) {
           const hasActivePr = Boolean(report.pullRequest && (report.pullRequest.url || report.pullRequest.number));
           const isStepCompleted = report.success || (hasActivePr && report.shipStatus === 'review_pending');
           const existingStep8 = stateData.steps[8] || {};
+          const nowIso = new Date().toISOString();
           stateData.steps[8] = {
             step: 8,
             name: 'pr_preparation',
             status: isStepCompleted ? 'completed' : 'failed',
-            timestamp: new Date().toISOString(),
+            timestamp: nowIso,
+            completedAt: isStepCompleted ? (existingStep8.completedAt || nowIso) : (existingStep8.completedAt || null),
             artifact: existingStep8.artifact !== undefined ? existingStep8.artifact : null,
             output: {
               ...(existingStep8.output || {}),
