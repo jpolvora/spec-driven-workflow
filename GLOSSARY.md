@@ -53,7 +53,7 @@ Spec-Driven Workflow is **opinionated**: the words below mean what this project 
 | **Gate** | A deterministic quality check that must pass before advancing: build, test suite, secret scan, evidence validation. | *Quality gate*, *verification gate*. Not a code review opinion. |
 | **Conformance score** | A 0–10 judgment of how well the delivered diff satisfies the acceptance criteria, produced by an LLM judge fenced to the ACs plus the diff. | *Score*, *conformance*. Not test coverage and not a percentage of ACs. |
 | **Judge** | The model invocation that returns the score plus per-AC verdicts. Configurable through `scoring.*`; fails closed at 0/10 when unavailable. | *LLM judge*, *evaluator*. Not the reviewer. |
-| **Re-implementation loop** | The Step 5 cycle that re-runs implementation when the score is below `scoreMin` (default 8/10). | *Score loop*, *retry loop*. Not an infinite retry. |
+| **Re-implementation loop** | The Step 5 cycle that re-runs implementation when the score is below `scoreMin` (default 9/10). | *Score loop*, *retry loop*. Not an infinite retry. |
 | **Delivery commit** | The Step 6 commit (`feat(<slug>): …`) containing only the accepted files plus the spec index update, after gates and the secret scan pass. | *Delivery*, *scoped commit*. Not a merge. |
 | **Ship / shipping** | The `sdw-ship-pr` skill: pre-PR gates, branch push, PR creation or reuse, review convergence, and optional merge. | *PR shipping*, *delivery*. Not the same as the delivery commit. |
 | **Review convergence** | Polling CI and review threads, fixing findings, pushing, and resolving threads with a comment that cites the fix commit. | *Review loop*, *thread resolution*. Not a re-review by the author. |

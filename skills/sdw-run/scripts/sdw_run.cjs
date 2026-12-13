@@ -873,7 +873,7 @@ function loadProjectConfig(targetRoot, options = {}) {
     config = {
       specsDir: path.join(root, '.sdw', 'specs').replace(/\\/g, '/'),
       enableTestingFeatures: false,
-      scoreMin: 8,
+      scoreMin: 9,
       scmCodeReviewEnabled: false,
       pushDelivery: false,
       stateDir: path.join(root, '.sdw', 'state').replace(/\\/g, '/'),
@@ -1021,7 +1021,7 @@ function printRunDryRunPlan(context) {
     '8 pr_preparation'
   ];
   const settings = {
-    scoreMin: config.scoreMin !== undefined ? config.scoreMin : 8,
+    scoreMin: config.scoreMin !== undefined ? config.scoreMin : 9,
     pushDelivery: Boolean(config.pushDelivery),
     scmProvider: config.scmProvider || 'none',
     useFeatureBranches: Boolean(config.useFeatureBranches),
@@ -1144,7 +1144,7 @@ function cmdRun(options) {
   const resolveOptions = (detectedSkillsRoot && !options.skillsRoot)
     ? { ...options, skillsRoot: detectedSkillsRoot }
     : options;
-  const effectiveMinScore = options.minScore !== undefined ? options.minScore : (config.scoreMin !== undefined ? config.scoreMin : 8);
+  const effectiveMinScore = options.minScore !== undefined ? options.minScore : (config.scoreMin !== undefined ? config.scoreMin : 9);
 
   const resolvedSpec = resolveSpecPath(options.specPath, targetRoot, config);
   if (!resolvedSpec || !fs.existsSync(resolvedSpec)) {
@@ -4472,7 +4472,7 @@ function cmdScoreSubmit(options) {
 
   const minScore = options.minScore !== undefined
     ? options.minScore
-    : (config.scoreMin !== undefined ? config.scoreMin : 8);
+    : (config.scoreMin !== undefined ? config.scoreMin : 9);
   const report = scoreEvaluator.applyVerdict(validation.data, {
     acs: judgeCriteria,
     minScore,
@@ -5104,7 +5104,7 @@ Options:
   --interactive          Require manual confirmation at decision gates
   --root <path>          Target workspace project root directory
   --step <n>             Start or run specific step (1-8)
-  --min-score <n>        Minimum acceptable conformance score (default: 8)
+  --min-score <n>        Minimum acceptable conformance score (default: 9)
   --poll-pr              Enable remote PR review polling
   --ack-prepare <note>   Forward acknowledgement note to sdw-ship-pr at Step 8 (run/resume)
   --abort-on-gaps        Halt at grilling gate if decision gaps are detected (ignored in unattended mode)

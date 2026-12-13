@@ -1691,6 +1691,38 @@ test('sdw-ship-pr - 00050 AC9: step 7 is required only when code review runs', (
   }
 });
 
+test('sdw-ship-pr - 00106 AC2/AC3: run-state gate resolves absent scoreMin to exactly 9 and preserves explicit 8', () => {
+  const { tmpDir } = setupTestWorkspace();
+  const runId = 'run-score-default-00106';
+  const writeScore = (score) => writeRunState(tmpDir, runId, completedRunState({
+    runId,
+    score,
+    steps: {
+      4: { step: 4, name: 'code_review', status: 'completed' },
+      6: { step: 6, name: 'conformance_score', status: 'completed' }
+    }
+  }));
+
+  try {
+    writeScore(8);
+    const absent = sdwShipPr.evaluateRunStateGate(tmpDir, runId, null, {}, { scmCodeReviewEnabled: false });
+    assert.strictEqual(absent.scoreMin, 9, 'absent scoreMin resolves to exactly 9 in the run-state gate');
+    assert.strictEqual(absent.passed, false, 'score 8 fails the absent-scoreMin gate at 9');
+    assert.match(absent.reason, /run score 8 is below scoreMin 9/);
+
+    const explicit = sdwShipPr.evaluateRunStateGate(tmpDir, runId, null, { scoreMin: 8 }, { scmCodeReviewEnabled: false });
+    assert.strictEqual(explicit.scoreMin, 8, 'explicit scoreMin 8 is preserved as-is');
+    assert.strictEqual(explicit.passed, true, 'score 8 passes an explicit scoreMin 8');
+
+    writeScore(9);
+    const absentPass = sdwShipPr.evaluateRunStateGate(tmpDir, runId, null, {}, { scmCodeReviewEnabled: false });
+    assert.strictEqual(absentPass.scoreMin, 9, 'absent scoreMin still resolves to exactly 9 on a repeated attempt');
+    assert.strictEqual(absentPass.passed, true, 'score 9 passes the absent-scoreMin gate at 9');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('sdw-ship-pr - 00050 AC9: a ship with code review refuses when Step 7 is not completed', async () => {
   const { tmpDir, config } = setupTestWorkspace();
   config.scmProvider = 'github';

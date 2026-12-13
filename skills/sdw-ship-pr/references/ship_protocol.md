@@ -26,7 +26,7 @@ When `--run-id` is supplied, `sdw-ship-pr` loads `.sdw/state/{runId}.state.json`
 - Step 4 (`code_review`) is `completed`;
 - Step 6 (`conformance_score`) is `completed`;
 - Step 7 (`delegated_review`) is `completed` when review runs for the ship (`scmCodeReviewEnabled` or `--poll-pr`, with an SCM provider other than `none`);
-- `state.score` is present and `>= scoreMin` (default `8`).
+- `state.score` is present and `>= scoreMin` (default `9`).
 
 A missing, unreadable, or malformed run state fails closed with exit code `1` before any push or pull request call. Without `--run-id`, the gate is not applicable and the board records `runState: skipped`; standalone shipping stays allowed.
 
@@ -221,7 +221,7 @@ When invoked with `--json`, `sdw-ship-pr` emits JSON with the following structur
     { "check": "build", "status": "skipped", "evidence": "requiredBuild is false" },
     { "check": "tests", "status": "pass", "evidence": "npm test exited 0" },
     { "check": "security", "status": "pass", "evidence": "sdw-security-checks found no blocking leak" },
-    { "check": "runState", "status": "pass", "evidence": "step 4, step 6 and step 7 completed; score 9 >= scoreMin 8" },
+    { "check": "runState", "status": "pass", "evidence": "step 4, step 6 and step 7 completed; score 9 >= scoreMin 9" },
     { "check": "discovery", "status": "pass", "evidence": "acknowledged via --ack-prepare: Ran the release checklist" },
     { "check": "closing-reference", "status": "pass", "evidence": "Closes owner/repo#51 closes the declared github item" }
   ],
@@ -232,7 +232,7 @@ When invoked with `--json`, `sdw-ship-pr` emits JSON with the following structur
     "runId": "run-00050",
     "stateFile": ".sdw/state/run-00050.state.json",
     "score": 9,
-    "scoreMin": 8,
+    "scoreMin": 9,
     "steps": { "4": "completed", "6": "completed", "7": "completed" },
     "codeReviewRequired": true,
     "passed": true,

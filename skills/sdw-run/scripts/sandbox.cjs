@@ -1042,7 +1042,7 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   }
 
   const config = loadPromoteConfig(sourceRoot, options);
-  const threshold = firstFiniteNumber(state.scoreThreshold, config.scoreMin, 8);
+  const threshold = firstFiniteNumber(state.scoreThreshold, config.scoreMin, 9);
   const score = firstFiniteNumber(
     state.score,
     state.steps && state.steps[5] && state.steps[5].score,

@@ -72,7 +72,7 @@ Legend: **None** = parity · **Shallow** = exists but materially less deep · **
 | Capability | workflow-skills | SDW today | Gap |
 |---|---|---|---|
 | Evidence-based AC ledger | `ac-ledger.json`, per-AC evidence, tamper-resistant score | Lexical keyword score | Missing |
-| Configurable verify bar | `minVerifyScore` default 9 | `scoreMin` default 8 | Shallow |
+| Configurable verify bar | `minVerifyScore` default 9 | `scoreMin` default 9 | Shallow |
 | Score & refine | Second polish pass + overengineering sweep | — | Missing |
 | Fresh independent verify | New worker, fault injection per AC, evidence-or-zero | — | Missing |
 | Mutation / regression sabotage | `ws-testing` + `run_sabotage.cjs` | — | Missing |
