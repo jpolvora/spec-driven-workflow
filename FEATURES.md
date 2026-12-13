@@ -255,7 +255,7 @@
 
 - **Loop, Not a Second State Machine:** `sdw-batch run <spec...>` delegates each item to `sdw-run run <spec>` and waits for the exit code; implementation, scoring, delivery commit, review, PR, and convergence stay in `sdw-run`.
 - **Queue Manifest:** `.sdw/state/batch-{batchId}.json` records per-item status, run id, delivery commit, duration, and error; `status` reports progress.
-- **Pause/Resume Continuity:** exit `4`/`5` pauses the queue with the item's run id; `resume` continues that exact run through `sdw-run resume --run-id`, and an already-completed run is reconciled without re-execution.
+- **Pause/Resume Continuity:** exit `4`/`5` pauses the queue with the item's run id; `resume` continues that exact run through `sdw-run resume --run-id`, and an already-completed run is reconciled without re-execution. Specifications recorded as `completed` or `archived` in `index.specs.md` are skipped only when the item records no open run; a `paused`, `in_progress`, or `completed` recorded run is resumed or reconciled first, and a `failed` run is delegated again.
 - **Failure Policy:** halts by default; `--continue-on-error` records the failure and advances.
 - **Awaiting Merge:** with `automation.autoMerge`, exit `0` with an open pull request records `awaiting_merge` and pauses; `resume` reconciles the observed pull request state (live SCM query, recorded state as fallback), fast-forwards the work branch, then delegates the next spec.
 - **Sequential and Non-Invasive:** one delegated run at a time; the batch prints a per-item summary and never edits code itself.

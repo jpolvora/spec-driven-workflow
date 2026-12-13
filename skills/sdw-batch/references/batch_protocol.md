@@ -85,7 +85,7 @@ Item fields: `retroFollowUp` records the follow-up outcome of a completed item; 
 
 ### Already-implemented skip
 
-Before an item is delegated, `sdw-batch` reads the specification registry (`{specsDir}/index.specs.md`) and skips every spec recorded as `completed` or `archived`, recording the queue item as `already_implemented` with a `skipReason`. The check runs when the manifest is created and again per item before delegation, so a spec completed since the batch started (or during a resume) is never implemented twice. A registry that cannot be read warns and never blocks the queue.
+Before an item is delegated, `sdw-batch` reads the specification registry (`{specsDir}/index.specs.md`) and skips every spec recorded as `completed` or `archived` that has no open recorded run, recording the queue item as `already_implemented` with a `skipReason`. An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed` is not skipped: a `completed` run reconciles, and a `paused`, `in_progress`, or `failed` run is delegated again with that runId (see section 4), because Step 6 writes the registry row to `completed` before Step 8 delivers, so skipping would lose delivery or mask a failure as implemented. The check runs when the manifest is created and again per item before delegation, so a spec completed since the batch started (or during a resume) is never implemented twice. A registry that cannot be read warns and never blocks the queue.
 
 A batch never refines a delivered specification. Refinement is an explicit single-spec call: `sdw-run run <specPath> --second-pass` (alias `--refine`).
 
@@ -116,11 +116,12 @@ A failed specification creation is recorded as `{ candidateId, error }` in `fail
 
 ## 4. Resume Rules
 
-- Resume skips items that are `completed` or `already_implemented`; neither is delegated again.
+- Resume skips items that are `completed`, and `already_implemented` items with no open recorded run; an `already_implemented` item whose recorded run is `paused`, `in_progress`, or `failed` is delegated again with that runId, and one whose run is already `completed` is reconciled, never skipped past delivery.
 - Resume reconciles `awaiting_merge` items first (see §1): observed `MERGED` clears the item without re-executing its run and syncs the work branch before the next delegation; any other observed state keeps the item `awaiting_merge`, pauses the manifest, and exits `1` without delegating.
 - Resume starts at the first item that is not `completed`.
 - If the item records a `runId` whose state is `paused` or `in_progress`, delegate `sdw-run resume` with that exact id (never a new run).
 - If the recorded state is already `completed`, reconcile the item (copy delivery commit and branch) and advance without re-executing.
+- If the recorded state is `failed`, delegate again with that recorded runId instead of applying the registry skip, so a failure after Step 6 is not masked as `already_implemented`.
 - If the state file is missing, delegate a fresh `run` with a new run id.
 - The manifest policy (`continueOnError`, `syncIndex`) is preserved unless the resuming invocation overrides it.
 
