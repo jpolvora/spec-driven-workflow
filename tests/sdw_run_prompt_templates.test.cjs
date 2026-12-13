@@ -50,7 +50,12 @@ test('AC3: implementation prompt hash matches the pre-refactor golden', () => {
       taskStates: { 'task-1-test': { status: 'completed', filesChanged: ['tests/a.test.cjs'], summary: 'Tests authored for AC1 and AC2.' } }
     });
     const prompt = fs.readFileSync(rendered.promptFileAbs, 'utf8');
-    assert.equal(sha256(prompt), '67b93d4050492ba664de4dea4067f7e88366f4f5e176efe341740f4e05b94f80');
+    // The finish command embeds the checkout-absolute sdw_run.cjs path,
+    // which differs per machine (CI checkout path != local path); normalize
+    // it before hashing so the pin stays byte-exact everywhere else.
+    const scriptAbs = path.join(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_run.cjs').replace(/\\/g, '/');
+    const normalized = prompt.split(scriptAbs).join('skills/sdw-run/scripts/sdw_run.cjs');
+    assert.equal(sha256(normalized), '2d10e0f4d1dcd1c48dc37a05af5903118f3187732f49ee20d1b4fb1de104a198');
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
