@@ -7,7 +7,7 @@ sourceIssue: 171
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/171
 type: bugfix
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs
