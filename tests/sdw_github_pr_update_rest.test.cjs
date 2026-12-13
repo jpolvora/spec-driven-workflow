@@ -20,12 +20,7 @@ function readPatchPayload(cmd) {
   if (inputMatch && fs.existsSync(inputMatch[1])) {
     return JSON.parse(fs.readFileSync(inputMatch[1], 'utf8'));
   }
-  // Fallback shape: inline -f/--field body=... (single-line values only).
-  const payload = {};
-  for (const m of cmd.matchAll(/(?:-f|--field|--raw-field)\s+"?(body|title)=([^"\s]+)"?/g)) {
-    payload[m[1]] = m[2];
-  }
-  return payload;
+  assert.fail(`expected a gh api --input JSON payload, got: ${cmd}`);
 }
 
 function assertRestPatch(cmd, prNumber = PR_NUMBER) {
@@ -64,7 +59,7 @@ function makeFakeGithub({ initialBody = 'Initial PR Body', failMode = null } = {
     if (cmd.startsWith('git remote')) {
       return `https://github.com/${OWNER_REPO}.git\n`;
     }
-    if (cmd.includes('gh pr view')) {
+    if (cmd.includes(`gh pr view ${PR_NUMBER} --json body`)) {
       if (state.serverBody === null) return '{}';
       return JSON.stringify({
         number: Number(PR_NUMBER),
@@ -73,7 +68,7 @@ function makeFakeGithub({ initialBody = 'Initial PR Body', failMode = null } = {
         url: `https://github.com/${OWNER_REPO}/pull/${PR_NUMBER}`
       });
     }
-    if (cmd.includes('gh api') && cmd.includes('/pulls/')) {
+    if (cmd.includes('gh api') && cmd.includes(`/pulls/${PR_NUMBER}`) && cmd.includes('-X PATCH')) {
       const shouldFail = state.failMode === 'always'
         || (state.failMode === 'afterFirstSuccess' && state.patchPayloads.length >= 1);
       if (shouldFail) {
@@ -220,6 +215,51 @@ test('00121 AC1: missing prNumber is rejected with the exact message before any 
     (err) => err.message === 'prNumber is required for GitHub updatePullRequest.'
   );
   assert.deepStrictEqual(state.calls, [], 'invalid input must never reach the executor');
+});
+
+// CR-001 regression: spec 00121 scopes the REST change to updatePullRequest
+// body/title writes. Merge observation keeps its original read
+// (`gh pr view --json state --jq .state`); it must not probe the REST pulls
+// endpoint first (nor swallow that probe's failures in a bare catch).
+function makeMergedFake({ state = null, failRead = false } = {}) {
+  const calls = [];
+  const executor = (cmd) => {
+    calls.push(cmd);
+    if (cmd === `gh pr view ${PR_NUMBER} --json state --jq .state`) {
+      if (failRead) throw new Error('state read failed');
+      return state;
+    }
+    throw new Error(`Unexpected command: ${cmd}`);
+  };
+  return { calls, executor };
+}
+
+test('00121 CR-001: isPullRequestMerged observes MERGED through gh pr view --json state only, never gh api', async () => {
+  const { calls, executor } = makeMergedFake({ state: 'MERGED' });
+  const provider = createScmProvider('github', { executor });
+
+  assert.strictEqual(await provider.isPullRequestMerged(PR_NUMBER), true);
+  assert.deepStrictEqual(calls, [`gh pr view ${PR_NUMBER} --json state --jq .state`]);
+});
+
+test('00121 CR-001: isPullRequestMerged returns false for an open PR through the same state read', async () => {
+  const { calls, executor } = makeMergedFake({ state: 'OPEN' });
+  const provider = createScmProvider('github', { executor });
+
+  assert.strictEqual(await provider.isPullRequestMerged(PR_NUMBER), false);
+  assert.deepStrictEqual(calls, [`gh pr view ${PR_NUMBER} --json state --jq .state`]);
+});
+
+test('00121 CR-001: isPullRequestMerged returns false (no REST probe) when the state read fails or the id is missing', async () => {
+  const failing = makeMergedFake({ failRead: true });
+  const failingProvider = createScmProvider('github', { executor: failing.executor });
+  assert.strictEqual(await failingProvider.isPullRequestMerged(PR_NUMBER), false);
+  assert.deepStrictEqual(failing.calls, [`gh pr view ${PR_NUMBER} --json state --jq .state`]);
+
+  const idle = makeMergedFake({ state: 'MERGED' });
+  const idleProvider = createScmProvider('github', { executor: idle.executor });
+  assert.strictEqual(await idleProvider.isPullRequestMerged(''), false);
+  assert.deepStrictEqual(idle.calls, []);
 });
 
 test('00121 AC1: dry-run issues no CLI calls at all', async () => {

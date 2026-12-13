@@ -416,19 +416,6 @@ class GitHubProvider extends ScmProvider {
   // auto-merge pending, blocked by branch rules) must not be treated as merged.
   async isPullRequestMerged(prIdentifier) {
     if (!prIdentifier) return false;
-    // REST first (same GraphQL-avoidance as updatePullRequest); fall back to
-    // the pr view state read when REST yields no usable JSON answer.
-    try {
-      const out = String(this.executor(`gh api repos/:owner/:repo/pulls/${prIdentifier}`) || '').trim();
-      if (out) {
-        try {
-          const data = JSON.parse(out);
-          if (data && typeof data === 'object') {
-            return data.merged === true;
-          }
-        } catch (parseErr) {}
-      }
-    } catch (e) {}
     try {
       const state = String(this.executor(`gh pr view ${prIdentifier} --json state --jq .state`) || '').trim();
       return state.toUpperCase() === 'MERGED';
