@@ -7,7 +7,7 @@ sourceIssue: 154
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/154
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — Website: dedicated page rendering the current constitution, linked from the main page
