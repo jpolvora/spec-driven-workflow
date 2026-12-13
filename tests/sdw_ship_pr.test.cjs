@@ -1258,6 +1258,30 @@ test('sdw-ship-pr - native watch: providers expose the capability and the probe 
   assert.strictEqual(sdwShipPr.parseArgs([]).nativeWatch, true);
 });
 
+test('sdw-ship-pr - native watch: run association uses check rollup links and the watch is timeout-bounded', async () => {
+  const calls = [];
+  const provider = createScmProvider('github', {
+    executor: (cmd, opts) => {
+      calls.push({ cmd, opts });
+      if (cmd.includes('gh run watch --help')) return 'FLAGS\n      --exit-status   Exit with non-zero status if run fails';
+      if (cmd.includes('gh run watch')) {
+        const err = new Error('command timed out');
+        err.code = 'ETIMEDOUT';
+        throw err;
+      }
+      if (cmd.includes('gh pr checks')) {
+        return JSON.stringify([{ name: 'ci/build', state: 'pending', bucket: 'pending', link: 'https://github.com/fake-owner/fake-repo/actions/runs/999/job/1' }]);
+      }
+      return '';
+    }
+  });
+  const watched = JSON.parse(await provider.watchPrChecks(42, { intervalSeconds: 5 }));
+  assert.deepStrictEqual(watched, [{ runId: '999', ok: false, reason: 'watch timed out after 600000ms' }]);
+  const watchCall = calls.find(c => c.cmd.includes('gh run watch') && !c.cmd.includes('--help'));
+  assert.ok(watchCall, 'gh run watch is invoked for the rollup-associated run');
+  assert.strictEqual(watchCall.opts && watchCall.opts.timeout, 600000, 'the native watch is executor-timeout bounded');
+});
+
 test('sdw-ship-pr - native watch: the convergence loop blocks natively while checks are pending', async () => {
   const { tmpDir, config } = setupTestWorkspace();
   config.scmProvider = 'github';
@@ -1269,14 +1293,11 @@ test('sdw-ship-pr - native watch: the convergence loop blocks natively while che
     calls.push(cmd);
     if (cmd.includes('gh run watch --help')) return 'FLAGS\n      --exit-status   Exit with non-zero status if run fails';
     if (cmd.includes('gh run watch')) return '';
-    if (cmd.includes('gh pr checks') && cmd.includes('--json name,state,link') && !cmd.includes('bucket')) {
-      return JSON.stringify([{ name: 'ci/build', state: 'pending', link: 'https://github.com/fake-owner/fake-repo/actions/runs/123/job/456' }]);
-    }
     if (cmd.includes('gh pr checks')) {
       checkCalls += 1;
       return JSON.stringify(checkCalls === 1
-        ? [{ name: 'ci/build', state: 'pending', bucket: 'pending' }]
-        : [{ name: 'ci/build', state: 'pass', bucket: 'pass' }]);
+        ? [{ name: 'ci/build', state: 'pending', bucket: 'pending', link: 'https://github.com/fake-owner/fake-repo/actions/runs/123/job/456' }]
+        : [{ name: 'ci/build', state: 'pass', bucket: 'pass', link: 'https://github.com/fake-owner/fake-repo/actions/runs/123/job/456' }]);
     }
     if (cmd.includes('reviewThreads')) {
       return JSON.stringify({ data: { repository: { pullRequest: { reviewThreads: { nodes: [] } } } } });
@@ -1314,7 +1335,6 @@ test('sdw-ship-pr - native watch: a watch failure falls back to the poll interva
   let checkCalls = 0;
   const fakeExecutor = (cmd) => {
     if (cmd.includes('gh run watch --help')) return 'FLAGS --exit-status';
-    if (cmd.includes('gh pr checks') && cmd.includes('--json name,state,link') && !cmd.includes('bucket')) return JSON.stringify([]);
     if (cmd.includes('gh pr checks')) {
       checkCalls += 1;
       return JSON.stringify(checkCalls === 1
