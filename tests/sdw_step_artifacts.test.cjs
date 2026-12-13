@@ -11,6 +11,7 @@ const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const artifactWriter = require('../skills/sdw-run/scripts/artifact_writer.cjs');
+const implementationRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
 
 // Spec 027: wire the deterministic judge stub for unattended runs past Step 4.
 require('./fixtures/judge_env.cjs').installJudgeEnv();
@@ -319,4 +320,89 @@ test('00106 CR-001 regression: Step 5 artifact absent minScore renders Required 
   } finally {
     fs.rmSync(repoRoot, { recursive: true, force: true });
   }
+});
+
+// 00126 US-185: rendered task prompt id prefix (display-only scope).
+function renderPromptText({ specSlug, task }) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-prompt-prefix-'));
+  try {
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: tmpDir,
+      specSlug,
+      runId: 'run-prompt-prefix',
+      task,
+      specAcs: []
+    });
+    return fs.readFileSync(rendered.promptFileAbs, 'utf8');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+test('00126 US-185 AC1: numeric-prefixed slug renders heading as <specNumber>-<taskId> (<specSlug>)', () => {
+  const specSlug = '00124-us-179-llmconfig-xhigh-max-default-effort';
+  const prompt = renderPromptText({
+    specSlug,
+    task: {
+      id: 'task-1-impl',
+      title: 'Implement',
+      role: 'implementation',
+      coveredAcs: ['AC1'],
+      dependencies: [],
+      targetFiles: ['skills/example/fixture.cjs']
+    }
+  });
+  const heading = prompt.split('\n')[0];
+  assert.strictEqual(
+    heading,
+    '# Implementation Task Prompt: 00124-task-1-impl (00124-us-179-llmconfig-xhigh-max-default-effort)',
+    'heading carries the spec number prefix on the canonical task id'
+  );
+});
+
+test('00126 US-185 AC2: numeric-prefixed slug renders Task ID line as <specNumber>-<taskId>', () => {
+  const prompt = renderPromptText({
+    specSlug: '00124-us-179-llmconfig-xhigh-max-default-effort',
+    task: {
+      id: 'task-1-test',
+      title: 'Author Tests',
+      role: 'test_author',
+      coveredAcs: ['AC1'],
+      dependencies: [],
+      targetFiles: ['tests/sdw_step_artifacts.test.cjs']
+    }
+  });
+  assert.match(
+    prompt,
+    /^- \*\*Task ID:\*\* 00124-task-1-test$/m,
+    'Task Context line shows the spec-number-prefixed task id'
+  );
+  assert.ok(
+    !prompt.includes('- **Task ID:** task-1-test\n'),
+    'Task ID field must not fall back to the bare canonical id under a numeric slug'
+  );
+});
+
+test('00126 US-185 AC3: slug without a leading numeric segment renders the bare canonical task id', () => {
+  const specSlug = 'us-185-task-prompt-spec-prefix-id';
+  const prompt = renderPromptText({
+    specSlug,
+    task: {
+      id: 'task-1-test',
+      title: 'Author Tests',
+      role: 'test_author',
+      coveredAcs: ['AC1'],
+      dependencies: [],
+      targetFiles: ['tests/sdw_step_artifacts.test.cjs']
+    }
+  });
+  const heading = prompt.split('\n')[0];
+  // Exact fallback values, pinned:
+  assert.strictEqual(heading, `# Implementation Task Prompt: task-1-test (${specSlug})`);
+  assert.match(prompt, /^- \*\*Task ID:\*\* task-1-test$/m);
+  // No malformed prefix artifacts:
+  assert.ok(!heading.includes('undefined'), 'no undefined segment leaks into the heading');
+  assert.ok(!heading.startsWith('# Implementation Task Prompt: -'), 'no leading dash before the task id');
+  assert.ok(!heading.includes('185-task-1-test'), 'no mid-slug digit segment is mistaken for a spec number');
+  assert.ok(!prompt.includes('- **Task ID:** undefined-'), 'no undefined- prefix in the Task ID field');
 });
