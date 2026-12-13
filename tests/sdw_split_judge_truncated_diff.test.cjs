@@ -1729,3 +1729,76 @@ test('CR-003 round 4 regression: protocol names the sliced-primary --diffs entry
   assertMatch(step5, /successful \(re-\)emit likewise removes that previous verdict file/,
     'protocol states a successful re-emit removes the previous verdict file');
 });
+
+// ---------------------------------------------------------------------------
+// Round 5 regression coverage (sandbox-promote split-judge sweep): the same
+// buildJudgePrompt builder serves Step 5 (step-5-judge.* artifacts from
+// state.baseCommit) and the sandbox post-merge judge (promote-judge.*
+// artifacts in promote-eval from prePromoteTip). A truncated prompt must
+// promise exactly the uncapped artifact its producer emits in that context,
+// and a non-truncated prompt must promise none, in both contexts.
+// ---------------------------------------------------------------------------
+
+test('00119 round 5 regression: judge prompt names the caller artifacts in both Step 5 and promote contexts', () => {
+  const step5 = scoreEvaluator.buildJudgePrompt({
+    slug: 'split-judge-spec',
+    acs: ACS,
+    diff: bigTruncatedDiff(),
+    criticity: 'strict',
+    skillsRoot: 'skills',
+    judge: { judgeMode: 'subagent', model: null }
+  });
+  assert.equal(step5.diffFileName, 'step-5-judge.diff.txt', 'default capped diff artifact is the Step 5 file');
+  assert.equal(step5.uncappedDiffFileName, 'step-5-judge-uncapped.diff.txt', 'default uncapped artifact is the Step 5 file');
+  assertMatch(step5.prompt, /written `step-5-judge\.diff\.txt` is capped at 120000 bytes/,
+    'Step 5 prompt names its capped artifact');
+  assertMatch(step5.prompt, /`step-5-judge-uncapped\.diff\.txt` emitted beside it at Step 5 when truncated, otherwise regenerated with `git diff <baseCommit>`/,
+    'Step 5 prompt promises the Step 5 uncapped artifact and baseCommit regeneration');
+
+  const promote = scoreEvaluator.buildJudgePrompt({
+    slug: 'split-judge-spec',
+    acs: ACS,
+    diff: bigTruncatedDiff(),
+    criticity: 'strict',
+    skillsRoot: 'skills',
+    judge: { judgeMode: 'subagent', model: null },
+    diffFileName: 'promote-judge.diff.txt',
+    uncappedDiffFileName: 'promote-judge-uncapped.diff.txt',
+    uncappedDiffBaseLabel: 'prePromoteTip',
+    uncappedDiffEmission: 'in the promote-eval directory'
+  });
+  assert.equal(promote.diffTruncated, true, 'promote-context bundle flags the truncated diff');
+  assert.equal(promote.diffFileName, 'promote-judge.diff.txt', 'promote bundle records its capped artifact name');
+  assert.equal(promote.uncappedDiffFileName, 'promote-judge-uncapped.diff.txt', 'promote bundle records its uncapped artifact name');
+  assertMatch(promote.prompt, /written `promote-judge\.diff\.txt` is capped at 120000 bytes/,
+    'promote prompt names the capped artifact the sandbox producer writes');
+  assertMatch(promote.prompt, /`promote-judge-uncapped\.diff\.txt` emitted beside it in the promote-eval directory when truncated, otherwise regenerated with `git diff <prePromoteTip>`/,
+    'promote prompt promises the promote-eval uncapped artifact and prePromoteTip regeneration');
+  assert.ok(!promote.prompt.includes('step-5-judge-uncapped.diff.txt'),
+    'promote prompt never promises the Step 5 uncapped artifact its producer does not emit');
+  assert.ok(!promote.prompt.includes('`step-5-judge.diff.txt`'),
+    'promote prompt never names the Step 5 capped artifact in its split-judge guidance');
+
+  for (const [label, extra] of [
+    ['Step 5 default', {}],
+    ['promote context', {
+      diffFileName: 'promote-judge.diff.txt',
+      uncappedDiffFileName: 'promote-judge-uncapped.diff.txt',
+      uncappedDiffBaseLabel: 'prePromoteTip',
+      uncappedDiffEmission: 'in the promote-eval directory'
+    }]
+  ]) {
+    const small = scoreEvaluator.buildJudgePrompt({
+      slug: 'split-judge-spec',
+      acs: ACS,
+      diff: { text: '+small change\n', bytes: 14, truncated: false, files: ['app.cjs'] },
+      criticity: 'strict',
+      skillsRoot: 'skills',
+      judge: { judgeMode: 'subagent', model: null },
+      ...extra
+    });
+    assert.equal(small.diffTruncated, false, `${label}: non-truncated bundle stays unflagged`);
+    assert.ok(!small.prompt.includes('uncapped'), `${label}: non-truncated prompt promises no uncapped artifact`);
+    assert.ok(!small.prompt.includes('Split-judge completion'), `${label}: non-truncated prompt carries no split-judge section`);
+  }
+});

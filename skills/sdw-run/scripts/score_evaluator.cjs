@@ -523,6 +523,15 @@ function buildJudgePrompt(options) {
   lines.push('- `evidence` cites a file path from the diff; when failing, state the missing behaviour instead.');
   lines.push('- Judge the criteria and the diff only. Never assume work that is not visible in the diff.');
   lines.push('- When the diff is truncated, judge only what is visible and say so in `notes`.');
+  // Artifact names are caller-owned (Step 5 writes step-5-judge.* beside
+  // the run state; sandbox promote writes promote-judge.* in its eval
+  // directory from prePromoteTip), so the truncated-diff guidance below
+  // must name the artifacts the actual producer emits, never a fixed
+  // context's files.
+  const diffFileName = normOpt(options.diffFileName) || 'step-5-judge.diff.txt';
+  const uncappedDiffFileName = normOpt(options.uncappedDiffFileName) || 'step-5-judge-uncapped.diff.txt';
+  const uncappedDiffBaseLabel = normOpt(options.uncappedDiffBaseLabel) || 'baseCommit';
+  const uncappedDiffEmission = normOpt(options.uncappedDiffEmission) || 'at Step 5';
   if (diff.truncated) {
     lines.push('');
     lines.push('## Split-judge completion for a truncated diff (diffTruncated)');
@@ -530,7 +539,7 @@ function buildJudgePrompt(options) {
     lines.push('- State in `notes` that this is a split-judge subset, and judge each criterion supplied to you exactly once from the diff supplied to you.');
     lines.push('- Do not merge subset verdicts yourself and do not judge any criterion outside your subset diff: merging is host work (the host merges disjoint subset verdicts mechanically before `score submit`), not judge work.');
     lines.push('- No criterion may be host-judged: judge only what is visible in the diff supplied to you, and say so in `notes` when the diff is truncated.');
-    lines.push('- The written `step-5-judge.diff.txt` is capped at 120000 bytes: subset diffs are carved from the uncapped full diff only (the `step-5-judge-uncapped.diff.txt` emitted beside it at Step 5 when truncated, otherwise regenerated with `git diff <baseCommit>`), never from the capped judge diff.');
+    lines.push(`- The written \`${diffFileName}\` is capped at 120000 bytes: subset diffs are carved from the uncapped full diff only (the \`${uncappedDiffFileName}\` emitted beside it ${uncappedDiffEmission} when truncated, otherwise regenerated with \`git diff <${uncappedDiffBaseLabel}>\`), never from the capped judge diff.`);
     lines.push('- Each supplementary dispatch prompt restates the verdict output contract (one entry per supplied criterion, non-empty evidence, `qualitativeFindings`, and the subset note in `notes`) and the criticity rubric above; the subset criteria and subset diff files carry criteria and hunks only.');
   }
   lines.push('');
@@ -549,7 +558,9 @@ function buildJudgePrompt(options) {
     totalAcs: total,
     diffBytes: diff.bytes,
     diffTruncated: diff.truncated,
-    diffFiles: diff.files
+    diffFiles: diff.files,
+    diffFileName,
+    uncappedDiffFileName
   };
 }
 

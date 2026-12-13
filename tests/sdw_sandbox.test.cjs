@@ -1527,6 +1527,160 @@ test('00093 CR-002/CR-003: subagent review envelope names the promote-eval artif
   }
 });
 
+// Spec 00119 round 5: the post-merge judge prompt (same builder as Step 5)
+// promises split-judge completion from an uncapped diff beside the capped
+// one. The sandbox producer must therefore emit promote-judge-uncapped
+// diff.txt from prePromoteTip on truncated iterations (and delete/record
+// none on non-truncated ones), in every judge mode, so the host can carve
+// subsets from it and write a mechanically merged verdict.
+function largePromoteSandboxSetup(cloneRoot) {
+  fs.writeFileSync(path.join(cloneRoot, 'feature.txt'), 'AC1 head behaviour\n');
+  fs.writeFileSync(path.join(cloneRoot, 'filler.txt'), 'filler line padding past the judge cap\n'.repeat(4000));
+  fs.writeFileSync(path.join(cloneRoot, 'tail.txt'), 'AC2 tail behaviour beyond truncation\n');
+  execSync('git add feature.txt filler.txt tail.txt && git commit -qm "large sandbox work"', { cwd: cloneRoot });
+}
+
+test('00119 round 5: truncated promote judge emits the uncapped diff, records it in envelope and facts, and a slice plus supplementary merge resumes to ship-ready', () => {
+  const fx = createPromotableFixture({
+    configOverrides: { scoring: { judgeMode: 'subagent', judgeCommand: null } },
+    sandboxSetup: largePromoteSandboxSetup
+  });
+  try {
+    const evalDir = promoteEvalDir(fx);
+    const expectedUncapped = sandbox.normalizePath(path.join(evalDir, 'promote-judge-uncapped.diff.txt'));
+    const expectedVerdict = path.join(evalDir, 'promote-judge.verdict.json');
+
+    const first = runPromote(fx.dir, fx.runId);
+    assert.equal(first.status, 5, first.output);
+    const pending = assertPendingEvaluation(fx);
+
+    const uncappedAbs = path.join(evalDir, 'promote-judge-uncapped.diff.txt');
+    assert.ok(fs.existsSync(uncappedAbs), 'truncated promote iteration emits promote-judge-uncapped.diff.txt in evalDir');
+    const uncappedText = fs.readFileSync(uncappedAbs, 'utf8');
+    assert.ok(Buffer.byteLength(uncappedText, 'utf8') > scoreEvaluator.DIFF_BYTE_LIMIT, 'emitted uncapped diff exceeds the judge cap');
+    assert.ok(uncappedText.includes('AC2 tail behaviour beyond truncation'), 'uncapped diff contains the tail beyond the cap');
+    assert.ok(uncappedText.includes('diff --git a/tail.txt b/tail.txt'), 'uncapped diff carries the tail file section');
+
+    const cappedText = fs.readFileSync(path.join(evalDir, 'promote-judge.diff.txt'), 'utf8');
+    assert.ok(Buffer.byteLength(cappedText, 'utf8') <= scoreEvaluator.DIFF_BYTE_LIMIT + 100, 'capped promote diff stays at the cap plus the marker');
+    assert.ok(!cappedText.includes('AC2 tail behaviour beyond truncation'), 'capped promote diff hides the beyond-cap tail');
+
+    const prompt = fs.readFileSync(path.join(evalDir, 'promote-judge.prompt.md'), 'utf8');
+    assert.ok(prompt.includes('promote-judge-uncapped.diff.txt'), 'promote prompt promises the promote-eval uncapped artifact it emitted');
+    assert.ok(prompt.includes('git diff <prePromoteTip>'), 'promote prompt regeneration fallback names prePromoteTip');
+    assert.ok(!prompt.includes('step-5-judge-uncapped.diff.txt'), 'promote prompt never promises the Step 5 uncapped artifact');
+
+    const envelope = JSON.parse(fs.readFileSync(path.join(evalDir, 'promote-judge.envelope.json'), 'utf8'));
+    assert.equal(envelope.judgeUncappedDiffPath, expectedUncapped, 'promote judge envelope records the uncapped diff path');
+    assert.equal(pending.promotionJudge.judgeUncappedDiffPath, expectedUncapped, 'pending promotion judge facts record the uncapped diff path');
+    assert.equal(pending.promotion.judge.judgeUncappedDiffPath, expectedUncapped, 'recorded promotion judge carries the uncapped diff path');
+
+    // Host split-judge completion against the emitted artifact: slice the
+    // full-coverage primary verdict to the visible head, carve the tail
+    // subset from the promote uncapped diff with the deterministic emitter,
+    // and merge mechanically with provenance.
+    const primaryFull = {
+      score: 5,
+      notes: 'primary judge on the truncated promote diff',
+      qualitativeFindings: { quality: 'sound head' },
+      verdicts: [
+        { id: 'AC1', verdict: 'verified', evidence: 'feature.txt:1 head evidence' },
+        { id: 'AC2', verdict: 'failed', evidence: 'AC2 behaviour is not visible in the truncated diff' }
+      ]
+    };
+    const sliced = scoreEvaluator.sliceVerdictToIds(primaryFull, ['AC1']);
+    assert.equal(sliced.valid, true, `primary slice succeeds (errors: ${(sliced.errors || []).join('; ')})`);
+    const scoreScript = path.resolve(__dirname, '../skills/sdw-run/scripts/score_evaluator.cjs');
+    const subsetRun = spawnSync(process.execPath, [
+      scoreScript, 'subset',
+      '--spec', path.join(fx.dir, '.sdw', 'specs', '00001-demo.md'),
+      '--uncapped', uncappedAbs,
+      '--label', 'supp-a', '--ids', 'AC2', '--files', 'tail.txt',
+      '--out-dir', evalDir
+    ], { encoding: 'utf8' });
+    assert.equal(subsetRun.status, 0, `subset carve from the promote uncapped diff exits 0 (stderr: ${subsetRun.stderr || ''})`);
+    const subsetDiffText = fs.readFileSync(path.join(evalDir, 'step-5-judge-subset-supp-a.diff.txt'), 'utf8');
+    assert.ok(subsetDiffText.includes('AC2 tail behaviour beyond truncation'), 'carved subset diff carries the tail the primary judge could not see');
+    const suppVerdict = {
+      score: 10,
+      notes: 'split-judge subset supp-a: tail criterion from the subset diff',
+      qualitativeFindings: { quality: 'sound tail' },
+      verdicts: [{ id: 'AC2', verdict: 'verified', evidence: 'tail.txt:1 tail evidence' }]
+    };
+    fs.writeFileSync(path.join(evalDir, 'step-5-judge-subset-supp-a.verdict.json'), JSON.stringify(suppVerdict, null, 2) + '\n');
+    const merged = scoreEvaluator.mergeSplitVerdicts([sliced.data, suppVerdict], {
+      acs: [
+        { id: 'AC1', text: 'The system shall land the sandbox work on the feature branch.' },
+        { id: 'AC2', text: 'The system shall evaluate the merged result before ship-ready.' }
+      ],
+      visibleDiffs: [cappedText, subsetDiffText],
+      uncappedDiffText: uncappedText
+    });
+    assert.equal(merged.valid, true, `sliced primary plus supplementary subset merges (errors: ${(merged.errors || []).join('; ')})`);
+    assert.equal(merged.data.score, 10, 'merged promote split derives exactly 10');
+    fs.writeFileSync(expectedVerdict, JSON.stringify(merged.data, null, 2) + '\n');
+
+    const second = runPromote(fx.dir, fx.runId);
+    assert.equal(second.status, 0, second.output);
+    const meta = assertShipReadyMetadata(fx);
+    assert.equal(meta.promotionJudge.judgeUncappedDiffPath, expectedUncapped, 'ship-ready promotion judge facts keep the uncapped diff path');
+    assert.equal(meta.promotionJudge.judge.diffTruncated, true, 'ship-ready promotion judge records the truncated capture');
+    assert.ok(fs.existsSync(uncappedAbs), 'uncapped artifact remains beside the capped promote diff after ship-ready');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00119 round 5: non-truncated promote judge deletes a stale uncapped artifact and advertises none in envelope or facts', () => {
+  const fx = createPromotableFixture({ configOverrides: { scoring: { judgeMode: 'subagent', judgeCommand: null } } });
+  try {
+    const evalDir = promoteEvalDir(fx);
+    fs.mkdirSync(evalDir, { recursive: true });
+    const uncappedAbs = path.join(evalDir, 'promote-judge-uncapped.diff.txt');
+    fs.writeFileSync(uncappedAbs, 'stale uncapped diff from an earlier truncated iteration\n');
+
+    const first = runPromote(fx.dir, fx.runId);
+    assert.equal(first.status, 5, first.output);
+    assertPendingEvaluation(fx);
+    assert.ok(!fs.existsSync(uncappedAbs), 'non-truncated iteration deletes the stale uncapped artifact');
+    const envelope = JSON.parse(fs.readFileSync(path.join(evalDir, 'promote-judge.envelope.json'), 'utf8'));
+    assert.ok(!('judgeUncappedDiffPath' in envelope), 'non-truncated envelope advertises no uncapped diff path');
+    const prompt = fs.readFileSync(path.join(evalDir, 'promote-judge.prompt.md'), 'utf8');
+    assert.ok(!prompt.includes('promote-judge-uncapped.diff.txt'), 'non-truncated prompt promises no uncapped artifact');
+    const pending = readPromoteMetadata(fx);
+    assert.ok(!('judgeUncappedDiffPath' in (pending.promotionJudge || {})), 'non-truncated awaiting facts record no uncapped path');
+
+    writePassingPromoteVerdict(path.join(evalDir, 'promote-judge.verdict.json'));
+    const second = runPromote(fx.dir, fx.runId);
+    assert.equal(second.status, 0, second.output);
+    const meta = assertShipReadyMetadata(fx);
+    assert.ok(!fs.existsSync(uncappedAbs), 'no uncapped artifact exists after the non-truncated ship-ready run');
+    assert.ok(!('judgeUncappedDiffPath' in (meta.promotionJudge || {})), 'ship-ready judge facts record no uncapped path');
+    assert.equal(meta.promotionJudge.judge.diffTruncated, false, 'ship-ready judge facts record the non-truncated capture');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
+test('00119 round 5: command-mode truncated promote judge records the uncapped artifact emitted beside the capped diff', () => {
+  const fx = createPromotableFixture({ sandboxSetup: largePromoteSandboxSetup });
+  try {
+    const evalDir = promoteEvalDir(fx);
+    const expectedUncapped = sandbox.normalizePath(path.join(evalDir, 'promote-judge-uncapped.diff.txt'));
+    const result = runPromote(fx.dir, fx.runId);
+    assert.equal(result.status, 0, result.output);
+    const meta = assertShipReadyMetadata(fx);
+    const uncappedAbs = path.join(evalDir, 'promote-judge-uncapped.diff.txt');
+    assert.ok(fs.existsSync(uncappedAbs), 'command-mode truncated iteration emits the uncapped artifact before the judge runs');
+    assert.ok(fs.readFileSync(uncappedAbs, 'utf8').includes('AC2 tail behaviour beyond truncation'), 'command-mode uncapped artifact contains the beyond-cap tail');
+    assert.ok(!fs.readFileSync(path.join(evalDir, 'promote-judge.diff.txt'), 'utf8').includes('AC2 tail behaviour beyond truncation'), 'command-mode capped diff hides the beyond-cap tail');
+    assert.equal(meta.promotionJudge.judgeUncappedDiffPath, expectedUncapped, 'command-mode judge facts record the uncapped diff path');
+    assert.equal(meta.promotionJudge.judge.diffTruncated, true, 'command-mode judge facts record the truncated capture');
+  } finally {
+    removePromotableFixture(fx);
+  }
+});
+
 test('00093 CR-004: promote dry-run plans the Step 4 default gates when requiredBuild/runAllTests set no explicit command', () => {
   const fx = createPromotableFixture({ configOverrides: { requiredBuild: true, runAllTests: true, verification: { buildCommand: null, testCommand: null } } });
   try {

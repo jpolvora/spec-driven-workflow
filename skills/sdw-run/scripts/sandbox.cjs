@@ -729,6 +729,7 @@ function evaluatePromotedResult(ctx) {
   const verdictFileAbs = path.join(evalDir, 'promote-judge.verdict.json');
   const verdictTipFileAbs = path.join(evalDir, 'promote-judge.verdict-tip.txt');
   const diffFileAbs = path.join(evalDir, 'promote-judge.diff.txt');
+  const uncappedDiffFileAbs = path.join(evalDir, 'promote-judge-uncapped.diff.txt');
   const criteriaFileAbs = path.join(evalDir, 'promote-judge.criteria.txt');
   let verdictBoundTip = null;
   const readVerdictBoundTip = () => {
@@ -756,11 +757,29 @@ function evaluatePromotedResult(ctx) {
       acs,
       diff: judgeDiff,
       criticity: judgeConfig.criticity,
-      judge: judgeConfig
+      judge: judgeConfig,
+      diffFileName: 'promote-judge.diff.txt',
+      uncappedDiffFileName: 'promote-judge-uncapped.diff.txt',
+      uncappedDiffBaseLabel: 'prePromoteTip',
+      uncappedDiffEmission: 'in the promote-eval directory'
     });
     fs.writeFileSync(promptFileAbs, judgeBundle.prompt, 'utf8');
     fs.writeFileSync(diffFileAbs, judgeDiff.text || '', 'utf8');
     fs.writeFileSync(criteriaFileAbs, judgeBundle.criteriaText, 'utf8');
+    // Spec 00119: the truncated prompt promises split-judge completion from
+    // an uncapped diff beside the capped one. Emit that artifact from
+    // prePromoteTip (the same base collectDiff used) so the host can carve
+    // subsets and mechanically merge a verdict instead of failing every
+    // tail criterion on invisibility; a non-truncated iteration deletes
+    // any stale artifact and advertises none (Step 5 parity).
+    let uncappedDiffPath = null;
+    if (judgeBundle.diffTruncated && typeof scoreEvaluator.collectUncappedDiff === 'function') {
+      const uncappedDiff = scoreEvaluator.collectUncappedDiff(sourceRoot, ctx.prePromoteTip);
+      fs.writeFileSync(uncappedDiffFileAbs, uncappedDiff.text || '', 'utf8');
+      uncappedDiffPath = normalizePath(uncappedDiffFileAbs);
+    } else {
+      try { fs.rmSync(uncappedDiffFileAbs, { force: true }); } catch (e) {}
+    }
 
     let verdict = null;
     if (judgeConfig.judgeMode === 'command') {
@@ -823,6 +842,7 @@ function evaluatePromotedResult(ctx) {
           ...judgeEnvelope,
           promptFile: normalizePath(promptFileAbs),
           verdictFile: normalizePath(verdictFileAbs),
+          ...(uncappedDiffPath ? { judgeUncappedDiffPath: uncappedDiffPath } : {}),
           submitCommand: `node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id ${runId}`
         };
         fs.writeFileSync(path.join(evalDir, 'promote-judge.envelope.json'), JSON.stringify(promoteJudgeEnvelope, null, 2) + '\n', 'utf8');
@@ -830,7 +850,7 @@ function evaluatePromotedResult(ctx) {
       // Bind the pending evaluation to the tip it was dispatched for: a tip
       // move before the verdict lands makes that verdict stale on resume.
       bindVerdictTip(tipBeforeJudge);
-      facts.judge = { status: 'awaiting_judgment', verdictFile: normalizePath(verdictFileAbs), envelope: 'promote-judge.envelope.json' };
+      facts.judge = { status: 'awaiting_judgment', verdictFile: normalizePath(verdictFileAbs), envelope: 'promote-judge.envelope.json', ...(uncappedDiffPath ? { judgeUncappedDiffPath: uncappedDiffPath } : {}) };
       throw promoteEvalError(`promotion paused pending a ${judgeConfig.judgeMode || 'subagent'} judge verdict for the merged feature-branch result; write the verdict JSON to ${normalizePath(verdictFileAbs)} and re-run sandbox promote --run-id ${runId}`, facts, 5);
     }
 
@@ -842,8 +862,9 @@ function evaluatePromotedResult(ctx) {
       acs,
       minScore: threshold,
       touchedFiles: judgeDiff.files,
-      judge: { ...judgeConfig, mode: judgeConfig.judgeMode || judgeConfig.mode }
+      judge: { ...judgeConfig, mode: judgeConfig.judgeMode || judgeConfig.mode, diffBytes: judgeBundle.diffBytes, diffTruncated: judgeBundle.diffTruncated }
     });
+    if (uncappedDiffPath) scoreReport.judgeUncappedDiffPath = uncappedDiffPath;
     facts.score = scoreReport.score;
     facts.judge = scoreReport;
     if (!scoreReport.passed) {
