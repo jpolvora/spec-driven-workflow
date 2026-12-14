@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-retro -->
-<!-- synthesized-through: 93 -->
+<!-- synthesized-through: 99 -->
 `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic
 friction signals and evidence-bound improvement candidates from run state, step
 artifacts, and named transcripts.
@@ -52,6 +52,8 @@ artifacts, and named transcripts.
 - `task finish` accepts an evidenced no-change completion (success status, empty
   `filesChanged`, non-empty `noChangeReason`, unchanged tree verified against the
   dispatch baseline) for tasks already satisfied before dispatch.
+- The session transcript finder searches the OpenCode data directory roots, so
+  the current OpenCode session transcript is found instead of missed (00129).
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
