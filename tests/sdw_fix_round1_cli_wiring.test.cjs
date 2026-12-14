@@ -107,8 +107,39 @@ test('CR-001: sdw-spec cmdImport lifts --candidate and flag hints from the CLI l
   for (const hint of [...CANDIDATE_INVARIANTS, ...CANDIDATE_CONSUMERS, 'flag invariant hint', 'flag consumer hint']) {
     assert.ok(section[1].includes(hint), `hint lifted verbatim into the section: ${hint}`);
   }
+  // Spec 00131 supersedes the old synthesized-AC contract: preparation keeps
+  // each source checklist item verbatim in the Acceptance sketch, authors no
+  // criteria, and registers FAIL until llmConfig.refine authoring passes
+  // authoring validation. A freshly imported draft must therefore not pass.
+  const sketch = content.match(/## Acceptance sketch([\s\S]*?)(?=\n## )/);
+  assert.ok(sketch, 'imported spec carries the Acceptance sketch');
+  assert.match(
+    sketch[1],
+    /^[ \t]*-[ \t]+The system shall persist the run marker\.[ \t]*$/m,
+    'the source checklist item is preserved verbatim in the Acceptance sketch'
+  );
+  assert.doesNotMatch(content, /^- AC\d+:/m, 'preparation fabricates no acceptance criteria');
+
   const val = validateFile(path.join(specsDir, specFile), { mode: 'authoring' });
-  assert.equal(val.ok, true, `hint-lifted imported spec passes authoring validation: ${JSON.stringify(val.errors)}`);
+  assert.equal(val.ok, false, `a prepared-only import does not pass authoring validation yet: ${JSON.stringify(val.errors)}`);
+  assert.ok(
+    (val.errors || []).some((error) => error.code === 'acceptance-criteria'),
+    `authoring validation reports the unauthored acceptance-criteria kind: ${JSON.stringify(val.errors)}`
+  );
+
+  const indexLines = fs.readFileSync(path.join(specsDir, 'index.specs.md'), 'utf8')
+    .split('\n')
+    .map((line) => line.trim());
+  const headerCells = indexLines.find((line) => /^\|.*\|/.test(line) && line.includes('Validation')).split('|').map((cell) => cell.trim());
+  const validationColumn = headerCells.indexOf('Validation');
+  assert.ok(validationColumn > 0, 'registry header carries the Validation column');
+  const registryRow = indexLines.find((line) => line.includes(specFile.replace(/\.md$/, '')));
+  assert.ok(registryRow, 'the prepared import is registered in index.specs.md');
+  assert.equal(
+    registryRow.split('|').map((cell) => cell.trim())[validationColumn],
+    'FAIL',
+    'a prepared-but-unauthored import registers FAIL, never PASS'
+  );
 });
 
 test('CR-001: cmdImport fails cleanly (exit 1) when the --candidate file is missing', async (t) => {
