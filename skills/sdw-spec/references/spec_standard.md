@@ -73,6 +73,14 @@ A valid specification must contain the following section hierarchy in order:
     - `### Telemetry & Observable Signals`
     - `### Negative & Failing Test Scenarios` (at least one failing/error test case).
 
+### Preparation and refine authoring (`new` / `import`)
+
+Preparation (deterministic plumbing in `spec_creator.cjs`) and authoring (LLM work) are separate steps:
+
+- `sdw-spec new` and `sdw-spec import` prepare the specification file and register it as `draft` with validation `FAIL`. Preparation preserves each source checklist item verbatim in the `## Acceptance sketch` section, in source order, and fabricates no acceptance criteria; an item without a checklist gets an empty sketch, never a default criterion.
+- When a host agent executes the `sdw-spec` import or new skill step, it shall dispatch a fresh authoring subagent using the model and effort configured for the `refine` role in `llmConfig`. Point the authoring subagent at `references/spec_standard.md` (this file), the prepared specification file, and the fetched source. The author writes Description, Evidence, Impact, and EARS acceptance criteria in checklist order, replacing the Acceptance sketch, and invents no scope beyond the source.
+- The host then runs `validate_spec.cjs --mode=authoring`. Failures go back to the authoring step for correction; the registry records `PASS` only after authoring validation passes (for example through `sdw-spec sync`). Until refine authoring completes, the verbatim Acceptance sketch is the fallback content and no criterion is fabricated.
+
 ## 4. EARS Syntax Patterns
 
 Acceptance criteria must strictly match one of the 5 Easy Approach to Requirements Syntax (EARS) patterns:
