@@ -339,6 +339,23 @@ test('00130 CR-001: bare and nested checkout roots are normalized longest-root-f
   );
 });
 
+test('00130 separator parity: Windows backslash-embedded roots normalize like slash roots', () => {
+  // Remote review on PR #199 round 2: roots are forward-slash normalized but
+  // prompt text was only matched in slash form, so a native Windows
+  // path.join embedding (backslash separators) survived normalization.
+  const normalize = implementationRunner.normalizePromptPaths;
+  assert.equal(
+    normalize('open C:\\srv\\repo\\lib\\a.cjs --root "C:\\srv\\repo"', 'C:/srv/repo'),
+    'open lib\\a.cjs --root "<checkoutRoot>"',
+    'backslash-prefixed occurrences are stripped and bare backslash roots keep the token'
+  );
+  assert.equal(
+    normalize('skills at D:\\work\\checkout\\skills\\x.cjs and diff \\d+ stays', ['D:/work/checkout']),
+    'skills at skills\\x.cjs and diff \\d+ stays',
+    'only the root backslash variant is stripped; unrelated backslashes in prompt text survive'
+  );
+});
+
 test('00130 AC3: audit every prompt hash pin in the suite and pin it to the shared normalization convention', () => {
   const files = fs.readdirSync(__dirname).filter((name) => name.endsWith('.test.cjs')).sort();
   const promptProducers = [

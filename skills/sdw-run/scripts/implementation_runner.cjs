@@ -48,14 +48,27 @@ function normalizePromptPaths(text, checkoutRoot) {
   const orderedRoots = [...roots].sort((a, b) => b.length - a.length);
   let normalizedText = text;
   // `<root>/...` (finish-command script path, absolute skills roots): drop the
-  // root so the parsed remainder is project-relative.
+  // root so the parsed remainder is project-relative. Roots are matched in
+  // both separator forms: producers normalize most embeddings to forward
+  // slashes, but a native Windows path.join embedding (for example the
+  // skillsRoot template substitution) keeps backslashes, and those must not
+  // survive normalization either. Other backslashes in prompt text (diff
+  // contents, escapes) are left untouched.
   for (const root of orderedRoots) {
     normalizedText = normalizedText.split(`${root}/`).join('');
+    const backslashRoot = root.split('/').join('\\');
+    if (backslashRoot !== root) {
+      normalizedText = normalizedText.split(`${backslashRoot}\\`).join('');
+    }
   }
   // Bare `<root>` (absolutePaths `--root "<root>"`, working directory line,
   // sandbox fence): keep a stable token so the surrounding structure survives.
   for (const root of orderedRoots) {
     normalizedText = normalizedText.split(root).join('<checkoutRoot>');
+    const backslashRoot = root.split('/').join('\\');
+    if (backslashRoot !== root) {
+      normalizedText = normalizedText.split(backslashRoot).join('<checkoutRoot>');
+    }
   }
   return normalizedText;
 }
