@@ -17,12 +17,17 @@ function normalizePath(p) {
  * hashing (Spec 00130), so prompt hash pins stay machine-independent.
  * The checkout root defaults to this script's repository root; a caller may
  * pass an explicit checkoutRoot (for example a simulated second checkout).
+ * Bare roots (no trailing slash) are replaced with `<checkoutRoot>` instead of
+ * being dropped, so absolutePaths `--root "<root>"` and fence lines stay
+ * structurally intact.
  */
 function normalizePromptPaths(text, checkoutRoot) {
   if (typeof text !== 'string') {
     throw new Error('normalizePromptPaths: prompt text must be a string');
   }
-  if (checkoutRoot !== undefined && typeof checkoutRoot !== 'string') {
+  if (checkoutRoot === null || (checkoutRoot !== undefined && typeof checkoutRoot !== 'string')) {
+    // `null` is a non-string here and is rejected like any other invalid value;
+    // only an omitted (undefined) checkoutRoot falls back to the repo root.
     throw new Error('normalizePromptPaths: checkoutRoot must be a string when provided');
   }
   const roots = new Set();
@@ -34,9 +39,19 @@ function normalizePromptPaths(text, checkoutRoot) {
   };
   addRoot(checkoutRoot);
   addRoot(path.resolve(__dirname, '../../..'));
+  // Longest root first so a nested checkout root is consumed before the
+  // shorter root that contains it.
+  const orderedRoots = [...roots].sort((a, b) => b.length - a.length);
   let normalizedText = text;
-  for (const root of roots) {
+  // `<root>/...` (finish-command script path, absolute skills roots): drop the
+  // root so the parsed remainder is project-relative.
+  for (const root of orderedRoots) {
     normalizedText = normalizedText.split(`${root}/`).join('');
+  }
+  // Bare `<root>` (absolutePaths `--root "<root>"`, working directory line,
+  // sandbox fence): keep a stable token so the surrounding structure survives.
+  for (const root of orderedRoots) {
+    normalizedText = normalizedText.split(root).join('<checkoutRoot>');
   }
   return normalizedText;
 }

@@ -27,6 +27,10 @@ const workerEnvironment = require('../skills/sdw-run/scripts/worker_environment.
 const SKILL_DIR = path.join(__dirname, '..', 'skills', 'sdw-run');
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 
+// AC3 audit pattern (00130 CR-003): prompt hash pins may be written with
+// either quote style, so a double-quoted pin cannot evade the audit.
+const PROMPT_PIN_PATTERN = /assert\.(?:equal|strictEqual|deepStrictEqual)\(\s*sha256\((.*?)\)\s*,\s*['"]([0-9a-f]{64})['"]\s*\)/g;
+
 const ACS = [
   { id: 'AC1', text: 'The system shall do the first thing.' },
   { id: 'AC2', text: 'The system shall do the second thing.' },
@@ -269,13 +273,79 @@ test('00130 AC2: the same fixture from two checkout roots hashes identically for
   }
 });
 
+test('00130 CR-001: absolutePaths prompts normalize across checkout roots (bare --root, working dir, and fence)', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-abspaths-'));
+  try {
+    const checkouts = [path.join(base, 'checkout-a'), path.join(base, 'checkout-b')];
+    const normalizedHashes = [];
+    for (const checkout of checkouts) {
+      fs.mkdirSync(path.join(checkout, 'lib'), { recursive: true });
+      fs.writeFileSync(path.join(checkout, 'lib', 'a.cjs'), "'use strict';\n");
+      const rendered = implementationRunner.renderTaskPrompt({
+        targetRoot: checkout,
+        stateDir: path.join(checkout, '.sdw', 'state', 'abs-paths'),
+        specSlug: '00130-abspaths',
+        runId: 'run-abspaths',
+        specPath: '.sdw/specs/00130-abspaths.md',
+        enableTestingFeatures: true,
+        absolutePaths: true,
+        task: {
+          id: 'task-1-impl', role: 'implementation', title: 'Implement the thing',
+          description: 'Build the thing described by assigned criteria.',
+          coveredAcs: ['AC1'], targetFiles: ['lib/a.cjs']
+        },
+        specAcs: ACS,
+        taskStates: {}
+      });
+      const raw = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+      const normalized = implementationRunner.normalizePromptPaths(raw, checkout);
+      assert.ok(
+        !normalized.includes(checkout),
+        'no prefixed or bare checkout root may survive normalization in absolutePaths mode'
+      );
+      assert.ok(
+        normalized.includes('--root "<checkoutRoot>"'),
+        'the bare --root argument is rewritten to the stable <checkoutRoot> token'
+      );
+      normalizedHashes.push(sha256(normalized));
+    }
+    assert.equal(
+      normalizedHashes[0], normalizedHashes[1],
+      'absolutePaths prompts from two checkout roots must hash identically after normalization'
+    );
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('00130 CR-001: bare and nested checkout roots are normalized longest-root-first', () => {
+  const normalize = implementationRunner.normalizePromptPaths;
+  assert.equal(
+    normalize('run --root "/srv/acme/repo"', '/srv/acme/repo'),
+    'run --root "<checkoutRoot>"',
+    'a bare checkout root is rewritten instead of surviving untouched'
+  );
+  assert.equal(
+    normalize('open /srv/acme/repo/lib/a.cjs then /srv/acme/repo', '/srv/acme/repo'),
+    'open lib/a.cjs then <checkoutRoot>',
+    'prefixed occurrences are stripped while bare occurrences keep the token'
+  );
+  const repoRoot = path.resolve(__dirname, '..');
+  const nestedRoot = path.join(repoRoot, 'sandbox', 'repo');
+  assert.equal(
+    normalize(`${nestedRoot}/lib/a.cjs`, nestedRoot),
+    'lib/a.cjs',
+    'a root nested inside the default repo root must be stripped before the shorter root'
+  );
+});
+
 test('00130 AC3: audit every prompt hash pin in the suite and pin it to the shared normalization convention', () => {
   const files = fs.readdirSync(__dirname).filter((name) => name.endsWith('.test.cjs')).sort();
   const promptProducers = [
     'renderTaskPrompt', 'buildSupplementaryJudgePrompt',
     'buildReviewerPrompt', 'buildFixerPrompt'
   ];
-  const pinPattern = /assert\.(?:equal|strictEqual|deepStrictEqual)\(\s*sha256\((.*?)\)\s*,\s*'([0-9a-f]{64})'\s*\)/g;
+  const pinPattern = PROMPT_PIN_PATTERN;
   const violations = [];
   let auditedPins = 0;
   for (const file of files) {
@@ -293,6 +363,16 @@ test('00130 AC3: audit every prompt hash pin in the suite and pin it to the shar
     'every prompt hash pin must hash through implementation_runner.normalizePromptPaths');
 });
 
+test('00130 CR-003: the AC3 pin audit accepts single- and double-quoted pins', () => {
+  const hex = 'a'.repeat(64);
+  const pin = (quote) => `assert.equal(sha256(normalizePromptPaths(rendered)), ${quote}${hex}${quote});`;
+  for (const quote of ["'", '"']) {
+    const matches = [...pin(quote).matchAll(PROMPT_PIN_PATTERN)];
+    assert.equal(matches.length, 1, `pin with ${quote} quotes must be audited, not evaded`);
+    assert.ok(matches[0][1].includes('normalizePromptPaths('));
+  }
+});
+
 test('00130 input-rejection: normalizePromptPaths rejects malformed input with descriptive errors', () => {
   const normalize = implementationRunner.normalizePromptPaths;
   assert.equal(typeof normalize, 'function',
@@ -302,4 +382,6 @@ test('00130 input-rejection: normalizePromptPaths rejects malformed input with d
   assert.throws(() => normalize(123), /string/i, 'numeric prompt text is rejected with a descriptive error');
   assert.throws(() => normalize('prompt text', 42), /checkout/i,
     'a non-string checkoutRoot option is rejected with a descriptive error');
+  assert.throws(() => normalize('prompt text', null), /checkout/i,
+    'a null checkoutRoot is rejected like any other non-string, not treated as absent');
 });
