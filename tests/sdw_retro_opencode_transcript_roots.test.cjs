@@ -257,6 +257,36 @@ test('consumer contract: sdw-retro Step 2 finds the session under the OpenCode r
   assert.equal(output.sessionId, SESSION_ID);
 });
 
+test('documentation contract: session_discovery.md names the OpenCode host roots and their precedence', () => {
+  // Regression for CR-001: the facts section claimed "no product-specific
+  // layout" after the finder gained isOpenCodeHost/collectOpenCodeRoots, and
+  // the candidate-roots list omitted the OpenCode data/state roots.
+  const doc = fs.readFileSync(
+    path.join(REPO_ROOT, 'skills', 'sdw-retro', 'references', 'session_discovery.md'),
+    'utf8'
+  );
+
+  assert.match(doc, /no product-specific layout beyond the OpenCode host roots/);
+  const openCodeIndex = doc.indexOf('**OpenCode host roots.**');
+  const genericIndex = doc.indexOf('**Candidate roots.**');
+  assert.ok(openCodeIndex >= 0, 'the facts list documents the OpenCode host roots');
+  assert.ok(genericIndex >= 0, 'the facts list still documents generic candidate roots');
+  assert.ok(openCodeIndex < genericIndex, 'OpenCode roots are listed ahead of generic candidate roots');
+
+  for (const needle of [
+    'OPENCODE_RUN',
+    'OPENCODE_SESSION_ID',
+    'AI_AGENT=opencode',
+    'XDG_DATA_HOME/opencode',
+    'XDG_STATE_HOME/opencode',
+    '.local/share/opencode',
+    '.local/state/opencode',
+    'searched before every environment-derived root'
+  ]) {
+    assert.ok(doc.includes(needle), `session_discovery.md names "${needle}"`);
+  }
+});
+
 test('input rejection: a malformed --max-entries value exits non-zero with a descriptive message', (t) => {
   // Spec negative/failing scenario: malformed options must be rejected with a
   // descriptive error instead of silently falling back to the default bound.
