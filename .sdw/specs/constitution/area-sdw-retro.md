@@ -70,4 +70,5 @@ artifacts, and named transcripts.
 | 00121 | Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation) |
 | 00122 | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts |
 | 00123 | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks |
+| 00129 | sdw-retro: session transcript finder misses the current OpenCode session (roots exclude the opencode data directory) |
 <!-- /sdw-constitution:managed -->
