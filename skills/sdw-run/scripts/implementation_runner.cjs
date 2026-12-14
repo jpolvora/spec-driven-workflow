@@ -13,6 +13,35 @@ function normalizePath(p) {
 }
 
 /**
+ * Strips checkout-absolute `<checkoutRoot>/` prefixes from prompt text before
+ * hashing (Spec 00130), so prompt hash pins stay machine-independent.
+ * The checkout root defaults to this script's repository root; a caller may
+ * pass an explicit checkoutRoot (for example a simulated second checkout).
+ */
+function normalizePromptPaths(text, checkoutRoot) {
+  if (typeof text !== 'string') {
+    throw new Error('normalizePromptPaths: prompt text must be a string');
+  }
+  if (checkoutRoot !== undefined && typeof checkoutRoot !== 'string') {
+    throw new Error('normalizePromptPaths: checkoutRoot must be a string when provided');
+  }
+  const roots = new Set();
+  const addRoot = (value) => {
+    const normalized = typeof value === 'string'
+      ? normalizePath(value).replace(/\/+$/, '')
+      : '';
+    if (normalized) roots.add(normalized);
+  };
+  addRoot(checkoutRoot);
+  addRoot(path.resolve(__dirname, '../../..'));
+  let normalizedText = text;
+  for (const root of roots) {
+    normalizedText = normalizedText.split(`${root}/`).join('');
+  }
+  return normalizedText;
+}
+
+/**
  * Renders the dispatch prompt for a DAG task (Spec 028).
  *
  * The prompt is a complete brief: assigned criteria verbatim, the criteria it
@@ -702,6 +731,7 @@ function executeTaskCommand(options) {
 }
 
 module.exports = {
+  normalizePromptPaths,
   renderTaskPrompt,
   collectModifiedPaths,
   captureDispatchBaseline,
