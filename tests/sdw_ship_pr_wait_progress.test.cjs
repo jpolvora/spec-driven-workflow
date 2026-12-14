@@ -211,6 +211,106 @@ test('00132 AC1: the native check watch announces its bounded-wait budget before
   }
 });
 
+test('00132 AC1 (judge round 2): the native check watch emits an elapsed+summary heartbeat before the watch blocks', { timeout: 30000 }, async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  const capture = startCapture();
+  const fakeExecutor = fakeChecksExecutor([[PENDING_CHECK]], capture.events, { nativeWatch: true });
+  try {
+    await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 2,
+      pollIntervalMs: 100,
+      checksStartTimeoutMs: 1000,
+      checksStartIntervalMs: 10
+    }, fakeExecutor);
+
+    // The real watch command (not the --help capability probe) blocks until
+    // the run settles, so a progress heartbeat must be visible before it.
+    const watchIndex = capture.events.findIndex(e => e.type === 'call' && e.cmd.includes('gh run watch') && e.cmd.includes('--exit-status'));
+    assert.ok(watchIndex > 0, 'The native check watch path executes the gh run watch command');
+    const heartbeat = capture.events.slice(0, watchIndex)
+      .filter(e => e.type === 'log' || e.type === 'warn')
+      .map(e => e.line)
+      .filter(isProgressLine)
+      .find(line => /native/i.test(line));
+    assert.ok(heartbeat, 'An elapsed+summary heartbeat naming the native watch is emitted before the watch blocks');
+    assert.ok(!capture.logLines().some(line => /falling back to the poll interval/i.test(line)), 'A successful native watch keeps its exit semantics: no poll-interval fallback sleep');
+  } finally {
+    capture.restore();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00132 AC1 (judge round 2): a poll sleep emits its first heartbeat at wait start, not only at its end', { timeout: 30000 }, async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  const capture = startCapture();
+  const fakeExecutor = fakeChecksExecutor([[PENDING_CHECK]], capture.events);
+  try {
+    await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 2,
+      pollIntervalMs: 100,
+      checksStartTimeoutMs: 1000,
+      checksStartIntervalMs: 10
+    }, fakeExecutor);
+
+    const progress = capture.logLines().filter(isProgressLine);
+    assert.ok(progress.length >= 1, 'The poll sleep emits progress lines');
+    const firstElapsed = Number(progress[0].match(/elapsed\s+(\d+)\s*ms/i)[1]);
+    assert.ok(firstElapsed < 50, `The first heartbeat is an entry heartbeat at wait start (elapsed ${firstElapsed}ms), well before the 100ms sleep ends`);
+  } finally {
+    capture.restore();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00132 AC1 (judge round 2): the merge settle poll logs progress like the convergence poll sleep', { timeout: 30000 }, async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  const capture = startCapture();
+  const mergeEvents = [];
+  const baseExecutor = fakeChecksExecutor([[PASS_CHECK], [PASS_CHECK], [PENDING_CHECK]], capture.events);
+  const fakeExecutor = (cmd) => {
+    if (cmd.includes('gh pr merge')) {
+      mergeEvents.push(cmd);
+      capture.events.push({ type: 'call', cmd });
+      return '';
+    }
+    return baseExecutor(cmd);
+  };
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      merge: true,
+      mergePollIntervalMs: 1000,
+      mergeSettleTimeoutMs: 1200
+    }, fakeExecutor);
+
+    const mergeIndex = capture.events.findIndex(e => e.type === 'call' && e.cmd.includes('gh pr merge'));
+    assert.ok(mergeIndex > 0, 'The merge settle loop runs and the merge gate is attempted');
+    const mergeProgress = capture.events.slice(0, mergeIndex)
+      .filter(e => e.type === 'log' || e.type === 'warn')
+      .map(e => e.line)
+      .filter(line => /waiting for merge/i.test(line) && isProgressLine(line));
+    assert.ok(mergeProgress.length >= 1, 'The merge settle sleep emits elapsed+summary progress lines before the merge attempt');
+    assert.strictEqual(mergeEvents.length, 1, 'The merge gate is attempted exactly once');
+    assert.strictEqual(report.merge.status, 'awaiting_merge', 'Unsettled required checks at the bound stay awaiting_merge');
+  } finally {
+    capture.restore();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('00132 AC2: the pre-PR test gate announces itself with an expected duration before the test command runs', { timeout: 30000 }, async () => {
   const { tmpDir, config } = setupTestWorkspace({
     runAllTests: true,

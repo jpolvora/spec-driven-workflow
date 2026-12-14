@@ -1597,6 +1597,58 @@ async function runShipPr(options = {}, customExecutor = null) {
       }
     }
 
+    // Spec 00132: bounded waits emit progress lines so a healthy wait is
+    // distinguishable from a hang. Shared by the convergence poll sleeps,
+    // the confirmation settle, the native check watch heartbeat, and the
+    // merge settle poll. The summary reuses the last check snapshot already
+    // fetched by the caller (no extra provider poll): awaitChecksToStart,
+    // each convergence round, the confirmation snapshot, and each merge
+    // settle poll refresh it from their own status reads.
+    let lastChecksSnapshot = [];
+    const FAILED_CHECK_STATES = new Set(['fail', 'failure', 'failed', 'action_required', 'rejected', 'broken', 'timed_out', 'startup_failure']);
+    const SUPERSEDED_CHECK_STATES = new Set(['cancelled', 'cancel']);
+    const PENDING_CHECK_STATES = new Set(['pending', 'in_progress', 'queued', 'waiting', 'running']);
+    const stateOf = c => String(c.state || '').toLowerCase();
+    const bucketOf = c => String(c.bucket || '').toLowerCase();
+    const isFailedCheck = c => !isSupersededCheck(c) && (FAILED_CHECK_STATES.has(stateOf(c)) || FAILED_CHECK_STATES.has(bucketOf(c)));
+    const isSupersededCheck = c => SUPERSEDED_CHECK_STATES.has(stateOf(c)) || SUPERSEDED_CHECK_STATES.has(bucketOf(c));
+    // Only known terminal pass states classify as passed (spec 00099);
+    // an unknown/non-terminal state stays pending, never passed.
+    const PASSED_CHECK_STATES = new Set(['pass', 'passed', 'success', 'successful', 'succeeded', 'neutral', 'skipped', 'skipping', 'approved', 'notapplicable']);
+    const checkClassOf = c => {
+      if (isFailedCheck(c)) return 'failed';
+      if (isSupersededCheck(c)) return 'superseded';
+      if (PASSED_CHECK_STATES.has(stateOf(c)) || PASSED_CHECK_STATES.has(bucketOf(c))) return 'passed';
+      return 'pending';
+    };
+    const summarizeChecks = (checks) => {
+      if (!Array.isArray(checks) || checks.length === 0) return 'no checks reported yet';
+      let passed = 0;
+      let failed = 0;
+      let pending = 0;
+      for (const check of checks) {
+        const cls = check ? checkClassOf(check) : 'pending';
+        if (cls === 'passed') passed += 1;
+        else if (cls === 'failed') failed += 1;
+        else pending += 1;
+      }
+      return `${checks.length} checks (pass: ${passed}, pending: ${pending}, fail: ${failed})`;
+    };
+    const sleepWithProgress = async (sleepMs, startedAt = Date.now(), cadenceMs = Math.max(1000, Number(options.pollIntervalMs) || 20000), label = 'Waiting for checks') => {
+      if (!(sleepMs > 0)) return;
+      const cadence = Math.max(1, cadenceMs);
+      const logProgress = () => log(`[sdw-ship-pr] ${label}: elapsed ${Date.now() - startedAt}ms; ${summarizeChecks(lastChecksSnapshot)} (poll interval ${cadence}ms).`);
+      // Entry heartbeat: the wait is visible from its start, not only its end.
+      logProgress();
+      let remainingMs = sleepMs;
+      while (remainingMs > 0) {
+        const chunkMs = Math.min(remainingMs, cadence);
+        await new Promise(r => setTimeout(r, chunkMs));
+        remainingMs -= chunkMs;
+        logProgress();
+      }
+    };
+
     // Step 3: Pull Request Creation / Idempotent Reuse
     if (scmProviderName === 'none') {
       log('[sdw-ship-pr] scmProvider is set to "none". Skipping remote pull request creation.');
@@ -1715,36 +1767,9 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (previous && (previous.detected || !record.detected)) return;
           report.reviewConvergence.checksStart = record;
         };
-        // Spec 00132: bounded waits must emit progress lines so a healthy
-        // wait is distinguishable from a hang. The summary reuses the last
-        // snapshot observed by awaitChecksToStart (no extra provider poll,
-        // which scripted check sequences count in order).
-        let lastChecksSnapshot = [];
-        const summarizeChecks = (checks) => {
-          if (!Array.isArray(checks) || checks.length === 0) return 'no checks reported yet';
-          let passed = 0;
-          let failed = 0;
-          let pending = 0;
-          for (const check of checks) {
-            const state = String((check && (check.state || check.bucket)) || '').toLowerCase();
-            if (/pass|success|succeed|approved|neutral|skip/.test(state)) passed += 1;
-            else if (/fail|error|broken|timed_out|action_required|rejected/.test(state)) failed += 1;
-            else pending += 1;
-          }
-          return `${checks.length} checks (pass: ${passed}, pending: ${pending}, fail: ${failed})`;
-        };
-        const sleepWithProgress = async (sleepMs, startedAt = Date.now()) => {
-          if (!(sleepMs > 0)) return;
-          const cadenceMs = Math.max(pollIntervalMs, 1000);
-          let remainingMs = sleepMs;
-          while (remainingMs > 0) {
-            const chunkMs = Math.min(remainingMs, cadenceMs);
-            await new Promise(r => setTimeout(r, chunkMs));
-            remainingMs -= chunkMs;
-            const elapsedMs = Date.now() - startedAt;
-            log(`[sdw-ship-pr] Waiting for checks: elapsed ${elapsedMs}ms; ${summarizeChecks(lastChecksSnapshot)} (poll interval ${pollIntervalMs}ms).`);
-          }
-        };
+        // Spec 00132 progress helpers (sleepWithProgress, summarizeChecks,
+        // lastChecksSnapshot) are defined once above Step 3 so the merge
+        // settle poll reuses the same sleep.
         const awaitChecksToStart = async () => {
           if (dryRun || pollIntervalMs <= 0 || checksStartTimeoutMs <= 0 || !prResult.number) return;
           const startedAt = Date.now();
@@ -1781,7 +1806,19 @@ async function runShipPr(options = {}, customExecutor = null) {
             try {
               const seconds = Math.max(1, Math.ceil(pollIntervalMs / 1000) || 10);
               log(`[sdw-ship-pr] Waiting with native check watch (${scmProviderName} PR #${prResult.number}). Expected wait budget: watching until checks settle, refreshed every ${seconds}s.`);
-              const watchedRaw = await provider.watchPrChecks(prResult.number, { intervalSeconds: seconds });
+              // Entry heartbeat before the watch blocks, then one per poll
+              // cadence while it runs; the watch command and its result
+              // handling below are unchanged.
+              const watchStartedAt = Date.now();
+              const logWatchProgress = () => log(`[sdw-ship-pr] Waiting for checks: elapsed ${Date.now() - watchStartedAt}ms; ${summarizeChecks(lastChecksSnapshot)} (native check watch, PR #${prResult.number}; poll interval ${pollIntervalMs}ms).`);
+              logWatchProgress();
+              const heartbeat = setInterval(logWatchProgress, Math.max(1000, pollIntervalMs));
+              let watchedRaw;
+              try {
+                watchedRaw = await provider.watchPrChecks(prResult.number, { intervalSeconds: seconds });
+              } finally {
+                clearInterval(heartbeat);
+              }
               let watched = [];
               try { watched = JSON.parse(String(watchedRaw || '[]')); } catch (e) { watched = []; }
               if (Array.isArray(watched) && watched.length > 0 && watched.every(w => w && w.ok)) return;
@@ -1815,6 +1852,7 @@ async function runShipPr(options = {}, customExecutor = null) {
         const confirmConverged = async () => {
           await waitForConfirmationSettle();
           const confirmedStatus = await provider.checkPrStatus(prResult.number);
+          if (confirmedStatus && Array.isArray(confirmedStatus.checks)) lastChecksSnapshot = confirmedStatus.checks;
           const confirmedThreads = await provider.listReviewThreads(prResult.number);
           report.reviewConvergence.activeThreads = confirmedThreads.activeCount;
           return {
@@ -1848,22 +1886,8 @@ async function runShipPr(options = {}, customExecutor = null) {
         // superseded run (cancelled by a newer push) is recognized as preemption,
         // not failure. A preempted round grants the replacement run a fresh
         // convergence window instead of burning the iteration budget.
-        const FAILED_CHECK_STATES = new Set(['fail', 'failure', 'failed', 'action_required', 'rejected', 'broken', 'timed_out', 'startup_failure']);
-        const SUPERSEDED_CHECK_STATES = new Set(['cancelled', 'cancel']);
-        const PENDING_CHECK_STATES = new Set(['pending', 'in_progress', 'queued', 'waiting', 'running']);
-        const stateOf = c => String(c.state || '').toLowerCase();
-        const bucketOf = c => String(c.bucket || '').toLowerCase();
-        const isFailedCheck = c => !isSupersededCheck(c) && (FAILED_CHECK_STATES.has(stateOf(c)) || FAILED_CHECK_STATES.has(bucketOf(c)));
-        const isSupersededCheck = c => SUPERSEDED_CHECK_STATES.has(stateOf(c)) || SUPERSEDED_CHECK_STATES.has(bucketOf(c));
-        // Only known terminal pass states classify as passed (spec 00099);
-        // an unknown/non-terminal state stays pending, never passed.
-        const PASSED_CHECK_STATES = new Set(['pass', 'passed', 'success', 'successful', 'succeeded', 'neutral', 'skipped', 'skipping', 'approved', 'notapplicable']);
-        const checkClassOf = c => {
-          if (isFailedCheck(c)) return 'failed';
-          if (isSupersededCheck(c)) return 'superseded';
-          if (PASSED_CHECK_STATES.has(stateOf(c)) || PASSED_CHECK_STATES.has(bucketOf(c))) return 'passed';
-          return 'pending';
-        };
+        // Check-state classification (FAILED/PASSED/etc. sets, checkClassOf)
+        // is defined once above Step 3 and shared with summarizeChecks.
         const maxPreemptions = Number.isFinite(Number(options.maxPreemptions ?? config.maxPreemptions))
           ? Math.max(0, Number(options.maxPreemptions ?? config.maxPreemptions))
           : 3;
@@ -1887,6 +1911,7 @@ async function runShipPr(options = {}, customExecutor = null) {
 
           // Check CI and policies
           let status = await provider.checkPrStatus(prResult.number);
+          if (status && Array.isArray(status.checks)) lastChecksSnapshot = status.checks;
           let reviewThreads = await provider.listReviewThreads(prResult.number);
 
           report.reviewConvergence.activeThreads = reviewThreads.activeCount;
@@ -2155,6 +2180,7 @@ async function runShipPr(options = {}, customExecutor = null) {
             // Re-evaluate checks and review threads after the resolution pass. The pre-fix status
             // snapshot is stale once a commit is pushed.
             const updatedStatus = await provider.checkPrStatus(prResult.number);
+            if (updatedStatus && Array.isArray(updatedStatus.checks)) lastChecksSnapshot = updatedStatus.checks;
             const updatedThreads = await provider.listReviewThreads(prResult.number);
             report.reviewConvergence.activeThreads = updatedThreads.activeCount;
             if (updatedStatus.allPassed && updatedThreads.activeCount === 0) {
@@ -2268,12 +2294,13 @@ async function runShipPr(options = {}, customExecutor = null) {
             } catch (statusErr) {
               status = null;
             }
+            if (status && Array.isArray(status.checks)) lastChecksSnapshot = status.checks;
             if (checksTerminal(status)) {
               settled = true;
               break;
             }
             if (Date.now() - settleStartedAt + mergePollIntervalMs > mergeSettleTimeoutMs) break;
-            await new Promise(r => setTimeout(r, mergePollIntervalMs));
+            await sleepWithProgress(mergePollIntervalMs, settleStartedAt, mergePollIntervalMs, 'Waiting for merge checks');
           }
           report.merge.settled = settled;
           if (!settled && !isGitHubProvider) {
