@@ -74,7 +74,9 @@ It inspects environment values:
    `OPENCODE_SESSION_ID`, `OPENCODE`, or `AI_AGENT=opencode`), the `opencode`
    directory under the XDG data and state homes is a candidate root when it
    exists: `$XDG_DATA_HOME/opencode` and `$XDG_STATE_HOME/opencode`, falling
-   back to `~/.local/share/opencode` and `~/.local/state/opencode`. These roots
+   back to `~/.local/share/opencode` and `~/.local/state/opencode` under the
+   home directory (`HOME`, then `USERPROFILE`, then the OS home directory).
+   These roots
    are searched before every environment-derived root and occupy the first
    slots of the six-root bound.
 4. **Candidate roots.** A variable whose value is an existing directory and

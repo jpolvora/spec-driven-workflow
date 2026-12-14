@@ -5,6 +5,7 @@
 // It prints one JSON object and exits 0 whether or not a candidate is found.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const DEFAULT_MAX_ENTRIES = 4000;
@@ -149,11 +150,14 @@ function isOpenCodeHost(env) {
 }
 
 // OpenCode stores session data under the XDG data/state homes (falling back
-// to ~/.local/share and ~/.local/state); those roots precede generic roots.
+// to ~/.local/share and ~/.local/state under the home directory); those roots
+// precede generic roots. The home directory resolves from HOME, then
+// USERPROFILE (native Windows shells leave HOME unset), then os.homedir().
 function collectOpenCodeRoots(env, rootsByPath, osDirs) {
   if (!isOpenCodeHost(env)) return [];
-  const dataBase = env.XDG_DATA_HOME || (env.HOME ? path.join(env.HOME, '.local', 'share') : null);
-  const stateBase = env.XDG_STATE_HOME || (env.HOME ? path.join(env.HOME, '.local', 'state') : null);
+  const homeDir = env.HOME || env.USERPROFILE || os.homedir();
+  const dataBase = env.XDG_DATA_HOME || (homeDir ? path.join(homeDir, '.local', 'share') : null);
+  const stateBase = env.XDG_STATE_HOME || (homeDir ? path.join(homeDir, '.local', 'state') : null);
   const candidates = [];
   if (dataBase) {
     candidates.push({ path: path.resolve(path.join(dataBase, 'opencode')), variable: 'OPENCODE_DATA_DIR' });

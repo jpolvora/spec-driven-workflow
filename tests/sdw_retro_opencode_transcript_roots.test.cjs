@@ -281,10 +281,30 @@ test('documentation contract: session_discovery.md names the OpenCode host roots
     'XDG_STATE_HOME/opencode',
     '.local/share/opencode',
     '.local/state/opencode',
+    'USERPROFILE',
     'searched before every environment-derived root'
   ]) {
     assert.ok(doc.includes(needle), `session_discovery.md names "${needle}"`);
   }
+});
+
+test('AC1: Windows USERPROFILE home (no HOME, no XDG) still yields the OpenCode roots', (t) => {
+  // Remote review on PR #198: native Windows PowerShell/cmd leaves HOME and
+  // the XDG variables unset, so the fallback home must resolve from
+  // USERPROFILE (then os.homedir()) instead of being dropped entirely.
+  const root = makeDir(t, 'sdw-retro-opencode-userprofile-');
+  const profile = path.join(root, 'profile');
+  const transcript = path.join(profile, '.local', 'share', 'opencode', 'projects', SESSION_ID, 'messages.jsonl');
+  writeFile(transcript, `user: ${MARKER}\nassistant: fixture reply\n`);
+  const env = opencodeHostEnv({ USERPROFILE: profile });
+
+  const output = parseResult(runFinder(env, ['--root', root, '--max-entries', '60'], root));
+
+  assert.equal(output.found, true, `USERPROFILE fallback root must be searched, roots=${JSON.stringify(output.roots)}`);
+  assert.equal(output.path, `profile/.local/share/opencode/projects/${SESSION_ID}/messages.jsonl`);
+  assert.equal(path.resolve(root, output.path), transcript);
+  assert.equal(output.sessionId, SESSION_ID);
+  assert.equal(output.score, 100);
 });
 
 test('input rejection: a malformed --max-entries value exits non-zero with a descriptive message', (t) => {
