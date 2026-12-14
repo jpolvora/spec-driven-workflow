@@ -311,20 +311,22 @@ test('AC10: Harness configuration properties registered in .sdw/config.schema.js
 
   assert.ok(schema.properties.harness, 'Schema must define harness property');
   assert.ok(schema.properties.harness.properties.adapter, 'Schema must define harness.adapter');
-  const expectedAdapters = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic', 'dsh'];
+  // Spec 00133 AC6 supersedes the fixed 00078 adapter list: the enum is driven
+  // by the adapter registry (canonical ids plus registered aliases), so this
+  // legacy test only pins that the 00078 canonical values stay accepted. The
+  // registry-driven enumeration is asserted by the 00133 AC6 tests below.
+  const legacyCanonicalAdapters = ['auto', 'antigravity', 'claude-code', 'opencode', 'cursor', 'generic', 'dsh'];
   const schemaEnum = schema.properties.harness.properties.adapter.enum;
-  assert.equal(schemaEnum.length, expectedAdapters.length, 'Schema adapter enum must list exactly the known adapters');
-  for (const adapter of expectedAdapters) {
-    assert.ok(schemaEnum.includes(adapter), `Schema adapter enum must include "${adapter}"`);
+  for (const adapter of legacyCanonicalAdapters) {
+    assert.ok(schemaEnum.includes(adapter), `Schema adapter enum must keep accepting "${adapter}"`);
   }
   assert.ok(schema.properties.harness.properties.subagent, 'Schema must define harness.subagent');
 
   // Also verify sdw_config.DEFAULT_SCHEMA has harness property
   assert.ok(sdwConfig.DEFAULT_SCHEMA.properties.harness, 'DEFAULT_SCHEMA must define harness property');
   const defaultEnum = sdwConfig.DEFAULT_SCHEMA.properties.harness.properties.adapter.enum;
-  assert.equal(defaultEnum.length, expectedAdapters.length, 'DEFAULT_SCHEMA adapter enum must list exactly the known adapters');
-  for (const adapter of expectedAdapters) {
-    assert.ok(defaultEnum.includes(adapter), `DEFAULT_SCHEMA adapter enum must include "${adapter}"`);
+  for (const adapter of legacyCanonicalAdapters) {
+    assert.ok(defaultEnum.includes(adapter), `DEFAULT_SCHEMA adapter enum must keep accepting "${adapter}"`);
   }
 });
 
@@ -1281,4 +1283,195 @@ test('00133 AC4: a near-miss marker stays generic and diagnostics still list the
     `A near-miss marker must not be reported as a match: ${JSON.stringify(diagnostics.matches)}`);
   assert.match(diagnostics.inspectedMarkers.join(' ').toLowerCase(), /dsh/,
     `Diagnostics must list the inspected dsh marker: ${JSON.stringify(diagnostics.inspectedMarkers)}`);
+});
+
+// Spec 00133 AC5: harness diagnostics requested for a task context must name
+// the resolved adapter, the matched marker (or none), and the emitted dispatch
+// command. diagnoseHarness(env, options) extends the AC3/AC4 shape:
+//   options.taskContext -> the task context the dispatch command is emitted for
+//   marker              -> the winner's first matched marker, or null (generic)
+//   dispatch            -> the dispatch envelope formatDispatch emits for that
+//                          adapter and task context: `command` in cli mode,
+//                          `instruction` in instruction mode
+const TASK_CONTEXT_00133 = {
+  taskId: 'task-5-impl',
+  title: 'Sentinel dispatch task',
+  role: 'implementation',
+  promptFile: '.sdw/state/00133-run/task-5-impl.prompt.md'
+};
+
+function diagnoseForTask(env, taskContext = TASK_CONTEXT_00133) {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  assert.equal(typeof harnessAdapters.diagnoseHarness, 'function',
+    'harness_adapters.cjs must expose diagnoseHarness(env, options) for harness diagnostics');
+  return harnessAdapters.diagnoseHarness(env, { taskContext });
+}
+
+function emittedDispatchText(envelope) {
+  return envelope.command || envelope.instruction;
+}
+
+test('00133 AC5: antigravity diagnostics name the adapter, the matched marker, and the exact emitted command', () => {
+  const env = {
+    ...neutralEnv(isolatedHome('sdw-00133-ac5-antigravity-home-')),
+    ANTIGRAVITY_APP: '1'
+  };
+
+  const diagnostics = diagnoseForTask(env);
+  assert.equal(diagnostics.adapter, 'antigravity',
+    `Diagnostics must name the resolved adapter: ${JSON.stringify(diagnostics)}`);
+  assert.equal(diagnostics.marker, 'ANTIGRAVITY_APP',
+    `Diagnostics must name the matched marker: ${JSON.stringify(diagnostics)}`);
+  assert.ok(diagnostics.dispatch && typeof diagnostics.dispatch === 'object',
+    `Diagnostics must name the emitted dispatch command: ${JSON.stringify(diagnostics)}`);
+  assert.equal(diagnostics.dispatch.harness, 'antigravity',
+    'The emitted dispatch must target the resolved adapter');
+  assert.equal(diagnostics.dispatch.mode, 'cli', 'antigravity dispatches through its CLI emitter');
+  assert.equal(
+    diagnostics.dispatch.command,
+    'agy -p "Read .sdw/state/00133-run/task-5-impl.prompt.md and execute it exactly as written, then report back per its report contract." --effort low',
+    `Diagnostics must name the exact command emitted for the task context: ${JSON.stringify(diagnostics.dispatch)}`);
+});
+
+test('00133 AC5: generic diagnostics report no matched marker (null) and still name the emitted dispatch', () => {
+  const env = neutralEnv(isolatedHome('sdw-00133-ac5-generic-home-'));
+
+  const diagnostics = diagnoseForTask(env);
+  assert.equal(diagnostics.adapter, 'generic',
+    `Diagnostics must name the exact generic fallback: ${JSON.stringify(diagnostics)}`);
+  assert.equal(diagnostics.marker, null,
+    `An unmatched environment must report no matched marker as null: ${JSON.stringify(diagnostics)}`);
+  assert.ok(diagnostics.dispatch && typeof diagnostics.dispatch === 'object',
+    `Diagnostics must still name the emitted dispatch command: ${JSON.stringify(diagnostics)}`);
+  assert.equal(diagnostics.dispatch.harness, 'generic',
+    'The emitted dispatch must target the resolved generic fallback');
+  assert.equal(diagnostics.dispatch.mode, 'instruction', 'generic dispatches in instruction mode');
+  assert.equal(
+    diagnostics.dispatch.instruction,
+    'Read .sdw/state/00133-run/task-5-impl.prompt.md and execute it exactly as written, then report back per its report contract.',
+    `Diagnostics must name the exact instruction emitted for the task context: ${JSON.stringify(diagnostics.dispatch)}`);
+});
+
+test('00133 AC5: every adapter names its resolved id, matched marker, and the dispatch the emitter emits for the task context', () => {
+  for (const adapter of PRECEDENCE_00133) {
+    const marker = Object.keys(MARKER_00133[adapter])[0];
+    const env = {
+      ...neutralEnv(isolatedHome(`sdw-00133-ac5-${adapter}-home-`)),
+      ...MARKER_00133[adapter]
+    };
+
+    const diagnostics = diagnoseForTask(env);
+    assert.equal(diagnostics.adapter, adapter,
+      `Diagnostics must name the resolved adapter "${adapter}": ${JSON.stringify(diagnostics)}`);
+    assert.equal(diagnostics.marker, marker,
+      `Diagnostics must name the matched marker "${marker}" for ${adapter}: ${JSON.stringify(diagnostics)}`);
+    assert.equal(diagnostics.marker, diagnostics.matches[0].markers[0],
+      'The reported marker must be the winner\'s first matched marker');
+
+    const emitted = harnessAdapters.formatDispatch(adapter, TASK_CONTEXT_00133, { env });
+    assert.deepEqual(diagnostics.dispatch, emitted,
+      `Diagnostics must report the dispatch envelope emitted for ${adapter}: ${JSON.stringify(diagnostics.dispatch)}`);
+    assert.ok(emittedDispatchText(diagnostics.dispatch).includes(TASK_CONTEXT_00133.promptFile),
+      `The emitted dispatch must be built from the task context prompt file: ${JSON.stringify(diagnostics.dispatch)}`);
+
+    const serialized = JSON.stringify(diagnostics);
+    assert.ok(serialized.includes(marker),
+      `The serialized diagnostics must name the matched marker "${marker}": ${serialized}`);
+  }
+});
+
+// Spec 00133 AC6: one registry drives VALID_ADAPTERS and the harness.adapter
+// config schema enum (embedded DEFAULT_SCHEMA plus both config.schema.json
+// copies), so no adapter id or alias can exist in one place but not another.
+const REPO_ROOT_00133 = path.join(__dirname, '..');
+
+function registryAdapterList() {
+  assert.ok(Array.isArray(harnessAdapters.ADAPTER_REGISTRY),
+    'harness_adapters.cjs must expose the ADAPTER_REGISTRY that drives detection');
+  return harnessAdapters.ADAPTER_REGISTRY.flatMap((entry) => [entry.id, ...entry.aliases]);
+}
+
+function adapterEnumOf(schema, label) {
+  const enumValues = schema
+    && schema.properties && schema.properties.harness
+    && schema.properties.harness.properties && schema.properties.harness.properties.adapter
+    && schema.properties.harness.properties.adapter.enum;
+  assert.ok(Array.isArray(enumValues), `${label} must declare a harness.adapter enum: ${JSON.stringify(enumValues)}`);
+  return enumValues;
+}
+
+function readSchemaCopy(relativePath) {
+  const schemaPath = path.join(REPO_ROOT_00133, relativePath);
+  assert.ok(fs.existsSync(schemaPath), `${relativePath} must exist`);
+  return JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+}
+
+test('00133 AC6: VALID_ADAPTERS is exactly auto plus every registry id and alias, with no duplicate', () => {
+  const registered = registryAdapterList();
+  assert.equal(harnessAdapters.VALID_ADAPTERS[0], 'auto', 'VALID_ADAPTERS must start with the "auto" sentinel');
+  assert.deepEqual([...harnessAdapters.VALID_ADAPTERS].sort(), ['auto', ...registered].sort(),
+    `VALID_ADAPTERS must be driven by the registry, with no missing or extra id/alias: ${JSON.stringify(harnessAdapters.VALID_ADAPTERS)}`);
+  assert.equal(new Set(harnessAdapters.VALID_ADAPTERS).size, harnessAdapters.VALID_ADAPTERS.length,
+    `VALID_ADAPTERS must not repeat an adapter id or alias: ${JSON.stringify(harnessAdapters.VALID_ADAPTERS)}`);
+
+  // No canonical id may be re-registered as an alias of another adapter.
+  for (const canonical of harnessAdapters.CANONICAL_ADAPTERS) {
+    assert.equal(harnessAdapters.resolveCanonicalAdapter(canonical), canonical,
+      `Canonical id "${canonical}" must resolve to itself`);
+  }
+  for (const entry of harnessAdapters.ADAPTER_REGISTRY) {
+    for (const alias of entry.aliases) {
+      assert.ok(!harnessAdapters.CANONICAL_ADAPTERS.includes(alias),
+        `Alias "${alias}" of "${entry.id}" must not shadow a canonical adapter id`);
+      assert.equal(harnessAdapters.resolveCanonicalAdapter(alias), entry.id,
+        `Alias "${alias}" must resolve to "${entry.id}"`);
+    }
+  }
+});
+
+test('00133 AC6: the config schema enum is the registry-derived VALID_ADAPTERS, not a second hand-kept list', () => {
+  const expected = [...harnessAdapters.VALID_ADAPTERS].sort();
+  const defaultEnum = adapterEnumOf(sdwConfig.DEFAULT_SCHEMA, 'DEFAULT_SCHEMA');
+
+  assert.deepEqual([...defaultEnum].sort(), expected,
+    `DEFAULT_SCHEMA harness.adapter enum must be exactly VALID_ADAPTERS: ${JSON.stringify(defaultEnum)}`);
+
+  for (const relativePath of ['.sdw/config.schema.json', 'skills/sdw-config/references/config.schema.json']) {
+    const enumValues = adapterEnumOf(readSchemaCopy(relativePath), relativePath);
+    assert.deepEqual([...enumValues].sort(), expected,
+      `${relativePath} harness.adapter enum must be exactly VALID_ADAPTERS: ${JSON.stringify(enumValues)}`);
+    assert.deepEqual(enumValues, defaultEnum,
+      `${relativePath} harness.adapter enum must match DEFAULT_SCHEMA order: ${JSON.stringify(enumValues)}`);
+  }
+});
+
+test('00133 AC6: every registry adapter is accepted by the config validator', () => {
+  assert.ok(sdwConfig, 'sdw_config module must be available');
+  const baseConfig = {
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state'
+  };
+
+  for (const adapter of harnessAdapters.VALID_ADAPTERS) {
+    const result = sdwConfig.validateConfigSchema({ ...baseConfig, harness: { adapter } }, REPO_ROOT_00133);
+    assert.deepEqual(result.errors, [],
+      `The config validator must accept registry adapter "${adapter}": ${JSON.stringify(result.errors)}`);
+  }
+});
+
+test('00133 AC6: an unregistered adapter is rejected with a descriptive error, not accepted', () => {
+  const result = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state',
+    harness: { adapter: 'not-an-adapter' }
+  }, REPO_ROOT_00133);
+
+  assert.equal(result.valid, false, 'An unregistered adapter must be rejected');
+  const adapterErrors = result.errors.filter((message) => message.includes('harness.adapter'));
+  assert.equal(adapterErrors.length, 1,
+    `Exactly one harness.adapter error must be reported: ${JSON.stringify(result.errors)}`);
+  assert.match(adapterErrors[0], /must be one of/,
+    `The rejection must be descriptive: ${adapterErrors[0]}`);
+  assert.ok(adapterErrors[0].includes('muse') && adapterErrors[0].includes('cursor-sdk'),
+    `The rejection must name the registry-driven values: ${adapterErrors[0]}`);
 });
