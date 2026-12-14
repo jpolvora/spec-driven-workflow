@@ -28,8 +28,10 @@ const SKILL_DIR = path.join(__dirname, '..', 'skills', 'sdw-run');
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 
 // AC3 audit pattern (00130 CR-003): prompt hash pins may be written with
-// either quote style, so a double-quoted pin cannot evade the audit.
-const PROMPT_PIN_PATTERN = /assert\.(?:equal|strictEqual|deepStrictEqual)\(\s*sha256\((.*?)\)\s*,\s*['"]([0-9a-f]{64})['"]\s*\)/g;
+// any quote style, with the sha256 argument split across lines, or with a
+// trailing message argument after the hex literal; none of those shapes may
+// evade the audit.
+const PROMPT_PIN_PATTERN = /assert\.(?:equal|strictEqual|deepStrictEqual)\(\s*sha256\(([\s\S]*?)\)\s*,\s*['"`]([0-9a-f]{64})['"`]\s*(?:\)|,)/g;
 
 const ACS = [
   { id: 'AC1', text: 'The system shall do the first thing.' },
@@ -356,6 +358,28 @@ test('00130 separator parity: Windows backslash-embedded roots normalize like sl
   );
 });
 
+test('00130 boundary: bare-root replacement leaves prefix-sharing sibling paths untouched', () => {
+  // Remote review on PR #199 round 3: split/join bare replacement mangled
+  // any longer path merely starting with the root ('/srv/repository' for
+  // root '/srv/repo' became '<checkoutRoot>sitory/...').
+  const normalize = implementationRunner.normalizePromptPaths;
+  assert.equal(
+    normalize('/srv/repository/a.cjs', '/srv/repo'),
+    '/srv/repository/a.cjs',
+    'a slash-form sibling sharing the root prefix survives untouched'
+  );
+  assert.equal(
+    normalize('C:\\srv\\repository\\a.cjs', 'C:/srv/repo'),
+    'C:\\srv\\repository\\a.cjs',
+    'a backslash-form sibling sharing the root prefix survives untouched'
+  );
+  assert.equal(
+    normalize('run --root "/srv/repo" then open /srv/repository/notes.md', '/srv/repo'),
+    'run --root "<checkoutRoot>" then open /srv/repository/notes.md',
+    'a bare root at a path boundary is still replaced while the sibling survives'
+  );
+});
+
 test('00130 AC3: audit every prompt hash pin in the suite and pin it to the shared normalization convention', () => {
   const files = fs.readdirSync(__dirname).filter((name) => name.endsWith('.test.cjs')).sort();
   const promptProducers = [
@@ -386,6 +410,23 @@ test('00130 CR-003: the AC3 pin audit accepts single- and double-quoted pins', (
   for (const quote of ["'", '"']) {
     const matches = [...pin(quote).matchAll(PROMPT_PIN_PATTERN)];
     assert.equal(matches.length, 1, `pin with ${quote} quotes must be audited, not evaded`);
+    assert.ok(matches[0][1].includes('normalizePromptPaths('));
+  }
+});
+
+test('00130 CR-003: the AC3 pin audit also matches message-argument, multiline, and backtick pins', () => {
+  // Remote review on PR #199 round 3: the pattern required ')' right after
+  // the hex literal and '.' never matched newlines, so message-arg and
+  // multiline pins evaded the audit entirely.
+  const hex = 'b'.repeat(64);
+  const shapes = [
+    `assert.equal(sha256(normalizePromptPaths(rendered)), '${hex}', 'a message');`,
+    `assert.equal(sha256(\n  normalizePromptPaths(rendered)\n), '${hex}');`,
+    'assert.equal(sha256(normalizePromptPaths(rendered)), `' + hex + '`);'
+  ];
+  for (const shape of shapes) {
+    const matches = [...shape.matchAll(PROMPT_PIN_PATTERN)];
+    assert.equal(matches.length, 1, `pin shape must be audited, not evaded: ${shape.slice(0, 60)}`);
     assert.ok(matches[0][1].includes('normalizePromptPaths('));
   }
 });

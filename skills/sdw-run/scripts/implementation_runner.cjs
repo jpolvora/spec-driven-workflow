@@ -63,11 +63,16 @@ function normalizePromptPaths(text, checkoutRoot) {
   }
   // Bare `<root>` (absolutePaths `--root "<root>"`, working directory line,
   // sandbox fence): keep a stable token so the surrounding structure survives.
+  // Replacement is boundary-aware: a longer sibling path that merely starts
+  // with the root (`/srv/repository` for root `/srv/repo`) is not a bare root
+  // and must survive untouched, in both separator forms.
   for (const root of orderedRoots) {
-    normalizedText = normalizedText.split(root).join('<checkoutRoot>');
-    const backslashRoot = root.split('/').join('\\');
-    if (backslashRoot !== root) {
-      normalizedText = normalizedText.split(backslashRoot).join('<checkoutRoot>');
+    const variants = [...new Set([root, root.split('/').join('\\')])];
+    for (const variant of variants) {
+      const escaped = variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      normalizedText = normalizedText.replace(
+        new RegExp(`(^|[^A-Za-z0-9._-])${escaped}(?![A-Za-z0-9._-])`, 'g'),
+        '$1<checkoutRoot>');
     }
   }
   return normalizedText;
