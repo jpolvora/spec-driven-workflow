@@ -7,7 +7,7 @@ sourceIssue: 197
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/197
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs
