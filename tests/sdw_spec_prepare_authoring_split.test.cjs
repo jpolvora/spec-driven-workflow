@@ -132,6 +132,38 @@ test('00131 AC1: new preserves each free-text checklist item verbatim in the Acc
   );
 });
 
+test('00131 AC1: numbered checklist items are preserved as sketch bullets on new and import surfaces', async (t) => {
+  const { tmpDir } = setupWorkspace();
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+
+  const created = createNewSpec([
+    'Numbered checklist draft',
+    '1. First numbered item',
+    '2) Second numbered item'
+  ].join('\n'), { root: tmpDir, title: 'Numbered checklist draft' });
+  assert.deepEqual(
+    sketchEntries(fs.readFileSync(created.filePath, 'utf8')),
+    ['First numbered item', 'Second numbered item'],
+    'new preserves numbered items (list marker stripped, content kept) as sketch bullets'
+  );
+
+  const imported = await importRemoteSpec({
+    root: tmpDir,
+    provider: 'github',
+    id: '194',
+    scmProvider: providerFor({
+      title: 'Numbered checklist import',
+      description: 'Tracker checklist written as a numbered list.',
+      acceptanceCriteria: ['1. First numbered item', '2. Second numbered item']
+    })
+  });
+  assert.deepEqual(
+    sketchEntries(fs.readFileSync(imported.filePath, 'utf8')),
+    ['First numbered item', 'Second numbered item'],
+    'import strips the numbered marker the same way, so both surfaces render identical sketches'
+  );
+});
+
 test('00131 AC1: repeated preparation of the same source stays byte-identical in the sketch', async (t) => {
   const { tmpDir } = setupWorkspace();
   t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
@@ -155,24 +187,27 @@ test('00131 AC1: repeated preparation of the same source stays byte-identical in
   assert.deepEqual(secondSketch, firstSketch, 're-import is deterministic for identical source input');
 });
 
-test('00131 AC2: sdw-spec documentation dispatches acceptance authoring to the configured refine model', () => {
-  const docs = [
-    path.join(REPO_ROOT, 'skills', 'sdw-spec', 'SKILL.md'),
-    path.join(REPO_ROOT, 'skills', 'sdw-spec', 'references', 'spec_standard.md')
-  ].map((file) => fs.readFileSync(file, 'utf8'));
+test('00131 AC2: sdw-spec SKILL.md Step 2 dispatches acceptance authoring to the configured refine model', () => {
+  const skill = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-spec', 'SKILL.md'), 'utf8');
+  const stepStart = skill.indexOf('2. **Author or Import New Specification**');
+  const stepEnd = skill.indexOf('3. **Grill', stepStart);
+  assert.ok(stepStart >= 0 && stepEnd > stepStart, 'SKILL.md Step 2 (import/new preparation) is locatable');
+  const step2 = skill.slice(stepStart, stepEnd);
 
-  const dispatching = docs.filter((doc) =>
-    /\brefine\b/i.test(doc) &&
-    /llmConfig/i.test(doc) &&
-    /\bauthor(?:ing|ed|s)?\b/i.test(doc) &&
-    /\b(?:dispatch|subagent)\b/i.test(doc) &&
-    /spec_standard\.md/.test(doc) &&
-    /Acceptance sketch/.test(doc)
-  );
-  assert.ok(
-    dispatching.length > 0,
-    'sdw-spec must instruct the host agent to dispatch acceptance-criteria authoring to the llmConfig refine role, pointed at references/spec_standard.md and the prepared Acceptance sketch'
-  );
+  assert.match(step2, /\bdispatch\w*\b/i, 'Step 2 must instruct the host to dispatch authoring');
+  assert.match(step2, /\brefine\b/i, 'Step 2 must name the llmConfig refine role');
+  assert.match(step2, /llmConfig/, 'Step 2 must reference llmConfig for the refine model/effort');
+  assert.match(step2, /\bauthor(?:s|ing|ed)?\b/i, 'Step 2 must describe authoring work');
+  assert.match(step2, /spec_standard\.md/, 'Step 2 must point the author at references/spec_standard.md');
+  assert.match(step2, /Acceptance sketch/, 'Step 2 must name the prepared Acceptance sketch');
+
+  const doneWhen = step2.split('\n').find((line) => line.includes('Done when:'));
+  assert.ok(doneWhen, 'Step 2 carries a Done-when gate');
+  assert.match(doneWhen, /refine authoring completed/i, 'Done-when requires refine authoring completed');
+  assert.match(doneWhen, /validate_spec\.cjs --mode=authoring/, 'Done-when requires authoring validation');
+  assert.match(doneWhen, /PASS.*only/i, 'Done-when records registry PASS only after validation');
+  assert.match(doneWhen, /FAIL/, 'Done-when keeps the prepared draft at FAIL until then');
+  assert.match(doneWhen, /Acceptance sketch/, 'Done-when keeps the verbatim sketch until authoring completes');
 });
 
 test('00131 AC3: preparation records FAIL and only authoring validation earns a PASS', async (t) => {
@@ -379,4 +414,8 @@ test('00131 AC1: synthesizeCanonicalSpec emits an Acceptance sketch instead of E
 
   assert.deepEqual(sketchEntries(content), CHECKLIST);
   assert.doesNotMatch(content, /^- AC\d+:/m, 'the canonical template no longer synthesizes AC lines from the checklist');
+  assert.ok(
+    content.includes('- Candidate F gated by prototype or desk check: records the decision and the fallback\n\n## Acceptance Criteria'),
+    'a blank line separates the Acceptance sketch from the Acceptance Criteria heading'
+  );
 });

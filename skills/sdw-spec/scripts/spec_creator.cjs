@@ -40,8 +40,10 @@ function slugify(text) {
 // Spec 00131: preparation preserves each source checklist item verbatim in
 // the Acceptance sketch. Turning checklist text into EARS criteria is
 // authoring work for the configured refine model, never string synthesis:
-// strip only the list marker (bullet, checkbox, AC-number prefix) a provider
-// or free-text input may carry, and keep the item text itself untouched.
+// strip only the list marker (bullet, numbered, checkbox, AC-number prefix)
+// a provider or free-text input may carry, and keep the item text itself
+// untouched. This is the single place markers are stripped, so the `new`
+// and import surfaces render the same checklist identically.
 function sketchItems(acceptanceCriteria) {
   if (!Array.isArray(acceptanceCriteria)) return [];
   const items = [];
@@ -51,9 +53,12 @@ function sketchItems(acceptanceCriteria) {
       const trimmed = line.trim();
       const hadBullet = /^[-*+]\s+/.test(trimmed);
       let item = trimmed.replace(/^[-*+]\s+/, '');
-      // A checkbox marker is list syntax only after a bullet ("- [ ] ...");
-      // a bare "[ ] ..." item is source text and stays verbatim.
-      if (hadBullet) item = item.replace(/^\[[ xX]\]\s+/, '');
+      const hadNumbered = /^\d+[.)]\s+/.test(item);
+      item = item.replace(/^\d+[.)]\s+/, '');
+      // A checkbox marker is list syntax only after a bullet or number
+      // ("- [ ] ..." / "1. [ ] ..."); a bare "[ ] ..." item is source text
+      // and stays verbatim.
+      if (hadBullet || hadNumbered) item = item.replace(/^\[[ xX]\]\s+/, '');
       item = item.replace(/^AC\d+:\s*/i, '').trim();
       if (item) items.push(item);
     }
@@ -156,7 +161,7 @@ Establish deterministic architectural standards, test criteria, and automated ve
 ${priorWorkSweep}
 ## Acceptance sketch
 
-${sketchLines.join('\n')}
+${sketchLines.length > 0 ? sketchLines.join('\n') + '\n' : ''}
 ## Acceptance Criteria
 ${invariantsSection}
 ## Notes
@@ -214,13 +219,12 @@ function createNewSpec(inputText, options = {}) {
   const rawSlug = options.slug || slugify(title);
   const slug = `${prefix}-${rawSlug.replace(/^\d{5}-/, '')}`;
 
-  // Extract raw criteria or bullets if present
+  // Extract raw list items if present. Markers are stripped later, in one
+  // place, by sketchItems (shared with the import surface).
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-  const bullets = lines.filter(l => /^[-*+]\s+/.test(l) || /^AC\d+:\s*/i.test(l));
+  const bullets = lines.filter(l => /^[-*+]\s+/.test(l) || /^\d+[.)]\s+/.test(l) || /^AC\d+:\s*/i.test(l));
 
-  const criteria = bullets.length > 0
-    ? bullets.map(b => b.replace(/^[-*+]\s+/, '').replace(/^AC\d+:\s*/i, ''))
-    : [firstLine];
+  const criteria = bullets.length > 0 ? bullets : [firstLine];
 
   const specType = options.type ? String(options.type).trim().toLowerCase() : DEFAULT_TYPE;
   if (options.type && !SPEC_TYPES.includes(specType)) {
