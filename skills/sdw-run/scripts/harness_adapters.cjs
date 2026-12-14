@@ -112,6 +112,41 @@ function collectHarnessMatches(env, options = {}) {
   return matches;
 }
 
+// Every marker detection inspects, derived from the registry prefixes plus
+// the special env/fs markers collectHarnessMatches checks per adapter.
+function inspectedHarnessMarkers() {
+  const markers = [];
+  for (const entry of ADAPTER_REGISTRY) {
+    if (entry.id === 'generic') continue;
+    for (const prefix of entry.envPrefixes) markers.push(`${prefix}*`);
+    if (entry.id === 'antigravity') markers.push('~/.gemini/antigravity');
+    if (entry.id === 'dsh') {
+      markers.push('DSH_USER_AGENT_SUFFIX', 'DSH_HOME', '~/.dsh/profiles', '$DSH_HOME/profiles');
+    }
+    if (entry.id === 'muse') markers.push('~/.config/muse', '$XDG_CONFIG_HOME/muse');
+  }
+  return markers;
+}
+
+/**
+ * Diagnoses harness detection (spec 00133 AC3/AC4): the resolved adapter,
+ * every matching adapter with its matched markers in precedence order, and
+ * every marker detection inspected. Reads the same registry/matches as
+ * detectHarness, so the winner can never diverge from detection.
+ *
+ * @param {object} [env=process.env]
+ * @param {object} [options={}]
+ * @returns {{adapter: string, matches: Array<{adapter: string, markers: string[]}>, inspectedMarkers: string[]}}
+ */
+function diagnoseHarness(env = process.env, options = {}) {
+  const matches = collectHarnessMatches(env, options);
+  return {
+    adapter: matches.length > 0 ? matches[0].adapter : 'generic',
+    matches,
+    inspectedMarkers: inspectedHarnessMarkers()
+  };
+}
+
 /**
  * Detects the active runtime agent harness by inspecting environment variables and process markers (AC2).
  *
@@ -120,8 +155,7 @@ function collectHarnessMatches(env, options = {}) {
  * @returns {string} One of the canonical adapter ids in ADAPTER_REGISTRY
  */
 function detectHarness(env = process.env, options = {}) {
-  const matches = collectHarnessMatches(env, options);
-  return matches.length > 0 ? matches[0].adapter : 'generic';
+  return diagnoseHarness(env, options).adapter;
 }
 
 // Spec 00080 AC3: map dispatch task roles to llmConfig roles.
@@ -369,6 +403,7 @@ module.exports = {
   ADAPTER_ALIASES,
   resolveCanonicalAdapter,
   detectHarness,
+  diagnoseHarness,
   formatDispatch,
   formatConfirmation,
   followUpRootFlag
