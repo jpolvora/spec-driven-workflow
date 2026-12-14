@@ -7,7 +7,7 @@ sourceIssue: 193
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/193
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — sdw-retro: session transcript finder misses the current OpenCode session (roots exclude the opencode data directory)
