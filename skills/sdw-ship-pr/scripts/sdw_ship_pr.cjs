@@ -289,14 +289,43 @@ function buildPrTitle({ explicit, specSlug, specTitle, head, base, commits }) {
   return `feat(${head}): ${first}${suffix}`.slice(0, 120);
 }
 
-function buildPrBody({ explicit, specSlug, specTitle, head, base, commits, files, config, issueLink }) {
+const TURBO_DISCLOSURE = 'Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.';
+
+function stepSkippedWithReason(state, step) {
+  const stepObj = state && state.steps && state.steps[step];
+  return Boolean(stepObj && stepObj.status === 'skipped' && stepObj.output
+    && String(stepObj.output.reason || '').toLowerCase().includes('turbo'));
+}
+
+function isTurboRunState(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (state.mode === 'turbo') return true;
+  return stepSkippedWithReason(state, 5);
+}
+
+function readRunTurboFlag(projectRoot, runId, specSlug, config) {
+  if (!runId) return false;
+  try {
+    const stateFile = locateStateFile(projectRoot, runId, specSlug, config || {});
+    if (!stateFile) return false;
+    return isTurboRunState(JSON.parse(fs.readFileSync(stateFile, 'utf8')));
+  } catch (e) {
+    return false;
+  }
+}
+
+function buildPrBody({ explicit, specSlug, specTitle, head, base, commits, files, config, issueLink, turbo }) {
   const closingKeyword = issueLink && issueLink.present ? issueLink.keyword : null;
   // Spec 00080 AC7: an explicit body keeps its content and gains the resolved
   // closing reference, appended once.
-  if (explicit) return appendClosingKeyword(explicit, closingKeyword);
+  if (explicit) {
+    const withTurbo = turbo ? `${explicit}\n\n## Turbo delivery\n${TURBO_DISCLOSURE}` : explicit;
+    return appendClosingKeyword(withTurbo, closingKeyword);
+  }
   if ((!commits || commits.length === 0) && (!files || files.length === 0)) {
     const fallback = specSlug ? `Automated delivery for specification ${specSlug}.` : `Automated delivery pull request.`;
-    return appendClosingKeyword(fallback, closingKeyword);
+    const withTurbo = turbo ? `${fallback}\n\n## Turbo delivery\n${TURBO_DISCLOSURE}` : fallback;
+    return appendClosingKeyword(withTurbo, closingKeyword);
   }
   const lines = [];
   lines.push('## Summary');
@@ -304,6 +333,11 @@ function buildPrBody({ explicit, specSlug, specTitle, head, base, commits, files
   if (specSlug) lines.push(`- Spec: \`${specSlug}\`${specTitle ? ` — ${specTitle}` : ''}`);
   lines.push(`- Commits: ${commits.length}`);
   lines.push(`- Files changed: ${files.length}`);
+  if (turbo) {
+    lines.push('');
+    lines.push('## Turbo delivery');
+    lines.push(TURBO_DISCLOSURE);
+  }
   if (closingKeyword) lines.push('', closingKeyword);
   lines.push('');
   if (commits.length > 0) {
@@ -700,6 +734,9 @@ function evaluateRunStateGate(projectRoot, runId, specSlug, config = {}, options
     scoreMin: null,
     steps: {},
     codeReviewRequired: Boolean(options.scmCodeReviewEnabled),
+    turbo: false,
+    turboSatisfied: false,
+    scoreResult: null,
     passed: false,
     reason: null
   };
@@ -735,14 +772,28 @@ function evaluateRunStateGate(projectRoot, runId, specSlug, config = {}, options
   gate.score = Number.isFinite(Number(state.score)) ? Number(state.score) : null;
   gate.scoreMin = Number.isFinite(Number(config.scoreMin)) ? Number(config.scoreMin) : 9;
 
+  gate.turbo = isTurboRunState(state);
+  const turboScoreSatisfied = gate.turbo && stepSkippedWithReason(state, 5);
+  const turboReviewSkipped = gate.turbo && stepSkippedWithReason(state, 7);
+  gate.turboSatisfied = turboScoreSatisfied;
+
   const failures = [];
   if (gate.steps[4] !== 'completed') failures.push(`step 4 is "${gate.steps[4] || 'missing'}" (expected "completed")`);
   if (gate.steps[6] !== 'completed') failures.push(`step 6 is "${gate.steps[6] || 'missing'}" (expected "completed")`);
-  if (gate.codeReviewRequired && gate.steps[7] !== 'completed') {
+  if (gate.codeReviewRequired && gate.steps[7] !== 'completed' && !turboReviewSkipped) {
     failures.push(`step 7 is "${gate.steps[7] || 'missing'}" (expected "completed" because code review is enabled)`);
   }
-  if (gate.score === null) failures.push(`run score is missing (scoreMin ${gate.scoreMin})`);
-  else if (gate.score < gate.scoreMin) failures.push(`run score ${gate.score} is below scoreMin ${gate.scoreMin}`);
+  if (turboScoreSatisfied) {
+    gate.scoreResult = 'turbo-satisfied';
+  } else if (gate.score === null) {
+    gate.scoreResult = 'missing';
+    failures.push(`run score is missing (scoreMin ${gate.scoreMin})`);
+  } else if (gate.score < gate.scoreMin) {
+    gate.scoreResult = 'below-minimum';
+    failures.push(`run score ${gate.score} is below scoreMin ${gate.scoreMin}`);
+  } else {
+    gate.scoreResult = 'passed';
+  }
 
   gate.passed = failures.length === 0;
   gate.reason = gate.passed ? null : failures.join('; ');
@@ -1218,7 +1269,8 @@ async function runShipPr(options = {}, customExecutor = null) {
   const title = buildPrTitle({ explicit: options.title, specSlug, specTitle, head, base, commits: branchCommits });
   const body = buildPrBody({
     explicit: options.body, specSlug, specTitle, head, base,
-    commits: branchCommits, files: branchFiles, config, issueLink
+    commits: branchCommits, files: branchFiles, config, issueLink,
+    turbo: readRunTurboFlag(projectRoot, options.runId, specSlug, config)
   });
 
   const pushDelivery = options.push || Boolean(config.pushDelivery);
@@ -1451,8 +1503,13 @@ async function runShipPr(options = {}, customExecutor = null) {
       report.runStateGate = runStateGate;
       if (runStateGate.passed) {
         const stepsLabel = runStateGate.codeReviewRequired ? 'step 4, step 6 and step 7' : 'step 4 and step 6';
-        log(`[sdw-ship-pr] Run-state gate passed: ${stepsLabel} completed, score ${runStateGate.score} >= scoreMin ${runStateGate.scoreMin}.`);
-        boardRow('runState', 'pass', `${stepsLabel} completed; score ${runStateGate.score} >= scoreMin ${runStateGate.scoreMin}`);
+        if (runStateGate.turboSatisfied) {
+          log('[sdw-ship-pr] Run-state gate passed: step 4 and step 6 completed; score check turbo-satisfied (Step 5 skipped: turbo).');
+          boardRow('runState', 'pass', 'step 4 and step 6 completed; score check turbo-satisfied (Step 5 skipped: turbo)');
+        } else {
+          log(`[sdw-ship-pr] Run-state gate passed: ${stepsLabel} completed, score ${runStateGate.score} >= scoreMin ${runStateGate.scoreMin}.`);
+          boardRow('runState', 'pass', `${stepsLabel} completed; score ${runStateGate.score} >= scoreMin ${runStateGate.scoreMin}`);
+        }
       } else {
         warn(`[sdw-ship-pr] Run-state gate failed: ${runStateGate.reason}.`);
         failGate('runState', `run-state gate failed for "${options.runId}": ${runStateGate.reason}`);
@@ -2903,6 +2960,9 @@ module.exports = {
   appendClosingKeyword,
   buildPrTitle,
   buildPrBody,
+  isTurboRunState,
+  stepSkippedWithReason,
+  TURBO_DISCLOSURE,
   buildDefaultFixerCommand,
   syncWorkBranchAfterMerge,
   cleanupFeatureBranchAfterMerge,

@@ -41,6 +41,7 @@
   "autoResolveGaps": true,
   "securityChecksEnabled": true,
   "useWorktrees": false,
+  "turboBatch": "off",
   "useFeatureBranches": true,
   "branching": {
     "strategy": "gitflow",

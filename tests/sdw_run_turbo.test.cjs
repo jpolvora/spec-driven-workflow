@@ -1,0 +1,359 @@
+'use strict';
+
+// Spec 00142: sdw-run --turbo short path. Covers the recorded mode lock, the
+// size guardrail at the Step 3 slot, Step 2-lite, the evidence-completeness
+// gate, submit refusals, dry-run planning, and the ship-pr turbo gate.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { execSync } = require('child_process');
+
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
+const { installJudgeEnv } = require('./fixtures/judge_env.cjs');
+
+installJudgeEnv();
+
+function specWithAcs(slug, acs) {
+  const lines = acs.map((ac, i) => `- AC${i + 1}: ${ac}`);
+  return `---\nslug: ${slug}\n---\n# ${slug}\n\n## Description\n\nExercises the turbo short path.\n\n## Acceptance Criteria\n\n${lines.join('\n')}\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|----------------|-------------|---------------------|\n| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |\n`;
+}
+
+const SMALL_SPEC = specWithAcs('turbo-demo', [
+  'The system shall store a greeting in `src/app.cjs`.',
+  'The system shall read the greeting from `src/app.cjs`.',
+  'The system shall print the greeting from `src/app.cjs`.'
+]);
+
+function setupRepo(specContent) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-turbo-'));
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.writeFileSync(path.join(specsDir, 'turbo-demo.md'), specContent);
+  fs.writeFileSync(path.join(root, 'src', 'app.cjs'), '// baseline\n');
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+  execSync('git add .sdw src', { cwd: root, stdio: 'ignore' });
+  execSync('git commit -qm "baseline"', { cwd: root, stdio: 'ignore' });
+  return root;
+}
+
+function captureLogs(fn) {
+  const logs = [];
+  const origLog = console.log;
+  const origErr = console.error;
+  console.log = (...args) => logs.push(args.join(' '));
+  console.error = (...args) => logs.push(args.join(' '));
+  try {
+    return { result: fn(), logs };
+  } finally {
+    console.log = origLog;
+    console.error = origErr;
+  }
+}
+
+function writeEvidence(root, runId, evidence) {
+  const evidencePath = path.join(root, `${runId}.evidence.json`);
+  fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2), 'utf8');
+  return evidencePath;
+}
+
+test('AC9/flags: parseArgs records --turbo, --turbo-forced, and --turbo-auto; legacy states read as full', () => {
+  const parsed = sdwRun.parseArgs(['run', 'spec.md', '--turbo', '--turbo-auto']);
+  assert.equal(parsed.turbo, true);
+  assert.equal(parsed.turboForced, false);
+  assert.equal(parsed.turboAuto, true);
+  assert.equal(sdwRun.parseArgs(['resume']).turbo, false);
+  assert.equal(sdwRun.runModeOf({}), 'full', 'legacy state without a mode reads as full');
+  assert.equal(sdwRun.runModeOf({ mode: 'turbo' }), 'turbo');
+  assert.deepEqual(sdwRun.turboGuardrailVerdict(15, 6), { pass: true, acCount: 15, targetFileCount: 6, acLimit: 15, targetFileLimit: 6 });
+  assert.equal(sdwRun.turboGuardrailVerdict(16, 6).pass, false);
+  assert.equal(sdwRun.turboGuardrailVerdict(15, 7).pass, false);
+});
+
+test('AC2/AC4: a turbo run records Steps 3/5/7 skipped with one synthetic task and Step 2-lite resolutions', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, 'turbo dispatch pauses like a full run');
+
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.mode, 'turbo', 'mode recorded at creation');
+    assert.equal(state.steps[3].status, 'skipped');
+    assert.equal(state.steps[3].output.reason, 'turbo');
+    assert.equal(state.steps[3].output.guardrail, 'pass');
+    assert.equal(state.dagTasks.length, 1);
+    assert.equal(state.dagTasks[0].id, 'task-turbo');
+    assert.deepEqual(state.dagTasks[0].coveredAcs, ['AC1', 'AC2', 'AC3']);
+    assert.equal(state.steps[4].dispatch.activeTaskId, 'task-turbo');
+    assert.equal(state.worktrees.length, 0, 'turbo creates no per-task worktrees');
+
+    // Step 2-lite: gaps auto-resolved with recorded defaults, blueprint kept.
+    const gapsResolved = (state.steps[2].output.gapsResolved || []);
+    assert.ok(gapsResolved.length > 0, 'minimal spec has decision gaps');
+    for (const gap of gapsResolved) assert.ok(gap.chosenOption, `gap ${gap.dimension} records a default`);
+    assert.ok(Array.isArray(state.steps[2].output.blueprint.targetFiles));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC4: turbo with --interactive keeps the grilling pause', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      interactive: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 3, 'interactive turbo pauses at the grilling gate');
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[2].status, 'paused_grilling_gate');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC3: turbo over 15 acceptance criteria refuses at Step 3 before dispatch, naming counts and remedy', () => {
+  const acs = Array.from({ length: 16 }, (_, i) => `The system shall handle case ${i + 1} in \`src/app.cjs\`.`);
+  const root = setupRepo(specWithAcs('turbo-demo', acs));
+  try {
+    const { result, logs } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 1);
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.mode, 'turbo', 'mode stays locked on refusal');
+    assert.equal(state.steps[3].status, 'failed');
+    assert.equal(state.steps[3].output.turboIneligible, true);
+    assert.equal(state.steps[3].output.acCount, 16);
+    assert.equal(state.dagTasks.length, 0, 'no synthetic task is dispatched');
+    assert.match(logs.join('\n'), /Turbo refused/);
+    assert.match(logs.join('\n'), /16 acceptance criteria \(limit 15\)/);
+    assert.match(logs.join('\n'), /new full run/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC3: turbo over 6 resolved target files refuses naming the file count', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', [
+    'The system shall update `src/a.cjs`, `src/b.cjs`, `src/c.cjs`, and `src/d.cjs`.',
+    'The system shall update `src/e.cjs`, `src/f.cjs`, and `src/g.cjs`.'
+  ]));
+  try {
+    const { result, logs } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 1);
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[3].output.targetFileCount, 7);
+    assert.match(logs.join('\n'), /7 resolved target files \(limit 6\)/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC5/AC6: turbo evidence gate rejects missing and unresolvable pointers before checkpoint, then accepts complete pointers', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    const state = stateManager.findLatestRunState(root);
+    const runId = state.runId;
+    fs.appendFileSync(path.join(root, 'src', 'app.cjs'), '// turbo work\n');
+    const base = {
+      taskId: 'task-turbo',
+      status: 'success',
+      acIds: ['AC1', 'AC2', 'AC3'],
+      filesChanged: ['src/app.cjs'],
+      tests: [],
+      summary: 'turbo implementation'
+    };
+
+    const missing = captureLogs(() => sdwRun.cmdTaskFinish({
+      root, runId, taskId: 'task-turbo',
+      evidencePath: writeEvidence(root, runId, { ...base })
+    }));
+    assert.equal(missing.result, 1, 'evidence without acEvidence rejects');
+    assert.match(missing.logs.join('\n'), /AC1, AC2, AC3/);
+    let after = stateManager.loadRunState(root, runId);
+    assert.equal(after.steps[4].dispatch.activeTaskId, 'task-turbo', 'task stays dispatched');
+
+    const badPointer = captureLogs(() => sdwRun.cmdTaskFinish({
+      root, runId, taskId: 'task-turbo',
+      evidencePath: writeEvidence(root, runId, {
+        ...base,
+        acEvidence: { AC1: 'src/app.cjs', AC2: 'src/missing.cjs', AC3: 'src/app.cjs::work' }
+      })
+    }));
+    assert.equal(badPointer.result, 1, 'unresolvable pointer rejects');
+    assert.match(badPointer.logs.join('\n'), /AC2/);
+    after = stateManager.loadRunState(root, runId);
+    assert.equal(after.steps[4].dispatch.activeTaskId, 'task-turbo', 'task still dispatched after rejection');
+    const tags = execSync('git tag --list', { cwd: root, encoding: 'utf8' }).trim();
+    assert.equal(tags, '', 'no checkpoint tag was created for rejected evidence');
+
+    const accepted = captureLogs(() => sdwRun.cmdTaskFinish({
+      root, runId, taskId: 'task-turbo',
+      evidencePath: writeEvidence(root, runId, {
+        ...base,
+        acEvidence: { AC1: 'src/app.cjs', AC2: 'src/app.cjs::work', AC3: 'src/app.cjs:2' }
+      })
+    }));
+    assert.equal(accepted.result, 0, 'complete resolvable pointers accept');
+    const done = stateManager.loadRunState(root, runId);
+    assert.equal(done.steps[4].tasks['task-turbo'].status, 'completed');
+    assert.deepEqual(done.steps[4].tasks['task-turbo'].acEvidence.AC2, 'src/app.cjs::work');
+    assert.ok(done.steps[4].tasks['task-turbo'].checkpointTag, 'checkpoint saved like the full path');
+    assert.equal(done.steps[4].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC10: score submit and review submit refuse on a turbo run', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    const state = stateManager.findLatestRunState(root);
+    const score = captureLogs(() => sdwRun.cmdScoreSubmit({ root, runId: state.runId, verdictPath: 'verdict.json' }));
+    assert.equal(score.result, 1);
+    assert.match(score.logs.join('\n'), /Step 5.*skipped/i);
+    const review = captureLogs(() => sdwRun.cmdReviewSubmit({ root, runId: state.runId, reportPath: 'report.json' }));
+    assert.equal(review.result, 1);
+    assert.match(review.logs.join('\n'), /Step 7.*skipped/i);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC9: --turbo on resume of a full run refuses without mutating state', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      segregateTests: false
+    }));
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.mode, 'full');
+    const stateFile = stateManager.getStateFilePath(root, state.runId);
+    const before = fs.readFileSync(stateFile, 'utf8');
+    const { result, logs } = captureLogs(() => sdwRun.cmdResume({ root, runId: state.runId, turbo: true }));
+    assert.equal(result, 1);
+    assert.match(logs.join('\n'), /recorded mode "full"/);
+    assert.equal(fs.readFileSync(stateFile, 'utf8'), before, 'no state mutation on refusal');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC11: dry-run with --turbo prints the short-path plan and preliminary guardrail verdict', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const capture = (specRel, slug) => {
+    const logs = [];
+    const orig = console.log;
+    console.log = (...args) => logs.push(args.join(' '));
+    try {
+      const code = sdwRun.printRunDryRunPlan({
+        targetRoot: repoRoot,
+        resolvedSpec: path.join(repoRoot, specRel),
+        specSlug: slug,
+        config: {},
+        options: { turbo: true }
+      });
+      return { code, output: logs.join('\n') };
+    } finally {
+      console.log = orig;
+    }
+  };
+
+  const refused = capture('.sdw/specs/00142-feat-sdw-run-turbo-short-path-skips-dag-.md', '00142-feat-sdw-run-turbo-short-path-skips-dag-');
+  assert.equal(refused.code, 0);
+  assert.match(refused.output, /3 dag_generation \(skipped: turbo\)/);
+  assert.match(refused.output, /5 scoring \(skipped: turbo\)/);
+  assert.match(refused.output, /7 code_review \(skipped: turbo\)/);
+  assert.match(refused.output, /8 pr_preparation \(retained/);
+  assert.match(refused.output, /18 acceptance criteria \(limit 15\) -> refuse/);
+
+  const passing = capture('.sdw/specs/00040-sdw-branching-strategy.md', '00040-sdw-branching-strategy');
+  assert.equal(passing.code, 0);
+  assert.match(passing.output, /Turbo guardrail \(preliminary\): \d+ acceptance criteria \(limit 15\) -> pass/);
+});
+
+test('AC8/AC13: ship-pr gate passes a recorded turbo Step 5 skip as turbo-satisfied and the PR body discloses the waiver', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-turbo-ship-'));
+  try {
+    const stateDir = path.join(root, '.sdw', 'state');
+    fs.mkdirSync(stateDir, { recursive: true });
+    const turboState = {
+      runId: 'run-turbo',
+      specSlug: 'turbo-demo',
+      mode: 'turbo',
+      score: null,
+      steps: {
+        4: { status: 'completed' },
+        5: { status: 'skipped', output: { reason: 'turbo' } },
+        6: { status: 'completed' },
+        7: { status: 'skipped', output: { reason: 'turbo' } }
+      }
+    };
+    fs.writeFileSync(path.join(stateDir, 'run-turbo.state.json'), JSON.stringify(turboState), 'utf8');
+    const gate = sdwShipPr.evaluateRunStateGate(root, 'run-turbo', 'turbo-demo', { scoreMin: 9 }, { scmCodeReviewEnabled: true });
+    assert.equal(gate.passed, true, 'turbo-satisfied score and turbo-skipped review pass');
+    assert.equal(gate.turboSatisfied, true);
+    assert.equal(gate.scoreResult, 'turbo-satisfied');
+
+    const fullState = { ...turboState, runId: 'run-full', mode: 'full', steps: { 4: { status: 'completed' }, 5: { status: 'pending' }, 6: { status: 'completed' }, 7: { status: 'completed' } } };
+    delete fullState.score;
+    fs.writeFileSync(path.join(stateDir, 'run-full.state.json'), JSON.stringify(fullState), 'utf8');
+    const fullGate = sdwShipPr.evaluateRunStateGate(root, 'run-full', 'turbo-demo', { scoreMin: 9 }, { scmCodeReviewEnabled: false });
+    assert.equal(fullGate.passed, false, 'full run with missing score still fails');
+    assert.equal(fullGate.scoreResult, 'missing');
+
+    const body = sdwShipPr.buildPrBody({
+      specSlug: 'turbo-demo', head: 'feature/x', base: 'develop',
+      commits: [{ short: 'abc', subject: 'feat: x', author: 'me', date: 'now' }],
+      files: ['src/app.cjs'], config: {}, turbo: true
+    });
+    assert.match(body, /Turbo delivery: judge scoring \(Step 5\) and local code review \(Step 7\) were skipped/);
+    assert.match(body, /not a passed review/);
+    const fullBody = sdwShipPr.buildPrBody({
+      specSlug: 'turbo-demo', head: 'feature/x', base: 'develop',
+      commits: [{ short: 'abc', subject: 'feat: x', author: 'me', date: 'now' }],
+      files: ['src/app.cjs'], config: {}
+    });
+    assert.doesNotMatch(fullBody, /Turbo delivery/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

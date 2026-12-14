@@ -21,6 +21,7 @@ Orchestrates spec execution from input requirement to delivery commit, automated
 
 - `run <specPath>`: Executes the full 8-step workflow pipeline for one specification.
 - `run <specPath> --dry-run`: Validates the specification and prints the execution plan; executes nothing and writes no state.
+- `run <specPath> --turbo`: Explicit short path for one specification: skips Steps 3, 5, and 7 (see Turbo Short Path below); Step 8 runs verbatim.
 - `run <specPath> --second-pass` (alias `--refine`): Refines an already implemented specification: audits how it was delivered, fills acceptance criteria that are missing or drifted from the spec, then applies clear simplification or quality gains. Writes a `{slug}-refine.md` report, commits only when the pass changed code, and runs Step 8 only when that commit exists. Producing no change is valid only when every criterion already holds and no drift remains.
 - `run <specPath> --sandbox`: Executes the whole pipeline against an isolated local clone of `HEAD`; never pushes or opens a pull request.
 - `sandbox list`: Lists isolated sandboxes with status, branch, and age.
@@ -51,6 +52,14 @@ Orchestrates spec execution from input requirement to delivery commit, automated
 - No code change: Steps 5-8 are `skipped`, the refinement report is written, and the command exits `0` with `refineOutcome: "no-change"`. This is honest only when every criterion already holds and no drift remains.
 - Code change: scoring, review, and shipping run normally. The commit is `refine({slug}): second pass refinement`, and shipping runs only because that commit exists.
 - Model selection: Honor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.
+
+## Turbo Short Path (`--turbo`)
+
+- Explicit per-run waiver of Steps 3, 5, and 7 only; the full eight steps remain the default and urgency wording never selects turbo. Mode locks at creation (`state.mode`), resume inherits it, legacy states without a mode read as `full`, and a mismatched `--turbo` on resume refuses.
+- Step 2-lite: gaps auto-resolve with recorded defaults unless `--interactive` restores the grilling pause; the blueprint still drives target resolution.
+- Size guardrail at the Step 3 slot: refuses turbo above 15 ACs or 6 resolved target files (naming counts; remedy is a new full run or a split spec). One synthetic task (`task-turbo`) covers the whole specification with fail-closed declared targets and no slug fallback; no per-task worktrees unless `--worktrees` is explicit.
+- Evidence-completeness gate replaces the judge's coverage check: `task finish` evidence must map every AC in `acEvidence` to an existing project-relative file (optional `::test` or `:line`) or acceptance rejects before the checkpoint commit, naming uncovered ACs.
+- Steps 5 and 7 record skipped with reason `turbo`; `score submit` and `review submit` refuse on turbo runs. Step 8, tests, security, and gates run unchanged; `sdw-ship-pr` passes the recorded Step 5 skip as turbo-satisfied, and the PR body plus delivery report disclose that review is delegated to CI. Batch selection lives in `sdw-batch` (`turboBatch` plus batch `--turbo`); an `auto` item exceeding the guardrail at Step 3 falls back to full in-run, forced items record bypassed warnings.
 
 ## Dry Run vs Sandbox
 

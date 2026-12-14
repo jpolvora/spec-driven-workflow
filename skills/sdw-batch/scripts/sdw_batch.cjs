@@ -19,6 +19,7 @@ Options:
   --continue-on-error     Continue the queue when a specification fails
   --auto-merge            Await pull-request merge between specs (default: automation.autoMerge)
   --no-auto-merge         Advance on run completion even with an open pull request
+  --turbo                 Force every item onto the sdw-run turbo short path (overrides turboBatch config)
   --no-sync               Skip sdw-spec sync after a completed specification
   --dry-run               Validate the specification list and print the plan only
   --json                  Print the manifest as JSON
@@ -31,7 +32,8 @@ function parseArgs(argv) {
     batchId: null,
     root: null,
     json: false,
-    dryRun: false
+    dryRun: false,
+    turbo: false
   };
   const positional = [];
   for (let i = 0; i < argv.length; i += 1) {
@@ -41,6 +43,7 @@ function parseArgs(argv) {
     else if (arg === '--auto-merge') options.autoMerge = true;
     else if (arg === '--no-auto-merge') options.autoMerge = false;
     else if (arg === '--no-sync') options.noSync = true;
+    else if (arg === '--turbo') options.turbo = true;
     else if (arg === '--dry-run') options.dryRun = true;
     else if (arg === '--root') options.root = argv[++i];
     else if (arg.startsWith('--root=')) options.root = arg.slice(7);

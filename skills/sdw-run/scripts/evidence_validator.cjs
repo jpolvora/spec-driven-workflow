@@ -312,10 +312,78 @@ function validateEvidenceFile(evidenceFilePath, options = {}) {
   };
 }
 
+/**
+ * Turbo evidence-completeness gate (spec 00142 AC5): the deterministic
+ * replacement for the judge's coverage check in turbo mode. Every acceptance
+ * criterion needs a non-empty `acEvidence[acId]` pointer to an existing
+ * project-relative file, optionally suffixed with `::testName` or `:line`.
+ * Returns the uncovered criterion ids; an empty list means complete.
+ */
+function turboPointerFile(pointer) {
+  let value = String(pointer || '').trim();
+  if (value.includes('::')) value = value.split('::')[0];
+  else {
+    const lineMatch = value.match(/^(.*):(\d+)$/);
+    if (lineMatch) value = lineMatch[1];
+  }
+  return value.replace(/\\/g, '/').replace(/^\.\//, '');
+}
+
+function validateTurboEvidenceCompleteness(evidence, specAcs, projectRoot) {
+  const root = projectRoot ? path.resolve(projectRoot) : process.cwd();
+  const ids = [];
+  if (Array.isArray(specAcs)) {
+    for (const ac of specAcs) {
+      const id = typeof ac === 'string' ? ac.trim() : (ac && typeof ac.id === 'string' ? ac.id.trim() : '');
+      if (id) ids.push(id);
+    }
+  }
+  const acEvidence = evidence && typeof evidence === 'object' && evidence.acEvidence && typeof evidence.acEvidence === 'object' && !Array.isArray(evidence.acEvidence)
+    ? evidence.acEvidence
+    : {};
+  const uncovered = [];
+  const pointers = {};
+  for (const id of ids) {
+    const raw = acEvidence[id];
+    if (typeof raw !== 'string' || !raw.trim()) {
+      uncovered.push(id);
+      continue;
+    }
+    const file = turboPointerFile(raw);
+    const segments = file.split('/');
+    const invalid = !file
+      || path.isAbsolute(file)
+      || /^[a-zA-Z]:/.test(file)
+      || segments.includes('..')
+      || segments[0] === '.git';
+    let resolves = false;
+    if (!invalid) {
+      try {
+        resolves = fs.statSync(path.resolve(root, file)).isFile();
+      } catch (e) {
+        resolves = false;
+      }
+    }
+    if (!resolves) {
+      uncovered.push(id);
+      continue;
+    }
+    pointers[id] = raw.trim();
+  }
+  return {
+    valid: uncovered.length === 0,
+    uncovered,
+    pointers,
+    required: ids
+  };
+}
+
 module.exports = {
   DEFAULT_TEST_PATTERNS,
   globToRegex,
   isTestFile,
   validateEvidence,
-  validateEvidenceFile
+  validateEvidenceFile,
+  turboPointerFile,
+  validateTurboEvidenceCompleteness
 };

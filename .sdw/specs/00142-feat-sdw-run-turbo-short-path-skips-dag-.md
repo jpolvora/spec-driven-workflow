@@ -4,10 +4,9 @@ slug: 00142-feat-sdw-run-turbo-short-path-skips-dag-
 title: "feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-14
 ---
-
 # Specification — feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off
 
 ## Description

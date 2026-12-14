@@ -77,6 +77,7 @@ When evaluating a user turn, the router applies four strict precedence tiers:
 - **Trigger Keywords**:
   - `orchestrate`, `orchestrator`, `implement spec`, `run spec`, `execute spec`, `workflow execution`
   - `resume run`, `sdw-run status`, `dag tasks`, `conformance score`, `delivery commit`
+  - `--turbo`, `turbo mode`, `turbo run`, `short path` (explicit turbo wording only; urgency wording never selects turbo)
   - `automated code review`, `review loop`, `remote push`, `pr preparation`
 - **Typical Prompts**:
   - "Start workflow to implement spec 00003-sdw-router-skill"

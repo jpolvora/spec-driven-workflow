@@ -1,0 +1,240 @@
+'use strict';
+
+// Spec 00142 AC14-AC17: sdw-batch turboBatch auto/on/off selection, the batch
+// --turbo override, manifest snapshotting, and invalid-value rejection.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+
+function writeSpec(root, name, slug, acCount, extraText = '') {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const acs = Array.from({ length: acCount }, (_, i) => `- AC${i + 1}: The system shall handle case ${i + 1}.`);
+  const file = path.join(specsDir, name);
+  fs.writeFileSync(file, `---\nslug: ${slug}\n---\n# ${slug}\n\n## Acceptance Criteria\n\n${acs.join('\n')}\n\n${extraText}\n`, 'utf8');
+  return file;
+}
+
+function writeConfig(root, config) {
+  const dir = path.join(root, '.sdw');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+}
+
+function writeRunnerState(root, runId, extra = {}) {
+  const stateDir = path.join(root, '.sdw', 'state');
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify({
+    runId,
+    status: 'completed',
+    specSlug: 'fixture',
+    deliveryCommit: 'abc123',
+    branch: 'develop',
+    ...extra
+  }, null, 2), 'utf8');
+}
+
+function setupRoot() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-turbo-'));
+}
+
+test('AC14-AC17: resolveBatchTurboDecision applies CLI over snapshot over absent default with spec-text counts', () => {
+  const root = setupRoot();
+  try {
+    fs.writeFileSync(path.join(root, 'target-a.cjs'), '// a\n');
+    fs.writeFileSync(path.join(root, 'target-b.md'), '# b\n');
+    const small = writeSpec(root, '00001-small.md', '00001-small', 3, 'Targets: `target-a.cjs` and `target-b.md`.');
+    const big = writeSpec(root, '00002-big.md', '00002-big', 16);
+    const config = { root };
+
+    const decide = (policy, spec) => queue.resolveBatchTurboDecision({
+      config,
+      manifest: { policy },
+      item: { spec: path.relative(root, spec) }
+    });
+
+    assert.equal(queue.countSpecAcceptanceCriteria(fs.readFileSync(small, 'utf8')), 3);
+    assert.equal(queue.countNamedExistingTargetFiles(fs.readFileSync(small, 'utf8'), root), 2);
+
+    const autoSmall = decide({ turboBatch: 'auto', turboBatchPresent: true }, small);
+    assert.deepEqual(
+      { mode: autoSmall.mode, basis: autoSmall.basis, forced: autoSmall.forced, acCount: autoSmall.acCount },
+      { mode: 'turbo', basis: 'config-auto', forced: false, acCount: 3 }
+    );
+    const autoBig = decide({ turboBatch: 'auto', turboBatchPresent: true }, big);
+    assert.equal(autoBig.mode, 'full');
+    assert.equal(autoBig.basis, 'config-auto');
+    assert.equal(autoBig.acCount, 16);
+
+    const onBig = decide({ turboBatch: 'on', turboBatchPresent: true }, big);
+    assert.equal(onBig.mode, 'turbo');
+    assert.equal(onBig.basis, 'config-on');
+    assert.equal(onBig.forced, true);
+
+    const cliWins = decide({ turboBatch: 'off', turboBatchPresent: true, turboCli: true }, big);
+    assert.equal(cliWins.mode, 'turbo');
+    assert.equal(cliWins.basis, 'cli-forced');
+
+    const off = decide({ turboBatch: 'off', turboBatchPresent: true }, small);
+    assert.equal(off.mode, 'full');
+    assert.equal(off.basis, 'config-off');
+
+    const absent = decide({}, small);
+    assert.equal(absent.mode, 'full');
+    assert.equal(absent.basis, 'config-absent');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC14/AC17: runBatch with turboBatch auto delegates small items turbo and large items full, recording modeDecision', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto' });
+    const small = writeSpec(root, '00001-small.md', '00001-small', 2);
+    const big = writeSpec(root, '00002-big.md', '00002-big', 16);
+    const calls = [];
+    const code = queue.runBatch([small, big], {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        calls.push({ runId, decision: turboDecision });
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].decision.mode, 'turbo');
+    assert.equal(calls[0].decision.basis, 'config-auto');
+    assert.equal(calls[1].decision.mode, 'full');
+    assert.equal(calls[1].decision.basis, 'config-auto');
+
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.policy.turboBatch, 'auto', 'config snapshotted into the manifest');
+    assert.equal(manifest.queue[0].modeDecision.mode, 'turbo');
+    assert.equal(manifest.queue[1].modeDecision.mode, 'full');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC15/AC16: batch --turbo overrides an off config and forces every item', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'off' });
+    const big = writeSpec(root, '00002-big.md', '00002-big', 20);
+    const calls = [];
+    const code = queue.runBatch([big], {
+      root,
+      noSync: true,
+      turbo: true,
+      _invoke: ({ runId, turboDecision }) => {
+        calls.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(calls[0].mode, 'turbo');
+    assert.equal(calls[0].basis, 'cli-forced');
+    assert.equal(calls[0].forced, true);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.policy.turboCli, true);
+    assert.equal(manifest.policy.turboBatch, 'off', 'snapshot keeps the configured value alongside the CLI override');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC14: an auto item whose run records a Step 3 fallback finalizes modeDecision to auto-fallback', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto' });
+    const small = writeSpec(root, '00001-small.md', '00001-small', 2);
+    const code = queue.runBatch([small], {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        assert.equal(turboDecision.mode, 'turbo');
+        writeRunnerState(root, runId, {
+          mode: 'full',
+          turboFallback: { acCount: 2, targetFileCount: 9, basis: 'auto-fallback' }
+        });
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.queue[0].modeDecision.mode, 'full');
+    assert.equal(manifest.queue[0].modeDecision.basis, 'auto-fallback');
+    assert.equal(manifest.queue[0].modeDecision.targetFileCount, 9);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC16/AC17: resume uses the creation snapshot, ignoring mid-batch config edits', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'off' });
+    const first = writeSpec(root, '00001-first.md', '00001-first', 2);
+    const second = writeSpec(root, '00002-second.md', '00002-second', 2);
+    let delegated = 0;
+    const firstRun = queue.runBatch([first, second], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => {
+        delegated += 1;
+        writeRunnerState(root, runId, { status: 'paused' });
+        return 4;
+      }
+    });
+    assert.equal(firstRun, 4, 'queue pauses on the dispatched item');
+
+    writeConfig(root, { turboBatch: 'on' });
+    const decisions = [];
+    const resumed = queue.resumeBatch(null, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        decisions.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(resumed, 0);
+    assert.ok(decisions.length >= 1, 'pending item delegated after resume');
+    for (const decision of decisions) {
+      assert.equal(decision.basis, 'config-off', 'snapshot decision survives the mid-batch config edit');
+      assert.equal(decision.mode, 'full');
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('invalid turboBatch value fails batch start naming the key and allowed values', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'turbo' });
+    const spec = writeSpec(root, '00001-small.md', '00001-small', 2);
+    let invoked = false;
+    assert.throws(
+      () => queue.runBatch([spec], {
+        root,
+        noSync: true,
+        _invoke: () => { invoked = true; return 0; }
+      }),
+      /invalid turboBatch "turbo".*auto, on, off/
+    );
+    assert.equal(invoked, false, 'nothing delegated on invalid config');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

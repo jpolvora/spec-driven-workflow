@@ -289,11 +289,14 @@ function renderTaskPrompt(options) {
   prompt += `## Evidence Schema (\`${evidenceDisplay}\`)\n`;
   prompt += `Write this file when the work is done. Fill every field honestly; no field is pre-filled:\n`;
   prompt += `\`\`\`json\n`;
-  prompt += JSON.stringify({
+  const evidenceExample = {
     taskId: task.id,
     status: '',
     acIds: [],
     filesChanged: [],
+    ...(task.turbo === true ? {
+      acEvidence: Object.fromEntries(assignedAcs.map((ac) => [ac.id, '<existing project-relative file>::<test name or line>']))
+    } : {}),
     tests: [{
       name: '<short test name>',
       status: '',
@@ -301,7 +304,8 @@ function renderTaskPrompt(options) {
       result: '<exit code and summary>'
     }],
     summary: ''
-  }, null, 2) + `\n`;
+  };
+  prompt += JSON.stringify(evidenceExample, null, 2) + `\n`;
   prompt += `\`\`\`\n`;
   prompt += renderTemplate('evidence-notes', {
     FILES_CHANGED_SUFFIX: refineMode ? '; `[]` is required when the refinement changed nothing' : '',
@@ -309,6 +313,9 @@ function renderTaskPrompt(options) {
       ? '- `summary`: one or two sentences describing what changed; the summary must also list invariants considered and sibling writers checked (and the differential diff count when applicable).'
       : '- `summary`: one or two sentences describing what changed.'
   }) + '\n\n';
+  if (task.turbo === true) {
+    prompt += 'Turbo evidence gate: `acEvidence` must map EVERY assigned acceptance criterion to a non-empty pointer naming an existing project-relative file, optionally suffixed with `::testName` or `:line` (for example `skills/example.cjs::my test`). A missing or unresolvable pointer rejects acceptance before the checkpoint commit and names the uncovered criteria.\n\n';
+  }
 
   prompt += `${renderTemplate('report-contract')}\n\n`;
 

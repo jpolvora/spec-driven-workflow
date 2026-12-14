@@ -84,4 +84,5 @@ review, and pull-request shipping.
 | 00120 | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs |
 | 00127 | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) |
 | 00130 | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines |
+| 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
 <!-- /sdw-constitution:managed -->
