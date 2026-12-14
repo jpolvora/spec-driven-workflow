@@ -114,4 +114,5 @@ dispatch, and model configuration.
 | 00118 | Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only) |
 | 00124 | Add xhigh, max, and default effort options to llmConfig |
 | 00126 | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) |
+| 00133 | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix |
 <!-- /sdw-constitution:managed -->

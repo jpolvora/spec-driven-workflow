@@ -7,7 +7,7 @@ sourceIssue: 201
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/201
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-14
 ---
 # Specification — Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix
