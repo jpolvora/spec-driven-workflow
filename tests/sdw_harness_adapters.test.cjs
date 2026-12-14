@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { execFileSync } = require('child_process');
 
 function setupWorkspace(configOverride = {}) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-harness-test-'));
@@ -1384,6 +1385,7 @@ test('00133 AC5: every adapter names its resolved id, matched marker, and the di
 // config schema enum (embedded DEFAULT_SCHEMA plus both config.schema.json
 // copies), so no adapter id or alias can exist in one place but not another.
 const REPO_ROOT_00133 = path.join(__dirname, '..');
+const PACKAGE_JSON_00133 = path.join(REPO_ROOT_00133, 'package.json');
 
 function registryAdapterList() {
   assert.ok(Array.isArray(harnessAdapters.ADAPTER_REGISTRY),
@@ -1474,4 +1476,64 @@ test('00133 AC6: an unregistered adapter is rejected with a descriptive error, n
     `The rejection must be descriptive: ${adapterErrors[0]}`);
   assert.ok(adapterErrors[0].includes('muse') && adapterErrors[0].includes('cursor-sdk'),
     `The rejection must name the registry-driven values: ${adapterErrors[0]}`);
+});
+
+// Spec 00133 AC7: the delivery gate itself must pass — `sdw-rules doctor` and
+// `npm test`. The npm test half cannot be asserted from inside the suite it
+// runs (that would recurse), so this file pins the gate wiring and the absence
+// of skip/only escapes that would let the suite pass vacuously; the real full
+// suite execution is recorded in the task evidence.
+function runDoctorGate00133() {
+  const scriptPath = path.join(REPO_ROOT_00133, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs');
+  assert.ok(fs.existsSync(scriptPath), 'skills/sdw-rules/scripts/sdw_rules.cjs must exist');
+
+  // Strip the outer test-runner marker so the child cannot inherit a nested
+  // `node --test` context; doctor is a plain CLI process.
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+
+  try {
+    const stdout = execFileSync(process.execPath, [scriptPath, 'doctor', '--json'], {
+      cwd: REPO_ROOT_00133,
+      encoding: 'utf8',
+      env
+    });
+    return { status: 0, output: stdout };
+  } catch (error) {
+    const status = typeof error.status === 'number' ? error.status : -1;
+    return { status, output: `${error.stdout || ''}${error.stderr || ''}` };
+  }
+}
+
+test('00133 AC7: the sdw-rules doctor gate exits 0 and reports zero violations', () => {
+  const doctor = runDoctorGate00133();
+
+  assert.equal(doctor.status, 0,
+    `sdw-rules doctor must exit 0: ${doctor.output}`);
+  const report = JSON.parse(doctor.output);
+  assert.equal(report.passed, true,
+    `sdw-rules doctor must report passed: ${doctor.output}`);
+  assert.equal(report.violationsCount, 0,
+    `sdw-rules doctor must report zero violations: ${doctor.output}`);
+  assert.deepEqual(report.violations, [],
+    `sdw-rules doctor must report no violations: ${JSON.stringify(report.violations)}`);
+  assert.ok(report.checkedSkillsCount >= 15,
+    `sdw-rules doctor must verify the installed skill set: ${report.checkedSkillsCount}`);
+});
+
+test('00133 AC7: npm test runs every tests/*.test.cjs file, including this adapter suite, with no skip or only escape', () => {
+  const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON_00133, 'utf8'));
+  assert.equal(pkg.scripts && pkg.scripts.test, 'node --test tests/*.test.cjs',
+    `The npm test gate must run every tests/*.test.cjs suite: ${JSON.stringify(pkg.scripts)}`);
+
+  // This suite must be collected by that glob, not orphaned outside it.
+  const relativeTestFile = path.relative(REPO_ROOT_00133, __filename).split(path.sep).join('/');
+  assert.match(relativeTestFile, /^tests\/[^/]+\.test\.cjs$/,
+    `The adapter suite must match the npm test glob: ${relativeTestFile}`);
+
+  // No skip/only marker may silently drop the AC assertions from the gate.
+  const source = fs.readFileSync(__filename, 'utf8');
+  assert.doesNotMatch(source, /\btest\.only\s*\(/, 'The adapter suite must not mark a test as only');
+  assert.doesNotMatch(source, /\btest\.skip\s*\(/, 'The adapter suite must not skip a test');
+  assert.doesNotMatch(source, /\bskip\s*:\s*true\b/, 'The adapter suite must not skip a test via options');
 });
