@@ -130,7 +130,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00130 | 00130-us-195-sdw-run-prompt-hash-pins-embed-c | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines | completed | medium | github | 2026-12-13 | PASS | - |
 | 00131 | 00131-us-194-sdw-spec-import-synthesized-acce | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text | completed | medium | github | 2026-12-13 | PASS | - |
 | 00132 | 00132-us-197-sdw-ship-pr-convergence-waits-lo | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs | completed | medium | github | 2026-12-13 | PASS | - |
-| 00133 | 00133-us-201-harness-auto-detection-add-agy-d | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix | pending | medium | github | 2026-12-14 | PASS | - |
+| 00133 | 00133-us-201-harness-auto-detection-add-agy-d | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix | completed | medium | github | 2026-12-14 | PASS | - |
 | 00134 | 00134-us-200-feat-reconstructable-constitutio | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution | pending | medium | github | 2026-12-14 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
