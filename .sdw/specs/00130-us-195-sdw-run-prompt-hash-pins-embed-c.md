@@ -7,7 +7,7 @@ sourceIssue: 195
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/195
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-13
 ---
 # Specification — sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines
