@@ -1364,7 +1364,7 @@ async function runShipPr(options = {}, customExecutor = null) {
       boardRow('tests', 'skipped', 'dry-run: tests were not executed');
     } else {
       const testCmd = (config.verification && config.verification.testCommand) || 'npm test';
-      log(`[sdw-ship-pr] Running runAllTests (${testCmd})...`);
+      log(`[sdw-ship-pr] Running runAllTests test gate (${testCmd}); expected duration up to ${verificationTimeoutMs}ms (timeout budget).`);
       try {
         executor(testCmd, { timeout: verificationTimeoutMs });
         boardRow('tests', 'pass', `${testCmd} exited 0`);
@@ -1692,6 +1692,11 @@ async function runShipPr(options = {}, customExecutor = null) {
           : Math.max(0, Number(options.pollIntervalMs) || 0);
         // Native SCM wait first: a provider that supports watch blocks until the
         // checks settle, so no shell timer is needed. Otherwise interval polling.
+        // Spec 00132: announce the watch budget before the support probe (itself
+        // a `gh run watch` call) and before any blocking watch.
+        if (pollIntervalMs > 0 && !dryRun && options.nativeWatch !== false && prResult.number) {
+          log(`[sdw-ship-pr] Native check watch budget: if supported, watching until checks settle (refresh every ${Math.max(1, Math.ceil(pollIntervalMs / 1000) || 10)}s); otherwise the bounded poll interval (${pollIntervalMs}ms) applies.`);
+        }
         const nativeWatch = pollIntervalMs > 0
           && !dryRun
           && options.nativeWatch !== false
@@ -1710,6 +1715,36 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (previous && (previous.detected || !record.detected)) return;
           report.reviewConvergence.checksStart = record;
         };
+        // Spec 00132: bounded waits must emit progress lines so a healthy
+        // wait is distinguishable from a hang. The summary reuses the last
+        // snapshot observed by awaitChecksToStart (no extra provider poll,
+        // which scripted check sequences count in order).
+        let lastChecksSnapshot = [];
+        const summarizeChecks = (checks) => {
+          if (!Array.isArray(checks) || checks.length === 0) return 'no checks reported yet';
+          let passed = 0;
+          let failed = 0;
+          let pending = 0;
+          for (const check of checks) {
+            const state = String((check && (check.state || check.bucket)) || '').toLowerCase();
+            if (/pass|success|succeed|approved|neutral|skip/.test(state)) passed += 1;
+            else if (/fail|error|broken|timed_out|action_required|rejected/.test(state)) failed += 1;
+            else pending += 1;
+          }
+          return `${checks.length} checks (pass: ${passed}, pending: ${pending}, fail: ${failed})`;
+        };
+        const sleepWithProgress = async (sleepMs, startedAt = Date.now()) => {
+          if (!(sleepMs > 0)) return;
+          const cadenceMs = Math.max(pollIntervalMs, 1000);
+          let remainingMs = sleepMs;
+          while (remainingMs > 0) {
+            const chunkMs = Math.min(remainingMs, cadenceMs);
+            await new Promise(r => setTimeout(r, chunkMs));
+            remainingMs -= chunkMs;
+            const elapsedMs = Date.now() - startedAt;
+            log(`[sdw-ship-pr] Waiting for checks: elapsed ${elapsedMs}ms; ${summarizeChecks(lastChecksSnapshot)} (poll interval ${pollIntervalMs}ms).`);
+          }
+        };
         const awaitChecksToStart = async () => {
           if (dryRun || pollIntervalMs <= 0 || checksStartTimeoutMs <= 0 || !prResult.number) return;
           const startedAt = Date.now();
@@ -1719,6 +1754,7 @@ async function runShipPr(options = {}, customExecutor = null) {
             let observed = 0;
             try {
               const snapshot = await provider.checkPrStatus(prResult.number);
+              if (snapshot && Array.isArray(snapshot.checks)) lastChecksSnapshot = snapshot.checks;
               observed = snapshot && Array.isArray(snapshot.checks) ? snapshot.checks.length : 0;
             } catch (e) {
               observed = 0;
@@ -1744,7 +1780,7 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (nativeWatch && prResult.number) {
             try {
               const seconds = Math.max(1, Math.ceil(pollIntervalMs / 1000) || 10);
-              log(`[sdw-ship-pr] Waiting with native check watch (${scmProviderName} PR #${prResult.number}).`);
+              log(`[sdw-ship-pr] Waiting with native check watch (${scmProviderName} PR #${prResult.number}). Expected wait budget: watching until checks settle, refreshed every ${seconds}s.`);
               const watchedRaw = await provider.watchPrChecks(prResult.number, { intervalSeconds: seconds });
               let watched = [];
               try { watched = JSON.parse(String(watchedRaw || '[]')); } catch (e) { watched = []; }
@@ -1759,7 +1795,7 @@ async function runShipPr(options = {}, customExecutor = null) {
               warn(`[sdw-ship-pr] Native check watch ended (${watchErr.message}); falling back to the poll interval.`);
             }
           }
-          if (pollIntervalMs > 0) await new Promise(r => setTimeout(r, pollIntervalMs));
+          if (pollIntervalMs > 0) await sleepWithProgress(pollIntervalMs);
         };
         // Confirmation settle (spec 00099, CR-001): a native watch returns
         // immediately for already-finished runs, so waitForNextRound alone
@@ -1773,7 +1809,7 @@ async function runShipPr(options = {}, customExecutor = null) {
           await waitForNextRound();
           const elapsedMs = Date.now() - startedAt;
           if (elapsedMs < settleMs) {
-            await new Promise(r => setTimeout(r, settleMs - elapsedMs));
+            await sleepWithProgress(settleMs - elapsedMs, startedAt);
           }
         };
         const confirmConverged = async () => {
