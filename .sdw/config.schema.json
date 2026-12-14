@@ -265,6 +265,12 @@
       "description": "Enable per-task isolated git worktrees for dispatched subagents under .sdw/worktrees/{runId}/.",
       "default": false
     },
+    "turboBatch": {
+      "type": "string",
+      "enum": ["auto", "on", "off"],
+      "description": "sdw-batch turbo selection (spec 00142): auto runs small items on the sdw-run turbo short path, on forces turbo for every item, off (default when absent) keeps every item on the full path. A batch --turbo switch overrides this value for that batch.",
+      "default": "off"
+    },
     "useFeatureBranches": {
       "type": "boolean",
       "description": "Automatically create and activate an isolated feature branch derived from specification slug.",

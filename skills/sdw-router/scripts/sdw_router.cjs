@@ -174,7 +174,7 @@ const INTENT_RULES = {
   },
   'sdw-run': {
     primaryKeywords: ['orchestrator', 'orchestration', 'implement spec', 'run spec', 'execute spec', 'specification implementation', 'workflow execution'],
-    secondaryKeywords: ['workflow', 'implement', 'implementation', 'execute', 'execution', 'resumption', 'resume', 'status', 'dag', 'conformance', 'delivery commit', 'automated review', 'pull request', 'push'],
+    secondaryKeywords: ['workflow', 'implement', 'implementation', 'execute', 'execution', 'resumption', 'resume', 'status', 'dag', 'conformance', 'delivery commit', 'automated review', 'pull request', 'push', '--turbo', 'turbo mode', 'turbo run', 'short path'],
     recommendedOption: 'Orchestrate end-to-end implementation and delivery using sdw-run'
   },
   'sdw-batch': {

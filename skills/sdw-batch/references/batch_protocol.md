@@ -146,3 +146,10 @@ After completion, halt, or pause, `sdw-batch` prints one table: index, slug, sta
 - No worker dispatch: the host agent spawns subagents for dispatched tasks.
 - No duplicated review, scoring, or commit logic.
 - No direct specification authoring: follow-up drafts go through `sdw-spec`, and no follow-up is created from a follow-up item.
+
+## 8. Turbo Batch Selection (Spec 00142)
+
+- **Config:** top-level `turboBatch` in `.sdw/config.json` (`auto` | `on` | `off`, validated by `sdw-config check` naming the key on invalid values; a missing key reads as `off`). The batch `--turbo` switch overrides the config for that batch. Precedence: CLI switch over config snapshot over absent-key default.
+- **Snapshot:** the config value, its presence, and the CLI switch are snapshotted into the manifest `policy` (`turboBatch`, `turboBatchPresent`, `turboCli`) at creation. Resume uses the snapshot: config edits mid-batch apply to the next batch only, and legacy manifests without the fields resume as full.
+- **Per-item decision:** at delegation each item records `modeDecision` (`mode`, `basis`, `forced`, `acCount`, `targetFileCount`) computed from spec-text counts (AC lines; named existing target paths). Bases: `cli-forced`, `config-on`, `config-auto`, `auto-fallback`, `config-off`, `config-absent`. `auto` delegates turbo only when both counts fit (at most 15 ACs, at most 6 files) and forwards `--turbo-auto`; a Step 3 exceedance after Step 2 finalizes the decision to `auto-fallback` full inside the same run (never a refusal that halts the queue). `on` and the CLI switch forward `--turbo-forced` for every item with guardrail counts recorded as bypassed warnings. Single-run explicit `--turbo` refusal semantics are unchanged.
+- **Visibility:** the delegation line, queue summary, and `status` output show per-item mode with basis and counts. Eval fixtures for auto-mixed, auto-fallback, on-forced, cli-forces-all, cli-beats-auto, config-absent, config-off, invalid-value, and resume-snapshot live in `skills/sdw-batch/evals/evals.json`.

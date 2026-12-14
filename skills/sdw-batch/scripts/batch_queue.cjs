@@ -26,6 +26,9 @@ const PAUSE_STATUS = {
 // critical/high candidates become draft specifications, and a follow-up item
 // is never allowed to queue more follow-ups.
 const FOLLOW_UP_POLICIES = ['queue', 'record', 'none'];
+const TURBO_BATCH_VALUES = ['auto', 'on', 'off'];
+const TURBO_AC_LIMIT = 15;
+const TURBO_FILE_LIMIT = 6;
 const DEFAULT_FOLLOW_UP_POLICY = 'queue';
 const QUEUED_SEVERITIES = ['critical', 'high'];
 
@@ -58,6 +61,10 @@ function loadConfig(targetRoot) {
     const chosen = typeof value === 'string' && value.trim() ? value.trim() : fallback;
     return path.resolve(chosen.replace(/\{projectRoot\}/g, normalizePath(root)));
   };
+  const turboBatchPresent = Object.prototype.hasOwnProperty.call(raw, 'turboBatch');
+  if (turboBatchPresent && !TURBO_BATCH_VALUES.includes(raw.turboBatch)) {
+    throw new Error(`invalid turboBatch "${raw.turboBatch}" in .sdw/config.json: expected one of auto, on, off`);
+  }
   return {
     root,
     specsDir: expand(raw.specsDir, path.join(root, '.sdw', 'specs')),
@@ -65,7 +72,9 @@ function loadConfig(targetRoot) {
     retro: raw.retro && typeof raw.retro === 'object' && !Array.isArray(raw.retro) ? raw.retro : {},
     automation: raw.automation && typeof raw.automation === 'object' && !Array.isArray(raw.automation) ? raw.automation : {},
     branching: raw.branching && typeof raw.branching === 'object' && !Array.isArray(raw.branching) ? raw.branching : {},
-    scmProvider: typeof raw.scmProvider === 'string' && raw.scmProvider.trim() ? raw.scmProvider.trim() : 'none'
+    scmProvider: typeof raw.scmProvider === 'string' && raw.scmProvider.trim() ? raw.scmProvider.trim() : 'none',
+    turboBatch: turboBatchPresent ? raw.turboBatch : 'off',
+    turboBatchPresent
   };
 }
 
@@ -92,6 +101,64 @@ function inferSlug(specPath) {
     // Fall back to the file name.
   }
   return path.basename(specPath, path.extname(specPath));
+}
+
+function countSpecAcceptanceCriteria(content) {
+  return (String(content || '').match(/^- AC\d+:/gm) || []).length;
+}
+
+function countNamedExistingTargetFiles(content, root) {
+  const files = new Set();
+  const consider = (raw) => {
+    let candidate = String(raw || '').trim().replace(/\\/g, '/');
+    if (!candidate) return;
+    if (candidate.includes('::')) candidate = candidate.split('::')[0];
+    else {
+      const lineMatch = candidate.match(/^(.*):(\d+)$/);
+      if (lineMatch) candidate = lineMatch[1];
+    }
+    candidate = candidate.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
+    if (!candidate || path.isAbsolute(candidate) || /^[a-zA-Z]:/.test(candidate)) return;
+    if (candidate.split('/').includes('..')) return;
+    if (!candidate.includes('/') && !/^[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z0-9]{1,6}$/.test(candidate)) return;
+    try {
+      if (fs.statSync(path.join(root, candidate)).isFile()) files.add(candidate);
+    } catch (e) {}
+  };
+  for (const match of String(content || '').matchAll(/`([^`\n]+)`/g)) {
+    consider(match[1].trim());
+    for (const token of match[1].trim().split(/\s+/)) consider(token);
+  }
+  return files.size;
+}
+
+// Batch turbo selection (spec 00142 AC14-AC17): CLI switch over the manifest
+// snapshot of turboBatch over the absent-key default (off). `auto` decides
+// from spec-text counts here and finalizes at the sdw-run Step 3 slot.
+function resolveBatchTurboDecision({ config, manifest, item } = {}) {
+  const root = config && config.root ? config.root : process.cwd();
+  const policy = (manifest && manifest.policy) || {};
+  const snapshot = TURBO_BATCH_VALUES.includes(policy.turboBatch) ? policy.turboBatch : 'off';
+  const present = policy.turboBatchPresent === true;
+  let content = '';
+  if (item && item.spec) {
+    try {
+      content = fs.readFileSync(path.resolve(root, item.spec), 'utf8');
+    } catch (e) {
+      content = '';
+    }
+  }
+  const acCount = countSpecAcceptanceCriteria(content);
+  const targetFileCount = countNamedExistingTargetFiles(content, root);
+  const counts = { acCount, targetFileCount };
+  if (policy.turboCli) return { mode: 'turbo', basis: 'cli-forced', forced: true, ...counts };
+  if (snapshot === 'on') return { mode: 'turbo', basis: 'config-on', forced: true, ...counts };
+  if (snapshot === 'auto') {
+    const fits = acCount <= TURBO_AC_LIMIT && targetFileCount <= TURBO_FILE_LIMIT;
+    return { mode: fits ? 'turbo' : 'full', basis: 'config-auto', forced: false, auto: true, ...counts };
+  }
+  if (present) return { mode: 'full', basis: 'config-off', forced: false, ...counts };
+  return { mode: 'full', basis: 'config-absent', forced: false, ...counts };
 }
 
 function generateRunId(slug) {
@@ -160,7 +227,10 @@ function createManifest({ specs, options, config }) {
       syncIndex: options.noSync ? false : true,
       autoMerge: typeof options.autoMerge === 'boolean'
         ? options.autoMerge
-        : Boolean(config.automation && config.automation.autoMerge === true)
+        : Boolean(config.automation && config.automation.autoMerge === true),
+      turboBatch: config.turboBatchPresent ? config.turboBatch : 'off',
+      turboBatchPresent: Boolean(config.turboBatchPresent),
+      turboCli: Boolean(options.turbo)
     },
     total: queue.length,
     currentIndex: 0,
@@ -502,11 +572,16 @@ function orchestratorScript() {
   return path.resolve(__dirname, '..', '..', 'sdw-run', 'scripts', 'sdw_run.cjs');
 }
 
-function invokeOrchestrator({ config, runId, specPath, resume, harnessReload }) {
+function invokeOrchestrator({ config, runId, specPath, resume, harnessReload, turboDecision }) {
   const script = orchestratorScript();
   const args = resume
     ? [script, 'resume', '--run-id', runId, '--root', config.root]
     : [script, 'run', path.resolve(config.root, specPath), '--run-id', runId, '--unattended', '--root', config.root];
+  if (turboDecision && turboDecision.mode === 'turbo') {
+    args.push('--turbo');
+    if (turboDecision.forced) args.push('--turbo-forced');
+    else if (turboDecision.basis === 'config-auto') args.push('--turbo-auto');
+  }
   if (harnessReload) args.push('--harness-reload', JSON.stringify(harnessReload));
   const result = spawnSync(process.execPath, args, { cwd: config.root, stdio: 'inherit' });
   if (result.error) throw result.error;
@@ -1044,7 +1119,8 @@ function printSummary(manifest, options = {}) {
     const prLabel = prNumber !== null && prNumber !== undefined
       ? ` PR #${prNumber}${item.prState ? ` ${item.prState}` : ''}`
       : '';
-    console.log(`${index}| ${slug} | ${status} | ${duration} | ${commit}${prLabel}`);
+    const turboLabel = item.modeDecision ? ` [${item.modeDecision.mode}:${item.modeDecision.basis}]` : '';
+    console.log(`${index}| ${slug} | ${status} | ${duration} | ${commit}${prLabel}${turboLabel}`);
   });
   // Follow-up outcomes stay visible: queued specs and creation failures are
   // the operator's only signal that the retrospective changed the queue.
@@ -1247,21 +1323,42 @@ function executeQueue(manifest, config, options) {
     } else {
       const runId = item.runId || generateRunId(item.slug);
       item.runId = runId;
+      // Turbo decision (spec 00142): computed once per item from the manifest
+      // snapshot and persisted before delegation; resume reuses it verbatim.
+      let turboDecision = item.modeDecision || null;
+      const turboDecisionNew = !turboDecision;
+      if (!turboDecision) {
+        turboDecision = resolveBatchTurboDecision({ config, manifest, item });
+        item.modeDecision = turboDecision;
+      }
+      if (turboDecision.mode === 'turbo') {
+        say(options, `[sdw-batch] Turbo decision for "${item.slug}": ${turboDecision.basis} (ACs ${turboDecision.acCount}, target files ${turboDecision.targetFileCount})`);
+      }
       // The digest and any reload record must be persisted before the
       // delegation happens (spec 00113 AC1-AC3); a resumed item keeps the
       // record it was first delegated with.
-      if (recordHarnessAtDelegation({ config, manifest, item, index: i, options })) {
+      if (recordHarnessAtDelegation({ config, manifest, item, index: i, options }) || turboDecisionNew) {
         saveManifest(config, manifest);
       }
       try {
         exitCode = options._invoke
-          ? options._invoke({ config, runId, specPath: item.spec, resume: Boolean(resumable), runState: prior, harnessReload: item.harnessReload })
-          : invokeOrchestrator({ config, runId, specPath: item.spec, resume: Boolean(resumable), harnessReload: item.harnessReload });
+          ? options._invoke({ config, runId, specPath: item.spec, resume: Boolean(resumable), runState: prior, harnessReload: item.harnessReload, turboDecision })
+          : invokeOrchestrator({ config, runId, specPath: item.spec, resume: Boolean(resumable), harnessReload: item.harnessReload, turboDecision });
       } catch (err) {
         exitCode = 1;
         failureMessage = err.message;
       }
       applyRunState(item, readRunState(config, item.runId));
+      const postTurboState = readRunState(config, item.runId);
+      if (postTurboState && postTurboState.turboFallback && item.modeDecision && item.modeDecision.basis === 'config-auto') {
+        item.modeDecision = { ...item.modeDecision, mode: 'full', basis: 'auto-fallback', acCount: postTurboState.turboFallback.acCount, targetFileCount: postTurboState.turboFallback.targetFileCount };
+        saveManifest(config, manifest);
+      } else if (postTurboState && postTurboState.mode === 'turbo' && item.modeDecision
+        && postTurboState.steps && postTurboState.steps[3] && postTurboState.steps[3].output
+        && typeof postTurboState.steps[3].output.acCount === 'number') {
+        item.modeDecision = { ...item.modeDecision, acCount: postTurboState.steps[3].output.acCount, targetFileCount: postTurboState.steps[3].output.targetFileCount };
+        saveManifest(config, manifest);
+      }
     }
 
     item.durationMs = (item.durationMs || 0) + (Date.now() - started);
@@ -1447,10 +1544,22 @@ function runBatch(specs, options = {}) {
   if (options.dryRun) {
     const implemented = implementedStatuses(config);
     console.log(`\n[sdw-batch] Dry-run plan (${validation.resolved.length} specification(s)):`);
+    const dryPolicy = {
+      turboBatch: config.turboBatchPresent ? config.turboBatch : 'off',
+      turboBatchPresent: Boolean(config.turboBatchPresent),
+      turboCli: Boolean(options.turbo)
+    };
     validation.resolved.forEach((specPath, index) => {
       const slug = inferSlug(specPath);
       const registryStatus = implemented.get(slug);
-      const note = registryStatus ? ` - skipped: already implemented (${registryStatus})` : '';
+      const decision = resolveBatchTurboDecision({
+        config,
+        manifest: { policy: dryPolicy },
+        item: { spec: normalizePath(path.relative(config.root, specPath)) }
+      });
+      const note = registryStatus
+        ? ` - skipped: already implemented (${registryStatus})`
+        : ` - ${decision.mode} (${decision.basis}, ACs ${decision.acCount}, target files ${decision.targetFileCount})`;
       console.log(`  ${index + 1}. ${slug} (${normalizePath(specPath)})${note}`);
     });
     console.log('No specification executed (--dry-run).\n');
@@ -1458,7 +1567,7 @@ function runBatch(specs, options = {}) {
   }
   const manifest = createManifest({ specs: validation.resolved, options, config });
   say(options, `[sdw-batch] Initialized "${manifest.batchId}" with ${manifest.total} specification(s).`);
-  say(options, `Policy: continueOnError=${manifest.policy.continueOnError}, syncIndex=${manifest.policy.syncIndex}`);
+  say(options, `Policy: continueOnError=${manifest.policy.continueOnError}, syncIndex=${manifest.policy.syncIndex}, turboBatch=${manifest.policy.turboBatch}${manifest.policy.turboCli ? ' (CLI --turbo overrides)' : ''}`);
   return executeQueue(manifest, config, options);
 }
 
@@ -1498,7 +1607,7 @@ function formatStatus(manifest) {
     const prLabel = prNumber !== null && prNumber !== undefined
       ? ` PR #${prNumber}${item.prState ? ` ${item.prState}` : ''}`
       : '';
-    lines.push(`  [${item.index + 1}] ${item.slug}: ${item.status}${prLabel}${item.runId ? ` (${item.runId})` : ''}`);
+    lines.push(`  [${item.index + 1}] ${item.slug}: ${item.status}${prLabel}${item.modeDecision ? ` [${item.modeDecision.mode}:${item.modeDecision.basis}]` : ''}${item.runId ? ` (${item.runId})` : ''}`);
   });
   return lines.join('\n');
 }
@@ -1530,5 +1639,9 @@ module.exports = {
   saveManifest,
   syncWorkBranchAfterMerge,
   triggerSpecSync,
-  validateSpecs
+  validateSpecs,
+  TURBO_BATCH_VALUES,
+  countSpecAcceptanceCriteria,
+  countNamedExistingTargetFiles,
+  resolveBatchTurboDecision
 };

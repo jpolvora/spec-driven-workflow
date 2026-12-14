@@ -437,6 +437,7 @@ const DEFAULT_CONFIG = {
   autoResolveGaps: true,
   securityChecksEnabled: false,
   useWorktrees: false,
+  turboBatch: 'off',
   useFeatureBranches: false,
   branching: {
     strategy: 'trunk',
@@ -696,6 +697,12 @@ const DEFAULT_SCHEMA = {
       "type": "boolean",
       "description": "Enable per-task isolated git worktrees under .sdw/worktrees/{runId}/ for implementation.mode: command.",
       "default": false
+    },
+    "turboBatch": {
+      "type": "string",
+      "enum": ["auto", "on", "off"],
+      "description": "sdw-batch turbo selection (spec 00142): auto runs small items on the sdw-run turbo short path, on forces turbo for every item, off (default when absent) keeps every item on the full path. A batch --turbo switch overrides this value for that batch.",
+      "default": "off"
     },
     "useFeatureBranches": {
       "type": "boolean",
@@ -1297,6 +1304,13 @@ function validateConfigSchema(config, projectRoot) {
   if ('useWorktrees' in config) {
     if (typeof config.useWorktrees !== 'boolean') {
       errors.push('Property "useWorktrees" must be a boolean.');
+    }
+  }
+
+  // turboBatch (spec 00142)
+  if ('turboBatch' in config) {
+    if (!['auto', 'on', 'off'].includes(config.turboBatch)) {
+      errors.push(`Property "turboBatch" must be one of "auto", "on", "off" (got ${JSON.stringify(config.turboBatch)}).`);
     }
   }
 

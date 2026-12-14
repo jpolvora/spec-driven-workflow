@@ -8,6 +8,9 @@
 > development with AI coding agents: a written specification goes through an
 > 8-step pipeline (plan, implement with evidence, scored verification, code
 > review, PR shipping) and only named gates decide whether work advances.
+> For quick fixes, `sdw-run --turbo` records an explicit short path that skips
+> DAG planning, judge scoring, and local code review while keeping tests,
+> security, and the PR convergence loop; the full eight steps remain the default.
 
 By default, an SDW agent **investigates and proposes a plan before changing
 anything**; unattended execution happens only through an explicitly invoked
@@ -19,7 +22,7 @@ declared once in [package.json](package.json).
 | At a glance | |
 |---|---|
 | Skills | 15 `sdw-*` skills, installable with `npx skills` |
-| Pipeline | `sdw-run`: 8 steps from spec to converged PR |
+| Pipeline | `sdw-run`: 8 steps from spec to converged PR (explicit `--turbo` short path for quick fixes; full path is the default) |
 | Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 9/10) the work loops back for rework |
 | Runtime | Zero runtime dependencies; Node.js 22 standard library only |
 | SCM | GitHub or Azure DevOps through one provider contract (or `none`, local only) |
@@ -77,6 +80,8 @@ SDW standardizes how developers specify, refine, implement, review, and ship fea
 | 7 | Code review | `sdw-code-review` reviews the diff and applies surgical fixes in a loop |
 | 8 | Ship PR | `sdw-ship-pr` runs pre-PR gates, opens the PR on the integration lane, and converges review threads |
 
+**Turbo short path (`sdw-run --turbo`):** an explicit per-run waiver of Steps 3 (DAG), 5 (judge), and 7 (local review) only, guarded by a size limit (at most 15 criteria and 6 target files), Step 2-lite gap auto-resolution, and a deterministic evidence-completeness gate; Step 8 and every retained gate run unchanged and review is delegated to CI. Urgency wording never selects turbo.
+
 The full contract for each stage is [§2](#2-the-core-workflow-orchestrator-sdw-run) below.
 
 > 📖 **Feature Showcase:** For an in-depth, presentation-style breakdown of all implemented capabilities, subsystems, and the product roadmap, see [FEATURES.md](FEATURES.md).
@@ -95,6 +100,8 @@ flowchart TD
     B --> C[2. Grilling Round & Gap Resolution]
     C -->|Interactive Q&A if needed| C
     C --> D[3. Complexity Analysis & DAG Generation]
+    C -.->|explicit --turbo| T[Turbo short path: Steps 3, 5, 7 skipped; one synthetic task]
+    T --> E
     D --> E[4. Isolated Subagent Implementation]
     E --> F[5. Conformance Score Analysis]
     F -->|< Min Threshold| E
@@ -154,6 +161,8 @@ flowchart TD
    - Delegates active review findings to `sdw-fixer` when `reviewFixCommand` is unset, and reports `review_pending` when the fixer returns no applied fix.
    - Optionally merges the converged pull request with `--merge` / `--allow-merge`: required checks are settled first (`--merge-settle-timeout`, default `30s`), GitHub auto-merge (`--auto`) is preferred, and success is recorded only after `MERGED` is observed. A refused, unsettled, or unobserved merge records `shipStatus: "awaiting_merge"` with `success: false` instead of an unqualified delivered verdict. After an observed merge, `branching.syncWorkBranchAfterMerge` fast-forwards the work lane to the integration lane and `branching.pushSyncedWorkBranch` pushes it; a dirty tree or a non-fast-forward leaves every local branch untouched and records `branchingSync.status: "blocked"`.
    - Updates the specification index to `completed` and records PR metadata, the resolved `branching` lanes, and the `branchingSync` outcome in the run state.
+
+**Turbo short path (`sdw-run --turbo`):** Steps 3, 5, and 7 are recorded skipped with reason `turbo` after a size guardrail (at most 15 acceptance criteria and 6 resolved target files) passes; one synthetic task implements the whole specification, Step 2 gaps auto-resolve unless `--interactive`, and task-finish evidence must map every criterion to an existing file pointer. Steps 4 gates, 6 security/delivery, and 8 (gates, PR, fix/converge loop) run verbatim; `sdw-ship-pr` accepts the recorded Step 5 skip as turbo-satisfied and the PR body discloses that review is delegated to CI. Mode locks at creation, and `sdw-batch` selects per item with `turboBatch: auto | on | off` plus a batch `--turbo` override.
 
 ---
 

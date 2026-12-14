@@ -139,7 +139,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00139 | 00139-us-209-fix-sdw-spec-import-stop-duplica | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification | pending | medium | github | 2026-12-14 | PASS | - |
 | 00140 | 00140-us-210-chore-verify-and-remove-stale-me | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) | pending | medium | github | 2026-12-14 | PASS | - |
 | 00141 | 00141-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | pending | medium | github | 2026-12-14 | PASS | - |
-| 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained | pending | medium | local | 2026-12-14 | PASS | - |
+| 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained | completed | medium | local | 2026-12-14 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
