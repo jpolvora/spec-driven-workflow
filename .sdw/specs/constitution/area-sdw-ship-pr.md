@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-ship-pr -->
-<!-- synthesized-through: 98 -->
+<!-- synthesized-through: 102 -->
 `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing,
 pull-request creation or reuse, check polling, review-thread convergence, and merge
 handoff.
@@ -41,6 +41,8 @@ handoff.
   bounds every watch with a timeout, falling back to bounded polling when no
   run watches successfully (00128); Azure DevOps always uses the bounded poll
   fallback, and Gitea is not a supported provider.
+- Convergence waits emit segmented progress logging in both native-watch and
+  poll modes, so healthy long waits never look like hangs (00132).
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
@@ -54,4 +56,5 @@ handoff.
 | 00108 | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) |
 | 00125 | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model |
 | 00128 | sdw-ship-pr native check watch never associates Actions runs on gh without pr checks --json and can block unbounded on a queued run |
+| 00132 | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs |
 <!-- /sdw-constitution:managed -->

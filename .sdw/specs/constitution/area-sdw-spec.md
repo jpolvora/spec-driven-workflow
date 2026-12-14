@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-spec -->
-<!-- synthesized-through: 53 -->
+<!-- synthesized-through: 101 -->
 `sdw-spec` owns the specification lifecycle: authoring, validation, registry
 synchronization, status transitions, import, archival, and drift repair.
 
@@ -30,6 +30,9 @@ synchronization, status transitions, import, archival, and drift repair.
 - Completed runs are marked `completed` and active runs `pending` in the registry,
   keeping the index, specification headers, and run state in one consistent status
   picture.
+- Tracker import is preparation-only (fetch, template, verbatim checklist in the
+  Acceptance sketch, index); the configured `refine` model authors acceptance
+  criteria under skill instructions, never deterministic script synthesis (00131).
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
@@ -40,4 +43,5 @@ synchronization, status transitions, import, archival, and drift repair.
 | 00038 | SDW Spec Drift Repair |
 | 00077 | Bugfix Specification Type and Router Intent Support |
 | 00082 | sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) |
+| 00131 | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text |
 <!-- /sdw-constitution:managed -->

@@ -4,6 +4,12 @@
 // skills/sdw-run/templates/ and render byte-identical to the pre-refactor
 // inline builders. Hash pins below were computed from the pre-refactor
 // golden captures; changing a prompt text deliberately must update them.
+//
+// Spec 00130 (US-195): every prompt hash pin below hashes text passed
+// through implementation_runner.normalizePromptPaths first — the shared
+// convention that strips the checkout-root prefix (the rendered
+// finish-command script path and absolute skillsRoot alike) so the pins
+// stay byte-exact on any checkout root, including CI.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,41 +27,53 @@ const workerEnvironment = require('../skills/sdw-run/scripts/worker_environment.
 const SKILL_DIR = path.join(__dirname, '..', 'skills', 'sdw-run');
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 
+// AC3 audit pattern (00130 CR-003): prompt hash pins may be written with
+// any quote style, with the sha256 argument split across lines, or with a
+// trailing message argument after the hex literal; none of those shapes may
+// evade the audit.
+const PROMPT_PIN_PATTERN = /assert\.(?:equal|strictEqual|deepStrictEqual)\(\s*sha256\(([\s\S]*?)\)\s*,\s*['"`]([0-9a-f]{64})['"`]\s*(?:\)|,)/g;
+
 const ACS = [
   { id: 'AC1', text: 'The system shall do the first thing.' },
   { id: 'AC2', text: 'The system shall do the second thing.' },
   { id: 'AC3', text: 'The system shall not regress the third thing.' }
 ];
 
+// Shared fixture: the golden implementation prompt of spec 00127. Extracted
+// so the 00130 normalization tests hash the exact same bytes.
+function renderGoldenImplementationPrompt(base) {
+  const root = path.join(base, 'golden-root');
+  fs.mkdirSync(path.join(root, 'lib'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'lib', 'a.cjs'), "'use strict';\n");
+  const rendered = implementationRunner.renderTaskPrompt({
+    targetRoot: root,
+    stateDir: path.join(base, 'golden-state', 'impl-testing-on'),
+    specSlug: '00127-golden',
+    runId: 'run-golden-impl-testing-on',
+    specPath: '.sdw/specs/00127-golden.md',
+    enableTestingFeatures: true,
+    task: {
+      id: 'task-1-impl', role: 'implementation', title: 'Implement the thing',
+      description: 'Build the thing described by assigned criteria.',
+      coveredAcs: ['AC1', 'AC2'], dependencies: ['task-1-test'],
+      targetFiles: ['lib/a.cjs'], contextPrompt: 'Architectural guidance: keep the loader deterministic.'
+    },
+    specAcs: ACS,
+    taskStates: { 'task-1-test': { status: 'completed', filesChanged: ['tests/a.test.cjs'], summary: 'Tests authored for AC1 and AC2.' } }
+  });
+  return fs.readFileSync(rendered.promptFileAbs, 'utf8');
+}
+
 test('AC3: implementation prompt hash matches the pre-refactor golden', () => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-golden-'));
   try {
-    const root = path.join(base, 'golden-root');
-    fs.mkdirSync(path.join(root, 'lib'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'lib', 'a.cjs'), "'use strict';\n");
-    const rendered = implementationRunner.renderTaskPrompt({
-      targetRoot: root,
-      stateDir: path.join(base, 'golden-state', 'impl-testing-on'),
-      specSlug: '00127-golden',
-      runId: 'run-golden-impl-testing-on',
-      specPath: '.sdw/specs/00127-golden.md',
-      enableTestingFeatures: true,
-      task: {
-        id: 'task-1-impl', role: 'implementation', title: 'Implement the thing',
-        description: 'Build the thing described by assigned criteria.',
-        coveredAcs: ['AC1', 'AC2'], dependencies: ['task-1-test'],
-        targetFiles: ['lib/a.cjs'], contextPrompt: 'Architectural guidance: keep the loader deterministic.'
-      },
-      specAcs: ACS,
-      taskStates: { 'task-1-test': { status: 'completed', filesChanged: ['tests/a.test.cjs'], summary: 'Tests authored for AC1 and AC2.' } }
-    });
-    const prompt = fs.readFileSync(rendered.promptFileAbs, 'utf8');
     // The finish command embeds the checkout-absolute sdw_run.cjs path,
-    // which differs per machine (CI checkout path != local path); normalize
-    // it before hashing so the pin stays byte-exact everywhere else.
-    const scriptAbs = path.join(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_run.cjs').replace(/\\/g, '/');
-    const normalized = prompt.split(scriptAbs).join('skills/sdw-run/scripts/sdw_run.cjs');
-    assert.equal(sha256(normalized), '2d10e0f4d1dcd1c48dc37a05af5903118f3187732f49ee20d1b4fb1de104a198');
+    // which differs per machine (CI checkout path != local path);
+    // normalizePromptPaths strips the checkout root before hashing so the
+    // pin stays byte-exact everywhere else. The pin assertion inlines the
+    // normalization call so the AC3 audit below can verify it syntactically.
+    const raw = renderGoldenImplementationPrompt(base);
+    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), '2d10e0f4d1dcd1c48dc37a05af5903118f3187732f49ee20d1b4fb1de104a198');
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -66,7 +84,7 @@ test('AC3: supplementary judge prompt hash matches the pre-refactor golden', () 
     slug: '00127-golden', label: 'supp-a', acs: [ACS[0]], criticity: 'strict', skillsRoot: 'skills',
     diff: { text: 'diff --git a/lib/a.cjs b/lib/a.cjs\n+const x = 1;\n... [diff truncated at 120000 bytes]', bytes: 120000, truncated: true, files: ['lib/a.cjs'] }
   });
-  assert.equal(sha256(result.prompt), '06ec81b79fb7245f4d05b3c997626abe3937b8ea72f05c277d613a713b8e7ec1');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(result.prompt)), '06ec81b79fb7245f4d05b3c997626abe3937b8ea72f05c277d613a713b8e7ec1');
 });
 
 test('AC3: reviewer prompt hash matches the pre-refactor golden', () => {
@@ -78,7 +96,7 @@ test('AC3: reviewer prompt hash matches the pre-refactor golden', () => {
     touchedFiles: ['lib/a.cjs'],
     acs: [{ id: 'AC1', text: 'The system shall do the first thing.' }]
   });
-  assert.equal(sha256(prompt), '0982acd354dd59ef9fe2079d79bca23e824ab0e5cecdd17dd2899538adc1c3ff');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), '0982acd354dd59ef9fe2079d79bca23e824ab0e5cecdd17dd2899538adc1c3ff');
 });
 
 test('AC3: fixer prompt hash matches the pre-refactor golden', () => {
@@ -93,7 +111,7 @@ test('AC3: fixer prompt hash matches the pre-refactor golden', () => {
     }],
     targetFiles: ['lib/a.cjs', 'lib/b.cjs']
   });
-  assert.equal(sha256(prompt), '23325273a422bc5dbe8c47b2df58cfc77ac35b7e81f0a7bed4c605453ea1d40b');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), '23325273a422bc5dbe8c47b2df58cfc77ac35b7e81f0a7bed4c605453ea1d40b');
 });
 
 test('AC1: template inventory present under skills/sdw-run/templates/', () => {
@@ -136,4 +154,395 @@ test('AC5: split-judge protocol moved behind a stub link', () => {
   assert.ok(splitRef.includes('Disjointness with the primary Step 5 judge'));
   assert.ok(splitRef.includes('Coverage-by-provenance guard'));
   assert.ok(splitRef.includes('Merged-field carry-through'));
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00130 (US-195): prompt hash pins embed checkout-absolute paths and
+// fail on other machines. The shared convention under test is
+// implementation_runner.normalizePromptPaths(text, checkoutRoot?), which
+// strips the checkout-root prefix so pinned hashes are machine-independent.
+// ---------------------------------------------------------------------------
+
+test('00130 AC1: the finish-command script path is normalized out of the prompt before hashing', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-norm-'));
+  try {
+    const raw = renderGoldenImplementationPrompt(base);
+    const scriptAbs = path.join(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_run.cjs').replace(/\\/g, '/');
+    const normalized = implementationRunner.normalizePromptPaths(raw);
+    assert.ok(
+      !normalized.includes(scriptAbs),
+      `checkout-absolute finish-command script path must be gone before hashing, found ${scriptAbs}`
+    );
+    assert.ok(
+      normalized.includes('node "skills/sdw-run/scripts/sdw_run.cjs" task finish --run-id run-golden-impl-testing-on --task task-1-impl'),
+      'exact fallback: the finish command names the project-relative script path'
+    );
+    assert.equal(
+      sha256(implementationRunner.normalizePromptPaths(raw)),
+      '2d10e0f4d1dcd1c48dc37a05af5903118f3187732f49ee20d1b4fb1de104a198',
+      'the golden pin is computed over the normalized prompt, not the raw checkout-bound bytes'
+    );
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('00130 AC2: the same fixture from two checkout roots hashes identically for implementation, judge, reviewer, and fixer prompts', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-two-checkouts-'));
+  try {
+    const realRoot = path.resolve(__dirname, '..');
+    const checkouts = [path.join(base, 'checkout-a'), path.join(base, 'checkout-b')];
+    const raws = { implementation: [], judge: [], reviewer: [], fixer: [] };
+    const normalizedHashes = { implementation: [], judge: [], reviewer: [], fixer: [] };
+    for (const checkout of checkouts) {
+      // The same fixture rendered as if the checkout lived at `checkout`.
+      fs.mkdirSync(path.join(checkout, 'lib'), { recursive: true });
+      fs.writeFileSync(path.join(checkout, 'lib', 'a.cjs'), "'use strict';\n");
+      const rendered = implementationRunner.renderTaskPrompt({
+        targetRoot: checkout,
+        stateDir: path.join(checkout, '.sdw', 'state', 'impl-testing-on'),
+        specSlug: '00130-checkouts',
+        runId: 'run-checkout-parity',
+        specPath: '.sdw/specs/00130-checkouts.md',
+        enableTestingFeatures: true,
+        task: {
+          id: 'task-1-impl', role: 'implementation', title: 'Implement the thing',
+          description: 'Build the thing described by assigned criteria.',
+          coveredAcs: ['AC1'], targetFiles: ['lib/a.cjs']
+        },
+        specAcs: ACS,
+        taskStates: {}
+      });
+      // The rendered finish-command script path comes from the checkout that
+      // ran the renderer; re-root its single embedded occurrence (verified:
+      // exactly one) to model the same fixture rendered from `checkout`.
+      raws.implementation.push(
+        fs.readFileSync(rendered.promptFileAbs, 'utf8').split(realRoot).join(checkout));
+      raws.judge.push(scoreEvaluator.buildSupplementaryJudgePrompt({
+        slug: '00130-checkouts', label: 'supp-a', acs: [ACS[0]], criticity: 'strict',
+        skillsRoot: path.join(checkout, 'skills'),
+        diff: { text: 'diff --git a/lib/a.cjs b/lib/a.cjs\n+const x = 1;', bytes: 38, truncated: false, files: ['lib/a.cjs'] }
+      }).prompt);
+      raws.reviewer.push(reviewEvaluator.buildReviewerPrompt({
+        slug: '00130-checkouts', runId: 'run-checkout-parity', iteration: 1,
+        skillsRoot: path.join(checkout, 'skills'),
+        instructions: '# Project Instructions\n- Enforce strict YAGNI\n',
+        traps: [{ slug: 'avoid-regex', scenario: 'Parsing JSON with regex', recommendation: 'Use JSON.parse' }],
+        diff: { text: '+ const x = 1;', files: ['lib/a.cjs'], bytes: 15 },
+        touchedFiles: ['lib/a.cjs'],
+        acs: [ACS[0]]
+      }));
+      raws.fixer.push(reviewEvaluator.buildFixerPrompt({
+        slug: '00130-checkouts', runId: 'run-checkout-parity', iteration: 1,
+        skillsRoot: path.join(checkout, 'skills'),
+        instructions: '# Project Instructions\n- Enforce strict YAGNI\n',
+        traps: [{ slug: 'avoid-regex', scenario: 'Parsing JSON with regex', rule: 'Use JSON.parse' }],
+        findings: [{
+          id: 'CR-001', defectClass: 'missing-check', file: 'lib/a.cjs', line: 10,
+          evidence: 'Guard missing on empty input.', suggestedFix: '- old\n+ new',
+          otherLocations: [], severity: 'warning'
+        }],
+        targetFiles: ['lib/a.cjs']
+      }));
+      for (const kind of Object.keys(raws)) {
+        const last = raws[kind][raws[kind].length - 1];
+        const normalized = implementationRunner.normalizePromptPaths(last, checkout);
+        assert.ok(
+          !normalized.includes(checkout),
+          `${kind}: no checkout-absolute path may survive normalization (checkout ${checkout})`
+        );
+        normalizedHashes[kind].push(sha256(normalized));
+      }
+    }
+    // The judge/reviewer/fixer producers embed the absolute skillsRoot, so
+    // their raw prompts genuinely differ per checkout before normalization.
+    // The implementation prompt is re-rooted above to model its finish path.
+    assert.notEqual(raws.judge[0], raws.judge[1],
+      'setup: judge prompt embeds the checkout-specific skillsRoot before normalization');
+    assert.notEqual(raws.reviewer[0], raws.reviewer[1],
+      'setup: reviewer prompt embeds the checkout-specific skillsRoot before normalization');
+    assert.notEqual(raws.fixer[0], raws.fixer[1],
+      'setup: fixer prompt embeds the checkout-specific skillsRoot before normalization');
+    for (const kind of ['implementation', 'judge', 'reviewer', 'fixer']) {
+      assert.equal(
+        normalizedHashes[kind][0],
+        normalizedHashes[kind][1],
+        `${kind}: normalized hash must be identical across checkout roots`
+      );
+    }
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('00130 CR-001: absolutePaths prompts normalize across checkout roots (bare --root, working dir, and fence)', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-abspaths-'));
+  try {
+    const checkouts = [path.join(base, 'checkout-a'), path.join(base, 'checkout-b')];
+    const normalizedHashes = [];
+    for (const checkout of checkouts) {
+      fs.mkdirSync(path.join(checkout, 'lib'), { recursive: true });
+      fs.writeFileSync(path.join(checkout, 'lib', 'a.cjs'), "'use strict';\n");
+      const rendered = implementationRunner.renderTaskPrompt({
+        targetRoot: checkout,
+        stateDir: path.join(checkout, '.sdw', 'state', 'abs-paths'),
+        specSlug: '00130-abspaths',
+        runId: 'run-abspaths',
+        specPath: '.sdw/specs/00130-abspaths.md',
+        enableTestingFeatures: true,
+        absolutePaths: true,
+        task: {
+          id: 'task-1-impl', role: 'implementation', title: 'Implement the thing',
+          description: 'Build the thing described by assigned criteria.',
+          coveredAcs: ['AC1'], targetFiles: ['lib/a.cjs']
+        },
+        specAcs: ACS,
+        taskStates: {}
+      });
+      const raw = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+      const normalized = implementationRunner.normalizePromptPaths(raw, checkout);
+      assert.ok(
+        !normalized.includes(checkout),
+        'no prefixed or bare checkout root may survive normalization in absolutePaths mode'
+      );
+      assert.ok(
+        normalized.includes('--root "<checkoutRoot>"'),
+        'the bare --root argument is rewritten to the stable <checkoutRoot> token'
+      );
+      normalizedHashes.push(sha256(normalized));
+    }
+    assert.equal(
+      normalizedHashes[0], normalizedHashes[1],
+      'absolutePaths prompts from two checkout roots must hash identically after normalization'
+    );
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('00130 CR-001: bare and nested checkout roots are normalized longest-root-first', () => {
+  const normalize = implementationRunner.normalizePromptPaths;
+  assert.equal(
+    normalize('run --root "/srv/acme/repo"', '/srv/acme/repo'),
+    'run --root "<checkoutRoot>"',
+    'a bare checkout root is rewritten instead of surviving untouched'
+  );
+  assert.equal(
+    normalize('open /srv/acme/repo/lib/a.cjs then /srv/acme/repo', '/srv/acme/repo'),
+    'open lib/a.cjs then <checkoutRoot>',
+    'prefixed occurrences are stripped while bare occurrences keep the token'
+  );
+  const repoRoot = path.resolve(__dirname, '..');
+  const nestedRoot = path.join(repoRoot, 'sandbox', 'repo');
+  assert.equal(
+    normalize(`${nestedRoot}/lib/a.cjs`, nestedRoot),
+    'lib/a.cjs',
+    'a root nested inside the default repo root must be stripped before the shorter root'
+  );
+});
+
+test('00130 separator parity: Windows backslash-embedded roots normalize like slash roots', () => {
+  // Remote review on PR #199 round 2: roots are forward-slash normalized but
+  // prompt text was only matched in slash form, so a native Windows
+  // path.join embedding (backslash separators) survived normalization.
+  const normalize = implementationRunner.normalizePromptPaths;
+  assert.equal(
+    normalize('open C:\\srv\\repo\\lib\\a.cjs --root "C:\\srv\\repo"', 'C:/srv/repo'),
+    'open lib\\a.cjs --root "<checkoutRoot>"',
+    'backslash-prefixed occurrences are stripped and bare backslash roots keep the token'
+  );
+  assert.equal(
+    normalize('skills at D:\\work\\checkout\\skills\\x.cjs and diff \\d+ stays', ['D:/work/checkout']),
+    'skills at skills\\x.cjs and diff \\d+ stays',
+    'only the root backslash variant is stripped; unrelated backslashes in prompt text survive'
+  );
+});
+
+test('00130 boundary: bare-root replacement leaves prefix-sharing sibling paths untouched', () => {
+  // Remote review on PR #199 round 3: split/join bare replacement mangled
+  // any longer path merely starting with the root ('/srv/repository' for
+  // root '/srv/repo' became '<checkoutRoot>sitory/...').
+  const normalize = implementationRunner.normalizePromptPaths;
+  assert.equal(
+    normalize('/srv/repository/a.cjs', '/srv/repo'),
+    '/srv/repository/a.cjs',
+    'a slash-form sibling sharing the root prefix survives untouched'
+  );
+  assert.equal(
+    normalize('C:\\srv\\repository\\a.cjs', 'C:/srv/repo'),
+    'C:\\srv\\repository\\a.cjs',
+    'a backslash-form sibling sharing the root prefix survives untouched'
+  );
+  assert.equal(
+    normalize('run --root "/srv/repo" then open /srv/repository/notes.md', '/srv/repo'),
+    'run --root "<checkoutRoot>" then open /srv/repository/notes.md',
+    'a bare root at a path boundary is still replaced while the sibling survives'
+  );
+});
+
+test('00130 AC3: audit every prompt hash pin in the suite and pin it to the shared normalization convention', () => {
+  const files = fs.readdirSync(__dirname).filter((name) => name.endsWith('.test.cjs')).sort();
+  const promptProducers = [
+    'renderTaskPrompt', 'buildJudgePrompt', 'buildSupplementaryJudgePrompt',
+    'buildReviewerPrompt', 'buildFixerPrompt'
+  ];
+  const pinPattern = PROMPT_PIN_PATTERN;
+  const violations = [];
+  let auditedPins = 0;
+  for (const file of files) {
+    const source = fs.readFileSync(path.join(__dirname, file), 'utf8');
+    if (!promptProducers.some((name) => source.includes(name))) continue;
+    for (const match of source.matchAll(pinPattern)) {
+      auditedPins += 1;
+      if (!match[1].includes('normalizePromptPaths(')) {
+        violations.push(`${file}: sha256(${match[1].trim()}) hashes a pre-image that was never normalized`);
+      }
+    }
+  }
+  assert.ok(auditedPins >= 4, `expected at least the four known prompt pins, audited ${auditedPins}`);
+  assert.deepEqual(violations, [],
+    'every prompt hash pin must hash through implementation_runner.normalizePromptPaths');
+});
+
+test('00130 CR-003: the AC3 pin audit accepts single- and double-quoted pins', () => {
+  const hex = 'a'.repeat(64);
+  const pin = (quote) => `assert.equal(sha256(normalizePromptPaths(rendered)), ${quote}${hex}${quote});`;
+  for (const quote of ["'", '"']) {
+    const matches = [...pin(quote).matchAll(PROMPT_PIN_PATTERN)];
+    assert.equal(matches.length, 1, `pin with ${quote} quotes must be audited, not evaded`);
+    assert.ok(matches[0][1].includes('normalizePromptPaths('));
+  }
+});
+
+test('00130 CR-003: the AC3 pin audit also matches message-argument, multiline, and backtick pins', () => {
+  // Remote review on PR #199 round 3: the pattern required ')' right after
+  // the hex literal and '.' never matched newlines, so message-arg and
+  // multiline pins evaded the audit entirely.
+  const hex = 'b'.repeat(64);
+  const shapes = [
+    `assert.equal(sha256(normalizePromptPaths(rendered)), '${hex}', 'a message');`,
+    `assert.equal(sha256(\n  normalizePromptPaths(rendered)\n), '${hex}');`,
+    'assert.equal(sha256(normalizePromptPaths(rendered)), `' + hex + '`);'
+  ];
+  for (const shape of shapes) {
+    const matches = [...shape.matchAll(PROMPT_PIN_PATTERN)];
+    assert.equal(matches.length, 1, `pin shape must be audited, not evaded: ${shape.slice(0, 60)}`);
+    assert.ok(matches[0][1].includes('normalizePromptPaths('));
+  }
+});
+
+test('00130 input-rejection: normalizePromptPaths rejects malformed input with descriptive errors', () => {
+  const normalize = implementationRunner.normalizePromptPaths;
+  assert.equal(typeof normalize, 'function',
+    'implementation_runner must export the shared prompt normalizer');
+  assert.throws(() => normalize(), /string/i, 'missing prompt text is rejected with a descriptive error');
+  assert.throws(() => normalize(null), /string/i, 'non-string prompt text is rejected with a descriptive error');
+  assert.throws(() => normalize(123), /string/i, 'numeric prompt text is rejected with a descriptive error');
+  assert.throws(() => normalize('prompt text', 42), /checkout/i,
+    'a non-string checkoutRoot option is rejected with a descriptive error');
+  assert.throws(() => normalize('prompt text', null), /checkout/i,
+    'a null checkoutRoot is rejected like any other non-string, not treated as absent');
+  assert.throws(() => normalize('prompt text', ['/srv/repo', null]), /checkout/i,
+    'a null entry in a checkoutRoot array is rejected, not silently ignored');
+  assert.throws(() => normalize('prompt text', ['/srv/repo', 42]), /checkout/i,
+    'a non-string entry in a checkoutRoot array is rejected with a descriptive error');
+  assert.equal(normalize('open /srv/repo/lib/a.cjs and /srv/other/lib/a.cjs', ['/srv/repo', '/srv/other']),
+    'open lib/a.cjs and lib/a.cjs',
+    'an array of roots strips every requested root (fenced clone + source pair)');
+});
+
+test('00130 fenced parity: sandbox prompts embedding clone and source roots normalize across checkout pairs', () => {
+  // Remote review on PR #199: fenced prompts embed a second absolute root
+  // (the marker's sourceRoot) that single-root normalization cannot strip.
+  // The same fenced fixture from two (clone, source) pairs must hash
+  // identically once both roots are passed to normalizePromptPaths.
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fenced-pair-'));
+  try {
+    const pairs = ['a', 'b'].map((side) => ({
+      clone: path.join(base, `checkout-${side}`, 'clone'),
+      source: path.join(base, `checkout-${side}`, 'source')
+    }));
+    const promptText = (value) => (typeof value === 'string' ? value : value.prompt);
+    const kinds = ['implementation', 'primaryJudge', 'supplementaryJudge', 'reviewer', 'fixer'];
+    const hashes = Object.fromEntries(kinds.map((kind) => [kind, []]));
+    for (const { clone, source } of pairs) {
+      fs.mkdirSync(path.join(clone, 'lib'), { recursive: true });
+      fs.writeFileSync(path.join(clone, 'lib', 'a.cjs'), "'use strict';\n");
+      fs.mkdirSync(path.join(source, 'lib'), { recursive: true });
+      fs.writeFileSync(path.join(source, 'lib', 'a.cjs'), "'use strict';\n");
+      // Marker-bearing clone: the implementation fence reads sourceRoot from it.
+      fs.mkdirSync(path.join(clone, '.sdw', 'sandbox'), { recursive: true });
+      fs.writeFileSync(
+        path.join(clone, '.sdw', 'sandbox', '.sandbox-marker.json'),
+        JSON.stringify({ runId: 'run-fenced-parity', sourceRoot: source }) + '\n',
+        'utf8'
+      );
+      const fence = { fenceRoot: clone, sourceRoot: source };
+      const diff = { text: 'diff --git a/lib/a.cjs b/lib/a.cjs\n+const x = 1;', bytes: 38, truncated: false, files: ['lib/a.cjs'] };
+      const rendered = implementationRunner.renderTaskPrompt({
+        targetRoot: clone,
+        stateDir: path.join(clone, '.sdw', 'state', 'fenced-parity'),
+        specSlug: '00130-fenced',
+        runId: 'run-fenced-parity',
+        specPath: '.sdw/specs/00130-fenced.md',
+        enableTestingFeatures: true,
+        absolutePaths: true,
+        task: {
+          id: 'task-1-impl', role: 'implementation', title: 'Implement the thing',
+          description: 'Build the thing described by assigned criteria.',
+          coveredAcs: ['AC1'], targetFiles: ['lib/a.cjs']
+        },
+        specAcs: ACS,
+        taskStates: {}
+      });
+      const raws = {
+        implementation: fs.readFileSync(rendered.promptFileAbs, 'utf8'),
+        primaryJudge: promptText(scoreEvaluator.buildJudgePrompt({
+          slug: '00130-fenced', acs: [ACS[0]], criticity: 'strict', judge: {}, diff, ...fence
+        })),
+        supplementaryJudge: promptText(scoreEvaluator.buildSupplementaryJudgePrompt({
+          slug: '00130-fenced', label: 'supp-a', acs: [ACS[0]], criticity: 'strict',
+          skillsRoot: path.join(clone, 'skills'), diff, ...fence
+        })),
+        reviewer: promptText(reviewEvaluator.buildReviewerPrompt({
+          slug: '00130-fenced', runId: 'run-fenced-parity', iteration: 1,
+          skillsRoot: path.join(clone, 'skills'),
+          instructions: '# Project Instructions\n- Enforce strict YAGNI\n',
+          traps: [{ slug: 'avoid-regex', scenario: 'Parsing JSON with regex', recommendation: 'Use JSON.parse' }],
+          diff: { text: '+ const x = 1;', files: ['lib/a.cjs'], bytes: 15 },
+          touchedFiles: ['lib/a.cjs'], acs: [ACS[0]], ...fence
+        })),
+        fixer: promptText(reviewEvaluator.buildFixerPrompt({
+          slug: '00130-fenced', runId: 'run-fenced-parity', iteration: 1,
+          skillsRoot: path.join(clone, 'skills'),
+          instructions: '# Project Instructions\n- Enforce strict YAGNI\n',
+          traps: [{ slug: 'avoid-regex', scenario: 'Parsing JSON with regex', rule: 'Use JSON.parse' }],
+          findings: [{
+            id: 'CR-001', defectClass: 'missing-check', file: 'lib/a.cjs', line: 10,
+            evidence: 'Guard missing on empty input.', suggestedFix: '- old\n+ new',
+            otherLocations: [], severity: 'warning'
+          }],
+          targetFiles: ['lib/a.cjs'], ...fence
+        }))
+      };
+      for (const kind of kinds) {
+        assert.ok(
+          raws[kind].includes(clone) && raws[kind].includes(source),
+          `${kind}: setup must embed both fence roots (clone ${clone}, source ${source})`
+        );
+        const normalized = implementationRunner.normalizePromptPaths(raws[kind], [clone, source]);
+        assert.ok(
+          !normalized.includes(clone) && !normalized.includes(source),
+          `${kind}: neither fence root may survive two-root normalization`
+        );
+        hashes[kind].push(sha256(normalized));
+      }
+    }
+    for (const kind of kinds) {
+      assert.equal(hashes[kind][0], hashes[kind][1],
+        `${kind}: fenced prompts from two (clone, source) pairs must hash identically`);
+    }
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
 });

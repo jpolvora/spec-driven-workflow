@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 96 -->
+<!-- synthesized-through: 103 -->
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
 owns: branching, specification metadata, test discipline, quality evaluation, harness
 dispatch, and model configuration.
@@ -75,6 +75,10 @@ dispatch, and model configuration.
   through fallback polling.
 - Task dispatch prompts carry spec-prefixed task ids (00126), so a rendered
   prompt file stays self-describing outside its run context.
+- Harness auto-detection resolves canonical ids (`antigravity`, `claude-code`,
+  `opencode`, `cursor`, `dsh`, `generic`, plus `muse` and `cursor-sdk`) through
+  aliases, by precedence antigravity > dsh > claude-code > cursor-sdk > cursor >
+  opencode > muse > generic (00133).
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
@@ -114,4 +118,5 @@ dispatch, and model configuration.
 | 00118 | Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only) |
 | 00124 | Add xhigh, max, and default effort options to llmConfig |
 | 00126 | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) |
+| 00133 | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix |
 <!-- /sdw-constitution:managed -->

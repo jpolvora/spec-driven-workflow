@@ -161,7 +161,11 @@ test('AC1: sdw-spec import scaffolds the Invariants & Edge Cases section and the
     }
 
     const val = validateFile(imported.filePath, { mode: 'authoring' });
-    assert.equal(val.ok, true, `scaffolded imported spec passes authoring validation: ${JSON.stringify(val.errors)}`);
+    assert.equal(val.ok, false, 'the prepared import awaits refine authoring');
+    assert.ok(
+      val.errors.some((error) => error.code === 'acceptance-criteria'),
+      `prepared import carries no authored acceptance criteria: ${JSON.stringify(val.errors)}`
+    );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

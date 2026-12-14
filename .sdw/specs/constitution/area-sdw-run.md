@@ -3,7 +3,7 @@
 ## Current state
 
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 97 -->
+<!-- synthesized-through: 100 -->
 `sdw-run` executes exactly one specification through an eight-step, state-backed
 pipeline, from ingestion and refinement through implementation, scoring, delivery,
 review, and pull-request shipping.
@@ -54,6 +54,8 @@ review, and pull-request shipping.
   at render time fail-closed with byte-identical rendering (00127); the
   split-judge completion protocol is an on-demand reference linked from the
   orchestrator protocol, loaded only for truncated judge diffs.
+- Prompt hash pins use portable, checkout-independent identity (never absolute
+  checkout paths), so byte-identical rendering verifies across machines (00130).
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
@@ -81,4 +83,5 @@ review, and pull-request shipping.
 | 00100 | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) |
 | 00120 | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs |
 | 00127 | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) |
+| 00130 | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines |
 <!-- /sdw-constitution:managed -->
