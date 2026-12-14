@@ -7,7 +7,7 @@ sourceIssue: 194
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/194
 type: feature
-status: awaiting-approval
+status: ready-to-implement
 specDate: 2026-12-13
 ---
 # Specification — sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text

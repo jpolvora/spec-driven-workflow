@@ -7,13 +7,14 @@ sourceIssue: 201
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/201
 type: feature
-status: draft
+status: ready-to-implement
 specDate: 2026-12-14
 ---
-
 # Specification — Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix
 
 ## Description
+
+Replace ad-hoc harness detection in `skills/sdw-run/scripts/harness_adapters.cjs` with one declarative adapter registry that drives detection, alias resolution, command emission, config validation, and diagnostics. Canonical adapter ids stay `antigravity`, `claude-code`, `opencode`, `cursor`, `dsh`, and `generic` so existing return contracts and configs keep working; short names (`agy`, `claude`, `opencode2`, `deepseek-harness`, `grok`, `cursor-cli`, `meta-muse`, `cursor-sdk-engine`, `unknown`) resolve as aliases. `muse` and `cursor-sdk` are new canonical adapters. Marker collisions resolve by a documented precedence order, and diagnostics name every inspected marker, every match, the winner, and the emitted command.
 
 ## Context
 
@@ -47,14 +48,16 @@ Replace ad-hoc detection with one declarative adapter registry that drives detec
 
 | Harness id | Aliases | Detection markers (env, fs) | Command shape |
 |---|---|---|---|
-| `agy` | `antigravity` | `AGY_*`/`ANTIGRAVITY_*`, `~/.gemini/antigravity` | existing Antigravity emitter |
-| `dsh` | `deepseek-harness` | `DSH_*` profile markers plus fs fallback | existing dsh emitter |
-| `opencode` | `opencode2` | `OPENCODE_*` | `opencode run`, `opencode2` |
-| `cursor` | `cursor-cli`, `grok` | `CURSOR_*`, Grok CLI markers | Cursor CLI emitter |
-| `cursor-sdk` | `cursor-sdk-engine` | SDK env/engine marker | Cursor SDK invocation |
-| `muse` | `meta-muse` | `MUSE_*`/Meta harness markers (confirm during authoring) | new emitter |
-| `claude-code` | `claude` | `CLAUDE_*` | `claude -p` |
+| `antigravity` | `agy` | `ANTIGRAVITY_APP`, `AGY_SESSION_ID`, `AGY_*`/`ANTIGRAVITY_*` prefixes, `~/.gemini/antigravity` | existing Antigravity emitter (`agy -p`) |
+| `dsh` | `deepseek-harness` | `DSH_USER_AGENT_SUFFIX` starting `dsh-profile/`, `DSH_HOME` set, fs `$DSH_HOME/profiles` or `~/.dsh/profiles` | existing dsh emitter |
+| `claude-code` | `claude` | `CLAUDE_CODE`, `CLAUDE_PROJECT_DIR`, `CLAUDE_*` prefix | `claude -p` |
+| `cursor-sdk` | `cursor-sdk-engine` | `CURSOR_SDK_*` prefix | instruction-mode SDK dispatch (no CLI binary exists; same envelope shape as generic) |
+| `cursor` | `cursor-cli`, `grok` | `CURSOR_PROJECT_DIR`, `CURSOR_*` prefix, `GROK_*` prefix | Cursor CLI emitter (`agent -p`) |
+| `opencode` | `opencode2` | `OPENCODE_API_KEY`, `OPENCODE_RUN`, `OPENCODE_*` prefix | `opencode run` |
+| `muse` | `meta-muse` | `MUSE_*` prefix, fs `$XDG_CONFIG_HOME/muse` or `~/.config/muse` | new emitter: `muse exec [--model] [--reasoning-effort]` |
 | `generic` | `unknown` | none | generic shell dispatch |
+
+Precedence (most specific first, total order, no ties): `antigravity` > `dsh` > `claude-code` > `cursor-sdk` > `cursor` > `opencode` > `muse` > `generic`. Rationale: session-specific env markers win over ambient keys (`OPENCODE_API_KEY` is exported by unrelated tooling, so `cursor` now beats `opencode` where the old if-order made a Cursor session resolve to opencode); the `muse` fs marker is install-presence, not proof of a live session, so `muse` ranks weakest among the specific adapters. Existing antigravity-over-dsh precedence (spec 00091) is preserved.
 
 Requirements:
 
@@ -62,7 +65,7 @@ Requirements:
 2. Both the canonical id and every alias are accepted by `--harness` and resolve to the same adapter.
 3. Explicit precedence rule for overlapping markers (most specific wins), documented in the registry and covered by a collision test; a collision emits a diagnostics note naming both matches.
 4. Unknown or unmatched harnesses resolve to `generic` with a diagnostics line listing the markers that were inspected.
-5. Exact marker sets for `muse` (Meta) and `grok`/Cursor SDK are confirmed during spec authoring against the actual CLIs; placeholders are not acceptable in the delivered behavior.
+5. Marker sets confirmed against the CLIs on the authoring host (2026-12-14): `agy`, `dsh`, `muse`, `opencode`, `opencode2` installed; `muse exec --help` confirms the headless shape and `--model`/`--reasoning-effort` flags; `~/.config/muse` and `~/.dsh/profiles` exist as fs markers. `grok` and `cursor` CLIs are not installed on the authoring host, so their marker contract is the prefix rule in the table (`GROK_*`, `CURSOR_*`), recorded here as the established contract rather than verified live behavior. `cursor-sdk` has no CLI binary (it is the SDK review engine in `.github/workflows/agentic-code-review.yml`), so its emitter is instruction-mode and its marker contract is the `CURSOR_SDK_*` prefix. A direct `muse exec` model probe failed with Meta billing error 402, so no live muse session env was observed; `MUSE_*` prefix matching covers envs that set such keys.
 6. Docs stay in sync: `skills/sdw-run/references/orchestrator_protocol.md`, `skills/sdw-config/references/config.schema.json` if harness values are enumerated, and `skills/sdw-router/references/consumer_agents_setup.md`.
 
 ## Acceptance sketch
@@ -100,26 +103,27 @@ Reviewed existing workspace implementations and tracker references prior to spec
 
 ## Acceptance Criteria
 
-- AC1: The system shall `--harness agy`, `--harness antigravity`, `--harness dsh`, `--harness deepseek-harness`, `--harness muse`, `--harness grok`, `--harness cursor`, `--harness cursor-sdk`, and `--harness opencode` each resolve to their documented adapter
-- AC2: The system shall each adapter's detection markers are covered by a test that sets only those env keys and asserts the resolved id
-- AC3: The system shall a marker-collision fixture asserts the documented precedence and the diagnostics note
-- AC4: The system shall an unmatched environment resolves to `generic` and diagnostics lists the inspected markers
-- AC5: The system shall diagnostics output names the resolved adapter, the matched marker, and the emitted command
-- AC6: The system shall registry drives `VALID_ADAPTERS`; no adapter id can exist in one function but not another
-- AC7: The system shall `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test` pass
+- AC1: When an adapter name is given as a canonical id or a registered alias (`agy`, `antigravity`, `dsh`, `deepseek-harness`, `muse`, `meta-muse`, `grok`, `cursor`, `cursor-cli`, `cursor-sdk`, `cursor-sdk-engine`, `opencode`, `opencode2`, `claude`, `claude-code`, `unknown`, `generic`), the system shall resolve it to the documented canonical adapter.
+- AC2: When only the markers of one adapter are present, the system shall detect that adapter, with a per-adapter test setting only those markers.
+- AC3: When markers of more than one adapter match, the system shall resolve the winner by the documented precedence order and diagnostics shall name every matching adapter and marker.
+- AC4: When no adapter markers match, the system shall resolve to `generic` and diagnostics shall list the inspected markers.
+- AC5: When harness diagnostics are requested for a task context, the system shall name the resolved adapter, the matched marker (or none), and the emitted dispatch command.
+- AC6: The system shall drive `VALID_ADAPTERS` and the `harness.adapter` config schema enum from the one registry, so no adapter id or alias exists in one place but not another.
+- AC7: The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test`.
 
 ## Invariants & Edge Cases
 
-<!-- sdw-spec-import-scaffold: replace each prompt below with filled facts, or state n/a because <reason> -->
-- Producers: name every known producer of each touched field, symbol, or state file (including other skills), or state `n/a because ...` when none applies.
-- Consumers: name every known consumer of each touched field, symbol, or state file (including other skills), or state `n/a because ...` when none applies.
-- Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state `n/a because ...`.
-- Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state `n/a because ...`.
-- Multi-attempt and failure-after-success sequences: describe multi-attempt sequences, failure after success/completion, and read-only inputs, or state `n/a because ...`.
+- Producers: the adapter registry in `skills/sdw-run/scripts/harness_adapters.cjs` is the single producer of canonical ids, aliases, markers, and precedence; the `harness.adapter` enum in `skills/sdw-config/references/config.schema.json`, its mirror `.sdw/config.schema.json`, and `DEFAULT_SCHEMA` in `skills/sdw-config/scripts/sdw_config.cjs` derive from it. The protocol doc section 11 (`skills/sdw-run/references/orchestrator_protocol.md`) describes the same table.
+- Consumers: `detectHarness`, `formatDispatch`, and `formatConfirmation` in `harness_adapters.cjs`; `sdw-run` dispatch envelope emission; `sdw-config` validation of `harness.adapter`; `tests/sdw_harness_adapters.test.cjs`.
+- Ordering keys: the documented precedence list is a total order over canonical adapters, so collisions never tie; detection is a pure function of the passed env object and homedir, never of process state beyond defaults.
+- Legacy data: existing config values (`antigravity`, `claude-code`, `opencode`, `cursor`, `dsh`, `generic`, `auto`) remain canonical and keep their current resolved ids and command shapes; no config migration. The one deliberate behavior change is dsh gaining filesystem/`DSH_HOME` markers (spec 00091 tests asserting env-only detection are superseded by this spec), and `cursor` now outranking `opencode` on collisions.
+- Multi-attempt and failure-after-success sequences: `n/a because` detection and dispatch formatting are pure, read-only evaluations with no persisted state; an unrecognized adapter name still warns and falls back to `generic` exactly as today.
+- Invariants touched (retro hint): One registry drives `VALID_ADAPTERS`, detection, emission, schema enum, and diagnostics; canonical ids antigravity/claude-code/opencode/cursor/dsh/generic and their command shapes are preserved.
 
 ## Notes
 
 - Imported from github as item #201.
+- Grill (host, 2026-12-14): marker sets confirmed against installed CLIs (agy, dsh, muse, opencode present; grok/cursor/claude absent); canonical ids preserved with short names as aliases; precedence order and cursor-over-opencode fix recorded in Proposed fix; cursor-sdk is instruction-mode (no CLI binary). Maintainer ordered implementation in batch position 3 (00132, 00131, 00133) on 2026-12-14.
 - All helper scripts and tooling anchors must use Node.js CommonJS (.cjs) using standard library modules only.
 - Adhere strictly to the 3-Tier skill authoring standard and EARS acceptance criteria conventions.
 
