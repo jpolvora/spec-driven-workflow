@@ -17,6 +17,8 @@ function normalizePath(p) {
  * hashing (Spec 00130), so prompt hash pins stay machine-independent.
  * The checkout root defaults to this script's repository root; a caller may
  * pass an explicit checkoutRoot (for example a simulated second checkout).
+ * Fenced (sandbox) prompts embed two roots: the clone fence root and the real
+ * source workspace, so callers may pass an array `[cloneRoot, sourceRoot]`.
  * Bare roots (no trailing slash) are replaced with `<checkoutRoot>` instead of
  * being dropped, so absolutePaths `--root "<root>"` and fence lines stay
  * structurally intact.
@@ -25,7 +27,9 @@ function normalizePromptPaths(text, checkoutRoot) {
   if (typeof text !== 'string') {
     throw new Error('normalizePromptPaths: prompt text must be a string');
   }
-  if (checkoutRoot === null || (checkoutRoot !== undefined && typeof checkoutRoot !== 'string')) {
+  const requestedRoots = checkoutRoot === undefined ? []
+    : (Array.isArray(checkoutRoot) ? checkoutRoot : [checkoutRoot]);
+  if (requestedRoots.some((r) => typeof r !== 'string' || !r.trim())) {
     // `null` is a non-string here and is rejected like any other invalid value;
     // only an omitted (undefined) checkoutRoot falls back to the repo root.
     throw new Error('normalizePromptPaths: checkoutRoot must be a string when provided');
@@ -37,7 +41,7 @@ function normalizePromptPaths(text, checkoutRoot) {
       : '';
     if (normalized) roots.add(normalized);
   };
-  addRoot(checkoutRoot);
+  for (const r of requestedRoots) addRoot(r);
   addRoot(path.resolve(__dirname, '../../..'));
   // Longest root first so a nested checkout root is consumed before the
   // shorter root that contains it.

@@ -342,7 +342,7 @@ test('00130 CR-001: bare and nested checkout roots are normalized longest-root-f
 test('00130 AC3: audit every prompt hash pin in the suite and pin it to the shared normalization convention', () => {
   const files = fs.readdirSync(__dirname).filter((name) => name.endsWith('.test.cjs')).sort();
   const promptProducers = [
-    'renderTaskPrompt', 'buildSupplementaryJudgePrompt',
+    'renderTaskPrompt', 'buildJudgePrompt', 'buildSupplementaryJudgePrompt',
     'buildReviewerPrompt', 'buildFixerPrompt'
   ];
   const pinPattern = PROMPT_PIN_PATTERN;
@@ -384,4 +384,107 @@ test('00130 input-rejection: normalizePromptPaths rejects malformed input with d
     'a non-string checkoutRoot option is rejected with a descriptive error');
   assert.throws(() => normalize('prompt text', null), /checkout/i,
     'a null checkoutRoot is rejected like any other non-string, not treated as absent');
+  assert.throws(() => normalize('prompt text', ['/srv/repo', null]), /checkout/i,
+    'a null entry in a checkoutRoot array is rejected, not silently ignored');
+  assert.throws(() => normalize('prompt text', ['/srv/repo', 42]), /checkout/i,
+    'a non-string entry in a checkoutRoot array is rejected with a descriptive error');
+  assert.equal(normalize('open /srv/repo/lib/a.cjs and /srv/other/lib/a.cjs', ['/srv/repo', '/srv/other']),
+    'open lib/a.cjs and lib/a.cjs',
+    'an array of roots strips every requested root (fenced clone + source pair)');
+});
+
+test('00130 fenced parity: sandbox prompts embedding clone and source roots normalize across checkout pairs', () => {
+  // Remote review on PR #199: fenced prompts embed a second absolute root
+  // (the marker's sourceRoot) that single-root normalization cannot strip.
+  // The same fenced fixture from two (clone, source) pairs must hash
+  // identically once both roots are passed to normalizePromptPaths.
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fenced-pair-'));
+  try {
+    const pairs = ['a', 'b'].map((side) => ({
+      clone: path.join(base, `checkout-${side}`, 'clone'),
+      source: path.join(base, `checkout-${side}`, 'source')
+    }));
+    const promptText = (value) => (typeof value === 'string' ? value : value.prompt);
+    const kinds = ['implementation', 'primaryJudge', 'supplementaryJudge', 'reviewer', 'fixer'];
+    const hashes = Object.fromEntries(kinds.map((kind) => [kind, []]));
+    for (const { clone, source } of pairs) {
+      fs.mkdirSync(path.join(clone, 'lib'), { recursive: true });
+      fs.writeFileSync(path.join(clone, 'lib', 'a.cjs'), "'use strict';\n");
+      fs.mkdirSync(path.join(source, 'lib'), { recursive: true });
+      fs.writeFileSync(path.join(source, 'lib', 'a.cjs'), "'use strict';\n");
+      // Marker-bearing clone: the implementation fence reads sourceRoot from it.
+      fs.mkdirSync(path.join(clone, '.sdw', 'sandbox'), { recursive: true });
+      fs.writeFileSync(
+        path.join(clone, '.sdw', 'sandbox', '.sandbox-marker.json'),
+        JSON.stringify({ runId: 'run-fenced-parity', sourceRoot: source }) + '\n',
+        'utf8'
+      );
+      const fence = { fenceRoot: clone, sourceRoot: source };
+      const diff = { text: 'diff --git a/lib/a.cjs b/lib/a.cjs\n+const x = 1;', bytes: 38, truncated: false, files: ['lib/a.cjs'] };
+      const rendered = implementationRunner.renderTaskPrompt({
+        targetRoot: clone,
+        stateDir: path.join(clone, '.sdw', 'state', 'fenced-parity'),
+        specSlug: '00130-fenced',
+        runId: 'run-fenced-parity',
+        specPath: '.sdw/specs/00130-fenced.md',
+        enableTestingFeatures: true,
+        absolutePaths: true,
+        task: {
+          id: 'task-1-impl', role: 'implementation', title: 'Implement the thing',
+          description: 'Build the thing described by assigned criteria.',
+          coveredAcs: ['AC1'], targetFiles: ['lib/a.cjs']
+        },
+        specAcs: ACS,
+        taskStates: {}
+      });
+      const raws = {
+        implementation: fs.readFileSync(rendered.promptFileAbs, 'utf8'),
+        primaryJudge: promptText(scoreEvaluator.buildJudgePrompt({
+          slug: '00130-fenced', acs: [ACS[0]], criticity: 'strict', judge: {}, diff, ...fence
+        })),
+        supplementaryJudge: promptText(scoreEvaluator.buildSupplementaryJudgePrompt({
+          slug: '00130-fenced', label: 'supp-a', acs: [ACS[0]], criticity: 'strict',
+          skillsRoot: path.join(clone, 'skills'), diff, ...fence
+        })),
+        reviewer: promptText(reviewEvaluator.buildReviewerPrompt({
+          slug: '00130-fenced', runId: 'run-fenced-parity', iteration: 1,
+          skillsRoot: path.join(clone, 'skills'),
+          instructions: '# Project Instructions\n- Enforce strict YAGNI\n',
+          traps: [{ slug: 'avoid-regex', scenario: 'Parsing JSON with regex', recommendation: 'Use JSON.parse' }],
+          diff: { text: '+ const x = 1;', files: ['lib/a.cjs'], bytes: 15 },
+          touchedFiles: ['lib/a.cjs'], acs: [ACS[0]], ...fence
+        })),
+        fixer: promptText(reviewEvaluator.buildFixerPrompt({
+          slug: '00130-fenced', runId: 'run-fenced-parity', iteration: 1,
+          skillsRoot: path.join(clone, 'skills'),
+          instructions: '# Project Instructions\n- Enforce strict YAGNI\n',
+          traps: [{ slug: 'avoid-regex', scenario: 'Parsing JSON with regex', rule: 'Use JSON.parse' }],
+          findings: [{
+            id: 'CR-001', defectClass: 'missing-check', file: 'lib/a.cjs', line: 10,
+            evidence: 'Guard missing on empty input.', suggestedFix: '- old\n+ new',
+            otherLocations: [], severity: 'warning'
+          }],
+          targetFiles: ['lib/a.cjs'], ...fence
+        }))
+      };
+      for (const kind of kinds) {
+        assert.ok(
+          raws[kind].includes(clone) && raws[kind].includes(source),
+          `${kind}: setup must embed both fence roots (clone ${clone}, source ${source})`
+        );
+        const normalized = implementationRunner.normalizePromptPaths(raws[kind], [clone, source]);
+        assert.ok(
+          !normalized.includes(clone) && !normalized.includes(source),
+          `${kind}: neither fence root may survive two-root normalization`
+        );
+        hashes[kind].push(sha256(normalized));
+      }
+    }
+    for (const kind of kinds) {
+      assert.equal(hashes[kind][0], hashes[kind][1],
+        `${kind}: fenced prompts from two (clone, source) pairs must hash identically`);
+    }
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
 });
