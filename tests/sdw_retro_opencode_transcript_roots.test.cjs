@@ -226,3 +226,45 @@ test('AC3: no match returns the exact not-found fallback within bounds and write
   assert.ok(Number.isInteger(bounded.elapsedMs) && bounded.elapsedMs >= 0);
   assert.deepEqual(snapshotTree(fixture.root), before);
 });
+
+test('consumer contract: sdw-retro Step 2 finds the session under the OpenCode root and reads every documented JSON key', (t) => {
+  // Derived from the named consumer outside this spec's files: sdw-retro
+  // Step 2 (skills/sdw-retro/references/session_discovery.md) parses the
+  // documented JSON object and forwards `path` to `--transcript`.
+  const fixture = buildHomeFixture(t);
+
+  const output = parseResult(runFinder(fixture.env, ['--root', fixture.root, '--max-entries', '60'], fixture.root));
+
+  const doc = fs.readFileSync(
+    path.join(REPO_ROOT, 'skills', 'sdw-retro', 'references', 'session_discovery.md'),
+    'utf8'
+  );
+  const block = doc.match(/prints one JSON object:\s*```json\s*([\s\S]*?)```/);
+  assert.ok(block, 'session_discovery.md documents the finder JSON object');
+  const documentedKeys = Object.keys(JSON.parse(block[1]));
+  assert.ok(documentedKeys.length > 0);
+  for (const key of documentedKeys) {
+    assert.ok(
+      Object.hasOwn(output, key),
+      `consumer key "${key}" missing from finder output, keys=${JSON.stringify(Object.keys(output))}`
+    );
+  }
+
+  assert.equal(output.found, true);
+  assert.equal(output.path, `home/.local/share/opencode/projects/${SESSION_ID}/messages.jsonl`);
+  assert.equal(path.resolve(fixture.root, output.path), fixture.transcript);
+  assert.equal(output.source, 'search-root');
+  assert.equal(output.sessionId, SESSION_ID);
+});
+
+test('input rejection: a malformed --max-entries value exits non-zero with a descriptive message', (t) => {
+  // Spec negative/failing scenario: malformed options must be rejected with a
+  // descriptive error instead of silently falling back to the default bound.
+  const fixture = buildXdgFixture(t);
+
+  const run = runFinder(fixture.env, ['--max-entries', 'many'], fixture.root);
+
+  assert.notEqual(run.status, 0, `expected a non-zero exit, stderr=${JSON.stringify(run.stderr)}`);
+  assert.ok(run.stderr.trim().length > 0, 'the rejection is described on stderr');
+  assert.match(run.stderr, /max-entries/, 'the message names the offending option');
+});
