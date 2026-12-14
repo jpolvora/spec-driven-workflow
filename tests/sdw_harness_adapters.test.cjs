@@ -1057,3 +1057,228 @@ test('00133 AC2: each adapter is detected from only its own filesystem markers',
   assert.equal(harnessAdapters.detectHarness(xdgEnv), 'muse',
     '$XDG_CONFIG_HOME/muse alone must detect muse');
 });
+
+// Spec 00133: marker collisions resolve by the documented precedence order and
+// diagnostics name every matching adapter and marker (AC3); an unmatched
+// environment resolves to generic and diagnostics list the inspected markers
+// (AC4).
+//
+// Diagnostics contract asserted here, read from the same registry that drives
+// detection:
+//   diagnoseHarness(env, options) -> {
+//     adapter: <canonical id>,                           // winner, 'generic' when none
+//     matches: [{ adapter, markers: [<marker>, ...] }],  // every matching adapter, precedence order
+//     inspectedMarkers: [<marker>, ...]                  // every marker detection inspected
+//   }
+const PRECEDENCE_00133 = [
+  'antigravity',
+  'dsh',
+  'claude-code',
+  'cursor-sdk',
+  'cursor',
+  'opencode',
+  'muse'
+];
+
+// One representative env marker per adapter, keyed by canonical id.
+const MARKER_00133 = {
+  antigravity: { ANTIGRAVITY_APP: '1' },
+  dsh: { DSH_USER_AGENT_SUFFIX: 'dsh-profile/headless' },
+  'claude-code': { CLAUDE_CODE: '1' },
+  'cursor-sdk': { CURSOR_SDK_TOKEN: 'sdk-token' },
+  cursor: { CURSOR_PROJECT_DIR: '/project' },
+  opencode: { OPENCODE_API_KEY: 'key' },
+  muse: { MUSE_MODEL: 'muse-model' }
+};
+
+function diagnoseWith(env) {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  assert.equal(typeof harnessAdapters.diagnoseHarness, 'function',
+    'harness_adapters.cjs must expose diagnoseHarness(env, options) for detection diagnostics');
+  return harnessAdapters.diagnoseHarness(env);
+}
+
+test('00133 AC3: every marker collision resolves by the documented precedence order', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  assert.equal(typeof harnessAdapters.detectHarness, 'function');
+
+  const env = neutralEnv(isolatedHome('sdw-00133-precedence-home-'));
+
+  // Total order, no ties: for every suffix of the documented precedence list,
+  // the environment carrying exactly those markers resolves to the first one.
+  for (let start = 0; start < PRECEDENCE_00133.length; start += 1) {
+    const colliding = { ...env };
+    for (const adapter of PRECEDENCE_00133.slice(start)) {
+      Object.assign(colliding, MARKER_00133[adapter]);
+    }
+    const winner = PRECEDENCE_00133[start];
+    const expectedOrder = PRECEDENCE_00133.slice(start);
+
+    assert.equal(harnessAdapters.detectHarness(colliding), winner,
+      `Markers of ${expectedOrder.join(', ')} must resolve to the documented winner "${winner}"`);
+
+    const diagnostics = diagnoseWith(colliding);
+    assert.equal(diagnostics.adapter, winner,
+      `Diagnostics must report the documented winner "${winner}": ${JSON.stringify(diagnostics)}`);
+    assert.deepEqual(diagnostics.matches.map((match) => match.adapter), expectedOrder,
+      `Diagnostics must name every matching adapter in precedence order: ${JSON.stringify(diagnostics.matches)}`);
+    assert.equal(diagnostics.matches[0].adapter, diagnostics.adapter,
+      'The first reported match must be the resolved winner');
+  }
+});
+
+test('00133 AC3: a collision names every matching adapter and marker, and the winner is exact', () => {
+  const env = neutralEnv(isolatedHome('sdw-00133-collision-home-'));
+  const colliding = { ...env };
+  for (const adapter of PRECEDENCE_00133) Object.assign(colliding, MARKER_00133[adapter]);
+
+  assert.equal(harnessAdapters.detectHarness(colliding), 'antigravity',
+    'antigravity is most specific and must win the full collision');
+
+  const diagnostics = diagnoseWith(colliding);
+  assert.equal(diagnostics.adapter, 'antigravity',
+    `Diagnostics must resolve the exact winner "antigravity": ${JSON.stringify(diagnostics)}`);
+  assert.deepEqual(
+    diagnostics.matches,
+    PRECEDENCE_00133.map((adapter) => ({ adapter, markers: [Object.keys(MARKER_00133[adapter])[0]] })),
+    `Diagnostics must name every matching adapter and its marker: ${JSON.stringify(diagnostics.matches)}`);
+
+  // Diagnostics are a rendering of the same facts: every matching adapter and
+  // marker must be named in the serialized output.
+  const serialized = JSON.stringify(diagnostics);
+  for (const adapter of PRECEDENCE_00133) {
+    assert.ok(serialized.includes(adapter), `Diagnostics must name matching adapter "${adapter}": ${serialized}`);
+    assert.ok(serialized.includes(Object.keys(MARKER_00133[adapter])[0]),
+      `Diagnostics must name the marker of "${adapter}": ${serialized}`);
+  }
+});
+
+test('00133 AC3: the deliberate cursor-over-opencode change resolves to cursor and names both matches', () => {
+  const env = {
+    ...neutralEnv(isolatedHome('sdw-00133-cursor-collision-home-')),
+    CURSOR_PROJECT_DIR: '/project',
+    OPENCODE_API_KEY: 'ambient-key'
+  };
+
+  assert.equal(harnessAdapters.detectHarness(env), 'cursor',
+    'A Cursor session exporting OPENCODE_API_KEY must resolve to cursor, not opencode');
+
+  const diagnostics = diagnoseWith(env);
+  assert.equal(diagnostics.adapter, 'cursor', `Diagnostics must report "cursor": ${JSON.stringify(diagnostics)}`);
+  assert.deepEqual(diagnostics.matches, [
+    { adapter: 'cursor', markers: ['CURSOR_PROJECT_DIR'] },
+    { adapter: 'opencode', markers: ['OPENCODE_API_KEY'] }
+  ], `Diagnostics must name both colliding adapters and markers: ${JSON.stringify(diagnostics.matches)}`);
+});
+
+test('00133 AC3: CURSOR_SDK_* is never counted as a cursor marker during a collision', () => {
+  const env = {
+    ...neutralEnv(isolatedHome('sdw-00133-cursor-sdk-collision-home-')),
+    CURSOR_SDK_TOKEN: 'sdk-token',
+    GROK_SESSION: 'grok-session'
+  };
+
+  assert.equal(harnessAdapters.detectHarness(env), 'cursor-sdk',
+    'cursor-sdk is more specific than cursor and must win the collision');
+
+  const diagnostics = diagnoseWith(env);
+  assert.equal(diagnostics.adapter, 'cursor-sdk', `Diagnostics must report "cursor-sdk": ${JSON.stringify(diagnostics)}`);
+  assert.deepEqual(diagnostics.matches, [
+    { adapter: 'cursor-sdk', markers: ['CURSOR_SDK_TOKEN'] },
+    { adapter: 'cursor', markers: ['GROK_SESSION'] }
+  ], `CURSOR_SDK_* must be attributed only to cursor-sdk: ${JSON.stringify(diagnostics.matches)}`);
+});
+
+test('00133 AC3: sdw-run auto dispatch (consumer) resolves a collision by the documented winner', () => {
+  const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+  assert.equal(typeof sdwRun.dispatchNextTask, 'function');
+
+  const ws = setupWorkspace({ harness: { adapter: 'auto' } });
+  const state = {
+    runId: 'run-00133-collision',
+    specSlug: 'test-spec',
+    specPath: path.join(ws.tmpDir, '.sdw', 'specs', '00001-test.md'),
+    steps: { 4: { status: 'pending', tasks: {} } }
+  };
+  const dagPlan = {
+    tasks: [{
+      id: 'task-1-impl',
+      role: 'implementation',
+      title: 'Test Implementation Task',
+      coveredAcs: ['AC3'],
+      dependencies: []
+    }]
+  };
+
+  const result = sdwRun.dispatchNextTask({
+    targetRoot: ws.tmpDir,
+    state,
+    dagPlan,
+    specAcs: [{ id: 'AC3', text: 'Collision resolves by documented precedence' }],
+    specSlug: 'test-spec',
+    specPath: state.specPath,
+    options: {
+      env: {
+        ...neutralEnv(isolatedHome('sdw-00133-dispatch-home-')),
+        CURSOR_PROJECT_DIR: '/project',
+        OPENCODE_API_KEY: 'ambient-key'
+      }
+    }
+  });
+
+  assert.ok(result.ok, 'Dispatch must succeed');
+  assert.equal(result.envelope.harness.harness, 'cursor',
+    'sdw-run auto dispatch must route a Cursor/OpenCode collision to cursor');
+});
+
+test('00133 AC4: an unmatched environment resolves to the exact generic fallback and lists the inspected markers', () => {
+  const env = neutralEnv(isolatedHome('sdw-00133-unmatched-home-'));
+
+  assert.equal(harnessAdapters.detectHarness(env), 'generic',
+    'An environment with no adapter marker must resolve to generic');
+
+  const diagnostics = diagnoseWith(env);
+  assert.equal(diagnostics.adapter, 'generic',
+    `Diagnostics must report the exact "generic" fallback: ${JSON.stringify(diagnostics)}`);
+  assert.deepEqual(diagnostics.matches, [],
+    `No adapter may be reported as matching: ${JSON.stringify(diagnostics.matches)}`);
+
+  assert.ok(Array.isArray(diagnostics.inspectedMarkers),
+    `Diagnostics must list the inspected markers: ${JSON.stringify(diagnostics)}`);
+  assert.ok(diagnostics.inspectedMarkers.length >= PRECEDENCE_00133.length,
+    `Diagnostics must inspect at least one marker per specific adapter: ${JSON.stringify(diagnostics.inspectedMarkers)}`);
+
+  const inspected = diagnostics.inspectedMarkers.join(' ').toLowerCase();
+  const familyTokens = {
+    antigravity: /antigravity|agy/,
+    dsh: /dsh/,
+    'claude-code': /claude/,
+    'cursor-sdk': /cursor_sdk/,
+    cursor: /cursor/,
+    opencode: /opencode/,
+    muse: /muse/
+  };
+  for (const adapter of PRECEDENCE_00133) {
+    assert.match(inspected, familyTokens[adapter],
+      `Inspected markers must cover adapter "${adapter}": ${JSON.stringify(diagnostics.inspectedMarkers)}`);
+  }
+});
+
+test('00133 AC4: a near-miss marker stays generic and diagnostics still list the inspected markers', () => {
+  const env = {
+    ...neutralEnv(isolatedHome('sdw-00133-near-miss-home-')),
+    DSH_USER_AGENT_SUFFIX: 'other-profile/headless',
+    SOME_OTHER_VAR: 'value'
+  };
+
+  assert.equal(harnessAdapters.detectHarness(env), 'generic',
+    'A DSH_USER_AGENT_SUFFIX without the dsh-profile/ prefix must resolve to generic');
+
+  const diagnostics = diagnoseWith(env);
+  assert.equal(diagnostics.adapter, 'generic',
+    `Diagnostics must report the exact "generic" fallback: ${JSON.stringify(diagnostics)}`);
+  assert.deepEqual(diagnostics.matches, [],
+    `A near-miss marker must not be reported as a match: ${JSON.stringify(diagnostics.matches)}`);
+  assert.match(diagnostics.inspectedMarkers.join(' ').toLowerCase(), /dsh/,
+    `Diagnostics must list the inspected dsh marker: ${JSON.stringify(diagnostics.inspectedMarkers)}`);
+});
