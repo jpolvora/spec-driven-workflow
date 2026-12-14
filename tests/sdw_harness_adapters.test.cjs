@@ -467,29 +467,34 @@ test('00091 AC2: auto detection returns dsh for DSH_USER_AGENT_SUFFIX with dsh-p
   assert.equal(dispatch.mode, 'cli');
 });
 
-test('00091 AC3: no dsh detection without the dsh-profile/ prefix, and no ~/.dsh filesystem fallback', () => {
+test('00091 AC3 (env-only premise superseded by 00133 AC2): dsh gains DSH_HOME and profiles filesystem markers', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
-  // Fake home carrying only an installation marker ~/.dsh (no session marker)
+  // Spec 00133 deliberate behavior change: dsh is no longer env-only. A dsh
+  // installation marker (~/.dsh/profiles or $DSH_HOME/profiles) now detects dsh,
+  // so the former "installation on disk must not detect dsh" premise is retired.
+
+  // Home carrying only the installation marker ~/.dsh/profiles detects dsh
   const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fake-dsh-home-'));
   fs.mkdirSync(path.join(fakeHome, '.dsh', 'profiles', 'headless'), { recursive: true });
+  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome }), 'dsh');
+  assert.equal(harnessAdapters.detectHarness({}, { homedir: fakeHome }), 'dsh');
+  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome, DSH_HOME: path.join(fakeHome, '.dsh') }), 'dsh');
 
-  // Absent env marker: installation on disk must not detect dsh
-  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome }), 'generic');
-  assert.equal(harnessAdapters.detectHarness({}, { homedir: fakeHome }), 'generic');
-  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome, DSH_HOME: path.join(fakeHome, '.dsh') }), 'generic');
-  assert.notEqual(harnessAdapters.detectHarness({ HOME: fakeHome }), 'dsh');
+  // A home without any dsh marker keeps the exact generic fallback
+  const bareHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-bare-dsh-home-'));
+  assert.equal(harnessAdapters.detectHarness({ HOME: bareHome }), 'generic');
 
   // Marker present but lacking the exact dsh-profile/ prefix must not detect dsh
   for (const suffix of ['', 'dsh-profile', 'prefix-dsh-profile/headless', 'other-profile/headless', 'DSH-PROFILE/headless']) {
     assert.equal(
-      harnessAdapters.detectHarness({ DSH_USER_AGENT_SUFFIX: suffix, HOME: fakeHome }),
+      harnessAdapters.detectHarness({ DSH_USER_AGENT_SUFFIX: suffix, HOME: bareHome }),
       'generic',
       `DSH_USER_AGENT_SUFFIX "${suffix}" must not detect dsh`);
   }
 
   // Non-string marker value lacks the prefix and must not detect or crash
-  assert.equal(harnessAdapters.detectHarness({ DSH_USER_AGENT_SUFFIX: 123, HOME: fakeHome }), 'generic');
+  assert.equal(harnessAdapters.detectHarness({ DSH_USER_AGENT_SUFFIX: 123, HOME: bareHome }), 'generic');
 });
 
 test('00091 AC4: dsh dispatch emits cli envelope starting with "dsh headless " carrying shared prompt text', () => {
@@ -587,8 +592,8 @@ test('00091 AC6: existing detection precedence unchanged, dsh inserted after ant
   assert.equal(harnessAdapters.detectHarness({ HOME: emptyHome, CLAUDE_CODE: '1', OPENCODE_RUN: '1' }), 'claude-code');
   assert.equal(harnessAdapters.detectHarness({ HOME: emptyHome, CLAUDE_PROJECT_DIR: '/p', OPENCODE_API_KEY: 'k' }), 'claude-code');
   assert.equal(harnessAdapters.detectHarness({ HOME: emptyHome, CLAUDE_CODE: '1', CURSOR_PROJECT_DIR: '/p' }), 'claude-code');
-  assert.equal(harnessAdapters.detectHarness({ HOME: emptyHome, OPENCODE_RUN: '1', CURSOR_PROJECT_DIR: '/p' }), 'opencode');
-  assert.equal(harnessAdapters.detectHarness({ HOME: emptyHome, OPENCODE_API_KEY: 'k', CURSOR_PROJECT_DIR: '/p' }), 'opencode');
+  // The cursor-over-opencode collision order asserted here until spec 00133
+  // superseded it (00133 AC3 owns the collision fixture and diagnostics note).
 
   // Generic fallthrough when no marker matches
   assert.equal(harnessAdapters.detectHarness({ HOME: emptyHome }), 'generic');
@@ -880,4 +885,175 @@ test('00091 AC12: every cli-mode adapter embeds the shared prompt instruction an
     assert.ok(quoted.command.includes('\\`tick\\`'),
       `${adapter} command must shell-escape backticks: ${quoted.command}`);
   }
+});
+
+// Spec 00133: one declarative adapter registry drives alias resolution (AC1)
+// and per-adapter marker detection (AC2).
+
+const PROMPT_FILE_00133 = '.sdw/state/00133/task-task-1-test.prompt.md';
+
+function isolatedHome(prefix) {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+// Neutral environment: an empty HOME plus a matching XDG_CONFIG_HOME, so no
+// ambient filesystem marker (~/.gemini/antigravity, ~/.dsh/profiles,
+// ~/.config/muse) can leak into a detection case.
+function neutralEnv(home) {
+  return { HOME: home, XDG_CONFIG_HOME: path.join(home, '.config') };
+}
+
+function dispatchWith(adapterName, env) {
+  const warnings = [];
+  const originalWarn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    const envelope = harnessAdapters.formatDispatch(adapterName, {
+      taskId: 'task-1-test',
+      role: 'implementation',
+      promptFile: PROMPT_FILE_00133
+    }, { env });
+    return { envelope, warnings };
+  } finally {
+    console.warn = originalWarn;
+  }
+}
+
+test('00133 AC1: canonical ids and registered aliases resolve to the documented canonical adapter', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  assert.equal(typeof harnessAdapters.formatDispatch, 'function');
+
+  const env = neutralEnv(isolatedHome('sdw-00133-alias-home-'));
+  const documentedNames = [
+    ['agy', 'antigravity'],
+    ['antigravity', 'antigravity'],
+    ['dsh', 'dsh'],
+    ['deepseek-harness', 'dsh'],
+    ['muse', 'muse'],
+    ['meta-muse', 'muse'],
+    ['grok', 'cursor'],
+    ['cursor', 'cursor'],
+    ['cursor-cli', 'cursor'],
+    ['cursor-sdk', 'cursor-sdk'],
+    ['cursor-sdk-engine', 'cursor-sdk'],
+    ['opencode', 'opencode'],
+    ['opencode2', 'opencode'],
+    ['claude', 'claude-code'],
+    ['claude-code', 'claude-code'],
+    ['unknown', 'generic'],
+    ['generic', 'generic']
+  ];
+
+  for (const [name, canonical] of documentedNames) {
+    const resolved = dispatchWith(name, env);
+    assert.equal(resolved.envelope.harness, canonical,
+      `"${name}" must resolve to the documented canonical adapter "${canonical}"`);
+    assert.equal(resolved.warnings.filter(w => w.includes('Unrecognized harness adapter')).length, 0,
+      `"${name}" is a registered name and must not warn as unrecognized: ${JSON.stringify(resolved.warnings)}`);
+  }
+
+  // Alias resolution is not a rename-only shim: an alias dispatches with the
+  // exact envelope of its canonical id.
+  for (const [name, canonical] of documentedNames) {
+    if (name === canonical) continue;
+    assert.deepEqual(dispatchWith(name, env).envelope, dispatchWith(canonical, env).envelope,
+      `"${name}" must dispatch exactly like the canonical "${canonical}"`);
+  }
+});
+
+test('00133 AC1: the cursor-sdk review engine named by the code-review workflow resolves to the cursor-sdk adapter', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+
+  // Named consumer outside this spec's files: the review workflow already
+  // selects the cursor-sdk engine through SDW_CODE_REVIEW_ENGINE.
+  const workflowPath = path.join(__dirname, '..', '.github', 'workflows', 'agentic-code-review.yml');
+  const workflow = fs.readFileSync(workflowPath, 'utf8');
+  assert.ok(/SDW_CODE_REVIEW_ENGINE/.test(workflow) && /cursor-sdk/.test(workflow),
+    'agentic-code-review.yml must keep naming the cursor-sdk engine');
+
+  const resolved = dispatchWith('cursor-sdk', neutralEnv(isolatedHome('sdw-00133-consumer-home-')));
+  assert.equal(resolved.envelope.harness, 'cursor-sdk',
+    'The cursor-sdk engine id must resolve to the cursor-sdk adapter, not cursor or generic');
+  assert.equal(resolved.envelope.mode, 'instruction',
+    'cursor-sdk has no CLI binary, so its documented envelope is instruction-mode');
+});
+
+test('00133 AC1: an unregistered adapter name falls back to the exact generic envelope with a warning', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+
+  const resolved = dispatchWith('not-a-registered-harness', neutralEnv(isolatedHome('sdw-00133-invalid-home-')));
+  assert.equal(resolved.envelope.harness, 'generic', 'An unregistered adapter name must fall back to generic');
+  assert.equal(resolved.envelope.mode, 'instruction', 'The generic fallback must be instruction-mode');
+  assert.ok(resolved.envelope.instruction.includes(PROMPT_FILE_00133),
+    `The generic fallback must carry the prompt file: ${resolved.envelope.instruction}`);
+  assert.ok(resolved.warnings.some(w => w.includes('Unrecognized harness adapter') && w.includes('not-a-registered-harness')),
+    `The rejection must be reported descriptively: ${JSON.stringify(resolved.warnings)}`);
+});
+
+test('00133 AC2: each adapter is detected from only its own environment markers', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  assert.equal(typeof harnessAdapters.detectHarness, 'function');
+
+  const env = neutralEnv(isolatedHome('sdw-00133-detect-env-home-'));
+  const markerCases = [
+    { adapter: 'antigravity', marker: { ANTIGRAVITY_APP: '1' }, label: 'ANTIGRAVITY_APP' },
+    { adapter: 'antigravity', marker: { ANTIGRAVITY_WORKSPACE: '/ws' }, label: 'ANTIGRAVITY_* prefix' },
+    { adapter: 'antigravity', marker: { AGY_SESSION_ID: 'session-123' }, label: 'AGY_SESSION_ID' },
+    { adapter: 'antigravity', marker: { AGY_PROFILE: 'headless' }, label: 'AGY_* prefix' },
+    { adapter: 'dsh', marker: { DSH_USER_AGENT_SUFFIX: 'dsh-profile/headless' }, label: 'DSH_USER_AGENT_SUFFIX' },
+    { adapter: 'claude-code', marker: { CLAUDE_CODE: '1' }, label: 'CLAUDE_CODE' },
+    { adapter: 'claude-code', marker: { CLAUDE_PROJECT_DIR: '/project' }, label: 'CLAUDE_PROJECT_DIR' },
+    { adapter: 'claude-code', marker: { CLAUDE_SESSION: 'session-123' }, label: 'CLAUDE_* prefix' },
+    { adapter: 'cursor-sdk', marker: { CURSOR_SDK_TOKEN: 'sdk-token' }, label: 'CURSOR_SDK_* prefix' },
+    { adapter: 'cursor', marker: { CURSOR_PROJECT_DIR: '/project' }, label: 'CURSOR_PROJECT_DIR' },
+    { adapter: 'cursor', marker: { CURSOR_AGENT_ID: 'agent-1' }, label: 'CURSOR_* prefix' },
+    { adapter: 'cursor', marker: { GROK_SESSION: 'grok-session' }, label: 'GROK_* prefix' },
+    { adapter: 'opencode', marker: { OPENCODE_API_KEY: 'key' }, label: 'OPENCODE_API_KEY' },
+    { adapter: 'opencode', marker: { OPENCODE_RUN: '1' }, label: 'OPENCODE_RUN' },
+    { adapter: 'opencode', marker: { OPENCODE_EXTRA_FLAG: '1' }, label: 'OPENCODE_* prefix' },
+    { adapter: 'muse', marker: { MUSE_MODEL: 'muse-model' }, label: 'MUSE_* prefix' }
+  ];
+
+  for (const { adapter, marker, label } of markerCases) {
+    const detected = harnessAdapters.detectHarness({ ...env, ...marker });
+    assert.equal(detected, adapter,
+      `Only ${label} (${Object.keys(marker).join(', ')}) must detect "${adapter}"`);
+  }
+});
+
+test('00133 AC2: each adapter is detected from only its own filesystem markers', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+
+  const homeWith = (prefix, relPath) => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+    if (relPath) fs.mkdirSync(path.join(home, relPath), { recursive: true });
+    return home;
+  };
+
+  // antigravity: ~/.gemini/antigravity
+  const agyHome = homeWith('sdw-00133-agy-home-', path.join('.gemini', 'antigravity'));
+  assert.equal(harnessAdapters.detectHarness(neutralEnv(agyHome)), 'antigravity',
+    '~/.gemini/antigravity alone must detect antigravity');
+
+  // dsh: ~/.dsh/profiles
+  const dshHome = homeWith('sdw-00133-dsh-home-', path.join('.dsh', 'profiles'));
+  assert.equal(harnessAdapters.detectHarness(neutralEnv(dshHome)), 'dsh',
+    '~/.dsh/profiles alone must detect dsh');
+
+  // dsh: $DSH_HOME/profiles
+  const dshExplicit = homeWith('sdw-00133-dsh-explicit-', 'profiles');
+  const dshExplicitEnv = { ...neutralEnv(homeWith('sdw-00133-dsh-explicit-home-')), DSH_HOME: dshExplicit };
+  assert.equal(harnessAdapters.detectHarness(dshExplicitEnv), 'dsh',
+    '$DSH_HOME/profiles alone must detect dsh');
+
+  // muse: ~/.config/muse
+  const museHome = homeWith('sdw-00133-muse-home-', path.join('.config', 'muse'));
+  assert.equal(harnessAdapters.detectHarness(neutralEnv(museHome)), 'muse',
+    '~/.config/muse alone must detect muse');
+
+  // muse: $XDG_CONFIG_HOME/muse
+  const xdgConfig = homeWith('sdw-00133-xdg-config-', 'muse');
+  const xdgEnv = { ...neutralEnv(homeWith('sdw-00133-xdg-home-')), XDG_CONFIG_HOME: xdgConfig };
+  assert.equal(harnessAdapters.detectHarness(xdgEnv), 'muse',
+    '$XDG_CONFIG_HOME/muse alone must detect muse');
 });
