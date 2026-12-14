@@ -7,7 +7,7 @@ sourceIssue: 194
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/194
 type: feature
-status: ready-to-implement
+status: awaiting-approval
 specDate: 2026-12-13
 ---
 # Specification — sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text
@@ -41,9 +41,9 @@ Reviewed existing workspace implementations and tracker references prior to spec
 
 ## Acceptance Criteria
 
-- AC1: When sdw-spec import synthesizes acceptance criteria from checklist text, the system shall emit EARS-valid shall-form criteria or explicitly flag them as scaffold requiring grilling.
-- AC2: When a checklist item is a noun phrase, the system shall wrap it in a well-formed shall-clause instead of concatenating it directly after the shall prefix.
-- AC3: The system shall pass authoring validation for imported specifications whose issue bodies use acceptance-sketch checklists, without manual acceptance-criteria grammar repair.
+- AC1: When sdw-spec import synthesizes acceptance criteria from checklist text, the system shall ensure every emitted criterion opens with an operative verb or carries an explicit scaffold-grilling flag, and shall repair a verbless or noun-phrase response by inserting an operative verb.
+- AC2: When a non-EARS checklist item is a noun phrase, or opens with a verb whose noun-phrase and imperative readings cannot be told apart, the system shall insert an operative verb before the item and flag ambiguous items as scaffold requiring grilling, never concatenating the raw item after the shall prefix.
+- AC3: The system shall pass authoring validation for imported specifications whose issue bodies use acceptance-sketch checklists, emitting only criteria that match a documented EARS pattern.
 
 ## Invariants & Edge Cases
 
