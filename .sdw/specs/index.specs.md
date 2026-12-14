@@ -132,6 +132,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00132 | 00132-us-197-sdw-ship-pr-convergence-waits-lo | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs | completed | medium | github | 2026-12-13 | PASS | - |
 | 00133 | 00133-us-201-harness-auto-detection-add-agy-d | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix | completed | medium | github | 2026-12-14 | PASS | - |
 | 00134 | 00134-us-200-feat-reconstructable-constitutio | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution | pending | medium | github | 2026-12-14 | PASS | - |
+| 00135 | 00135-us-200-reverse-specs-from-constitution-only | feat: experimental reverse-specs generated only from constitution | pending | medium | github | 2026-12-14 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

@@ -7,13 +7,14 @@ sourceIssue: 200
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/200
 type: feature
-status: draft
+status: awaiting-approval
 specDate: 2026-12-14
 ---
-
 # Specification — feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution
 
 ## Description
+
+Enrich the Product Constitution generator (`sdw-project bootstrap`/`update`/`check`) so the constitution bundle becomes a standalone reconstruction source: folding implemented specs captures requirements, EARS acceptance criteria, invariants, and failure cases (not only Summary leads), cross-checks delivered code evidence for concrete surfaces, and writes clean current-state detail with supersession applied. Each area (and the project-level architecture content) carries reconstructive sections; `check` warns on missing/placeholder sections by default and fails under `--strict`. Split by grill decision (2026-12-14): the experimental constitution-to-specs conversion lives in sibling spec 00135, blocked on this spec.
 
 ## Problem
 
@@ -42,10 +43,12 @@ Two distinct conversions are in scope:
 
 ## Proposal
 
+> Scope split (grill, 2026-12-14): sections 2 and 3 below (experimental `reverse-specs` conversion and its round-trip proof) moved to sibling spec `00135-us-200-reverse-specs-from-constitution-only`, blocked on this spec. This spec covers section 1 only. The moved text is kept here as context; 00135 is authoritative for it.
+
 ### 1. Improve the constitution generator to emit reconstructive detail
 
 - **Fold more than Summary.** When looping each implemented spec, extract structured detail: purpose, Description requirements, EARS acceptance criteria (positive, invariant, and failure/negative cases), config keys and defaults, CLI/API/file interfaces, state and data, constraints, and named target files/modules. Merge across specs in the same area with supersession applied: only today's truth survives, rewritten cleanly.
-- **Loop the code as evidence.** Cross-check spec intent against the delivered code (interfaces actually exposed, config keys actually read, files/modules that actually exist, exit codes/messages) and fold that concrete detail into the constitution. Where spec and code disagree, surface the discrepancy (e.g. via `check`) instead of silently inventing behavior. Code-only behavior with no implemented spec remains a decision point (see Open questions) — the current "specs only" source rule (spec 00089 AC8) is explicitly revisited by this issue, not silently dropped.
+- **Loop the code as evidence.** Cross-check spec intent against the delivered code (interfaces actually exposed, config keys actually read, files/modules that actually exist, exit codes/messages) and fold that concrete detail into the constitution. Where spec and code disagree, surface the discrepancy (e.g. via `check`) instead of silently inventing behavior. Settled by grill (2026-12-14): code confirms and concretes, never originates — code-only behavior with no implemented spec is not folded in as a feature and stays absent per spec 00089 AC8; this spec revisits AC8 narrowly for concrete-surface evidence only, not silently.
 - **No copying, no referencing.** Reconstructed detail is a clean current-state rewrite: no verbatim spec passages, and no links/references to original spec files that a reader would need to follow to understand or rebuild the product. The ledger and *Delivered features* tables may keep prefix/slug/title history (existing behavior); the descriptive content must stand alone.
 - **Reconstructive areas/sections.** Organize detail so a rebuilder can act on it, for example:
   - **Architecture & stack** — current stack (languages, runtimes, frameworks, layout) recorded as the *current choice*. Durable parts (observable contracts: CLI surface, config schema, file formats, exit codes, protocols) are distinguished from replaceable parts: a rebuild may substitute an equivalent stack (e.g. another language), provided the contracts and behavior are preserved. The reverse-specs must encode this distinction, not hard-wire the original stack as a requirement.
@@ -53,7 +56,7 @@ Two distinct conversions are in scope:
   - **Features / capabilities** — per area: user-visible behavior, flows, inputs/outputs, state transitions.
   - Plus, where applicable: data & state model, external interfaces/integrations, configuration surface, non-functional constraints (performance, security, determinism), and domain vocabulary.
   - Keep the existing coarse area model and `splitLines` behavior; the reconstructive sections live inside area subfiles (or inline when unsplit), with the router remaining summary + links.
-- **Completeness gate.** Extend `check` (or an opt-in strict mode, decided during spec authoring) to flag areas whose reconstructive sections are missing or placeholder-only, so "detailed enough to rebuild" is verifiable rather than aspirational.
+- **Completeness gate.** Extend `check` to flag areas whose reconstructive sections are missing or placeholder-only, so "detailed enough to rebuild" is verifiable rather than aspirational. Settled by grill (2026-12-14): missing sections are warnings under default `check` (existing constitutions must not instantly fail), and `check --strict` makes them failures.
 
 ### 2. Experimental: convert constitution into specs (`reverse-specs`)
 
@@ -81,6 +84,8 @@ In a fixture: bootstrap the enriched constitution from several implemented specs
 
 ## Open questions (decide during spec authoring)
 
+> Settled by grill (2026-12-14): Q1 split (00135 owns reverse-specs granularity/numbering); Q2 no new config key; Q3 code confirms/concretes only; Q4 whole-directory `--force` replace (00135); Q5 warnings default, `--strict` fails. Kept below as the historical decision list.
+
 1. Granularity of reverse-specs: per area vs per capability cluster, and the local numbering/`index` inside `reverse-specs/`.
 2. Config surface: derive the output directory from `areasDir`, or add an explicit key (e.g. under `constitution.*`); likewise whether a separate default-off toggle beyond `enabled` is warranted.
 3. Code as a source: may code evidence add detail no spec states, or only confirm/flag? (Current rule forbids code-only features; this issue proposes revisiting it explicitly.)
@@ -105,31 +110,27 @@ Reviewed existing workspace implementations and tracker references prior to spec
 
 ## Acceptance Criteria
 
-- AC1: The system shall `bootstrap`/`update`, when folding an implemented specification, shall capture its requirements, acceptance criteria, invariants, and failure cases — not only its Summary lead — and shall rewrite them as clean current-state detail with supersession applied.
-- AC2: The system shall folding shall cross-check delivered code evidence (exposed interfaces, config keys, module/file layout) and `check` shall report spec-vs-code discrepancies instead of silently folding contradictory detail.
-- AC3: The generated constitution shall be understandable and actionable with the original specification files absent: descriptive content shall contain no copied spec passages and no references to original spec files needed for reconstruction.
-- AC4: The system shall each area (and the project-level architecture content) shall carry reconstructive sections covering, as applicable: architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, and vocabulary; `check` shall flag areas missing them.
-- AC5: The system shall stack content shall distinguish binding observable contracts from the current replaceable stack choice, so reconstruction on an equivalent different stack remains possible.
-- AC6: The system shall `sdw-project reverse-specs` shall read only the constitution bundle (`constitution.file`, its linked area/related files) and shall not read original spec files, the spec registry, or product code.
-- AC7: The system shall `reverse-specs` shall write only under `{constitution directory}/reverse-specs` (default `{areasDir}/reverse-specs`), shall never overwrite original specs or `index.specs.md`, and shall refuse a non-empty output directory without `--force`, leaving existing files untouched.
-- AC8: The system shall generated reverse-specs shall be self-contained, current-state specs valid in `sdw-spec` authoring mode, with no references to original spec files.
-- AC9: If constitution detail needed for a generated spec is missing or a constitution link is broken, then the system shall then `reverse-specs` shall report it and mark the gap in the output rather than fetching content from elsewhere.
-- AC10: The system shall while `constitution.enabled` is not `true`, `reverse-specs` shall exit `0` writing nothing; it shall never run automatically as part of a delivery hook.
-- AC11: The system shall in a fixture with the original specs (and code) removed after bootstrap, `reverse-specs` shall still succeed from the constitution bundle alone, and the generated specs shall pass `validate_spec.cjs --mode=authoring`.
-- AC12: The system shall all writes shall remain atomic, standard-library-only, and inside the project root, per existing constitution guarantees; `sdw-spec` scanners shall never mistake `reverse-specs/` output for real specifications.
+- AC1: When `sdw-project bootstrap` or `update` folds an implemented specification, the system shall capture its requirements, acceptance criteria (including invariants and failure cases), config keys, interfaces, and named target files, and shall rewrite them as clean current-state detail with supersession applied.
+- AC2: When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.
+- AC3: The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).
+- AC4: The system shall include the reconstructive sections that apply (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in each constitution area and in the project-level architecture content, and `check` shall warn when a required section is missing or placeholder-only.
+- AC5: The system shall distinguish binding observable contracts from the current replaceable stack choice within architecture/stack content, so reconstruction on an equivalent different stack remains possible.
+- AC6: When `sdw-project check` runs without `--strict`, the system shall report missing reconstructive sections as warnings that do not fail the command; when `check` runs with `--strict`, the system shall fail the command on missing reconstructive sections.
+- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.
 
 ## Invariants & Edge Cases
 
-<!-- sdw-spec-import-scaffold: replace each prompt below with filled facts, or state n/a because <reason> -->
-- Producers: name every known producer of each touched field, symbol, or state file (including other skills), or state `n/a because ...` when none applies.
-- Consumers: name every known consumer of each touched field, symbol, or state file (including other skills), or state `n/a because ...` when none applies.
-- Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state `n/a because ...`.
-- Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state `n/a because ...`.
-- Multi-attempt and failure-after-success sequences: describe multi-attempt sequences, failure after success/completion, and read-only inputs, or state `n/a because ...`.
+- Producers: `sdw-project bootstrap`/`update` folding in `skills/sdw-project/scripts/sdw_project.cjs` (spec files via registry order, delivered code as concrete-surface evidence) writes `constitution.md` router plus area subfiles under `constitution.areasDir`; the `sdw-ship-pr` constitution hook invokes `update` at delivery when `constitution.enabled` is true.
+- Consumers: human readers rebuilding from the bundle alone; sibling spec 00135 (`reverse-specs`, bundle-only reader); `sdw-project check` completeness/drift reporting. `sdw-spec` scanning of `{specsDir}` must keep treating `constitution/` content as non-specification material.
+- Ordering keys: specs fold in registry order; supersession is incremental via the ledger `Area` column and per-area `synthesized-through` marker — newest folded truth wins and stale detail is rewritten, never accumulated historically.
+- Legacy data: pre-00134 constitutions (Summary-lead prose, capped fallback paragraphs) remain readable; missing reconstructive sections surface as `check` warnings (not failures) until the next `update` enriches the area. Split (`splitLines`) and inline modes both carry the new sections.
+- Multi-attempt and failure-after-success sequences: `bootstrap`/`update` reruns are idempotent for identical inputs (existing guarantees); a failed fold must not partially rewrite an area (atomic writes per AC7); `check` is read-only.
+- Invariants touched (retro hint): Constitution descriptive content stands alone (no copied passages, no reconstruction-needed references to original specs); code evidence concretes surfaces but never originates features (00089 AC8 narrowed, not dropped).
 
 ## Notes
 
 - Imported from github as item #200.
+- Grill (maintainer, 2026-12-14): split approved — this spec covers generator enrichment + completeness gate only; experimental `reverse-specs` moved to sibling 00135 (blocked on this spec). Code confirms/concretes, never originates (00089 AC8 narrowed). Completeness: warnings by default, `check --strict` fails. No new config key. Remaining rounds settled with recommended defaults per maintainer instruction; ACs rewritten in clean EARS form (prior shall-mangled text replaced).
 - All helper scripts and tooling anchors must use Node.js CommonJS (.cjs) using standard library modules only.
 - Adhere strictly to the 3-Tier skill authoring standard and EARS acceptance criteria conventions.
 
@@ -144,6 +145,11 @@ Reviewed existing workspace implementations and tracker references prior to spec
 | Assumption | Chosen default | Rationale | Confirmed |
 |------------|----------------|-----------|-----------|
 | Workspace directory standards | Follow canonical .sdw workspace guidelines | Consistent developer ergonomics across projects | y |
+| Scope split | 00134 = enrichment + gate; 00135 = experimental reverse-specs (blocked on 00134) | One independently deliverable feature per spec; round-trip experiment droppable without losing enrichment value | y |
+| Code as source | Code confirms/concretes surfaces and feeds discrepancy warnings; never originates features | Preserves 00089 AC8 narrowed; avoids canonizing accidental code detail as requirements | y |
+| Completeness severity | Warnings by default; `check --strict` fails | Existing constitutions would instantly fail a default-on gate and train users to ignore `check` | y |
+| Config surface | No new key; no toggle beyond `constitution.enabled` | Derived/simple surface per product guarantees | y |
+| Section set | Architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary, as applicable per area | Matches Proposal section list; router stays summary+links, sections live in area subfiles or inline | y |
 
 ## Definition of Ready (DoR)
 
