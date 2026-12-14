@@ -1,17 +1,17 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-14 · Specs folded: 101 · Areas: 15
+- Updated: 2026-12-14 · Specs folded: 102 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 101 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 102 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
 | sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 22 | [area-sdw-run.md](constitution/area-sdw-run.md) |
-| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 4 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
+| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 5 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
@@ -131,4 +131,5 @@ The product is currently delivered by 101 implemented specification(s) across 15
 | 99 | 00129 | 00129-us-193-sdw-retro-session-transcript-fin | sdw-retro: session transcript finder misses the current OpenCode session (roots exclude the opencode data directory) | sdw-retro |
 | 100 | 00130 | 00130-us-195-sdw-run-prompt-hash-pins-embed-c | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines | sdw-run |
 | 101 | 00132 | 00132-us-197-sdw-ship-pr-convergence-waits-lo | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs | sdw-ship-pr |
+| 102 | 00131 | 00131-us-194-sdw-spec-import-synthesized-acce | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text | sdw-spec |
 <!-- /sdw-constitution:managed -->

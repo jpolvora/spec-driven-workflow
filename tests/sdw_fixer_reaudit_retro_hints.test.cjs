@@ -243,7 +243,11 @@ test('AC5: sdw-spec import lifts retro hints into the Invariants & Edge Cases se
   );
 
   const val = validateFile(imported.filePath, { mode: 'authoring' });
-  assert.equal(val.ok, true, `hint-lifted imported spec passes authoring validation: ${JSON.stringify(val.errors)}`);
+  assert.equal(val.ok, false, 'the prepared import awaits refine authoring');
+  assert.ok(
+    val.errors.some((error) => error.code === 'acceptance-criteria'),
+    `prepared import carries no authored acceptance criteria: ${JSON.stringify(val.errors)}`
+  );
 });
 
 // ---------------------------------------------------------------------------

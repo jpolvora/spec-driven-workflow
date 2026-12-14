@@ -248,15 +248,27 @@ test('AC11 & AC12: Free-Text Specification Synthesis (new)', () => {
     assert.equal(created.slug, '00001-session-management');
     assert.ok(fs.existsSync(created.filePath), 'Spec file created on disk');
 
-    // Verify it passes validation
+    // Spec 00131: preparation preserves the source checklist in the
+    // Acceptance sketch; content authoring and a PASS health belong to the
+    // configured refine model.
+    const content = fs.readFileSync(created.filePath, 'utf8');
+    const sketch = content.match(/^## Acceptance sketch\s*$([\s\S]*?)(?=^##\s)/m);
+    assert.ok(sketch, 'prepared spec carries an Acceptance sketch section');
+    assert.match(sketch[1], /^- Support login endpoint returning signed JWT$/m);
+    assert.match(sketch[1], /^- When token expires, the system shall reject requests with 401$/m);
+    assert.match(sketch[1], /^- If token signature is invalid, then the system shall abort authentication$/m);
+    assert.doesNotMatch(content, /^- AC\d+:/m, 'preparation synthesizes no acceptance criteria');
+
     const val = validateFile(created.filePath, { mode: 'authoring' });
-    assert.equal(val.ok, true, `Generated spec passes validation: ${JSON.stringify(val.errors)}`);
+    assert.equal(val.ok, false, 'the prepared draft awaits refine authoring');
+    assert.ok(val.errors.some(e => e.code === 'acceptance-criteria'), 'authoring validation awaits authored criteria');
 
     // AC12: Registered in index.specs.md with status pending
     const indexData = readIndex({ root: tmpDir });
     assert.equal(indexData.entries.length, 1);
     assert.equal(indexData.entries[0].slug, '00001-session-management');
     assert.equal(indexData.entries[0].status, 'pending');
+    assert.equal(indexData.entries[0].validation, 'FAIL', 'PASS is recorded only after authoring validation');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -302,9 +314,18 @@ test('AC13, AC14, AC15, AC16 & AC17: Unified SCM Provider Contract & Remote Impo
     assert.ok(imported.slug.includes('1234'));
     assert.ok(fs.existsSync(imported.filePath));
 
-    // Validates with Prior Work Sweep present
+    // Spec 00131: preparation preserves the source checklist verbatim in the
+    // Acceptance sketch and fabricates no EARS criteria; authoring validation
+    // runs only after refine authoring.
+    const importedContent = fs.readFileSync(imported.filePath, 'utf8');
+    assert.match(importedContent, /^## Acceptance sketch\s*$/m);
+    assert.match(importedContent, /^- The system shall exchange authorization code for access token\.$/m);
+    assert.match(importedContent, /^- When login succeeds, the system shall issue session cookie\.$/m);
+    assert.match(importedContent, /^### Prior Work Sweep$/m);
     const val = validateFile(imported.filePath, { mode: 'authoring' });
-    assert.equal(val.ok, true, `Imported spec passes validation: ${JSON.stringify(val.errors)}`);
+    assert.equal(val.ok, false, 'the imported draft awaits refine authoring');
+    assert.ok(val.errors.some(e => e.code === 'acceptance-criteria'), 'authoring validation awaits authored criteria');
+    assert.equal(readIndex({ root: tmpDir }).entries[0].validation, 'FAIL');
 
     // AC16: Retrieval failure halts with actionable error without creating file
     await assert.rejects(async () => {
@@ -764,7 +785,7 @@ test('Spec revisions: update --force preserves the registry lifecycle and title'
     assert.equal(after.title, 'Human authored title', '--force must not replace the title with the slug');
     assert.equal(after.source, 'github', '--force must keep the source');
     assert.equal(after.specDate, '2026-01-02', '--force must keep the spec date');
-    assert.equal(after.validation, 'PASS', '--force refreshes validation');
+    assert.equal(after.validation, 'FAIL', '--force recomputes validation for the unprepared draft');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

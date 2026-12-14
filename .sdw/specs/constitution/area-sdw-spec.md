@@ -40,4 +40,5 @@ synchronization, status transitions, import, archival, and drift repair.
 | 00038 | SDW Spec Drift Repair |
 | 00077 | Bugfix Specification Type and Router Intent Support |
 | 00082 | sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) |
+| 00131 | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text |
 <!-- /sdw-constitution:managed -->
