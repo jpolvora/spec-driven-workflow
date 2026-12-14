@@ -129,22 +129,33 @@ function inspectedHarnessMarkers() {
 }
 
 /**
- * Diagnoses harness detection (spec 00133 AC3/AC4): the resolved adapter,
- * every matching adapter with its matched markers in precedence order, and
- * every marker detection inspected. Reads the same registry/matches as
- * detectHarness, so the winner can never diverge from detection.
+ * Diagnoses harness detection (spec 00133 AC3/AC4/AC5): the resolved adapter,
+ * every matching adapter with its matched markers in precedence order, every
+ * marker detection inspected, the winner's first matched marker (null when
+ * generic), and, when options.taskContext is given, the dispatch envelope
+ * formatDispatch emits for that adapter and task context. Reads the same
+ * registry/matches as detectHarness, so the winner can never diverge from
+ * detection.
  *
  * @param {object} [env=process.env]
  * @param {object} [options={}]
- * @returns {{adapter: string, matches: Array<{adapter: string, markers: string[]}>, inspectedMarkers: string[]}}
+ * @param {object} [options.taskContext] - Task context to emit dispatch for (AC5)
+ * @returns {{adapter: string, matches: Array<{adapter: string, markers: string[]}>, inspectedMarkers: string[], marker: string|null, dispatch?: object}}
  */
 function diagnoseHarness(env = process.env, options = {}) {
   const matches = collectHarnessMatches(env, options);
-  return {
-    adapter: matches.length > 0 ? matches[0].adapter : 'generic',
+  const adapter = matches.length > 0 ? matches[0].adapter : 'generic';
+  const diagnostics = {
+    adapter,
     matches,
-    inspectedMarkers: inspectedHarnessMarkers()
+    inspectedMarkers: inspectedHarnessMarkers(),
+    marker: matches.length > 0 ? matches[0].markers[0] : null
   };
+  if (options.taskContext) {
+    const { taskContext, ...dispatchOptions } = options;
+    diagnostics.dispatch = formatDispatch(adapter, taskContext, { ...dispatchOptions, env });
+  }
+  return diagnostics;
 }
 
 /**
