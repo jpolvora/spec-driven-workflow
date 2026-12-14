@@ -106,7 +106,7 @@ Establish deterministic architectural standards, test criteria, and automated ve
 
 ### Prior Work Sweep
 
-Reviewed existing workspace implementations and tracker references prior to specification formulation.
+Reviewed existing workspace implementations and tracker references prior to specification formulation. Constitution current state in `.sdw/specs/constitution/area-sdw-project.md` (synthesized-through 61): bundle is off by default, resolves `file`/`areasDir`/`splitLines` (default 300) from `constitution.*` config, and rewrites superseded behavior inside per-area agent-state blocks.
 
 ## Acceptance Criteria
 
@@ -130,6 +130,7 @@ Reviewed existing workspace implementations and tracker references prior to spec
 ## Notes
 
 - Imported from github as item #200.
+- Rewrite 2026-12-14 (all-open-issues import batch, specs 00136-00141): added the final Memory Reconciliation section per the standing end-of-spec rule; status unchanged.
 - Grill (maintainer, 2026-12-14): split approved — this spec covers generator enrichment + completeness gate only; experimental `reverse-specs` moved to sibling 00135 (blocked on this spec). Code confirms/concretes, never originates (00089 AC8 narrowed). Completeness: warnings by default, `check --strict` fails. No new config key. Remaining rounds settled with recommended defaults per maintainer instruction; ACs rewritten in clean EARS form (prior shall-mangled text replaced).
 - All helper scripts and tooling anchors must use Node.js CommonJS (.cjs) using standard library modules only.
 - Adhere strictly to the 3-Tier skill authoring standard and EARS acceptance criteria conventions.
@@ -168,3 +169,9 @@ Reviewed existing workspace implementations and tracker references prior to spec
 ### Negative & Failing Test Scenarios
 
 - Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.
+
+## Memory Reconciliation
+
+- Consulted: per-spec enrichment consult on 2026-12-14 (`sdw-memory query "00134 constitution sdw-project"` plus `memo search`) returned trap `ci-spec-validation-loop-excludes-constitution` (active); constitution area `area-sdw-project.md` read as current-state input. Earlier vault search for constitution generation traps returned none.
+- Fixed by this spec: n/a because no consulted trap records a defect this specification retires.
+- Not fixed: `ci-spec-validation-loop-excludes-constitution` remains active on purpose as an implementation guard (authoring-validation loops must exclude constitution material, including any future reverse-specs content); the sibling reverse-specs conversion is tracked in spec 00135, blocked on this specification.
