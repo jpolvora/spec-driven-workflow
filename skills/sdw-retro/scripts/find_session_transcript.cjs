@@ -42,17 +42,21 @@ function parseArgs(argv) {
     } else if (arg === '--json') {
       options.json = true;
     } else if (arg === '--max-entries') {
-      const value = Number(argv[index + 1]);
-      if (Number.isInteger(value) && value > 0) {
-        options.maxEntries = value;
-        index += 1;
+      const raw = argv[index + 1];
+      const value = Number(raw);
+      if (raw === undefined || raw.trim() === '' || !Number.isInteger(value) || value <= 0) {
+        throw new Error(`--max-entries requires a positive integer (got "${raw === undefined ? '' : raw}")`);
       }
+      options.maxEntries = value;
+      index += 1;
     } else if (arg === '--timeout-ms') {
-      const value = Number(argv[index + 1]);
-      if (Number.isInteger(value) && value >= 0) {
-        options.timeoutMs = value;
-        index += 1;
+      const raw = argv[index + 1];
+      const value = Number(raw);
+      if (raw === undefined || raw.trim() === '' || !Number.isInteger(value) || value < 0) {
+        throw new Error(`--timeout-ms requires a non-negative integer (got "${raw === undefined ? '' : raw}")`);
       }
+      options.timeoutMs = value;
+      index += 1;
     }
   }
   return options;
@@ -135,6 +139,53 @@ function isInsideOsTree(absolute, osDirs) {
   });
 }
 
+function isOpenCodeHost(env) {
+  return Boolean(
+    env.OPENCODE_RUN
+    || env.OPENCODE_SESSION_ID
+    || env.OPENCODE
+    || (typeof env.AI_AGENT === 'string' && env.AI_AGENT.toLowerCase() === 'opencode')
+  );
+}
+
+// OpenCode stores session data under the XDG data/state homes (falling back
+// to ~/.local/share and ~/.local/state); those roots precede generic roots.
+function collectOpenCodeRoots(env, rootsByPath, osDirs) {
+  if (!isOpenCodeHost(env)) return [];
+  const dataBase = env.XDG_DATA_HOME || (env.HOME ? path.join(env.HOME, '.local', 'share') : null);
+  const stateBase = env.XDG_STATE_HOME || (env.HOME ? path.join(env.HOME, '.local', 'state') : null);
+  const candidates = [];
+  if (dataBase) {
+    candidates.push({ path: path.resolve(path.join(dataBase, 'opencode')), variable: 'OPENCODE_DATA_DIR' });
+  }
+  if (stateBase) {
+    candidates.push({ path: path.resolve(path.join(stateBase, 'opencode')), variable: 'OPENCODE_STATE_DIR' });
+  }
+  const added = [];
+  for (const candidate of candidates) {
+    if (added.some((root) => root.path === candidate.path)) continue;
+    if (path.parse(candidate.path).root === candidate.path) continue;
+    if (isInsideOsTree(candidate.path, osDirs)) continue;
+    if (rootsByPath.has(candidate.path)) {
+      const existing = rootsByPath.get(candidate.path);
+      existing.dataLike = true;
+      added.push(existing);
+      continue;
+    }
+    let stat;
+    try {
+      stat = fs.statSync(candidate.path);
+    } catch {
+      continue;
+    }
+    if (!stat.isDirectory()) continue;
+    const root = { path: candidate.path, variable: candidate.variable, dataLike: true };
+    rootsByPath.set(candidate.path, root);
+    added.push(root);
+  }
+  return added;
+}
+
 function collectFacts(env) {
   const rootsByPath = new Map();
   const filesByPath = new Map();
@@ -181,13 +232,15 @@ function collectFacts(env) {
     }
   }
 
+  const openCodeRoots = collectOpenCodeRoots(env, rootsByPath, osDirs);
+  const openCodePaths = new Set(openCodeRoots.map((root) => root.path));
   const roots = [...rootsByPath.values()];
-  const preferred = roots.filter((root) => PREFERRED_ROOT.test(root.variable));
-  const rest = roots.filter((root) => !PREFERRED_ROOT.test(root.variable));
+  const preferred = roots.filter((root) => !openCodePaths.has(root.path) && PREFERRED_ROOT.test(root.variable));
+  const rest = roots.filter((root) => !openCodePaths.has(root.path) && !PREFERRED_ROOT.test(root.variable));
 
   return {
     sessionId,
-    roots: preferred.concat(rest).slice(0, MAX_ROOTS),
+    roots: openCodeRoots.concat(preferred, rest).slice(0, MAX_ROOTS),
     files: [...filesByPath.values()]
   };
 }
@@ -276,7 +329,14 @@ function reportPath(absolute, projectRoot) {
 
 function main(argv) {
   const startedAt = Date.now();
-  const options = parseArgs(argv);
+  let options;
+  try {
+    options = parseArgs(argv);
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+    return;
+  }
   const facts = collectFacts(process.env);
   const discovered = searchRoots(facts.roots, facts.sessionId, options, startedAt);
   const candidates = facts.files.concat(discovered.candidates);
