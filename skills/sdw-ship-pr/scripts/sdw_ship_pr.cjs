@@ -1806,25 +1806,67 @@ async function runShipPr(options = {}, customExecutor = null) {
             try {
               const seconds = Math.max(1, Math.ceil(pollIntervalMs / 1000) || 10);
               log(`[sdw-ship-pr] Waiting with native check watch (${scmProviderName} PR #${prResult.number}). Expected wait budget: watching until checks settle, refreshed every ${seconds}s.`);
-              // Entry heartbeat before the watch blocks, then one per poll
-              // cadence while it runs; the watch command and its result
-              // handling below are unchanged.
+              // The production executor is execSync, which blocks the event
+              // loop for the whole watch, so a setInterval heartbeat can
+              // never tick during it. Segment the watch instead: each chunk
+              // is bounded to one poll cadence via the provider timeout,
+              // and elapsed+summary progress is logged (with a refreshed
+              // check snapshot) between chunks, where the event loop is
+              // free again. A chunk that only timed out continues; a chunk
+              // that actually completes ends the wait with the semantics
+              // below (success returns, any other outcome falls back).
               const watchStartedAt = Date.now();
               const logWatchProgress = () => log(`[sdw-ship-pr] Waiting for checks: elapsed ${Date.now() - watchStartedAt}ms; ${summarizeChecks(lastChecksSnapshot)} (native check watch, PR #${prResult.number}; poll interval ${pollIntervalMs}ms).`);
               logWatchProgress();
-              const heartbeat = setInterval(logWatchProgress, Math.max(1000, pollIntervalMs));
-              let watchedRaw;
-              try {
-                watchedRaw = await provider.watchPrChecks(prResult.number, { intervalSeconds: seconds });
-              } finally {
-                clearInterval(heartbeat);
-              }
+              const segmentMs = Math.max(1000, pollIntervalMs);
+              const nativeWatchBudgetMs = 600000;
+              const maxSegments = Math.max(1, Math.ceil(nativeWatchBudgetMs / segmentMs));
+              const isTimeoutText = (value) => /timed?\s*out|ETIMEDOUT/i.test(String(value || ''));
+              const isTimeoutEntry = (entry) => Boolean(entry && !entry.ok && isTimeoutText(entry.reason));
+              const isTimeoutError = (err) => Boolean(err && (err.code === 'ETIMEDOUT' || (err.killed && err.signal === 'SIGTERM') || isTimeoutText(err.message) || isTimeoutText(err.code)));
+              const refreshSnapshotAndLog = async () => {
+                try {
+                  const snapshot = await provider.checkPrStatus(prResult.number);
+                  if (snapshot && Array.isArray(snapshot.checks)) lastChecksSnapshot = snapshot.checks;
+                } catch (e) {
+                  // Keep the last snapshot; the progress line still logs.
+                }
+                logWatchProgress();
+              };
               let watched = [];
-              try { watched = JSON.parse(String(watchedRaw || '[]')); } catch (e) { watched = []; }
-              if (Array.isArray(watched) && watched.length > 0 && watched.every(w => w && w.ok)) return;
+              let completed = false;
+              for (let segment = 0; segment < maxSegments; segment++) {
+                let watchedRaw;
+                try {
+                  watchedRaw = await provider.watchPrChecks(prResult.number, { intervalSeconds: seconds, timeoutMs: segmentMs });
+                } catch (segmentErr) {
+                  if (isTimeoutError(segmentErr) && segment + 1 < maxSegments) {
+                    await refreshSnapshotAndLog();
+                    continue;
+                  }
+                  throw segmentErr;
+                }
+                try { watched = JSON.parse(String(watchedRaw || '[]')); } catch (e) { watched = []; }
+                if (Array.isArray(watched) && watched.length > 0 && watched.every(w => w && w.ok)) {
+                  completed = true;
+                  break;
+                }
+                // Segment killed by its timeout (every failure entry is a
+                // timeout): refresh the snapshot, log progress, watch again.
+                const segmentTimedOut = Array.isArray(watched) && watched.length > 0
+                  && watched.some(isTimeoutEntry)
+                  && watched.every(w => (w && w.ok) || isTimeoutEntry(w));
+                if (segmentTimedOut && segment + 1 < maxSegments) {
+                  await refreshSnapshotAndLog();
+                  continue;
+                }
+                break;
+              }
+              if (completed) return;
               // No run was watched successfully (for example every watch
-              // failed instantly): fall through to the poll interval so the
-              // round still waits instead of burning the iteration budget.
+              // failed instantly, or the segmented budget ran out): fall
+              // through to the poll interval so the round still waits
+              // instead of burning the iteration budget.
               warn('[sdw-ship-pr] Native check watch reported no successful run watch; falling back to the poll interval.');
             } catch (watchErr) {
               // The watch can end early (no checks registered yet, runner errors).

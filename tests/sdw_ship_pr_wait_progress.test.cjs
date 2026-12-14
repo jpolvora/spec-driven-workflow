@@ -244,6 +244,72 @@ test('00132 AC1 (judge round 2): the native check watch emits an elapsed+summary
   }
 });
 
+test('00132 AC1 (judge round 3): the segmented native watch logs elapsed+summary between timeout-killed chunks', { timeout: 30000 }, async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  const capture = startCapture();
+  const baseExecutor = fakeChecksExecutor([[PENDING_CHECK]], capture.events, { nativeWatch: true });
+  const watchTimeouts = [];
+  let watchSegments = 0;
+  // Simulate the production execSync watch: segments 1-2 are killed by
+  // their segment timeout (ETIMEDOUT/SIGTERM, exactly what execSync
+  // throws and the GitHub provider translates into a timed-out entry),
+  // segment 3 completes. A setInterval heartbeat can never tick while
+  // execSync blocks the event loop, so progress must appear between
+  // segments, where the loop is free again.
+  const fakeExecutor = (cmd, opts) => {
+    if (cmd.includes('gh run watch') && cmd.includes('--exit-status')) {
+      watchSegments += 1;
+      watchTimeouts.push(opts && opts.timeout);
+      capture.events.push({ type: 'call', cmd });
+      if (watchSegments <= 2) {
+        const err = new Error('command timed out');
+        err.code = 'ETIMEDOUT';
+        err.killed = true;
+        err.signal = 'SIGTERM';
+        throw err;
+      }
+      return '';
+    }
+    return baseExecutor(cmd, opts);
+  };
+  try {
+    await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 2,
+      pollIntervalMs: 100,
+      checksStartTimeoutMs: 1000,
+      checksStartIntervalMs: 10
+    }, fakeExecutor);
+
+    assert.strictEqual(watchSegments, 3, 'The timeout-killed chunks re-watch until the completing chunk, instead of one unbounded blocking watch');
+    const segmentIndices = capture.events
+      .map((e, i) => (e.type === 'call' && e.cmd.includes('gh run watch') && e.cmd.includes('--exit-status') ? i : -1))
+      .filter(i => i >= 0);
+    assert.strictEqual(segmentIndices.length, 3, 'Three watch segments are recorded in the ordered event stream');
+    const segmentMs = Math.max(1000, 100);
+    assert.ok(watchTimeouts.every(t => t === segmentMs), `Each chunk watch timeout is one poll cadence (${segmentMs}ms), got ${JSON.stringify(watchTimeouts)}`);
+    assert.ok(watchSegments <= Math.ceil(600000 / segmentMs), 'Watch segments stay bounded by the existing 600000ms native watch budget divided by the cadence');
+
+    let betweenProgress = 0;
+    for (let s = 0; s + 1 < segmentIndices.length; s++) {
+      const gap = capture.events.slice(segmentIndices[s] + 1, segmentIndices[s + 1])
+        .filter(e => e.type === 'log' || e.type === 'warn')
+        .map(e => e.line)
+        .filter(line => isProgressLine(line) && /native/i.test(line));
+      assert.ok(gap.length >= 1, `An elapsed+summary native-watch progress line is emitted between segments ${s + 1} and ${s + 2}`);
+      betweenProgress += gap.length;
+    }
+    assert.ok(betweenProgress >= 2, `At least two progress lines appear between watch segments (found ${betweenProgress})`);
+    assert.ok(!capture.logLines().some(line => /falling back to the poll interval/i.test(line)), 'The completing chunk keeps its success semantics: no poll-interval fallback');
+  } finally {
+    capture.restore();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('00132 AC1 (judge round 2): a poll sleep emits its first heartbeat at wait start, not only at its end', { timeout: 30000 }, async () => {
   const { tmpDir, config } = setupTestWorkspace();
   const capture = startCapture();
