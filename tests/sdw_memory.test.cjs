@@ -426,6 +426,47 @@ test('00141 AC3 vault: ws-memo forget soft-archives through the vault executor a
   }
 });
 
+test('00141 CR-001: WsMemoBackend.query excludes soft-archived traps while keeping active hits', () => {
+  const root = setupRoot();
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-memo-query-'));
+  try {
+    const payload = '{"hits":['
+      + '{"id":"forgotten-trap","slug":"forgotten-trap","title":"Forgotten trap","snippet":"stale","status":"archived","purged":false},'
+      + '{"id":"live-trap","slug":"live-trap","title":"Live trap","snippet":"fresh","status":"active","purged":false},'
+      + '{"id":"legacy-hit","slug":"legacy-hit","title":"Legacy hit","snippet":"no status field"}'
+      + ']}';
+    fs.writeFileSync(path.join(binDir, 'memo'),
+      '#!/bin/sh\nif [ "$1" = "--help" ]; then echo "memo mock"; exit 0; fi\n'
+      + "echo '" + payload + "'\nexit 0\n", 'utf8');
+    fs.chmodSync(path.join(binDir, 'memo'), 0o755);
+
+    const savedNoMemo = process.env.SDW_MEMORY_NO_MEMO;
+    const savedPath = process.env.PATH;
+    delete process.env.SDW_MEMORY_NO_MEMO;
+    process.env.PATH = `${binDir}${path.delimiter}${savedPath}`;
+    const wsmemoPath = require.resolve('../skills/sdw-memory/scripts/backends/wsmemo.cjs');
+    delete require.cache[wsmemoPath];
+    try {
+      const { WsMemoBackend } = require('../skills/sdw-memory/scripts/backends/wsmemo.cjs');
+      const backend = new WsMemoBackend({ root });
+      const r = backend.query('forgotten live trap', { limit: 5 });
+      assert.strictEqual(r.skipped, false, 'a valid vault response is not skipped');
+      const ids = r.hints.map((h) => h.id);
+      assert.ok(!ids.includes('forgotten-trap'), 'a soft-archived trap never reappears in later queries (AC5)');
+      assert.ok(ids.includes('live-trap'), 'an active trap is still returned');
+      assert.ok(ids.includes('legacy-hit'), 'hits without a status field keep passing through');
+    } finally {
+      if (savedNoMemo === undefined) delete process.env.SDW_MEMORY_NO_MEMO;
+      else process.env.SDW_MEMORY_NO_MEMO = savedNoMemo;
+      process.env.PATH = savedPath;
+      delete require.cache[require.resolve('../skills/sdw-memory/scripts/backends/wsmemo.cjs')];
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(binDir, { recursive: true, force: true });
+  }
+});
+
 test('00141 AC3 CLI: forget removes a traps entry through the command surface', () => {
   const root = setupRoot();
   try {
