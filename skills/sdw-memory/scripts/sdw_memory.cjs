@@ -374,62 +374,178 @@ const HISTORY_SNIPPET_LEN = 1000;
 const HISTORY_MAX_FILE_BYTES = 256 * 1024;
 const HISTORY_MAX_FILES = 600;
 
+function maxBackslashRunBeforeDoubleQuote(s) {
+  let best = 0;
+  let run = 0;
+  for (const ch of String(s || '')) {
+    if (ch === '\\') { run += 1; continue; }
+    if (ch === '"') best = Math.max(best, run);
+    run = 0;
+  }
+  return best;
+}
+
+function isInsideDoubleQuotedString(text, pos) {
+  let inside = false;
+  let run = 0;
+  for (let i = 0; i < pos && i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === '\n') { inside = false; run = 0; continue; }
+    if (ch === '\\') { run += 1; continue; }
+    if (ch === '"' && run % 2 === 0) inside = !inside;
+    run = 0;
+  }
+  return inside;
+}
+
+// Find the closer of a quoted assignment value. `layers` is the number of
+// JSON encodings between the assignment's own (semantic) layer and this raw
+// text (0 = plain, 1 = inside one JSON string, 2 = JSON-in-JSON, ...).
+// `delimRun` is the backslash run that encodes the delimiter quote itself at
+// raw level: 2**layers - 1 for a double quote under JSON layers, 0 for a
+// single quote (never JSON-escaped) or any quote in plain text, 1 for the
+// bare escaped-quote style (\'..\'). A raw backslash run B before a quote
+// decodes to a semantic run of (B - delimRun) / 2**layers backslashes; the
+// quote closes the value only when that semantic run is even.
+function quotedValueEnd(text, start, quote, layers, delimRun) {
+  const scale = 2 ** layers;
+  for (let p = start; p < text.length; p += 1) {
+    if (text[p] !== quote) continue;
+    let run = 0;
+    for (let k = p - 1; k >= 0 && text[k] === '\\'; k -= 1) run += 1;
+    const rem = run - delimRun;
+    if (rem < 0 || rem % scale !== 0) continue;
+    const semanticRun = rem / scale;
+    const nl = text.indexOf('\n', p);
+    const lineEnd = nl === -1 ? text.length : nl;
+    const laterIdx = text.indexOf(quote, p + 1);
+    const hasLaterQuote = laterIdx !== -1 && laterIdx < lineEnd;
+    const nextCh = p + 1 < text.length ? text[p + 1] : '';
+    const nextIsWord = /[A-Za-z0-9_]/.test(nextCh);
+    if (semanticRun % 2 === 1) {
+      // Odd semantic run: normally an escaped quote (value content). The
+      // exception is a value whose last content char is a single backslash
+      // before its closing quote, with no later quote on the line to serve
+      // as the closer: treat this quote as that closer so trailing text is
+      // preserved instead of being swallowed or dropped.
+      if (!nextIsWord && !hasLaterQuote) return { end: p - delimRun, quotePos: p };
+      continue;
+    }
+    // Plain single-quoted value whose closer is preceded by an even run of
+    // 2+ backslashes and immediately followed by word characters, with a
+    // later single quote on the line: in a JSON-layer fragment that run
+    // decodes to one backslash escaping the quote, so it is content, not
+    // the closer. Plain closers are followed by a separator, not a word.
+    if (quote === "'" && layers === 0 && delimRun === 0 && semanticRun > 0 && nextIsWord && hasLaterQuote) continue;
+    return { end: p - delimRun, quotePos: p };
+  }
+  return null;
+}
+
 function redactQuotedHistoryAssignments(text) {
-  const keyPattern = /((?:["'\[]){0,2}[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*(?:["'\]]){0,2}\s*[:=]\s*)/gi;
+  const keyPattern = /((?:\\{0,7}["'\[]){0,2}[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*(?:\\{0,7}["'\]]){0,2}\s*[:=]\s*)/gi;
   let out = '';
   let cursor = 0;
   let match;
   while ((match = keyPattern.exec(text)) !== null) {
-    let i = match.index + match[0].length;
-    let escaped = false;
-    if (text[i] === '\\' && (text[i + 1] === '"' || text[i + 1] === "'")) { escaped = true; i += 2; }
-    else if (text[i] === '"' || text[i] === "'") { i += 1; }
-    else continue;
-    const quote = text[i - 1];
-    const contentStart = i;
-    let end = -1;
-    let endLen = 0;
-    if (escaped) {
-      // JSON-encoded layer: decode escape pairs into decoded chars. A decoded
-      // quote preceded by an odd run of decoded backslashes is value content,
-      // not the closer.
-      let backslashes = 0;
-      while (i < text.length) {
-        let ch;
-        let tokLen;
-        if (text[i] === '\\' && i + 1 < text.length) { ch = text[i + 1]; tokLen = 2; }
-        else { ch = text[i]; tokLen = 1; }
-        if (ch === quote && backslashes % 2 === 0) { end = i; endLen = tokLen; break; }
-        backslashes = ch === '\\' ? backslashes + 1 : 0;
-        i += tokLen;
+    const afterKey = match.index + match[0].length;
+    let run = 0;
+    while (text[afterKey + run] === '\\') run += 1;
+    const quote = text[afterKey + run];
+    if (quote !== '"' && quote !== "'") continue;
+    const contentStart = afterKey + run + 1;
+    let layers = 0;
+    let delimRun = 0;
+    if (run === 0) {
+      if (quote === "'") {
+        // A single-quote opener carries no JSON escaping of its own, so
+        // infer the layer from an escaped double-quoted key in the same
+        // assignment, or from sitting inside a double-quoted (JSON) string.
+        const keyRun = maxBackslashRunBeforeDoubleQuote(match[0]);
+        if (keyRun >= 1 && keyRun % 2 === 1) {
+          // An odd backslash run before a later single quote on this line
+          // means this text itself is the plain layer (escaped-quote style),
+          // not a JSON-encoded fragment, whose inner runs are all even.
+          let plainLayer = false;
+          const nl = text.indexOf('\n', contentStart);
+          const lineEnd = nl === -1 ? text.length : nl;
+          for (let p = contentStart; p < lineEnd; p += 1) {
+            if (text[p] !== "'") continue;
+            let r = 0;
+            for (let k = p - 1; k >= 0 && text[k] === '\\'; k -= 1) r += 1;
+            if (r % 2 === 1) { plainLayer = true; break; }
+          }
+          if (!plainLayer) layers = Math.max(1, Math.floor(Math.log2(keyRun + 1)) || 1);
+        }
+        else if (keyRun === 0 && isInsideDoubleQuotedString(text, match.index)) layers = 1;
       }
-    } else {
-      while (i < text.length) {
-        if (text[i] === '\\' && i + 1 < text.length) { i += 2; continue; }
-        if (text[i] === quote) { end = i; endLen = 1; break; }
-        i += 1;
+    } else if (quote === '"') {
+      if (run % 2 === 1) {
+        layers = Math.max(1, Math.floor(Math.log2(run + 1)) || 1);
+        delimRun = (2 ** layers) - 1;
+        if (delimRun > run) { layers = 1; delimRun = 1; }
       }
+    } else if (run % 2 === 1) {
+      delimRun = 1;
     }
-    if (end === -1) continue;
+    const found = quotedValueEnd(text, contentStart, quote, layers, delimRun);
+    if (!found) continue;
     out += text.slice(cursor, contentStart) + '[redacted]';
-    cursor = end;
-    keyPattern.lastIndex = end + endLen;
+    cursor = found.end;
+    keyPattern.lastIndex = found.quotePos + 1;
   }
   out += text.slice(cursor);
   return out;
 }
 
-function redactHistorySecrets(text) {
+// Redact inside any well-formed JSON string token by decoding it, redacting
+// the decoded content recursively (which applies plain semantics, and this
+// same pass again for nested JSON-in-JSON tokens), then re-encoding only
+// when the decoded content changed. Tokens that are not valid JSON strings
+// are copied verbatim for the plain passes below. This resolves layered
+// escaping (escaped-quoted keys, JSON-layer inner escaped quotes) at any
+// depth without guessing the layer from backslash runs alone.
+function redactJsonStringTokens(text, depth) {
+  if (depth > 16) return text;
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] !== '"') { out += text[i]; i += 1; continue; }
+    let end = -1;
+    for (let j = i + 1; j < text.length; j += 1) {
+      const ch = text[j];
+      if (ch === '\n' || ch === '\r') break;
+      if (ch === '\\') { j += 1; continue; }
+      if (ch === '"') { end = j; break; }
+    }
+    if (end === -1) { out += text[i]; i += 1; continue; }
+    const token = text.slice(i, end + 1);
+    let decoded;
+    try { decoded = JSON.parse(token); } catch (e) { out += token; i = end + 1; continue; }
+    if (typeof decoded !== 'string') { out += token; i = end + 1; continue; }
+    const redacted = redactHistorySecretsInternal(decoded, depth + 1);
+    out += redacted === decoded ? token : JSON.stringify(redacted);
+    i = end + 1;
+  }
+  return out;
+}
+
+function redactHistorySecretsInternal(text, depth) {
   let out = String(text || '');
+  out = redactJsonStringTokens(out, depth);
   out = out.replace(/("(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)"\s*:\s*")(?:\\.|[^"\\])*(")/gi, '$1[redacted]$2');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
   out = out.replace(/\bAuthorization\s*[:=]\s*[^\s,;"]+/gi, 'Authorization: [redacted]');
   out = redactQuotedHistoryAssignments(out);
-  out = out.replace(/((?:["'\[]){0,2}[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*(?:["'\]]){0,2}\s*[:=]\s*)(?!\\?["']?\[redacted\])(?:\\?["'])?[^\s,;"'\]]+/gi, '$1[redacted]');
+  out = out.replace(/((?:\\{0,7}["'\[]){0,2}[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*(?:\\{0,7}["'\]]){0,2}\s*[:=]\s*)(?!\\{0,7}["']?\[redacted\])(?:\\{0,7}["'])?[^\s,;"'\]]+/gi, '$1[redacted]');
   out = out.replace(/(\/\/[^:\s\/@"'<>]+:)[^\s\/\"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
   out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+/g, '[redacted]');
   return out;
+}
+
+function redactHistorySecrets(text) {
+  return redactHistorySecretsInternal(text, 0);
 }
 
 function historyFileList(stateDir, qLower, keywords) {
