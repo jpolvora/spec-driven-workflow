@@ -35,3 +35,32 @@ test('GitHub checkPrStatus falls back to statusCheckRollup when gh lacks pr chec
   assert.equal(status.allPassed, false);
   assert.equal(status.completed, false);
 });
+
+test('GitHub checkPrStatus maps in-progress CheckRun status to pending, not malformed (00137 delivery regression)', async () => {
+  const provider = createScmProvider('github', {
+    executor: (cmd) => {
+      if (cmd.includes('gh pr checks')) {
+        const err = new Error('unknown flag: --json');
+        err.stderr = 'unknown flag: --json';
+        throw err;
+      }
+      if (cmd.includes('gh pr view')) {
+        return JSON.stringify({
+          statusCheckRollup: [
+            { __typename: 'CheckRun', name: 'review', status: 'IN_PROGRESS', conclusion: '', detailsUrl: 'https://example.test/1' },
+            { __typename: 'CheckRun', name: 'test', status: 'QUEUED', conclusion: '', detailsUrl: 'https://example.test/2' }
+          ]
+        });
+      }
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+
+  const status = await provider.checkPrStatus(42);
+  assert.equal(status.rollupMalformed, false);
+  assert.equal(status.checks.length, 2);
+  assert.deepEqual(status.checks.map(c => c.bucket), ['pending', 'pending']);
+  assert.equal(status.pendingCount, 2);
+  assert.equal(status.allPassed, false);
+  assert.equal(status.completed, false);
+});

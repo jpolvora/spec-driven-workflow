@@ -313,10 +313,27 @@ class GitHubProvider extends ScmProvider {
           // Older gh releases lack `pr checks --json`; statusCheckRollup carries the same data.
           const rollup = this.executor(`gh pr view ${prIdentifier} --json statusCheckRollup`);
           const parsed = JSON.parse(rollup || '{}');
+          // CheckRun rows carry `status` (IN_PROGRESS/QUEUED/COMPLETED) plus an
+          // empty `conclusion` while running; StatusContext rows carry `state`.
+          // Map all three onto the gh bucket values so a still-running check is
+          // `pending`, never the synthesized `unknown` the bounded wait rejects.
+          const bucketOf = (c) => {
+            const conclusion = String(c.conclusion || '').trim().toUpperCase();
+            if (conclusion === 'SUCCESS') return 'pass';
+            if (conclusion === 'FAILURE' || conclusion === 'TIMED_OUT' || conclusion === 'STARTUP_FAILURE' || conclusion === 'ACTION_REQUIRED') return 'fail';
+            if (conclusion === 'CANCELLED') return 'cancel';
+            if (conclusion === 'SKIPPED' || conclusion === 'NEUTRAL') return 'skipping';
+            const running = String(c.status || c.state || '').trim().toUpperCase();
+            if (running === 'IN_PROGRESS' || running === 'QUEUED' || running === 'PENDING' || running === 'WAITING' || running === 'EXPECTED') return 'pending';
+            if (running === 'SUCCESS') return 'pass';
+            if (running === 'FAILURE' || running === 'ERROR') return 'fail';
+            if (running === 'COMPLETED') return 'pending';
+            return 'unknown';
+          };
           const mapped = (Array.isArray(parsed.statusCheckRollup) ? parsed.statusCheckRollup : []).map(c => ({
             name: c.name || c.context || 'check',
-            state: c.conclusion || c.state || 'unknown',
-            bucket: c.conclusion || c.state || 'unknown',
+            state: String(c.conclusion || c.state || c.status || 'unknown').toLowerCase(),
+            bucket: bucketOf(c),
             link: c.detailsUrl || c.targetUrl || ''
           }));
           stdout = JSON.stringify(mapped);
