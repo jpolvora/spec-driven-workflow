@@ -520,6 +520,39 @@ Gamma plain records persist.
   assert.match(architecture.body, /replaceable/i, 'the synthesized architecture section distinguishes the replaceable stack choice');
 });
 
+test('AC4 review: check --strict passes for a minimal area after bootstrap (only applicable sections warn)', (t) => {
+  const { root, specsDir } = makeProject(t, { label: 'ac4-strict-minimal' });
+  const row = writeSpec(specsDir, {
+    prefix: '00032',
+    suffix: 'gamma-minimal-record',
+    title: 'GAMMA gamma-minimal service',
+    body: `## Summary
+
+Gamma minimal records persist.
+
+## Description
+
+- Requirement REQ_GAMMA_MINIMAL: The system shall persist gamma minimal records before acknowledging success.
+
+## Acceptance Criteria
+
+- AC1: The system shall save gamma minimal records before acknowledging success.
+
+## Notes
+
+- Area: gamma-minimal
+`
+  });
+  writeRegistry(specsDir, [row]);
+
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `bootstrap must exit 0: ${output(bootstrap)}`);
+
+  const strict = runProject(root, 'check', ['--strict']);
+  assert.equal(strict.status, 0, `check --strict passes after bootstrap for a minimal area: ${output(strict)}`);
+  assert.equal(warningSlice(output(strict)), '', 'no inapplicable-section warnings are emitted');
+});
+
 test('AC4: inline (unsplit) mode carries the reconstructive sections in each inline area section and the project-level architecture content', (t) => {
   const { root, specsDir, areasDir, configs } = makeRichProject(t, { splitLines: 100000, label: 'ac4-inline' });
 

@@ -455,6 +455,13 @@ function mergeTextDetail(accumulated, incoming) {
       used.add(replaceIndex);
       merged[replaceIndex] = item;
     } else {
+      // Same-batch restatements (e.g. Criterion n vs ACn of one spec) must
+      // not accumulate: collapse against items already merged this batch.
+      const dupIndex = merged.findIndex((existing) =>
+        overlapRatio(significantTokens(existing), tokens) >= 0.65
+        || String(existing).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase()
+          === String(item).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase());
+      if (dupIndex >= 0) { merged[dupIndex] = item; continue; }
       merged.push(item);
     }
   }
@@ -1273,10 +1280,26 @@ function projectArchitectureIssue(paths, knownAreas) {
 
 function reconstructiveWarnings(paths, implemented) {
   const warnings = [];
-  const areas = [...groupAreas(implemented).keys()];
+  const grouped = groupAreas(implemented);
+  const areas = [...grouped.keys()];
   for (const area of areas) {
     const sections = areaSectionsOnDisk(paths, area);
+    // Only warn for sections that apply: buckets with folded detail for
+    // this area, plus architecture which the generator always synthesizes.
+    // Warning for every concept would make --strict unsatisfiable for areas
+    // whose implemented specs never declared the other buckets (AC4:
+    // sections that apply).
+    const detail = mergedAreaDetail(grouped.get(area) || [], null);
+    const applicable = new Set(['architecture']);
+    if (detail.businessRules.length) applicable.add('businessRules');
+    if (detail.features.length) applicable.add('features');
+    if (detail.dataState.length) applicable.add('dataState');
+    if (detail.interfaces.length) applicable.add('interfaces');
+    if (detail.config.length) applicable.add('configuration');
+    if (detail.constraints.length) applicable.add('constraints');
+    if (detail.vocabulary.length) applicable.add('vocabulary');
     for (const concept of RECONSTRUCTIVE_CONCEPTS) {
+      if (!applicable.has(concept.key)) continue;
       const issue = sections === null ? 'missing' : conceptIssue(sections, concept);
       if (issue === 'missing') {
         warnings.push(`area ${area} is missing the ${concept.label} reconstructive section (missing ${concept.label})`);

@@ -681,3 +681,47 @@ Alpha store retention is configurable.
   assert.match(text, /alpha\.retentionDays \(default: `45`\)/, 'the newest duplicate bullet wins');
   assert.doesNotMatch(text, /alpha\.retentionDays \(default: `30`\)/, 'the superseded duplicate bullet is not folded');
 });
+
+test('review: the same criterion restated as Criterion 1 and AC1 in one spec folds once', (t) => {
+  const { root, specsDir } = makeProject(t, { label: 'dup-criterion' });
+  writeMatchingAlphaCode(root);
+  const row = writeSpec(specsDir, {
+    prefix: '00042',
+    suffix: 'alpha-dup-criterion',
+    title: 'ALPHA alpha-store duplicate criterion',
+    body: `## Summary
+
+Alpha store saves records atomically.
+
+## Description
+
+Alpha behavior prose.
+
+## Acceptance criteria
+
+- Criterion 1: The system shall save alpha records atomically before acknowledging success.
+
+## Acceptance Criteria
+
+- AC1: The system shall save alpha records atomically before acknowledging success.
+
+## Target Files
+
+- \`src/alpha/store.cjs\`
+- \`bin/sdw-alpha.cjs\`
+- \`package.json\`
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  writeRegistry(specsDir, [row]);
+
+  const result = runProject(root, 'bootstrap');
+  assert.equal(result.status, 0, `bootstrap must exit 0: ${output(result)}`);
+
+  const text = constitutionText(specsDir);
+  const occurrences = text.split('save alpha records atomically').length - 1;
+  assert.equal(occurrences, 1, `the restated criterion folds exactly once, got ${occurrences} occurrences`);
+});

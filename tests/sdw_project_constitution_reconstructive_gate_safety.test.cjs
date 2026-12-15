@@ -382,7 +382,11 @@ test('AC6: check without --strict warns on missing reconstructive sections witho
   assert.match(warnings.join('\n'), new RegExp(RICH_AREA), 'warning names the affected area');
   assert.match(warnings.join('\n'), /project[- ]level architecture/i, 'warning names the missing project-level architecture content');
   assert.match(warnings.join('\n'), /missing/i, 'warnings identify the sections as missing');
-  assert.match(warnings.join('\n'), /business\s+rules?/i, 'warnings name missing reconstructive concepts');
+  // Only applicable sections warn (AC4): the legacy spec folds no detail
+  // buckets, so only the always-synthesized architecture sections are
+  // required; inapplicable concepts (e.g. business rules) stay silent.
+  assert.doesNotMatch(warnings.join('\n'), /business\s+rules?/i, 'inapplicable concepts do not warn');
+  assert.equal(warnings.length, 2, 'only the area and project-level architecture warnings fire');
   assert.deepEqual(driftLines(check), [], 'legacy fixture has no drift; the warnings alone never fail default check');
 
   const strict = runProject(root, 'check', ['--strict']);
@@ -397,7 +401,7 @@ test('AC6: check without --strict warns on missing reconstructive sections witho
   assert.equal(jsonDefault.status, 0, 'default check --json exits 0 with warnings');
   const defaultReport = parseJsonOutput(jsonDefault);
   assert.equal(defaultReport.code, 0, 'default --json code is 0 despite warnings');
-  assert.ok(defaultReport.warnings.length >= 9, 'default --json lists the missing area and project architecture warnings');
+  assert.equal(defaultReport.warnings.length, 2, 'default --json lists the missing area and project architecture warnings');
   assert.deepEqual(defaultReport.drift, [], 'default --json drift stays empty');
 
   const jsonStrict = runProject(root, 'check', ['--strict', '--json']);
