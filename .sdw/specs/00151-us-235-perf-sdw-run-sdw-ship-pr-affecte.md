@@ -7,10 +7,9 @@ sourceIssue: 235
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/235
 type: feature
-status: draft
+status: abandoned
 specDate: 2026-12-15
 ---
-
 # Specification — perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship
 
 ## Part 1 — For humans

@@ -7,7 +7,7 @@ sourceIssue: 215
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/215
 type: feature
-status: draft
+status: abandoned
 specDate: 2026-12-15
 ---
 # Specification — feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked)
