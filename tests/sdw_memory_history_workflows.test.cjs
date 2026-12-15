@@ -495,6 +495,78 @@ test('00136 CR-002 round-4 regression: escaped-quoted keys in JSON strings and J
   assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
 });
 
+test('00136 CR-002 round-5 regression: unicode-escaped JSON keys and backslash runs >=8 before closing delimiters redact well-formed', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  // Exact-output cases: \uXXXX-escaped JSON keys (direct, spaced, nested,
+  // and JSON-in-JSON) redact pair-wise with the key spelling preserved;
+  // backslash runs >=8 before closing key delimiters (bare, single-quoted,
+  // bracketed, and inside JSON-note strings) redact the value with the run
+  // preserved; odd value-quote runs redact without leaking their tails.
+  const bs = (n) => '\\'.repeat(n);
+  const exactCases = [
+    ['{"\\u0070assword":"round5secretAlpha1"}', '{"\\u0070assword":"[redacted]"}'],
+    ['{"pass\\u0077ord":"round5secretBravo2"}', '{"pass\\u0077ord":"[redacted]"}'],
+    ['{"api\\u005fkey":"round5secretCharlie3"}', '{"api\\u005fkey":"[redacted]"}'],
+    ['{"\\u0050ASSWORD":"round5secretDelta4"}', '{"\\u0050ASSWORD":"[redacted]"}'],
+    ['{"secr\\u0065t":"round5secretEcho5"}', '{"secr\\u0065t":"[redacted]"}'],
+    ['{"\\u0070\\u0061\\u0073\\u0073\\u0077\\u006f\\u0072\\u0064":"round5secretFoxtrot6"}', '{"\\u0070\\u0061\\u0073\\u0073\\u0077\\u006f\\u0072\\u0064":"[redacted]"}'],
+    ['{ "\\u0070assword" : "round5secretGolf7" , "x": 1}', '{ "\\u0070assword" : "[redacted]" , "x": 1}'],
+    ['{"outer":{"\\u0070assword":"round5secretHotel8"}}', '{"outer":{"\\u0070assword":"[redacted]"}}'],
+    [JSON.stringify({ note: '{"\\u0070assword":"round5secretIndia9"}' }), JSON.stringify({ note: '{"\\u0070assword":"[redacted]"}' })],
+    ['\\u0070assword: round5secretJuliet0', '\\u0070assword: [redacted]'],
+    ['\\u0050ASSWORD: round5secretKilo1', '\\u0050ASSWORD: [redacted]'],
+    ['"\\u0070assword": "round5secretLima2"', '"\\u0070assword": "[redacted]"'],
+    [`"password${bs(8)}": "round5secretMike3"`, `"password${bs(8)}": "[redacted]"`],
+    [`"password${bs(15)}": "round5secretNovember4"`, `"password${bs(15)}": "[redacted]"`],
+    [`'password${bs(9)}': 'round5secretOscar5'`, `'password${bs(9)}': '[redacted]'`],
+    [`["password${bs(16)}"]: round5secretPapa6`, `["password${bs(16)}"]: [redacted]`],
+    [`${bs(15)}"password${bs(15)}": "round5secretQuebec7"`, `${bs(15)}"password${bs(15)}": "[redacted]"`],
+    [JSON.stringify({ note: `"password${bs(8)}": "round5secretRomeo8"` }), JSON.stringify({ note: `"password${bs(8)}": "[redacted]"` })],
+    [`"password":${bs(9)}"round5secretSierra9"`, '"password":[redacted]"'],
+    ['{"\\u0070assword":12345678}', '{"\\u0070assword":"[redacted]"}'],
+    ['{"password":{"v":"round5secretTango0"}}', '{"password":"[redacted]"}'],
+    ['{"\\u0070assword":"round5secretUniform1\\\\","user":"bob"}', '{"\\u0070assword":"[redacted]","user":"bob"}']
+  ];
+  const secrets = [
+    'round5secretAlpha1', 'round5secretBravo2', 'round5secretCharlie3', 'round5secretDelta4',
+    'round5secretEcho5', 'round5secretFoxtrot6', 'round5secretGolf7', 'round5secretHotel8',
+    'round5secretIndia9', 'round5secretJuliet0', 'round5secretKilo1', 'round5secretLima2',
+    'round5secretMike3', 'round5secretNovember4', 'round5secretOscar5', 'round5secretPapa6',
+    'round5secretQuebec7', 'round5secretRomeo8', 'round5secretSierra9', 'round5secretTango0',
+    'round5secretUniform1'
+  ];
+  for (const [input, expected] of exactCases) {
+    const redacted = memory.redactHistorySecrets(input);
+    assert.strictEqual(redacted, expected, `exact well-formed redaction for: ${input}`);
+    assert.strictEqual(memory.redactHistorySecrets(redacted), redacted, `redaction is idempotent for: ${input}`);
+    for (const secret of secrets) {
+      assert.ok(!redacted.includes(secret), `raw secret never surfaces for: ${input}`);
+    }
+    if (input.startsWith('{')) {
+      assert.doesNotThrow(() => JSON.parse(redacted), `JSON-encoded output stays parseable for: ${input}`);
+    }
+  }
+  assert.strictEqual(JSON.parse(memory.redactHistorySecrets(exactCases[8][0])).note, '{"\\u0070assword":"[redacted]"}');
+  assert.strictEqual(JSON.parse(memory.redactHistorySecrets(exactCases[17][0])).note, `"password${bs(8)}": "[redacted]"`);
+
+  // Integration: the same shapes inside a history artifact never surface
+  // raw in returned hints.
+  fs.writeFileSync(path.join(root, RUN_DIR_REL, 'legacy-secret-shapes-round5.md'), [
+    `legacy secret shapes round5 marker-pine-5 for ${SPEC_SLUG}`,
+    ...exactCases.map(([input]) => input),
+    ''
+  ].join('\n'), 'utf8');
+  const result = memory.queryMemory(root, 'marker-pine-5', { backend: 'history' });
+  const hit = assertHistoryHint(result, { pathSuffix: 'legacy-secret-shapes-round5.md', contains: 'marker-pine-5' });
+  const serialized = JSON.stringify(hit);
+  for (const secret of secrets) {
+    assert.ok(!serialized.includes(secret), 'raw round-5 secret shape never surfaces in history hints');
+  }
+  assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
+});
+
 test('00136 CR-005 regression: a consulted backend capped out by the limit reports 0 hints, not consult-skipped', (t) => {
   const root = setupRoot({ constitutionEnabled: true, withConstitution: true });
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

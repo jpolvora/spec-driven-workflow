@@ -442,8 +442,37 @@ function quotedValueEnd(text, start, quote, layers, delimRun) {
   return null;
 }
 
+// Largest JSON layer L whose delimiter run (2**L - 1 backslashes) leaves a
+// remainder that is a multiple of 2**L for the given raw backslash run. Runs
+// such as 9 or 11 are valid only at a lower layer (run 9: layer 1 with a
+// semantic run of 4), never at the largest layer whose delimiter merely
+// fits. Exact delimiter runs (1, 3, 7, 15, 31) keep their prior layer.
+function layerForDelimiterRun(run) {
+  for (let layers = Math.floor(Math.log2(run + 1)); layers >= 1; layers -= 1) {
+    const delimRun = (2 ** layers) - 1;
+    if (delimRun <= run && (run - delimRun) % (2 ** layers) === 0) return layers;
+  }
+  return 1;
+}
+
+// Sensitive-key alternation in which every keyword letter may also be spelled
+// as its \uXXXX escape (e.g. pass\u0077ord), plus a key-name segment that
+// allows \uXXXX escapes among ordinary word characters. The literal key
+// patterns and the direct-JSON pass use it so escaped-key spellings match
+// outside valid JSON string tokens too; backslash runs before delimiters
+// are uncapped (\\*) so runs of 8+ before a closing delimiter still match.
+const HISTORY_KEY_NAME_SEGMENT = String.raw`(?:[\w.-]|\\u[0-9a-f]{4})*`;
+const HISTORY_SENSITIVE_KEY = (() => {
+  const hex = (ch) => ch.codePointAt(0).toString(16).padStart(4, '0');
+  const letter = (ch) => `(?:${ch}|\\\\u${hex(ch)}|\\\\u${hex(ch.toUpperCase())})`;
+  const word = (value) => [...value].map(letter).join('');
+  const separator = String.raw`(?:[_-]|\\u005f|\\u002d)?`;
+  return `(?:${word('password')}|${word('passwd')}|${word('pwd')}|${word('secret')}|${word('token')}|${word('api')}${separator}${word('key')}|${word('access')}${separator}${word('token')})`;
+})();
+const HISTORY_KEY_PREFIX = String.raw`((?:\\*["'\[]){0,2}${HISTORY_KEY_NAME_SEGMENT}${HISTORY_SENSITIVE_KEY}${HISTORY_KEY_NAME_SEGMENT}(?:\\*["'\]]){0,2}\s*[:=]\s*)`;
+
 function redactQuotedHistoryAssignments(text) {
-  const keyPattern = /((?:\\{0,7}["'\[]){0,2}[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*(?:\\{0,7}["'\]]){0,2}\s*[:=]\s*)/gi;
+  const keyPattern = new RegExp(HISTORY_KEY_PREFIX, 'gi');
   let out = '';
   let cursor = 0;
   let match;
@@ -475,15 +504,14 @@ function redactQuotedHistoryAssignments(text) {
             for (let k = p - 1; k >= 0 && text[k] === '\\'; k -= 1) r += 1;
             if (r % 2 === 1) { plainLayer = true; break; }
           }
-          if (!plainLayer) layers = Math.max(1, Math.floor(Math.log2(keyRun + 1)) || 1);
+          if (!plainLayer) layers = layerForDelimiterRun(keyRun);
         }
         else if (keyRun === 0 && isInsideDoubleQuotedString(text, match.index)) layers = 1;
       }
     } else if (quote === '"') {
       if (run % 2 === 1) {
-        layers = Math.max(1, Math.floor(Math.log2(run + 1)) || 1);
+        layers = layerForDelimiterRun(run);
         delimRun = (2 ** layers) - 1;
-        if (delimRun > run) { layers = 1; delimRun = 1; }
       }
     } else if (run % 2 === 1) {
       delimRun = 1;
@@ -505,26 +533,99 @@ function redactQuotedHistoryAssignments(text) {
 // are copied verbatim for the plain passes below. This resolves layered
 // escaping (escaped-quoted keys, JSON-layer inner escaped quotes) at any
 // depth without guessing the layer from backslash runs alone.
+function scanJsonStringToken(text, start) {
+  for (let j = start + 1; j < text.length; j += 1) {
+    const ch = text[j];
+    if (ch === '\n' || ch === '\r') break;
+    if (ch === '\\') { j += 1; continue; }
+    if (ch === '"') return j;
+  }
+  return -1;
+}
+
+function isSensitiveHistoryKey(decoded) {
+  return /password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token/i.test(decoded);
+}
+
+// End index of a balanced {...} / [...] composite starting at `start`
+// (string tokens inside are skipped whole), or -1 when unbalanced.
+function scanJsonCompositeValue(text, start) {
+  let depth = 0;
+  for (let j = start; j < text.length; j += 1) {
+    const ch = text[j];
+    if (ch === '"') {
+      const tokenEnd = scanJsonStringToken(text, j);
+      if (tokenEnd === -1) return -1;
+      j = tokenEnd;
+      continue;
+    }
+    if (ch === '{' || ch === '[') depth += 1;
+    else if (ch === '}' || ch === ']') {
+      depth -= 1;
+      if (depth === 0) return j;
+      if (depth < 0) return -1;
+    }
+  }
+  return -1;
+}
+
 function redactJsonStringTokens(text, depth) {
   if (depth > 16) return text;
   let out = '';
   let i = 0;
   while (i < text.length) {
     if (text[i] !== '"') { out += text[i]; i += 1; continue; }
-    let end = -1;
-    for (let j = i + 1; j < text.length; j += 1) {
-      const ch = text[j];
-      if (ch === '\n' || ch === '\r') break;
-      if (ch === '\\') { j += 1; continue; }
-      if (ch === '"') { end = j; break; }
-    }
+    const end = scanJsonStringToken(text, i);
     if (end === -1) { out += text[i]; i += 1; continue; }
     const token = text.slice(i, end + 1);
     let decoded;
     try { decoded = JSON.parse(token); } catch (e) { out += token; i = end + 1; continue; }
     if (typeof decoded !== 'string') { out += token; i = end + 1; continue; }
     const redacted = redactHistorySecretsInternal(decoded, depth + 1);
-    out += redacted === decoded ? token : JSON.stringify(redacted);
+    const keyToken = redacted === decoded ? token : JSON.stringify(redacted);
+    // Pair context: a sensitive decoded key followed by ':' and a string
+    // value redacts the value token in place. This catches keys spelled
+    // with \uXXXX escapes ({"\u0070assword":"..."}) that no literal pattern
+    // matches, while preserving the key spelling and surrounding spacing;
+    // recursion handles the same shapes inside JSON string values.
+    let colon = end + 1;
+    while (colon < text.length && /\s/.test(text[colon])) colon += 1;
+    if (text[colon] === ':' && isSensitiveHistoryKey(decoded)) {
+      let valueStart = colon + 1;
+      while (valueStart < text.length && /\s/.test(text[valueStart])) valueStart += 1;
+      if (text[valueStart] === '"') {
+        const valueEnd = scanJsonStringToken(text, valueStart);
+        if (valueEnd !== -1) {
+          out += keyToken + text.slice(end + 1, valueStart) + '"[redacted]"';
+          i = valueEnd + 1;
+          continue;
+        }
+      }
+      else if (text[valueStart] === '{' || text[valueStart] === '[') {
+        const valueEnd = scanJsonCompositeValue(text, valueStart);
+        // A bare [redacted] here is the fallback pass's marker, not an
+        // array value: leave it untouched so redaction stays idempotent.
+        if (valueEnd !== -1 && text.slice(valueStart, valueEnd + 1) !== '[redacted]') {
+          out += keyToken + text.slice(end + 1, valueStart) + '"[redacted]"';
+          i = valueEnd + 1;
+          continue;
+        }
+      }
+      else {
+        // JSON scalar values (number/boolean/null) redact quoted so the
+        // surrounding JSON stays parseable; bare-word values keep the
+        // prior fallback shape (`[redacted]` unquoted).
+        let valueEnd = valueStart;
+        while (valueEnd < text.length && !/[\s,\]}]/.test(text[valueEnd])) valueEnd += 1;
+        const scalar = text.slice(valueStart, valueEnd);
+        if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(scalar) || scalar === 'true' || scalar === 'false' || scalar === 'null') {
+          out += keyToken + text.slice(end + 1, valueStart) + '"[redacted]"';
+          i = valueEnd;
+          continue;
+        }
+      }
+    }
+    out += keyToken;
     i = end + 1;
   }
   return out;
@@ -533,11 +634,11 @@ function redactJsonStringTokens(text, depth) {
 function redactHistorySecretsInternal(text, depth) {
   let out = String(text || '');
   out = redactJsonStringTokens(out, depth);
-  out = out.replace(/("(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)"\s*:\s*")(?:\\.|[^"\\])*(")/gi, '$1[redacted]$2');
+  out = out.replace(new RegExp(String.raw`("${HISTORY_SENSITIVE_KEY}"\s*:\s*")(?:\\.|[^"\\])*(")`, 'gi'), '$1[redacted]$2');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
   out = out.replace(/\bAuthorization\s*[:=]\s*[^\s,;"]+/gi, 'Authorization: [redacted]');
   out = redactQuotedHistoryAssignments(out);
-  out = out.replace(/((?:\\{0,7}["'\[]){0,2}[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*(?:\\{0,7}["'\]]){0,2}\s*[:=]\s*)(?!\\{0,7}["']?\[redacted\])(?:\\{0,7}["'])?[^\s,;"'\]]+/gi, '$1[redacted]');
+  out = out.replace(new RegExp(String.raw`${HISTORY_KEY_PREFIX}(?!\\*["']?\[redacted\])(?:\\*["'])?[^\s,;"'\]]+`, 'gi'), '$1[redacted]');
   out = out.replace(/(\/\/[^:\s\/@"'<>]+:)[^\s\/\"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
   out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+/g, '[redacted]');
