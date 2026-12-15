@@ -123,7 +123,7 @@ A failed specification creation is recorded as `{ candidateId, error }` in `fail
 - Resume starts at the first item that is not `completed`.
 - If the item records a `runId` whose state is `paused` or `in_progress`, delegate `sdw-run resume` with that exact id (never a new run).
 - If the recorded state is already `completed`, reconcile the item (copy delivery commit and branch) and advance without re-executing.
-- If the recorded state is `failed`, delegate again with that recorded runId instead of applying the registry skip, so a failure after Step 6 is not masked as `already_implemented`.
+- If the recorded state is `failed`, delegate again with that recorded runId instead of applying the registry skip, so a failure after Step 6 is not masked as `already_implemented`. A failed turbo run (`mode: turbo`) delegates via `sdw-run resume --run-id <recordedId>` with its recorded turbo flags, so it re-drives the failed step under the turbo lock; a failed full-mode run keeps the existing fresh `run` re-delegation with the recorded runId.
 - If the state file is missing, delegate a fresh `run` with a new run id.
 - The manifest policy (`continueOnError`, `syncIndex`) is preserved unless the resuming invocation overrides it.
 

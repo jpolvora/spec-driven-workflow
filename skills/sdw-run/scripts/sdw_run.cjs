@@ -1760,6 +1760,16 @@ function cmdRun(options) {
     : (options.implementation && options.implementation.segregateTests !== undefined
         ? Boolean(options.implementation.segregateTests)
         : configuredSegregate);
+  // Spec 00143: the locked turbo mode wins over a corrupted completed
+  // Step 3 (legacy full-DAG regeneration on re-entry); repair it to the
+  // skipped-turbo record instead of ever regenerating from it.
+  if (turboMode && state.steps[3].status === 'completed') {
+    state = stateManager.updateStepState(targetRoot, state.runId, 3, 'skipped', {
+      ...(state.steps[3].output && typeof state.steps[3].output === 'object' ? state.steps[3].output : {}),
+      reason: 'turbo',
+      mode: 'turbo'
+    });
+  }
   // Turbo short path (spec 00142): the Step 3 slot evaluates the size
   // guardrail against Step 2-resolved counts before any dispatch. An
   // explicit single run refuses; a batch-auto item falls back to full; a
@@ -1849,7 +1859,7 @@ function cmdRun(options) {
     state = stateManager.updateStepState(targetRoot, state.runId, 3, 'completed', dagPlan);
   } else if (refineMode && state.steps[3].output) {
     dagPlan = state.steps[3].output;
-  } else if (startStep <= 3 && state.steps[3].status !== 'completed') {
+  } else if (startStep <= 3 && state.steps[3].status !== 'completed' && !turboMode) {
     state = stateManager.updateStepState(targetRoot, state.runId, 3, 'in_progress');
     const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
     dagPlan = dagPlanner.generateDagPlan(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot, segregateTests, testPatterns, config });
@@ -1870,6 +1880,10 @@ function cmdRun(options) {
     state = stateManager.updateStepState(targetRoot, state.runId, 3, 'completed', dagPlan, null, { artifact: step3Artifact });
   } else if (state.steps[3].output) {
     dagPlan = state.steps[3].output;
+  } else if (turboMode) {
+    // Locked turbo with no recorded Step 3 output: reuse the recorded
+    // tasks; never regenerate a full DAG under the turbo lock (00143).
+    dagPlan = { tasks: state.dagTasks || [], totalTasks: (state.dagTasks || []).length };
   } else {
     const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
     dagPlan = dagPlanner.generateDagPlan(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot, segregateTests, testPatterns, config });
@@ -2270,10 +2284,12 @@ function cmdRun(options) {
 
   // Step 5: Conformance Scoring — LLM judge (Spec 027)
   let scoreReport = null;
-  if (turboMode && state.steps[5].status !== 'completed' && state.steps[5].status !== 'skipped') {
+  if (turboMode && state.steps[5].status !== 'skipped') {
+    // Spec 00143: keyed on the locked mode, not step status, so a turbo
+    // run never dispatches a judge that `score submit` would refuse.
     console.log('[Step 5: Conformance Scoring] Turbo: judge scoring skipped; evidence completeness already gated at task finish and review is delegated to CI (Step 8 retained).');
     state = stateManager.updateStepState(targetRoot, state.runId, 5, 'skipped', { reason: 'turbo', mode: 'turbo' });
-  } else if (startStep <= 5 && state.steps[5].status !== 'completed') {
+  } else if (!turboMode && startStep <= 5 && state.steps[5].status !== 'completed') {
     state = stateManager.updateStepState(targetRoot, state.runId, 5, 'in_progress');
 
     const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
