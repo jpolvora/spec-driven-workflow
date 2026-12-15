@@ -1031,6 +1031,83 @@ test('00152-AC1: sdw-ship-pr review-fix verification runs the affected command o
   }
 });
 
+test('00152-AC2: sdw-ship-pr review-fix verification runs the full suite on a selection-too-broad fix delta', async () => {
+  const tmpDir = setupTestRepo();
+  try {
+    for (const n of ['a', 'b', 'c']) {
+      fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+      fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true });
+      fs.writeFileSync(path.join(tmpDir, 'src', `${n}.cjs`), `module.exports = { ${n}: () => 1 };\n`, 'utf8');
+      fs.writeFileSync(path.join(tmpDir, 'tests', `${n}.test.cjs`), `require('../src/${n}.cjs');\n`, 'utf8');
+    }
+    execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
+    execSync('git commit -m "affected fixture"', { cwd: tmpDir, stdio: 'ignore' });
+
+    const sdwDir = path.join(tmpDir, '.sdw');
+    const config = {
+      scmProvider: 'github',
+      baseBranch: 'master',
+      pushDelivery: false,
+      scmCodeReviewEnabled: true,
+      requiredBuild: false,
+      runAllTests: true,
+      enableTestingFeatures: true,
+      securityChecksEnabled: false,
+      verification: {
+        testCommand: 'npm test',
+        testScope: 'affected',
+        affectedTestCommand: 'node affected_check.cjs {files}'
+      }
+    };
+    fs.writeFileSync(path.join(sdwDir, 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+
+    const executedCommands = [];
+    let fixApplied = false;
+    const broadPorcelain = ['src/a.cjs', 'src/b.cjs', 'src/c.cjs', 'tests/a.test.cjs', 'tests/b.test.cjs', 'tests/c.test.cjs']
+      .map(f => ` M ${f}`).join('\0') + '\0';
+    const fakeExecutor = (cmd) => {
+      executedCommands.push(cmd);
+      if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+      if (cmd.includes('gh auth status')) return 'Logged in';
+      if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+      if (cmd.includes('gh pr list')) {
+        return JSON.stringify([{ number: 42, url: 'https://github.com/fake-owner/fake-repo/pull/42', headRefName: 'develop', baseRefName: 'master' }]);
+      }
+      if (cmd.includes('pr checks')) {
+        return JSON.stringify([{ name: 'ci/test', state: 'fail', bucket: 'fail' }]);
+      }
+      if (cmd.includes('node fix_script.cjs')) {
+        fixApplied = true;
+        return '';
+      }
+      if (cmd.includes('git status --porcelain')) return fixApplied ? broadPorcelain : '';
+      if (cmd.includes('git diff --name-only')) return '';
+      return '';
+    };
+
+    await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      reviewFixCommand: 'node fix_script.cjs'
+    }, fakeExecutor);
+
+    assert.ok(
+      executedCommands.some(c => c === 'npm test'),
+      `broad fix delta must run the full testCommand, got: ${JSON.stringify(executedCommands)}`
+    );
+    assert.ok(
+      !executedCommands.some(c => c.includes('affected_check.cjs')),
+      `broad fix delta must not run affectedTestCommand, got: ${JSON.stringify(executedCommands)}`
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('00152-legacy: pre-foundation config without new keys still runs the full suite without throwing', () => {
   const tmpDir = setupTestRepo();
   try {

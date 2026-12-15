@@ -562,6 +562,10 @@ test('00152-AC1: fix-attempt loop re-runs selection as the delta grows, with dis
       'n += 1;\nfs.writeFileSync(countFile, String(n));\n' +
       'fs.appendFileSync(log, \'attempt\' + n + \': \' + process.argv.slice(2).join(\' \') + \'\\n\');\n' +
       'if (n < 3) { console.error(\'error-attempt-\' + n); process.exit(1); }\n', 'utf8');
+    for (const n of ['delta1', 'delta2', 'delta3', 'delta4', 'delta5']) {
+      fs.writeFileSync(path.join(repoRoot, 'src', `${n}.cjs`), `module.exports = { ${n}: () => 1 };\n`, 'utf8');
+      fs.writeFileSync(path.join(repoRoot, 'tests', `${n}.test.cjs`), `require('../src/${n}.cjs');\n`, 'utf8');
+    }
     execSync('git add -A', { cwd: repoRoot, stdio: 'ignore' });
     execSync('git commit -m "add flaky affected runner"', { cwd: repoRoot, stdio: 'ignore' });
     fs.writeFileSync(path.join(repoRoot, 'src', 'alpha.cjs'), 'module.exports = { alpha: () => 2 };\n', 'utf8');
@@ -627,6 +631,88 @@ test('00152-AC2: shared-delta change runs the full suite with exact fallbackReas
     assert.strictEqual(res.gates.test.fallbackReason, 'shared-delta');
     assert.ok(fs.existsSync(fullMarker), 'shared delta must run the full suite');
     assert.ok(!fs.existsSync(affectedMarker), 'affected command must not run on a shared delta');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('00152-AC2: broad selection runs the full suite with fallbackReason selection-too-broad', () => {
+  const repoRoot = setupAffectedRepo();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-affected-broad-'));
+  try {
+    const fullMarker = path.join(scratch, 'full.marker');
+    const affectedMarker = path.join(scratch, 'affected.marker');
+    const recorder = writeAffectedRecorder(repoRoot, affectedMarker);
+    for (const n of ['alpha', 'beta', 'gamma']) {
+      fs.writeFileSync(path.join(repoRoot, 'src', `${n}.cjs`), `module.exports = { ${n}: () => 2 };\n`, 'utf8');
+    }
+
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      verification: {
+        testCommand: fullMarkerCommand(fullMarker),
+        testScope: 'affected',
+        affectedTestCommand: `node ${JSON.stringify(recorder)} {files}`
+      }
+    };
+    const res = sdwRun.runVerificationGates(repoRoot, config, { runAllTests: true });
+
+    assert.strictEqual(res.passed, true);
+    assert.strictEqual(res.gates.test.status, 'passed');
+    assert.strictEqual(res.gates.test.fallbackReason, 'selection-too-broad');
+    assert.ok(res.gates.test.selected.length > 0, 'broad fallback keeps the non-empty selection in the manifest');
+    assert.ok(fs.existsSync(fullMarker), 'broad selection must run the full suite');
+    assert.ok(!fs.existsSync(affectedMarker), 'affected command must not run on a broad selection');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('00152-AC2: retry attempts re-run the full suite while the grown delta stays too broad', () => {
+  const repoRoot = setupAffectedRepo();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-affected-broad-retry-'));
+  try {
+    const affectedMarker = path.join(scratch, 'affected.marker');
+    const countFile = path.join(scratch, 'count');
+    const recorder = writeAffectedRecorder(repoRoot, affectedMarker);
+    const flakyFull = path.join(repoRoot, 'flaky_full.cjs');
+    fs.writeFileSync(flakyFull,
+      'const fs = require(\'fs\');\n' +
+      `const countFile = ${JSON.stringify(countFile)};\n` +
+      'let n = 0;\ntry { n = Number(fs.readFileSync(countFile, \'utf8\')) || 0; } catch (e) {}\n' +
+      'n += 1;\nfs.writeFileSync(countFile, String(n));\n' +
+      'if (n < 2) { console.error(\'full-fail-attempt-\' + n); process.exit(1); }\n', 'utf8');
+    execSync('git add -A', { cwd: repoRoot, stdio: 'ignore' });
+    execSync('git commit -m "add flaky full runner"', { cwd: repoRoot, stdio: 'ignore' });
+    for (const n of ['alpha', 'beta', 'gamma']) {
+      fs.writeFileSync(path.join(repoRoot, 'src', `${n}.cjs`), `module.exports = { ${n}: () => 2 };\n`, 'utf8');
+    }
+
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      verification: {
+        testCommand: `node ${JSON.stringify(flakyFull)}`,
+        testScope: 'affected',
+        affectedTestCommand: `node ${JSON.stringify(recorder)} {files}`
+      }
+    };
+    const res = sdwRun.runVerificationGates(repoRoot, config, {
+      runAllTests: true,
+      testFixer: (root) => {
+        const p = path.join(root, 'src', 'alpha.cjs');
+        fs.writeFileSync(p, '// broad-fix\n' + fs.readFileSync(p, 'utf8'), 'utf8');
+      }
+    });
+
+    assert.strictEqual(res.passed, true, 'second full attempt passes');
+    assert.strictEqual(res.gates.test.status, 'passed');
+    assert.strictEqual(res.gates.test.fallbackReason, 'selection-too-broad');
+    assert.strictEqual(Number(fs.readFileSync(countFile, 'utf8')), 2, 'both attempts must run the full command');
+    assert.ok(!fs.existsSync(affectedMarker), 'retry attempts must not run the affected command on a broad selection');
   } finally {
     fs.rmSync(repoRoot, { recursive: true, force: true });
     fs.rmSync(scratch, { recursive: true, force: true });

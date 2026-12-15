@@ -747,9 +747,6 @@ function evaluatePromotedResult(ctx) {
       return result;
     }
     result.fallbackReason = selection.fallbackReason || 'selector-error';
-    if (result.fallbackReason === 'selection-too-broad' && result.selected.length > 0) {
-      result.command = affectedCommand.replace(/\{files\}/g, result.selected.map(s => quotePathForCommand(s.file)).join(' '));
-    }
     return result;
   };
   // Gates run at the top of every evaluation attempt: when the review step

@@ -2171,9 +2171,6 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (selection && selection.mode === 'affected') {
             return affectedCommand.replace(/\{files\}/g, (selection.selected || []).map(s => shellQuote(s.file)).join(' '));
           }
-          if (selection && selection.fallbackReason === 'selection-too-broad' && Array.isArray(selection.selected) && selection.selected.length > 0) {
-            return affectedCommand.replace(/\{files\}/g, selection.selected.map(s => shellQuote(s.file)).join(' '));
-          }
           if (selection && selection.fallbackReason) {
             log(`[sdw-ship-pr] Review-fix test scope fallback: ${selection.fallbackReason}; running full test command.`);
           }

@@ -896,9 +896,6 @@ function runVerificationGates(targetRoot, config, options = {}) {
             attemptCmd = affectedTestCmd.replace(/\{files\}/g, attemptSelected.map(s => quotePath(s.file)).join(' '));
           } else {
             attemptFallbackReason = selection.fallbackReason || 'selector-error';
-            if (attemptFallbackReason === 'selection-too-broad' && testAttempts > 0 && attemptSelected.length > 0) {
-              attemptCmd = affectedTestCmd.replace(/\{files\}/g, attemptSelected.map(s => quotePath(s.file)).join(' '));
-            }
           }
         } catch (e) {
           attemptFallbackReason = 'selector-error';
