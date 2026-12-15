@@ -193,6 +193,45 @@ test('00149 AC6: malformed Area 2 marker fails closed instead of a silent legacy
   assert.equal(res.format, 'dual-layer', 'a near-miss area marker reads exactly "dual-layer", never "single-layer"');
 });
 
+test('00149 AC6 CR-001: zero-whitespace-around-separator Area 1 markers fail closed with exact code area-malformed', () => {
+  const shapes = [
+    '## Part 1—For humans',
+    '## Part 1 —For humans',
+    '## Part 1 -For humans',
+    '## Part 1:For humans',
+    '## Part 1 --For humans',
+  ];
+  for (const marker of shapes) {
+    const res = validate(`${legacyWellFormed()}\n${marker}\n\nMalformed marker body.\n`, { mode: 'authoring' });
+    assert.equal(res.ok, false, `${marker} must fail closed (exact fallback false)`);
+    assert.equal(res.format, 'dual-layer', `${marker} reads exactly "dual-layer", never "single-layer"`);
+    assert.equal(codesOf(res).find((c) => c === 'area-malformed'), 'area-malformed', `${marker} pins the exact code "area-malformed"`);
+  }
+});
+
+test('00149 AC6 CR-001: zero-whitespace-around-separator Area 2 markers fail closed with exact code area-malformed', () => {
+  const shapes = [
+    '## Part 2—For the implementing agent',
+    '## Part 2 —For the implementing agent',
+    '## Part 2 -For the implementing agent',
+    '## Part 2:For the implementing agent',
+  ];
+  for (const marker of shapes) {
+    const res = validate(`${legacyWellFormed()}\n${marker}\n\nMalformed marker body.\n`, { mode: 'authoring' });
+    assert.equal(res.ok, false, `${marker} must fail closed (exact fallback false)`);
+    assert.equal(res.format, 'dual-layer', `${marker} reads exactly "dual-layer", never "single-layer"`);
+    assert.equal(codesOf(res).find((c) => c === 'area-malformed'), 'area-malformed', `${marker} pins the exact code "area-malformed"`);
+  }
+});
+
+test('00149 AC6 CR-001: unrelated Part headings still read single-layer after the zero-whitespace fix', () => {
+  for (const marker of ['## Part 1: Something else', '## Part 3 — For humans']) {
+    const res = validate(`${legacyWellFormed()}\n${marker}\n\nUnrelated body.\n`, { mode: 'authoring' });
+    assert.equal(res.format, 'single-layer', `${marker} is not an area marker and stays "single-layer"`);
+    assert.equal(res.ok, true, `${marker} must not newly fail closed: ${JSON.stringify(res.errors)}`);
+  }
+});
+
 // --- AC7: drifted-area rewrite + on-request legacy migration -------------
 
 function isolatedRoot(t) {

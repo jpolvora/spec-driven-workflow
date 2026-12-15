@@ -27,12 +27,13 @@ const AREA2_HEADING = '## Part 2 — For the implementing agent';
 
 // Near-miss area markers (AC6): a heading line that attempts a pinned area
 // heading but deviates from it (ASCII hyphen or en dash for the em dash, a
-// colon, a missing separator, different case) reads as dual-layer and fails
+// colon, a missing separator, missing whitespace around the separator,
+// different case) reads as dual-layer and fails
 // closed instead of falling back to a silent legacy read. Requiring the
 // pinned trailing phrases keeps unrelated legacy headings such as
 // "## Part 1: <task>" single-layer.
-const AREA1_NEAR_MISS_RE = /^##\s+Part\s+1\s*(?:[-–—]{1,2}|:)?\s+For\s+humans\b.*$/i;
-const AREA2_NEAR_MISS_RE = /^##\s+Part\s+2\s*(?:[-–—]{1,2}|:)?\s+For\s+the\s+implementing\s+agent\b.*$/i;
+const AREA1_NEAR_MISS_RE = /^##\s+Part\s+1\s*(?:[-–—]{1,2}|:)?\s*For\s+humans\b.*$/i;
+const AREA2_NEAR_MISS_RE = /^##\s+Part\s+2\s*(?:[-–—]{1,2}|:)?\s*For\s+the\s+implementing\s+agent\b.*$/i;
 
 function nearMissAreaMarker(text) {
   for (const line of String(text || '').split('\n')) {
