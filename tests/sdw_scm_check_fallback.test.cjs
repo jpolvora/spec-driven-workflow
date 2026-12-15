@@ -123,3 +123,29 @@ test('GitHub checkPrStatus mirrors conclusion mapping for status-field terminal 
   assert.equal(completedEmpty.checks[0].bucket, 'unknown');
   assert.equal(completedEmpty.rollupMalformed, true);
 });
+
+test('GitHub checkPrStatus flags null rollup rows as malformed instead of throwing (00137 review round 3)', async () => {
+  const jsonProvider = createScmProvider('github', {
+    executor: (cmd) => {
+      if (cmd.includes('gh pr checks')) return '[null]';
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+  const jsonStatus = await jsonProvider.checkPrStatus(42);
+  assert.equal(jsonStatus.rollupMalformed, true, '--json path: a null row is malformed, not a crash');
+
+  const legacyProvider = createScmProvider('github', {
+    executor: (cmd) => {
+      if (cmd.includes('gh pr checks')) {
+        const err = new Error('unknown flag: --json');
+        err.stderr = 'unknown flag: --json';
+        throw err;
+      }
+      if (cmd.includes('gh pr view')) return JSON.stringify({ statusCheckRollup: [null] });
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+  const legacyStatus = await legacyProvider.checkPrStatus(42);
+  assert.equal(legacyStatus.rollupMalformed, true, 'legacy path: a null row is malformed, not a crash');
+  assert.equal(legacyStatus.checks[0].bucket, 'unknown');
+});

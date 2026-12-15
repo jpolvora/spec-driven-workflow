@@ -318,6 +318,7 @@ class GitHubProvider extends ScmProvider {
           // Map all three onto the gh bucket values so a still-running check is
           // `pending`, never the synthesized `unknown` the bounded wait rejects.
           const bucketOf = (c) => {
+            if (!c || typeof c !== 'object') return 'unknown';
             const conclusion = String(c.conclusion || '').trim().toUpperCase();
             if (conclusion === 'SUCCESS') return 'pass';
             if (conclusion === 'FAILURE' || conclusion === 'TIMED_OUT' || conclusion === 'STARTUP_FAILURE' || conclusion === 'ACTION_REQUIRED' || conclusion === 'STALE') return 'fail';
@@ -334,12 +335,15 @@ class GitHubProvider extends ScmProvider {
             // 'unknown' so the bounded wait fails loud instead of pending forever.
             return 'unknown';
           };
-          const mapped = (Array.isArray(parsed.statusCheckRollup) ? parsed.statusCheckRollup : []).map(c => ({
-            name: c.name || c.context || 'check',
-            state: String(c.conclusion || c.state || c.status || 'unknown').toLowerCase(),
-            bucket: bucketOf(c),
-            link: c.detailsUrl || c.targetUrl || ''
-          }));
+          const mapped = (Array.isArray(parsed.statusCheckRollup) ? parsed.statusCheckRollup : []).map(c => {
+            const row = c && typeof c === 'object' ? c : {};
+            return {
+              name: row.name || row.context || 'check',
+              state: String(row.conclusion || row.state || row.status || 'unknown').toLowerCase(),
+              bucket: bucketOf(row),
+              link: row.detailsUrl || row.targetUrl || ''
+            };
+          });
           stdout = JSON.stringify(mapped);
           rawStdout = stdout;
         } else if (/no checks reported/i.test(stderr) || /no checks reported/i.test(message)) {
@@ -422,8 +426,8 @@ class GitHubProvider extends ScmProvider {
         'approved',
         'notapplicable'
       ]);
-      const checkState = c => String(c.state || '').trim().toLowerCase();
-      const checkBucket = c => String(c.bucket || '').trim().toLowerCase();
+      const checkState = c => String((c && typeof c === 'object' ? c.state : '') || '').trim().toLowerCase();
+      const checkBucket = c => String((c && typeof c === 'object' ? c.bucket : '') || '').trim().toLowerCase();
       // AC1: a recognized gh bucket decides the class explicitly; legacy
       // fallback rows without a gh bucket fall back to their state value.
       const bucketClassOf = c => GH_CHECK_BUCKET_CLASS.get(checkBucket(c)) || null;
