@@ -684,7 +684,7 @@ function verificationSummaryFor(config, options, recordedFullTests) {
   return {
     testScope,
     configuredTestScope,
-    testScopeAbsent: verification.testScope === undefined || verification.testScope === null,
+    testScopeAbsent: Boolean(config && config.testScopeAbsent) || verification.testScope === undefined || verification.testScope === null,
     affectedTestCommandPresent,
     fullTests,
     fallbackReason
@@ -931,7 +931,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
     }
     const fullTestsForced = Boolean(options.fullTests) || recordedFullTests;
     const resolvedScope = fullTestsForced ? 'full' : configuredScope;
-    if (verificationConfig.testScope === undefined || verificationConfig.testScope === null) {
+    if ((config && config.testScopeAbsent) || verificationConfig.testScope === undefined || verificationConfig.testScope === null) {
       // Spec 00153 AC1: absent config resolves to affected; --full-tests only
       // overrides the effective scope for this run, never the resolution.
       console.log(`[Step 4: Verification Gate] verification.testScope absent, resolved to affected; --full-tests: ${fullTestsForced}${fullTestsForced ? ' (full override forced)' : ''}.`);
@@ -1143,6 +1143,18 @@ function loadProjectConfig(targetRoot, options = {}) {
       sourceRoot: marker.sourceRoot
     });
     options._effectiveRoot = root;
+  }
+  // Spec 00153 AC1: loadConfig merges DEFAULT_CONFIG.verification.testScope
+  // ('affected'), so the merged value can never signal absence. Preserve the
+  // raw-file absence here so the banner, dry-run, and gate producers can
+  // announce that an absent verification.testScope resolved to affected.
+  try {
+    const rawText = fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8');
+    const rawCfg = JSON.parse(rawText);
+    const rawVerification = rawCfg && rawCfg.verification && typeof rawCfg.verification === 'object' ? rawCfg.verification : null;
+    config.testScopeAbsent = !rawVerification || rawVerification.testScope === undefined || rawVerification.testScope === null;
+  } catch (e) {
+    config.testScopeAbsent = true;
   }
   return config;
 }

@@ -696,6 +696,24 @@ function runPromoteGateCommand(sourceRoot, command) {
   });
 }
 
+// Spec 00153 AC4 (round-2 fix): loadConfig merges
+// DEFAULT_CONFIG.enableTestingFeatures (false), so a merged
+// enableTestingFeatures:false cannot distinguish an omitted key from an
+// explicit false. Only an explicit false disables testing; an absent key
+// preserves the legacy promote behavior (gates run). The merged config
+// carries config.raw (the raw file content); direct configs fall back to
+// their own key presence.
+function isTestingExplicitlyDisabled(config) {
+  if (!config || typeof config !== 'object') return false;
+  const raw = config.raw;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    if (!Object.prototype.hasOwnProperty.call(raw, 'enableTestingFeatures')) return false;
+    return raw.enableTestingFeatures === false;
+  }
+  if (!Object.prototype.hasOwnProperty.call(config, 'enableTestingFeatures')) return false;
+  return config.enableTestingFeatures === false;
+}
+
 function evaluatePromotedResult(ctx) {
   const { sourceRoot, cloneRoot, runId, slug, config, threshold } = ctx;
   const facts = { gates: {}, score: undefined, judge: null, review: null };
@@ -704,7 +722,12 @@ function evaluatePromotedResult(ctx) {
   const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));
   // Spec 00153 AC4: with enableTestingFeatures:false test gates stay skipped
   // exactly as today and the selector is never invoked, at every promote gate.
-  const testingDisabled = Boolean(config && config.enableTestingFeatures === false);
+  // Absence is not disabling: loadConfig merges DEFAULT_CONFIG (false), so an
+  // omitted key must preserve the legacy promote behavior (gates run) and
+  // only an explicit false skips. The merged config carries config.raw, so
+  // check the raw file presence first; direct (unmerged) configs fall back to
+  // their own key presence.
+  const testingDisabled = isTestingExplicitlyDisabled(config);
   const reqTests = !testingDisabled && Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
   if (reqBuild) gateSpecs.push(['build', (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build']);
   const fullTestCommand = (typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test';
@@ -1253,8 +1276,9 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   // default npm commands when no explicit command is configured.
   const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));
   // Spec 00153 AC4: the dry-run plan must not plan a test gate while testing
-  // is disabled, mirroring the skipped promote gate above.
-  const testingDisabled = Boolean(config && config.enableTestingFeatures === false);
+  // is disabled, mirroring the skipped promote gate above. Absence is not
+  // disabling (see isTestingExplicitlyDisabled): only explicit false skips.
+  const testingDisabled = isTestingExplicitlyDisabled(config);
   const reqTests = !testingDisabled && Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
   const plannedGates = [];
   if (reqBuild) plannedGates.push(`build: ${(typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build'}`);
