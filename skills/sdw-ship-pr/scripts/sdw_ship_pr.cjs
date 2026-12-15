@@ -2064,12 +2064,13 @@ async function runShipPr(options = {}, customExecutor = null) {
           }
           const confirmedStatus = await provider.checkPrStatus(prResult.number);
           noteRollupSnapshot(confirmedStatus);
+          const confirmedFailure = rollupFailureOf(confirmedStatus);
           const confirmedThreads = await provider.listReviewThreads(prResult.number);
           report.reviewConvergence.activeThreads = confirmedThreads.activeCount;
           return {
             confirmedStatus,
             confirmedThreads,
-            converged: Boolean(confirmedStatus && confirmedStatus.allPassed && confirmedThreads.activeCount === 0)
+            converged: Boolean(!confirmedFailure && confirmedStatus && confirmedStatus.allPassed && confirmedThreads.activeCount === 0)
           };
         };
         const reviewFixCommand = options.reviewFixCommand || config.reviewFixCommand || null;
@@ -2158,6 +2159,11 @@ async function runShipPr(options = {}, customExecutor = null) {
             status = confirmation.confirmedStatus;
             reviewThreads = confirmation.confirmedThreads;
             if (rollupFailure) break;
+            if (rollupFailureOf(status)) {
+              if (consecutiveMalformedPolls >= MAX_MALFORMED_ROLLUP_POLLS) { boundedRollupError(consecutiveMalformedPolls, 0); break; }
+              await waitForNextRound();
+              continue;
+            }
           }
 
           const activeList = reviewThreads.threads.filter(t => !t.isResolved);
