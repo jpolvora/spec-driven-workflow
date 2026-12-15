@@ -113,6 +113,20 @@ synchronization, status transitions, import, archival, and drift repair.
 - Consumers: `validate_spec.cjs` authoring mode, `sdw-spec sync` registry PASS recording, and reviewers reading the draft.
 - Ordering keys: sketch items keep tracker-body source order (00131 contract); section recognition decides canonical placement before sketch extraction.
 - Legacy data: previously imported specs (for example 00131 and 00134) are unaffected; the de-duplication is forward-only for new preparations.
+- AC1: When `sdw-spec new` or `sdw-spec import` scaffolds a specification, the final section shall be `## Memory Reconciliation` with Consulted, Fixed by this spec, and Not fixed parts.
+- Draft without the Memory Reconciliation section: expect authoring validation failure.
+- AC3: When `sdw-memory forget` runs with a slug, the wrapper shall remove or archive the record on each enabled backend, shall soft-archive vault records without purge, and shall report forgotten versus skipped.
+- AC4: If every memory backend is disabled or noop, then the system shall record skipped for `sdw-memory forget` and shall exit 0 without blocking the caller.
+- AC5: When a delivered run fixes a listed trap with run evidence, the system shall record the trap as forgotten in Step 8 `memoryReconciliation` and later queries shall not return the trap.
+- Memory backend error during Step 8: expect delivery success with the failure recorded, outcome unchanged.
+- AC7: The system shall forget no trap on topic similarity alone, because forgetting requires passing criterion or test evidence from the delivering run.
+- Producers: spec authors declare trap intent in the Memory Reconciliation section; `sdw-run` Step 8 produces forget decisions; `sdw-memory` backends (`traps`, `files`, `ws-memo`) execute removal or soft-archive per backend semantics.
+- Consumers: `validate_spec.cjs` authoring gates, `sdw-memory query` readers (retired traps stop appearing), delivery reports, and `sdw-batch` summaries by delegation inheritance.
+- Ordering keys: reconciliation runs at Step 8 after delivery evidence exists; candidate derivation for pre-rule specs uses the same query surface, ordered by the section's declared order.
+- Legacy data: pre-rule specifications are frozen authoring history and stay valid; their traps reconcile at delivery by query-derived candidates, not by retroactive rewrite.
+- Multi-attempt and failure-after-success sequences: a failed backend forget is recorded and retried only on a later run or manual invocation; a trap forgotten without evidence is a defect, guarded by AC7 tests.
+- Frozen implemented spec without the section: expect validation to still pass.
+- Trap listed but lacking run evidence: expect the trap to stay active.
 - AC1: When a specification is newly drafted, imported, written, or updated in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.
 - AC2: The system shall keep Area 1 as plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions without a duplicated normative EARS list.
 - AC3: The system shall include in Area 2 ordered steps with `Done when:` gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.
@@ -130,20 +144,6 @@ synchronization, status transitions, import, archival, and drift repair.
 - Consumers: the human reviewer reads Area 1; the executor implementer reads Area 2 as primary brief; `validate_spec.cjs` detects format by pinned headings; `sdw-run` derivation, dispatch, judging, and review consume both formats; `sdw-project` fold, `check`, and `reverse-specs` consume Area 1 and Area 2 for their respective layers.
 - Ordering keys: area order in the file (Area 1 before Area 2) is the format-detection key; constitution supersession follows registry and ledger order with the newest implemented specification winning current state across formats; revisions follow the `vNN` convention with the latest revision in the registry.
 - Legacy data: pre-change single-layer specifications and constitutions folded from them (structured bullets plus summary-lead fallback) stay readable and validate exactly as today; a mixed legacy and dual-layer registry folds, bootstraps, updates, and checks cleanly with history kept in the ledger and Delivered features rows.
-- AC1: When `sdw-spec new` or `sdw-spec import` scaffolds a specification, the final section shall be `## Memory Reconciliation` with Consulted, Fixed by this spec, and Not fixed parts.
-- Draft without the Memory Reconciliation section: expect authoring validation failure.
-- AC3: When `sdw-memory forget` runs with a slug, the wrapper shall remove or archive the record on each enabled backend, shall soft-archive vault records without purge, and shall report forgotten versus skipped.
-- AC4: If every memory backend is disabled or noop, then the system shall record skipped for `sdw-memory forget` and shall exit 0 without blocking the caller.
-- AC5: When a delivered run fixes a listed trap with run evidence, the system shall record the trap as forgotten in Step 8 `memoryReconciliation` and later queries shall not return the trap.
-- Memory backend error during Step 8: expect delivery success with the failure recorded, outcome unchanged.
-- AC7: The system shall forget no trap on topic similarity alone, because forgetting requires passing criterion or test evidence from the delivering run.
-- Producers: spec authors declare trap intent in the Memory Reconciliation section; `sdw-run` Step 8 produces forget decisions; `sdw-memory` backends (`traps`, `files`, `ws-memo`) execute removal or soft-archive per backend semantics.
-- Consumers: `validate_spec.cjs` authoring gates, `sdw-memory query` readers (retired traps stop appearing), delivery reports, and `sdw-batch` summaries by delegation inheritance.
-- Ordering keys: reconciliation runs at Step 8 after delivery evidence exists; candidate derivation for pre-rule specs uses the same query surface, ordered by the section's declared order.
-- Legacy data: pre-rule specifications are frozen authoring history and stay valid; their traps reconcile at delivery by query-derived candidates, not by retroactive rewrite.
-- Multi-attempt and failure-after-success sequences: a failed backend forget is recorded and retried only on a later run or manual invocation; a trap forgotten without evidence is a defect, guarded by AC7 tests.
-- Frozen implemented spec without the section: expect validation to still pass.
-- Trap listed but lacking run evidence: expect the trap to stay active.
 
 ## Architecture & stack
 
@@ -164,6 +164,6 @@ synchronization, status transitions, import, archival, and drift repair.
 | 00082 | sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) |
 | 00131 | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text |
 | 00139 | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification |
-| 00149 | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing |
 | 00141 | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec |
+| 00149 | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing |
 <!-- /sdw-constitution:managed -->

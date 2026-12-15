@@ -369,6 +369,15 @@ review, and pull-request shipping.
 - Ordering keys: `n/a because` hashing follows fixed fixture construction order and no selection logic reads timestamps, mtimes, or sequence fields.
 - Multi-attempt and failure-after-success sequences: re-renders are deterministic after normalization; repeated test runs are idempotent, and failure-after-success is `n/a because` no completion state is recorded by hashing.
 - Known consumers (retro hint): implementation_runner.cjs finish command path
+- AC1: When the test suite starts under a Node version outside `>=22.20.0 <23`, the system shall fail before any test executes with one error naming the required range and the `nvm use` fix.
+- AC2: When an `sdw-run` verification gate starts under a Node version outside `>=22.20.0 <23`, the gate shall apply the same shared check and fail before gate work begins.
+- AC3: While running under Node 22.x, the system shall behave exactly as today for the test suite and the gates, with no new failures.
+- AC4: When the version check is tested, the regression test shall reject a wrong-major version with the actionable message and shall accept a 22.x version without depending on the runner host Node.
+- Producers: `package.json` engines and `.nvmrc` declare the pin; the shared check reads the declared range rather than a second hard-coded copy where feasible.
+- Consumers: `npm test`, direct `node --test tests/*.test.cjs`, and every `sdw-run` verification gate entry point.
+- Ordering keys: the check runs before any test file loads or gate step executes; no timestamps or sequence fields are involved.
+- Legacy data: n/a because the check reads only the running `process.version` and the declared pin; no persisted state is touched.
+- Multi-attempt and failure-after-success sequences: repeated runs under a wrong Node fail identically every time; a correct-Node run after a failed run is unaffected because the check is stateless.
 - AC1: When a run starts without `--turbo`, the system shall execute the full eight steps including DAG decomposition, judge scoring, and local code review.
 - AC2: When a run starts with `--turbo` and passes eligibility, the system shall record Steps 3, 5, and 7 as skipped with a turbo reason and shall dispatch exactly one implementation task for the whole specification.
 - AC3: If a turbo specification has more than 15 acceptance criteria or more than 6 resolved target files, then the system shall refuse turbo before dispatch naming the counts and the remedy of a full run or a split specification.
@@ -391,15 +400,6 @@ review, and pull-request shipping.
 - Ordering keys: step numbers are never renumbered; single-run mode is decided once at creation before Step 2 ends and resume inherits it; batch precedence is CLI switch over snapshotted config over absent-key `off`, evaluated per item at delegation; the guardrail evaluates after Step 2 target resolution and before dispatch; the evidence gate evaluates at task finish before the checkpoint commit.
 - Legacy data: run states written before this change carry no mode field and read as full; consumer configs without `turboBatch` read as `off` and batch manifests written before this change carry no mode decision and resume as full; their missing-score ship failures behave exactly as today.
 - Multi-attempt and failure-after-success sequences: batch resume uses the manifest snapshot (config edits mid-batch do not flip started or pending items); an `auto` batch item that exceeds limits after Step 2 falls back to full at Step 3 inside the same run; rejected turbo evidence leaves the task dispatched for correction and resubmission; a guardrail-refused run stays refused on resume (mode lock) until the maintainer starts a new full run; a resumed turbo run re-drives Step 8 convergence exactly like a full run (including review_pending redrive); a turbo run whose Step 8 loop exhausts fixer rounds pauses and resumes on the same retained loop, never by retroactively running Steps 3, 5, or 7.
-- AC1: When the test suite starts under a Node version outside `>=22.20.0 <23`, the system shall fail before any test executes with one error naming the required range and the `nvm use` fix.
-- AC2: When an `sdw-run` verification gate starts under a Node version outside `>=22.20.0 <23`, the gate shall apply the same shared check and fail before gate work begins.
-- AC3: While running under Node 22.x, the system shall behave exactly as today for the test suite and the gates, with no new failures.
-- AC4: When the version check is tested, the regression test shall reject a wrong-major version with the actionable message and shall accept a 22.x version without depending on the runner host Node.
-- Producers: `package.json` engines and `.nvmrc` declare the pin; the shared check reads the declared range rather than a second hard-coded copy where feasible.
-- Consumers: `npm test`, direct `node --test tests/*.test.cjs`, and every `sdw-run` verification gate entry point.
-- Ordering keys: the check runs before any test file loads or gate step executes; no timestamps or sequence fields are involved.
-- Legacy data: n/a because the check reads only the running `process.version` and the declared pin; no persisted state is touched.
-- Multi-attempt and failure-after-success sequences: repeated runs under a wrong Node fail identically every time; a correct-Node run after a failed run is unaffected because the check is stateless.
 
 ## Architecture & stack
 
@@ -446,6 +446,6 @@ review, and pull-request shipping.
 | 00120 | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs |
 | 00127 | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) |
 | 00130 | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines |
-| 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
 | 00138 | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) |
+| 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
 <!-- /sdw-constitution:managed -->

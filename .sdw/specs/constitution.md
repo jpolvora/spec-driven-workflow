@@ -139,24 +139,24 @@ The product is currently delivered by 121 implemented specification(s) across 16
 | 101 | 00131 | 00131-us-194-sdw-spec-import-synthesized-acce | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text | sdw-spec |
 | 102 | 00132 | 00132-us-197-sdw-ship-pr-convergence-waits-lo | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs | sdw-ship-pr |
 | 103 | 00133 | 00133-us-201-harness-auto-detection-add-agy-d | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix | general |
-| 104 | 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off | sdw-run |
-| 105 | 00138 | 00138-us-208-fix-fail-fast-when-test-and-sdw | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) | sdw-run |
-| 106 | 00137 | 00137-us-207-fix-pr-check-wait-job-must-termi | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded | general |
-| 107 | 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | sdw-batch |
-| 108 | 00139 | 00139-us-209-fix-sdw-spec-import-stop-duplica | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification | sdw-spec |
-| 109 | 00134 | 00134-us-200-feat-reconstructable-constitutio | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution | general |
-| 110 | 00135 | 00135-us-200-reverse-specs-from-constitution-only | feat: experimental reverse-specs generated only from constitution | general |
-| 111 | 00136 | 00136-us-206-feat-sdw-memory-sdw-rules-query | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops | sdw-memory |
-| 112 | 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | sdw-spec |
-| 113 | 00140 | 00140-v01-us-210-chore-verify-and-remove-stale-me | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) | general |
-| 114 | 00141 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | sdw-spec |
-| 115 | 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | sdw-batch |
-| 116 | 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) | general |
-| 117 | 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | general |
-| 118 | 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) | sdw-config |
-| 119 | 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | general |
-| 120 | 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | general |
-| 121 | 00148 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | sdw-project |
+| 104 | 00134 | 00134-us-200-feat-reconstructable-constitutio | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution | general |
+| 105 | 00135 | 00135-us-200-reverse-specs-from-constitution-only | feat: experimental reverse-specs generated only from constitution | general |
+| 106 | 00136 | 00136-us-206-feat-sdw-memory-sdw-rules-query | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops | sdw-memory |
+| 107 | 00137 | 00137-us-207-fix-pr-check-wait-job-must-termi | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded | general |
+| 108 | 00138 | 00138-us-208-fix-fail-fast-when-test-and-sdw | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) | sdw-run |
+| 109 | 00139 | 00139-us-209-fix-sdw-spec-import-stop-duplica | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification | sdw-spec |
+| 110 | 00140 | 00140-v01-us-210-chore-verify-and-remove-stale-me | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) | general |
+| 111 | 00141 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | sdw-spec |
+| 112 | 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off | sdw-run |
+| 113 | 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | sdw-batch |
+| 114 | 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | sdw-batch |
+| 115 | 00148 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | sdw-project |
+| 116 | 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | sdw-spec |
+| 117 | 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) | general |
+| 118 | 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | general |
+| 119 | 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | general |
+| 120 | 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) | sdw-config |
+| 121 | 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | general |
 
 ## Delivered features
 
@@ -265,22 +265,22 @@ The product is currently delivered by 121 implemented specification(s) across 16
 | 00131-us-194-sdw-spec-import-synthesized-acce | 00131 | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text |
 | 00132-us-197-sdw-ship-pr-convergence-waits-lo | 00132 | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs |
 | 00133-us-201-harness-auto-detection-add-agy-d | 00133 | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix |
-| 00142-feat-sdw-run-turbo-short-path-skips-dag- | 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
-| 00138-us-208-fix-fail-fast-when-test-and-sdw | 00138 | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) |
-| 00137-us-207-fix-pr-check-wait-job-must-termi | 00137 | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded |
-| 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | 00143 | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo |
-| 00139-us-209-fix-sdw-spec-import-stop-duplica | 00139 | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification |
 | 00134-us-200-feat-reconstructable-constitutio | 00134 | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution |
 | 00135-us-200-reverse-specs-from-constitution-only | 00135 | feat: experimental reverse-specs generated only from constitution |
 | 00136-us-206-feat-sdw-memory-sdw-rules-query | 00136 | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops |
-| 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | 00149 | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing |
+| 00137-us-207-fix-pr-check-wait-job-must-termi | 00137 | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded |
+| 00138-us-208-fix-fail-fast-when-test-and-sdw | 00138 | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) |
+| 00139-us-209-fix-sdw-spec-import-stop-duplica | 00139 | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification |
 | 00140-v01-us-210-chore-verify-and-remove-stale-me | 00140 | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) |
 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | 00141 | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec |
+| 00142-feat-sdw-run-turbo-short-path-skips-dag- | 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
+| 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | 00143 | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo |
 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | 00146 | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) |
+| 00148-v01-us-223-feat-sdw-project-init-llm-guided | 00148 | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) |
+| 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | 00149 | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing |
 | 00152-affected-file-test-selection-foundation- | 00152 | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) |
 | 00153-affected-file-test-selection-completion- | 00153 | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) |
+| 00155-harness-autoload-refusals-doctor-warning | 00155 | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) |
 | 00156-sdw-config-init-optional-autoload-hint-p | 00156 | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) |
 | 00157-autoload-apply-insertion-idempotence-and | 00157 | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) |
-| 00155-harness-autoload-refusals-doctor-warning | 00155 | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) |
-| 00148-v01-us-223-feat-sdw-project-init-llm-guided | 00148 | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) |
 <!-- /sdw-constitution:managed -->

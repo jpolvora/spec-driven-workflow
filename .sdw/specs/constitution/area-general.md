@@ -395,16 +395,6 @@ dispatch, and model configuration.
 - Consumers: `detectHarness`, `formatDispatch`, and `formatConfirmation` in `harness_adapters.cjs`; `sdw-run` dispatch envelope emission; `sdw-config` validation of `harness.adapter`; `tests/sdw_harness_adapters.test.cjs`.
 - Ordering keys: the documented precedence list is a total order over canonical adapters, so collisions never tie; detection is a pure function of the passed env object and homedir, never of process state beyond defaults.
 - Invariants touched (retro hint): One registry drives `VALID_ADAPTERS`, detection, emission, schema enum, and diagnostics; canonical ids antigravity/claude-code/opencode/cursor/dsh/generic and their command shapes are preserved.
-- AC1: The system shall map the `gh pr checks --json` bucket values `pass`, `fail`, `pending`, `skipping`, and `cancel` explicitly in terminal-state detection.
-- AC2: If a check rollup projection is empty or malformed, then the wait shall fail with a clear error after a bounded number of retries instead of waiting indefinitely.
-- AC3: When a wait fails on an unparseable or empty rollup, the system shall attach the raw output without suppressing stderr.
-- AC4: While waiting in native-watch or bounded-poll mode, the system shall bound attempts and timeout and shall emit segmented progress logging.
-- AC5: When the regression test runs against an empty or bucket-missing rollup, the wait shall terminate with a clear error instead of looping.
-- Producers: `gh` (via `skills/sdw-spec/scripts/providers/github.cjs` check queries) produces name/state/bucket/link rows; documented manual wait recipes in skill docs produce the same projections by hand.
-- Consumers: `sdw-ship-pr` convergence and merge-settle waits, and any operator following the documented manual wait recipe.
-- Ordering keys: retry budget and poll interval bound the wait; check rows have no ordering significance, only terminal-state membership per bucket value.
-- Legacy data: `gh` versions lacking `pr checks --json` keep the existing fallback paths (spec 00128); their parsed output must still feed the same bounded terminal detection.
-- Multi-attempt and failure-after-success sequences: retries are bounded and progress-logged (00132 contract); a failure after an earlier successful poll is reported as an error state, never silently resumed as pending.
 - AC1: When `sdw-project bootstrap` or `update` folds an implemented specification, the system shall capture its requirements, acceptance criteria (including invariants and failure cases), config keys, interfaces, and named target files, and shall rewrite them as clean current-state detail with supersession applied.
 - AC2: When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.
 - AC3: The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).
@@ -431,6 +421,16 @@ dispatch, and model configuration.
 - Legacy data: pre-00134 constitutions (summary-only prose) still convert; missing detail surfaces as marked gaps per AC6 rather than failure. Inline (unsplit) bundles convert from the router file alone.
 - Multi-attempt and failure-after-success sequences: a repeated run without `--force` refuses untouched; `--force` generation builds off to the side and swaps only on success, so a failed forced regeneration leaves the previous directory intact; failure-after-success in the bundle read (broken link) degrades to marked gaps, never to silent omission.
 - Invariants touched (retro hint): Reverse-specs reading is bundle-only (never specs, registry, or code); writes are fenced to `reverse- and never touch originals or `index.specs.md`.
+- AC1: The system shall map the `gh pr checks --json` bucket values `pass`, `fail`, `pending`, `skipping`, and `cancel` explicitly in terminal-state detection.
+- AC2: If a check rollup projection is empty or malformed, then the wait shall fail with a clear error after a bounded number of retries instead of waiting indefinitely.
+- AC3: When a wait fails on an unparseable or empty rollup, the system shall attach the raw output without suppressing stderr.
+- AC4: While waiting in native-watch or bounded-poll mode, the system shall bound attempts and timeout and shall emit segmented progress logging.
+- AC5: When the regression test runs against an empty or bucket-missing rollup, the wait shall terminate with a clear error instead of looping.
+- Producers: `gh` (via `skills/sdw-spec/scripts/providers/github.cjs` check queries) produces name/state/bucket/link rows; documented manual wait recipes in skill docs produce the same projections by hand.
+- Consumers: `sdw-ship-pr` convergence and merge-settle waits, and any operator following the documented manual wait recipe.
+- Ordering keys: retry budget and poll interval bound the wait; check rows have no ordering significance, only terminal-state membership per bucket value.
+- Legacy data: `gh` versions lacking `pr checks --json` keep the existing fallback paths (spec 00128); their parsed output must still feed the same bounded terminal detection.
+- Multi-attempt and failure-after-success sequences: retries are bounded and progress-logged (00132 contract); a failure after an earlier successful poll is reported as an error state, never silently resumed as pending.
 - AC1: When each of the eight remaining trap slugs is verified, the system shall record a falsified or confirmed verdict with current code or test evidence.
 - AC2: If a trap describes a defect already fixed in code, then the system shall forget the trap by soft-archive only after its verification verdict passes.
 - AC3: If a trap describes a defect still live in code, then the system shall link a covering fix specification or issue and shall not forget the trap before that fix delivers.
@@ -475,19 +475,6 @@ dispatch, and model configuration.
 - Absent `verification.testScope`: expect the resolution announcement naming `affected`; a silent unannounced default fails the test.
 - Config with `enableTestingFeatures: false`: a selector invocation spy must observe zero calls and gates must retain the existing skipped reason.
 - `testScope: "full"` or a recorded `--full-tests` override: expect the full suite at Step 4 (fallback reason `full-mode` for the flag) instead of an affected subset.
-- User skips at confirmation: expect zero writes, verified by mtime/content snapshot, with the manual fallback named in one line.
-- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.
-- Multi-attempt and failure-after-success sequences: skip or decline at confirmation performs zero writes (pinned by mtime/content snapshot in tests); confirmation never transfers across files or positions, and a changed mind re-runs placement; `autoload-apply` twice is byte-identical on the second run (marker replacement), leaving the file unchanged after the first successful write. Refusal sequences for semantic-only, escaping or absolute paths, unknown flags, and unresolved skills roots belong to companion spec 00155.
-- Producers: `autoload-apply` is the only SDW producer of the marker block in a consumer instruction file (invoked post-confirmation by the `sdw-config` skill flow), rendering the single canonical snippet owned under `skills/sdw-config/` (established by companion spec 00156); humans produce semantic (non-marker) references and hand-written rules, which are never rewritten by SDW; `sdw-config init` produces no instruction file.
-- Consumers: consumer harnesses loading the instruction file at session start (via the router reference); the post-apply verify step from companion spec 00156 (plan marker-once result, `sdw-router doctor`, one `route` probe), which consumes apply output naming file, action, and snippet paths used; `autoload-plan` duplicate detection (`marker` | `semantic` | `none` with line numbers). Check and doctor warning consumers belong to companion spec 00155.
-- Ordering keys: insertion position is after the first H1 (or top when no H1) for clean files, and the existing block body span for marker updates; candidate ranking and confirmation ordering belong to companion spec 00156. No timestamp or mtime ordering is used.
-- Legacy data: pre-existing semantic references with no marker (including this repo's `AGENTS.md` section 5-6 shape and manual snippets placed per spec 00003 / `consumer_agents_setup.md`) are detected and reported read-only, never auto-edited; existing clean files keep all content outside the inserted block byte-for-byte; existing marker blocks keep everything outside the block untouched on update.
-- Edge cases: already-configured semantic text is report-only; duplicate references across files warn and recommend one primary file (companion spec 00156); no candidate present suggests root `AGENTS.md` or the user-named harness file; conflicting `AGENTS.md`/`CLAUDE.md` recommends the current-harness match and notes the other as a manual mirror; monorepo roots are governed by the `--root` value and newly created parent directories stay under root.
-- Apply rerun on a marker file: expect a byte-identical second run, not an accumulated second block.
-- Existing clean file with content before and after the insertion position: bytes outside the inserted block must remain identical; any drift fails the fixture.
-- Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged (companion spec 00156 behavior); refusal behavior belongs to companion spec 00155.
-- Missing nested target (such as `.cursor/rules/x.mdc`): expect the file created minimally with parent directories under root only, never outside `--root`.
-- Missing nested target whose parent directories would fall outside `--root`: escaping-path refusal belongs to companion spec 00155 and is not asserted in this split.
 - AC1: If `autoload-apply` targets a file with a semantic reference but no marker or a path escaping the project root, then the system shall refuse with a non-zero exit naming the reason and shall write nothing.
 - Consumer `check` without a router reference: expect only the added warning with exit code and other findings unchanged, never an error-level failure.
 - AC3: The canonical snippet text shall exist in exactly one place under `skills/sdw-config/`, `consumer_agents_setup.md` shall link to it instead of carrying a second copy, and the routing-protocol summary duplicated there shall be removed or reduced to a link to the router.
@@ -501,10 +488,24 @@ dispatch, and model configuration.
 - Multi-attempt and failure-after-success sequences: every refusal exits non-zero, names the reason, and writes nothing, leaving targets unchanged after any earlier successful step; repeated refusal attempts remain side-effect-free; check warnings never alter exit code or other findings across runs; a changed mind re-runs placement in the companion flow and never transfers confirmation to another file.
 - Apply targeting a semantic-only file, an absolute path, or a path escaping `--root`: expect non-zero exit naming the reason and the target file unchanged.
 - Apply with an unknown flag: expect refusal, non-zero exit, nothing written.
+- User skips at confirmation: expect zero writes, verified by mtime/content snapshot, with the manual fallback named in one line.
 - Upstream/canonical `check` (this repo): expect no `autoload-not-configured` warning because semantic references are detected.
 - Skill description change without island regeneration: expect site tests to fail until `node scripts/build-site.cjs` is run; island must not be hand-edited.
 - Apply in a root with no resolved skills: expect fail-closed refusal naming the cause, nothing written.
 - Plan JSON shape instability across runs: expect a stable reported shape (`skillsRoot`, `skillsMode`, snippet, per-candidate fields) so the skill step can consume it deterministically.
+- User skips or declines at confirmation: expect zero writes, verified by mtime/content snapshot, with `consumer_agents_setup.md` named in one line.
+- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.
+- Multi-attempt and failure-after-success sequences: skip or decline at confirmation performs zero writes (pinned by mtime/content snapshot in tests); confirmation never transfers across files or positions, and a changed mind re-runs placement; `autoload-apply` twice is byte-identical on the second run (marker replacement), leaving the file unchanged after the first successful write. Refusal sequences for semantic-only, escaping or absolute paths, unknown flags, and unresolved skills roots belong to companion spec 00155.
+- Producers: `autoload-apply` is the only SDW producer of the marker block in a consumer instruction file (invoked post-confirmation by the `sdw-config` skill flow), rendering the single canonical snippet owned under `skills/sdw-config/` (established by companion spec 00156); humans produce semantic (non-marker) references and hand-written rules, which are never rewritten by SDW; `sdw-config init` produces no instruction file.
+- Consumers: consumer harnesses loading the instruction file at session start (via the router reference); the post-apply verify step from companion spec 00156 (plan marker-once result, `sdw-router doctor`, one `route` probe), which consumes apply output naming file, action, and snippet paths used; `autoload-plan` duplicate detection (`marker` | `semantic` | `none` with line numbers). Check and doctor warning consumers belong to companion spec 00155.
+- Ordering keys: insertion position is after the first H1 (or top when no H1) for clean files, and the existing block body span for marker updates; candidate ranking and confirmation ordering belong to companion spec 00156. No timestamp or mtime ordering is used.
+- Legacy data: pre-existing semantic references with no marker (including this repo's `AGENTS.md` section 5-6 shape and manual snippets placed per spec 00003 / `consumer_agents_setup.md`) are detected and reported read-only, never auto-edited; existing clean files keep all content outside the inserted block byte-for-byte; existing marker blocks keep everything outside the block untouched on update.
+- Edge cases: already-configured semantic text is report-only; duplicate references across files warn and recommend one primary file (companion spec 00156); no candidate present suggests root `AGENTS.md` or the user-named harness file; conflicting `AGENTS.md`/`CLAUDE.md` recommends the current-harness match and notes the other as a manual mirror; monorepo roots are governed by the `--root` value and newly created parent directories stay under root.
+- Apply rerun on a marker file: expect a byte-identical second run, not an accumulated second block.
+- Existing clean file with content before and after the insertion position: bytes outside the inserted block must remain identical; any drift fails the fixture.
+- Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged (companion spec 00156 behavior); refusal behavior belongs to companion spec 00155.
+- Missing nested target (such as `.cursor/rules/x.mdc`): expect the file created minimally with parent directories under root only, never outside `--root`.
+- Missing nested target whose parent directories would fall outside `--root`: escaping-path refusal belongs to companion spec 00155 and is not asserted in this split.
 
 ## Architecture & stack
 
@@ -598,12 +599,12 @@ dispatch, and model configuration.
 | 00124 | Add xhigh, max, and default effort options to llmConfig |
 | 00126 | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) |
 | 00133 | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix |
-| 00137 | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded |
 | 00134 | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution |
 | 00135 | feat: experimental reverse-specs generated only from constitution |
+| 00137 | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded |
 | 00140 | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) |
 | 00152 | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) |
 | 00153 | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) |
-| 00157 | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) |
 | 00155 | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) |
+| 00157 | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) |
 <!-- /sdw-constitution:managed -->
