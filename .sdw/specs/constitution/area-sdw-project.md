@@ -57,10 +57,72 @@ synchronized with every delivery.
   identical output writes nothing and reports `skipped: unchanged`.
 <!-- /sdw-constitution:agent-state -->
 
+## Acceptance criteria
+
+- AC1: The system shall resolve the constitution configuration from `.sdw/config.json` `constitution.enabled` (default `false`), `constitution.file` (default `{specsDir}/constitution.md`), `constitution.areasDir` (default `{fileDir}/constitution`) and `constitution.splitLines` (default `300`) when those keys are absent.
+- AC2: While `constitution.enabled` is `false`, the system shall make `sdw-project update`, `sdw-project bootstrap` and the delivery hook exit `0` writing no constitution file.
+- AC3: If `constitution.enabled` is not a boolean or `constitution.file` or `constitution.areasDir` resolves outside the project root, then the system shall fail validation in `sdw-config check` naming the invalid key.
+- AC4: The system shall maintain the constitution router file with a managed header, a project summary, an area index linking each area subfile, and an implemented-spec ledger recording prefix, slug and processing order for every folded specification.
+- AC5: Where the router file exceeds `constitution.splitLines` lines, the system shall move full area content into `{areasDir}/area-<area-slug>.md` subfiles and shall keep only summaries and links in the router file.
+- AC6: When `sdw-project update --spec <slug>` runs for an implemented specification, the system shall fold that specification's delivered behavior into its area section and ledger entry without altering unrelated areas.
+- AC12: When bootstrap runs in this repository after this fix, the system shall produce at most 16 area subfiles for the 58 currently implemented specifications, prune the superseded one-file-per-spec area files, and pass `check` with exit `0`.
+- AC8: The system shall derive constitution content only from implemented specification files and shall not describe any feature that no implemented specification delivered.
+- AC9: If an update or bootstrap produces content identical to the files on disk, then the system shall write nothing and report `skipped: unchanged`.
+- AC10: When `sdw-ship-pr` prepares a delivery for a specification while the constitution is enabled, the system shall run `sdw-project update --spec <slug>` in the pre-PR gates and shall include the changed constitution files in the delivery commit before push.
+- AC11: When `sdw-batch` delivers a specification through its delegated `sdw-run`, the system shall update the constitution through the same delivery hook with no batch-specific constitution logic.
+- AC12: When `sdw-project check` runs while the constitution is enabled, the system shall report implemented specifications missing from the ledger, ledger entries without a specification file and stale areas, and shall exit `1` when any drift is found.
+- AC13: The system shall provide the autoloaded `sdw-project` skill routed by `sdw-router` for constitution intents and shall record in `sdw-rules` the rule to update the constitution after delivering a specification when the constitution is enabled.
+- AC14: If the constitution update fails during delivery, then the system shall record the failure in the delivery report and shall continue the delivery so a later `sdw-project check` reports the drift.
+- AC10: While `constitution.enabled` is false, the system shall make `update`, `bootstrap`, and `check` exit `0` writing nothing, and writes while enabled shall remain atomic using only the Node.js standard library.
+- AC1: The system shall assign each implemented specification to exactly one coarse area by precedence: existing ledger assignment, then `- Area:` hint, then subsystem directory, then `sdw-*` token alias resolution over slug and title, then ordered keyword families, then `general`; the slug suffix shall never be used as an area.
+- AC2: When multiple implemented specifications share a detected subsystem, the system shall fold them into a single area section or subfile, so the number of area files is strictly smaller than the number of implemented specifications for token-sharing fixture sets.
+- AC3: When an area file or inline router section contains an agent-state block, the system shall preserve that prose verbatim across `update` and non-force `bootstrap` regeneration, and shall regenerate unmarked draft prose from the newest specification in the area.
+- AC4: When `bootstrap --force` runs, the system shall discard agent-state prose and ledger assignments and regenerate the purely mechanical draft constitution.
+- AC5: When a ledger `Area` cell is edited to a different coarse area, the system shall honor that assignment on the next `update` or `bootstrap` without modifying the specification file.
+- AC6: The system shall serialize each area as a *Current state* section followed by a *Delivered features* table of prefix and specification title, and the router area table shall show the specification count per area while the ledger retains prefix, slug, title, processing order, and area for every folded specification.
+- AC7: When no agent-state block exists for an area, the system shall derive the fallback current state from the newest specification's Summary lead text only, without emitting its full Description section verbatim.
+- AC8: When `check` runs and an area's `synthesized-through` marker is lower than the highest ledger order folded into that area, the system shall report `stale area prose: <area>` and exit `1`; a missing marker or unmarked draft prose shall not be flagged.
+- AC9: When `update --spec <slug>` runs unattended during delivery, the system shall fold the specification into its assigned or detected coarse area, alter no other area's prose, and delete no area file.
+- AC11: The `sdw-project` skill shall instruct the host agent to fold specifications one by one in registry order, merge or reassign areas through the ledger, synthesize each area's current state inside agent-state markers with a `synthesized-through` line, and verify with `check`; the format reference shall document the v2 templates and precedence rules.
+- AC13: The `sdw_project` test suites shall cover coarse grouping, agent prose preservation, `--force` reset, ledger reassignment, and stale-prose drift, and the full `npm test` suite shall pass.
+- AC1: When `sdw-project init "<idea>"` runs through the guided flow in an empty directory, the system shall create the skeleton: `.sdw/config.json`, a valid `.sdw/ constitution directories, populated `.agents/skills/`, consumer `AGENTS.md`, and `PROJECT.PRD.md`.
+- AC2: The generated `.sdw/config.json` shall carry `constitution.enabled: true`, produced by reusing `sdw-config init` scaffolding rather than a second config writer.
+- AC3: When the guided flow runs, the host agent shall ask one decision at a time, each question carrying a recommended default, covering goal, primary users, scope in/out, stack preferences, data and integration constraints, and success criteria.
+- AC4: The `sdw-project init` script shall make no LLM or API calls; all questioning and prose generation stay with the host agent.
+- AC5: When the grilled answers are recorded, the system shall draft `PROJECT.PRD.md` containing goal, users, scope in/out, candidate capability areas, stack choice split into replaceable choices versus binding contracts, constraints, and open questions.
+- AC6: When the PRD draft exists, the system shall present it for user review and shall break down only the approved PRD content into first specifications.
+- AC7: When the first specifications are proposed from the PRD, the system shall present only drafts that pass `validate_spec.cjs --mode=authoring` and trace to a PRD section.
+- AC8: The system shall implement no specification and no application code during init; first specs remain drafts awaiting an explicit `sdw-run` order.
+- Init in an existing SDW project without `--force`: expect non-zero refusal naming the doctor/check path, and the existing tree byte-identical afterwards.
+- AC10: If init runs with `--force` in an existing SDW project directory, then the system shall record the explicit overwrite semantics in its output.
+- Multi-attempt and failure-after-success sequences: re-running init on a scaffolded project is the multi-attempt sequence and must stay idempotent, preserving user-edited PRD and `AGENTS.md` without `--force`; atomic per-file writes mean a failed run never leaves a half-written file, and a later re-run converges on the same skeleton instead of duplicating specs or registry entries. Read-only inputs (the idea argument, grilled answers) are never written back over user-edited files.
+- AC12: The init script shall keep all writes inside the project root, with atomic writes, standard-library-only code, and no network access.
+- AC13: When `sdw-project check` runs on the fresh skeleton, the system shall exit clean with an empty ledger and a bootstrappable constitution.
+- AC14: When `sdw-rules doctor` runs on the fresh skeleton, the doctor shall pass.
+- AC15: When a project-creation request reaches `sdw-router`, the router shall route it to `sdw-project init`.
+- Producers: the `sdw-project init` script writes the skeleton files (`.sdw/` layout via reused `sdw-config init`, `.agents/skills/` provisioning from canonical `skills/`, consumer `AGENTS.md`, constitution directories, specs registry); the host agent writes `PROJECT.PRD.md` prose and the first spec drafts through `sdw-spec` authoring; `sdw-config` remains the sole owner of config schema defaults.
+- Consumers: `sdw-project check`/`bootstrap`/`update` consume the generated config, constitution directories, and specs registry; `sdw-router scan` consumes `.agents/skills/`; `sdw-spec` consumes `.sdw/ `sdw-run` consumes a first spec draft only under a separate explicit order; the user consumes the PRD and `AGENTS.md`.
+- Ordering keys: grilling sequence precedes the PRD (answers recorded first), PRD approval precedes the spec breakdown, and first-spec numbering follows the `sdw-spec` autoincrement prefix scan; constitution processing order (registry order) is n/a at init because the fresh ledger holds no implemented specs.
+- Legacy data: directories scaffolded by `sdw-config init` alone (no skills, no consumer `AGENTS.md`, constitution disabled) count as existing SDW projects, so init refuses there without `--force` instead of silently upgrading them; nothing is migrated.
+- Re-run init without `--force` after editing the PRD and `AGENTS.md`: expect the edits intact and no duplicated registry entries.
+- Init invoked without an idea argument: expect rejection with a usage message and nothing written.
+- First spec draft that fails `validate_spec.cjs --mode=authoring`: expect init to surface the failure and leave the draft unimplemented rather than presenting it as ready.
+
+## Architecture & stack
+
+- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Configuration
+
+- AC10: While `constitution.enabled` is false, the system shall make `update`, `bootstrap`, and `check` exit `0` writing nothing, and writes while enabled shall remain atomic using only the Node.js standard library.
+- AC5: Where the router file exceeds `constitution.splitLines` lines, the system shall move full area content into `{areasDir}/area-<area-slug>.md` subfiles and shall keep only summaries and links in the router file.
+
 ## Delivered features
 
 | Prefix | Feature |
 |---|---|
 | 00089 | feat: product constitution — optional auto-maintained current-state document (sdw-project skill) |
 | 00090 | fix: sdw-project constitution coarse feature areas and agent-synthesized current state |
+| 00148 | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) |
 <!-- /sdw-constitution:managed -->

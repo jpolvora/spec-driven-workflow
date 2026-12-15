@@ -164,6 +164,12 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "description": "Enable per-task isolated git worktrees for dispatched subagents under .sdw/worktrees/{runId}/.",
       "default": false
     },
+    "turboBatch": {
+      "type": "string",
+      "enum": ["auto", "on", "off"],
+      "description": "sdw-batch turbo selection (spec 00142): auto runs small items on the sdw-run turbo short path, on forces turbo for every item, off (default when absent) keeps every item on the full path. A batch --turbo switch overrides this value for that batch.",
+      "default": "off"
+    },
     "useFeatureBranches": {
       "type": "boolean",
       "description": "Automatically create and activate an isolated feature branch derived from specification slug.",
@@ -225,7 +231,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
     },
     "runAllTests": {
       "type": "boolean",
-      "description": "Enforce passing all test suites in Step 8 before creating delivery commit or PR.",
+      "description": "Master switch for test gates. When true, test gates run: during-run gates use verification.testScope (affected selection when configured), and the Step 8 ship gate always runs the full suite once.",
       "default": false
     },
     "prePrCommand": {
@@ -270,6 +276,16 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
             "files": {
               "type": "boolean",
               "description": "Search local MEMORY.md and memory/*.md files (read-only).",
+              "default": true
+            },
+            "constitution": {
+              "type": "boolean",
+              "description": "Use the Product Constitution current-state bundle as a read-only sdw-memory backend (also requires constitution.enabled).",
+              "default": true
+            },
+            "history": {
+              "type": "boolean",
+              "description": "Use .sdw/state execution-history artifacts as a read-only sdw-memory backend.",
               "default": true
             }
           },
@@ -319,6 +335,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `autoResolveGaps` | `boolean` | `true` | Whether to auto-apply recommended grilling defaults when non-interactive |
 | `securityChecksEnabled` | `boolean` | `false` | Enable pre-commit secrets and credentials leak scanning |
 | `useWorktrees` | `boolean` | `false` | Enable per-task isolated git worktrees for dispatched subagents under `.sdw/worktrees/{runId}/` |
+| `turboBatch` | `string` (`auto` \| `on` \| `off`) | `"off"` | sdw-batch turbo selection (spec 00142): `auto` runs small items (at most 15 ACs and 6 named target files) on the sdw-run turbo short path, `on` forces turbo for every item, `off` (and an absent key) keeps every item on the full path; a batch `--turbo` switch overrides this value |
 | `useFeatureBranches` | `boolean` | `false` | Automatically create and activate an isolated feature branch derived from specification slug |
 | `branching.strategy` | `string` | `"trunk"` | Branch preset: `trunk`, `github`, `develop`, `gitflow`, or `gitlab` (see §2.4) |
 | `branching.featurePrefix` | `string` | `"feature/"` | Prefix for the feature branch name: `{branching.featurePrefix}{specSlug}` |
@@ -331,8 +348,10 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `requiredBuild` | `boolean` | `false` | Enforce successful build verification in Step 8 before creating delivery commit or PR |
 | `verification.buildCommand` | `string \| null` | `null` | Command to execute for build verification; the only build command source. `null` keeps the gate disabled until `requiredBuild` or an explicit command is configured |
 | `verification.testCommand` | `string \| null` | `null` | Command to execute for test verification pass; the only test command source. `null` keeps the gate disabled until `runAllTests` or an explicit command is configured |
+| `verification.testScope` | `string` | `"affected"` | Scope of during-run test gates: `"affected"` runs only tests selected for the changed delta, `"full"` runs the whole suite. Absent `verification.testScope` resolves to `"affected"` and the resolution is announced at the gate, in `--dry-run` output, and in the run banner; explicit `"full"` reproduces full-suite behavior at every during-run gate. `sdw-run --full-tests` forces full at Step 4 for one run and locks into `state.verification` (a mismatched flag on resume refuses). The Step 8 ship gate always runs the full suite regardless of this setting |
+| `verification.affectedTestCommand` | `string \| null` | `null` | Command for affected-scope during-run test gates; `{files}` is replaced with the quotePath-quoted selected test files. Required when `runAllTests` is true, testing features are on, and `testScope` resolves to `"affected"` |
 | `verification.timeoutMs` | `integer` | `600000` | Execution timeout for both verification gates |
-| `runAllTests` | `boolean` | `false` | Enforce passing all test suites in Step 8 before creating delivery commit or PR |
+| `runAllTests` | `boolean` | `false` | Master switch for test gates. When true, test gates run: during-run gates use `verification.testScope` (affected selection when configured), and the Step 8 ship gate always runs the full suite once |
 | `prePrCommand` | `string` | `""` | Optional project-specific shell command to execute before PR preparation |
 | `prePrInstructions` | `string` | `""` | Optional project-specific instructions or checklist for agents to verify prior to PR |
 | `reviewFixCommand` | `string` | `""` | Optional command that applies review-thread fixes. When unset, sdw-ship-pr never resolves active threads automatically |
@@ -340,6 +359,8 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `memory.backends.wsMemo` | `boolean` | `true` | Use the ws-memo vault (memo CLI) as the default sdw-memory knowledge store |
 | `memory.backends.traps` | `boolean` | `true` | Use the local .sdw/memory/traps.md table backend |
 | `memory.backends.files` | `boolean` | `true` | Search local MEMORY.md and memory/*.md files (read-only) |
+| `memory.backends.constitution` | `boolean` | `true` | Use the Product Constitution current-state bundle as a read-only sdw-memory backend (also requires constitution.enabled) |
+| `memory.backends.history` | `boolean` | `true` | Use .sdw/state execution-history artifacts as a read-only sdw-memory backend |
 
 ### 2.2 Supported Path Tokens
 
@@ -371,6 +392,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
   "autoResolveGaps": true,
   "securityChecksEnabled": false,
   "useWorktrees": false,
+  "turboBatch": "off",
   "useFeatureBranches": false,
   "branching": {
     "strategy": "trunk",
@@ -382,6 +404,13 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
     "pushSyncedWorkBranch": false
   },
   "scmProvider": "none",
+  "verification": {
+    "buildCommand": null,
+    "testCommand": null,
+    "testScope": "affected",
+    "affectedTestCommand": null,
+    "timeoutMs": 600000
+  },
   "requiredBuild": false,
   "runAllTests": false,
   "reviewFixCommand": "",

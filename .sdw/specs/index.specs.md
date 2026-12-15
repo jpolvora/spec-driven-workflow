@@ -112,7 +112,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00112 | 00112-us-151-after-promoting-a-sandboxed-run | After promoting a sandboxed run, ask developer whether to remove the promoted sandbox files | completed | medium | github | 2026-12-13 | PASS | - |
 | 00113 | 00113-us-153-sdw-batch-guarantee-next-run-rel | sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record) | completed | medium | github | 2026-12-13 | PASS | - |
 | 00114 | 00114-us-154-website-dedicated-page-rendering | Website: dedicated page rendering the current constitution, linked from the main page | completed | medium | github | 2026-12-13 | PASS | - |
-| 00115 | 00115-us-156-claude-ship-patterns-analyze-and | Claude Ship patterns: analyze and apply low-effort, high-impact ship/review improvements | pending | medium | github | 2026-12-13 | PASS | - |
+| 00115 | 00115-v01-us-156-claude-ship-patterns-analyze-and | Claude Ship patterns: analyze and apply low-effort, high-impact ship/review improvements | pending | medium | github | 2026-12-13 | PASS | - |
 | 00116 | 00116-us-157-fault-injection-gate-prove-tests | Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018) | completed | medium | github | 2026-12-13 | PASS | - |
 | 00117 | 00117-us-160-config-option-autocleanupfeature | Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches | completed | medium | github | 2026-12-13 | PASS | - |
 | 00118 | 00118-us-162-review-loop-proactive-same-class | Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only) | completed | medium | github | 2026-12-13 | PASS | - |
@@ -131,8 +131,30 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00131 | 00131-us-194-sdw-spec-import-synthesized-acce | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text | completed | medium | github | 2026-12-13 | PASS | - |
 | 00132 | 00132-us-197-sdw-ship-pr-convergence-waits-lo | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs | completed | medium | github | 2026-12-13 | PASS | - |
 | 00133 | 00133-us-201-harness-auto-detection-add-agy-d | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix | completed | medium | github | 2026-12-14 | PASS | - |
-| 00134 | 00134-us-200-feat-reconstructable-constitutio | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution | pending | medium | github | 2026-12-14 | PASS | - |
-| 00135 | 00135-us-200-reverse-specs-from-constitution-only | feat: experimental reverse-specs generated only from constitution | pending | medium | github | 2026-12-14 | PASS | - |
+| 00134 | 00134-us-200-feat-reconstructable-constitutio | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution | completed | medium | github | 2026-12-14 | PASS | - |
+| 00135 | 00135-us-200-reverse-specs-from-constitution-only | feat: experimental reverse-specs generated only from constitution | completed | medium | github | 2026-12-14 | PASS | - |
+| 00136 | 00136-us-206-feat-sdw-memory-sdw-rules-query | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops | completed | medium | github | 2026-12-14 | PASS | - |
+| 00137 | 00137-us-207-fix-pr-check-wait-job-must-termi | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded | completed | medium | github | 2026-12-14 | PASS | - |
+| 00138 | 00138-us-208-fix-fail-fast-when-test-and-sdw | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) | completed | medium | github | 2026-12-14 | PASS | - |
+| 00139 | 00139-us-209-fix-sdw-spec-import-stop-duplica | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification | completed | medium | github | 2026-12-14 | PASS | - |
+| 00140 | 00140-v01-us-210-chore-verify-and-remove-stale-me | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) | completed | medium | github | 2026-12-14 | PASS | - |
+| 00141 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | completed | medium | github | 2026-12-14 | PASS | - |
+| 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained | completed | medium | local | 2026-12-14 | PASS | - |
+| 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | completed | medium | github | 2026-12-15 | PASS | - |
+| 00144 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | docs(website): YouTube tutorial screenplay + website How-to guide (implement later) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00145 | 00145-v01-us-215-feat-sdw-config-optional-harness | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | completed | medium | github | 2026-12-15 | PASS | - |
+| 00147 | 00147-v01-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00148 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | completed | medium | github | 2026-12-15 | PASS | - |
+| 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | completed | medium | github | 2026-12-15 | PASS | - |
+| 00150 | 00150-v01-us-226-chore-scripts-spike-checkjs-typi | chore(scripts): spike checkJs typing and per-entry bundle to evaluate a TypeScript migration | pending | medium | github | 2026-12-15 | PASS | - |
+| 00151 | 00151-us-235-perf-sdw-run-sdw-ship-pr-affecte | perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship | pending | medium | github | 2026-12-15 | PASS | - |
+| 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation config selector module and during-run gates (split 00151-a of issue 235) | completed | medium | local | 2026-12-15 | PASS | - |
+| 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | completed | medium | local | 2026-12-15 | PASS | - |
+| 00154 | 00154-sdw-config-optional-harness-autoload-pla | sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215) | pending | medium | local | 2026-12-15 | PASS | - |
+| 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
+| 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init optional autoload hint plan ranked confirmation and skip fallback (split 00154-a of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
+| 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

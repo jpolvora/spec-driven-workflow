@@ -91,6 +91,17 @@ function createRunState(options) {
     updatedAt: new Date().toISOString(),
     baseCommit: options.baseCommit || null,
     refineMode: Boolean(options.refineMode),
+    mode: options.mode === 'turbo' ? 'turbo' : 'full',
+    turboForced: Boolean(options.turboForced),
+    turboAuto: Boolean(options.turboAuto),
+    turboFallback: null,
+    verification: {
+      testScope: options.verification && typeof options.verification.testScope === 'string' && options.verification.testScope.length > 0
+        ? options.verification.testScope
+        : 'affected',
+      affectedTestCommandPresent: Boolean(options.verification && options.verification.affectedTestCommandPresent),
+      fullTests: Boolean(options.verification && options.verification.fullTests)
+    },
     deliveryCommitCreated: null,
     branch: options.branch || null,
     baseBranch: options.baseBranch || null,

@@ -167,6 +167,38 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   return !modal.test(before) && /\b(?:not|never)\s+be\b/i.test(after);
 }
 
+/**
+ * Declared target resolution for the turbo synthetic task (spec 00142):
+ * Step 2 blueprint targets first, then explicit targets, then the paths the
+ * specification itself names plus its declared new files, unioned with the
+ * files acceptance criteria name outright. No slug fallback bucket is ever
+ * consulted: a turbo task must fence only files the specification promised.
+ */
+function resolveDeclaredTargetFiles(specContent, options) {
+  const opts = options || {};
+  const targetRoot = path.resolve(opts.targetRoot || '.');
+  let base = [];
+  if (opts.blueprint && Array.isArray(opts.blueprint.targetFiles) && opts.blueprint.targetFiles.length > 0) {
+    base = opts.blueprint.targetFiles.slice();
+  } else if (Array.isArray(opts.targetFiles) && opts.targetFiles.length > 0) {
+    base = opts.targetFiles.slice();
+  } else {
+    const namedFiles = specGrilling.extractTargetFiles(specContent || '');
+    const declaredNewFiles = readDeclaredNewFiles(opts, specContent);
+    base = [...new Set([...namedFiles, ...declaredNewFiles])];
+  }
+  const specNamedFiles = extractSpecNamedTargetFiles(specContent || '', targetRoot);
+  const seen = new Set();
+  const resolved = [];
+  for (const file of [...base, ...specNamedFiles]) {
+    const normalized = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    resolved.push(normalized);
+  }
+  return resolved;
+}
+
 function parseAcceptanceCriteria(specContent) {
   const matches = [...specContent.matchAll(/^- (AC\d+):\s*(.+)$/gm)];
   return matches.map(m => ({
@@ -501,6 +533,7 @@ module.exports = {
   inferFallbackTargetFiles,
   findMissingFallbackFiles,
   readDeclaredNewFiles,
+  resolveDeclaredTargetFiles,
   parseAcceptanceCriteria,
   analyzeComplexity,
   generateDagPlan

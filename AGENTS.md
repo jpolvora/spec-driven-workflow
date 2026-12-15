@@ -163,14 +163,14 @@ npm run review:dry
 | Variable | Default |
 |---|---|
 | `AGENTIC_CODE_REVIEWERS_ENGINE` | `opencode-v2` |
-| `AGENTIC_CODE_REVIEWERS_MODEL` | `opencode-go/muse-ember-1.1-free` |
-| `AGENTIC_CODE_REVIEWERS_VARIANT` | `high` |
+| `AGENTIC_CODE_REVIEWERS_MODEL` | `opencode-go/beam-contributor` |
+| `AGENTIC_CODE_REVIEWERS_VARIANT` | `max` |
 | `AGENTIC_CODE_REVIEWERS_TARGET_BRANCH` | `refs/heads/master` |
 | `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN` | pinned `@opencode/cli@2.5.1` binary (`opencode2`) |
 | `AGENTIC_CODE_REVIEWERS_TIMEOUT_MS` | `180000` |
 | `AGENTIC_CODE_REVIEWERS_MAX_ROUNDS` | `20` |
 
-The default model is `opencode-go/muse-ember-1.1-free` (Ember) on the `opencode-go` connection, matching the configured CI PR review. `AGENTIC_CODE_REVIEWERS_ENGINE=opencode` selects the legacy v1 engine (resolved by the runner, unpinned locally); `cursor-sdk` selects Cursor.
+The default model is `opencode-go/beam-contributor` at the `max` variant on the `opencode-go` connection, matching the configured CI PR review. `AGENTIC_CODE_REVIEWERS_ENGINE=opencode` selects the legacy v1 engine (resolved by the runner, unpinned locally); `cursor-sdk` selects Cursor.
 
 ---
 

@@ -19,9 +19,9 @@ Coordinates a queue of specifications. Each item runs through the complete `sdw-
 
 ## Subcommands
 
-- `run <specPath...>`: Creates the queue manifest and delegates specifications one by one to `sdw-run`.
+- `run <specPath...> [--turbo]`: Creates the queue manifest and delegates specifications one by one to `sdw-run`; `--turbo` forces every item onto the turbo short path, overriding `turboBatch` config.
 - `resume [batchId]`: Continues a paused queue from its first non-completed item, reusing that item's run.
-- `status [batchId]`: Prints queue progress and per-item status.
+- `status [batchId]`: Prints queue progress and per-item status as the default aligned queue table (`# | Spec | Status | Mode | PR | Duration`) followed by a plain header sentence naming the current state and next action; the same table appears automatically when a batch starts and whenever an item changes state during `run` and `resume`. With no batch manifest and no `batchId`, it prints `No batch running` plus `Start one with: sdw-batch run <specPath...>` and exits with exit 0. `--json` is the machine path: it prints the manifest as JSON instead of the table.
 
 ## Behavior
 
@@ -34,6 +34,7 @@ Coordinates a queue of specifications. Each item runs through the complete `sdw-
 - Harness reload between items: each delegation records a `harnessDigest` of the harness surface (`skills/`, `.agents/skills/`, and the root instructions file when present) at HEAD in the manifest item; when that surface changed since the previous completed item's delegation, `sdw-batch` prints `[sdw-batch] Harness changed by <slug>: reload before next delegation: <files>` and records `harnessReload` (`{ previousSlug, changedFiles, atHead }`) on the next item, passing it to that item's `sdw-run` so its run state and Step 2 artifact carry it; in host-driven mode the host must re-read the listed skill files before the next delegation, while in unattended command mode the notice and record suffice. An unchanged surface emits no notice and no `harnessReload` field.
 - After an item completes, the follow-up stage reads its `state.retro` report under `retro.followUp` (default `queue`): `critical`/`high` candidates become draft specs appended after the remaining items, `record` writes one follow-up report, and `none` reads no report. Follow-up items carry `followUpDepth: 1`: their own candidates are summarized but never queued. The stage never prompts, and a creation failure is recorded without halting the queue.
 - No step logic is duplicated: implementation, scoring, delivery commit, review, PR, and convergence stay in `sdw-run`.
+- Turbo selection: `turboBatch` config (`auto` | `on` | `off`; absent reads `off`) plus a batch `--turbo` switch that overrides it, snapshotted into the manifest at creation (resume ignores mid-batch config edits). `auto` delegates items fitting at most 15 ACs and 6 named target files in turbo mode and full otherwise (post-Step-2 exceedances fall back to full at Step 3); `on` and the switch force turbo for every item with guardrail counts recorded as bypassed warnings. Each item records `modeDecision` (mode, basis, AC count, target-file count) in the manifest.
 
 ## LLM Model Selection
 

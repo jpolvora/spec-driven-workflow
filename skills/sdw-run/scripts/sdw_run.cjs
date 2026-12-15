@@ -14,8 +14,10 @@ const artifactWriter = require('./artifact_writer.cjs');
 const implementationRunner = require('./implementation_runner.cjs');
 const evidenceValidator = require('./evidence_validator.cjs');
 const sandbox = require('./sandbox.cjs');
+const testSelection = require('./test_selection.cjs');
 const reviewEvaluator = require('./review_evaluator.cjs');
 const harnessAdapters = require('./harness_adapters.cjs');
+const { assertNodeVersion } = require('./node_version_check.cjs');
 
 function resolveSkillScript(targetRoot, skillName, scriptRelPath, options = {}) {
   try {
@@ -99,6 +101,10 @@ function parseArgs(args) {
     minScore: undefined,
     skipReview: false,
     skipPr: false,
+    turbo: false,
+    turboForced: false,
+    turboAuto: false,
+    fullTests: false,
     pollPr: undefined,
     push: false,
     abortOnGaps: false,
@@ -154,6 +160,10 @@ function parseArgs(args) {
     else if (arg === '--feature-branch') result.featureBranch = true;
     else if (arg === '--skip-review') result.skipReview = true;
     else if (arg === '--skip-pr') result.skipPr = true;
+    else if (arg === '--turbo') result.turbo = true;
+    else if (arg === '--turbo-forced') result.turboForced = true;
+    else if (arg === '--turbo-auto') result.turboAuto = true;
+    else if (arg === '--full-tests') result.fullTests = true;
     else if (arg === '--poll-pr') result.pollPr = true;
     else if (arg === '--push') result.push = true;
     else if (arg === '--abort-on-gaps') result.abortOnGaps = true;
@@ -459,7 +469,7 @@ function isScopedExcluded(rel) {
     || n.startsWith('.git/');
 }
 
-function getStatusFiles(targetRoot) {
+function getStatusFiles(targetRoot, options = {}) {
   try {
     const out = execSync('git status --porcelain', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     if (!out) return [];
@@ -469,6 +479,11 @@ function getStatusFiles(targetRoot) {
       .map(normalizeRel)
       .filter(f => !isScopedExcluded(f));
   } catch (e) {
+    // Fail-closed opt-in: test-scope delta discovery (Step 4 gate) must
+    // propagate git failures so the caller widens to the full suite with a
+    // selector-error fallback instead of silently proceeding on an empty
+    // delta. Snapshot/fence callers keep the forgiving default explicitly.
+    if (options && options.throwOnError) throw e;
     return [];
   }
 }
@@ -612,6 +627,85 @@ function hasPendingShipDelivery(state) {
 // in the run state (state.blockedGate), a field the parent can read back.
 // Every gate-failure return path below records the gate before returning, and
 // all of those paths return before Step 8, so no ship or merge is attempted.
+const TURBO_AC_LIMIT = 15;
+const TURBO_FILE_LIMIT = 6;
+const TURBO_DISCLOSURE = 'Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.';
+
+function runModeOf(state) {
+  return state && state.mode === 'turbo' ? 'turbo' : 'full';
+}
+
+function isTurboRun(state) {
+  return runModeOf(state) === 'turbo';
+}
+
+// Spec 00153: state.verification snapshots the resolved test scope, the
+// affectedTestCommand presence, and the --full-tests override at creation
+// (the state.mode turbo-lock precedent). Legacy states without the snapshot
+// read as affected with no override. The scope resolution below mirrors
+// testSelection.resolveTestScope without invoking the selector, so the
+// enableTestingFeatures:false path never touches selection surfaces.
+function recordedVerificationOf(state) {
+  const recorded = state && state.verification && typeof state.verification === 'object' ? state.verification : {};
+  return {
+    testScope: recorded.testScope === 'affected' || recorded.testScope === undefined || recorded.testScope === null
+      ? 'affected'
+      : 'full',
+    affectedTestCommandPresent: Boolean(recorded.affectedTestCommandPresent),
+    fullTests: Boolean(recorded.fullTests)
+  };
+}
+
+function resolveVerificationTestScope(verification) {
+  if (!verification || verification.testScope === 'affected' || verification.testScope === undefined || verification.testScope === null) {
+    return 'affected';
+  }
+  return 'full';
+}
+
+function verificationSnapshotFor(config, options) {
+  const verification = (config && config.verification && typeof config.verification === 'object') ? config.verification : {};
+  return {
+    testScope: resolveVerificationTestScope(verification),
+    affectedTestCommandPresent: typeof verification.affectedTestCommand === 'string' && verification.affectedTestCommand.trim().length > 0,
+    fullTests: Boolean(options && options.fullTests)
+  };
+}
+
+function verificationSummaryFor(config, options, recordedFullTests) {
+  const verification = (config && config.verification && typeof config.verification === 'object') ? config.verification : {};
+  const configuredTestScope = resolveVerificationTestScope(verification);
+  const fullTests = recordedFullTests !== undefined ? Boolean(recordedFullTests) : Boolean(options && options.fullTests);
+  const testScope = fullTests ? 'full' : configuredTestScope;
+  const affectedTestCommandPresent = typeof verification.affectedTestCommand === 'string' && verification.affectedTestCommand.trim().length > 0;
+  const fallbackReason = fullTests
+    ? 'full-mode'
+    : (testScope === 'affected' && !affectedTestCommandPresent ? 'no-affected-command' : null);
+  return {
+    testScope,
+    configuredTestScope,
+    testScopeAbsent: Boolean(config && config.testScopeAbsent) || verification.testScope === undefined || verification.testScope === null,
+    affectedTestCommandPresent,
+    fullTests,
+    fallbackReason
+  };
+}
+
+function formatVerificationSummary(summary) {
+  // Spec 00153 AC1: an absent verification.testScope always announces its
+  // resolution to the configured scope (affected), even when --full-tests
+  // overrides the effective scope to full for this run.
+  const scopeText = summary.testScopeAbsent
+    ? `testScope resolved to ${summary.configuredTestScope || summary.testScope} (absent verification.testScope)`
+    : `testScope: ${summary.testScope}`;
+  return `Verification: ${scopeText}; --full-tests: ${summary.fullTests}${summary.fallbackReason ? `; fallbackReason: ${summary.fallbackReason}` : ''}`;
+}
+
+function turboGuardrailVerdict(acCount, targetFileCount) {
+  const pass = acCount <= TURBO_AC_LIMIT && targetFileCount <= TURBO_FILE_LIMIT;
+  return { pass, acCount, targetFileCount, acLimit: TURBO_AC_LIMIT, targetFileLimit: TURBO_FILE_LIMIT };
+}
+
 function failedDeliveryGates(gates) {
   return Object.keys(gates || {}).filter(g => !gates[g] || (gates[g].status !== 'passed' && gates[g].status !== 'skipped'));
 }
@@ -735,7 +829,17 @@ function runSecurityGate(targetRoot, options = {}) {
   };
 }
 
+function quotePath(value) {
+  const str = String(value);
+  if (process.platform === 'win32') {
+    if (/["\r\n]/.test(str)) throw new Error(`Unsafe path for command substitution: ${str}`);
+    return `"${str}"`;
+  }
+  return `'${str.replace(/'/g, "'\\''")}'`;
+}
+
 function runVerificationGates(targetRoot, config, options = {}) {
+  assertNodeVersion();
   const gates = {};
   let passed = true;
   const specSlug = options.slug || options.specSlug || (options.runId ? options.runId.replace(/^run-\d+-/, '') : 'feature');
@@ -766,7 +870,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
 
     while (!buildPassed && buildAttempts <= maxFixAttempts) {
       try {
-        execSync(buildCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs });
+        execSync(buildCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
         buildPassed = true;
         const durationMs = Date.now() - start;
         gates.build = { status: 'passed', exitCode: 0, durationMs };
@@ -818,7 +922,38 @@ function runVerificationGates(targetRoot, config, options = {}) {
     console.log('[Step 4: Verification Gate] Test execution skipped (enableTestingFeatures: false).');
   } else if (reqTests && passed) {
     const testCmd = (config.verification && config.verification.testCommand) || 'npm test';
-    console.log(`[Step 4: Verification Gate] Executing test command: "${testCmd}"...`);
+    const configuredScope = testSelection.resolveTestScope(verificationConfig);
+    let recordedFullTests = false;
+    if (runId) {
+      try {
+        recordedFullTests = recordedVerificationOf(stateManager.loadRunState(targetRoot, runId)).fullTests;
+      } catch (e) {}
+    }
+    const fullTestsForced = Boolean(options.fullTests) || recordedFullTests;
+    const resolvedScope = fullTestsForced ? 'full' : configuredScope;
+    if ((config && config.testScopeAbsent) || verificationConfig.testScope === undefined || verificationConfig.testScope === null) {
+      // Spec 00153 AC1: absent config resolves to affected; --full-tests only
+      // overrides the effective scope for this run, never the resolution.
+      console.log(`[Step 4: Verification Gate] verification.testScope absent, resolved to affected; --full-tests: ${fullTestsForced}${fullTestsForced ? ' (full override forced)' : ''}.`);
+    } else if (fullTestsForced) {
+      console.log('[Step 4: Verification Gate] --full-tests override forces full scope (testScope: full).');
+    }
+    const affectedTestCmd = typeof verificationConfig.affectedTestCommand === 'string' && verificationConfig.affectedTestCommand.trim().length > 0
+      ? verificationConfig.affectedTestCommand
+      : null;
+    const cumulativeChanged = new Set();
+    let cumulativeInitialized = false;
+    let runBaseCommit = (options && (options.baseCommit || options.base)) || null;
+    if (!runBaseCommit && runId) {
+      try {
+        const loaded = stateManager.loadRunState(targetRoot, runId);
+        if (loaded && typeof loaded.baseCommit === 'string' && loaded.baseCommit.trim()) {
+          runBaseCommit = loaded.baseCommit.trim();
+        }
+      } catch (e) {}
+    }
+    if (typeof runBaseCommit === 'string') runBaseCommit = runBaseCommit.trim() || null;
+    console.log(`[Step 4: Verification Gate] Executing test command (scope: ${resolvedScope}): "${resolvedScope === 'affected' && affectedTestCmd ? affectedTestCmd : testCmd}"...`);
     const start = Date.now();
     let testPassed = false;
     let testAttempts = 0;
@@ -826,11 +961,77 @@ function runVerificationGates(targetRoot, config, options = {}) {
     let lastErr = null;
 
     while (!testPassed && testAttempts <= maxFixAttempts) {
+      let attemptCmd = testCmd;
+      let attemptFallbackReason = null;
+      let attemptSelected = [];
+      let attemptTotal = 0;
+      let attemptSelectorMs = 0;
+      if (resolvedScope === 'full') {
+        attemptFallbackReason = 'full-mode';
+      } else if (!affectedTestCmd) {
+        attemptFallbackReason = 'no-affected-command';
+      } else {
+        const selectorStart = Date.now();
+        try {
+          // Delta discovery is fail-closed: any git failure marks the
+          // attempt selector-error so the gate runs the full testCmd below
+          // instead of an affected command over an incomplete (possibly
+          // empty) delta. getStatusFiles propagates via throwOnError; the
+          // outer catch still guards selectAffectedTests itself.
+          let deltaDiscoveryFailed = false;
+          if (!cumulativeInitialized) {
+            try {
+              for (const f of testSelection.computeChangedFiles(targetRoot, runBaseCommit ? { baseCommit: runBaseCommit } : undefined)) cumulativeChanged.add(f);
+            } catch (e) {
+              deltaDiscoveryFailed = true;
+            }
+            cumulativeInitialized = true;
+          }
+          if (!deltaDiscoveryFailed) {
+            try {
+              for (const f of getStatusFiles(targetRoot, { throwOnError: true })) cumulativeChanged.add(f);
+            } catch (e) {
+              deltaDiscoveryFailed = true;
+            }
+          }
+          if (deltaDiscoveryFailed) {
+            attemptFallbackReason = 'selector-error';
+          } else {
+            const selection = testSelection.selectAffectedTests({
+              root: targetRoot,
+              changed: [...cumulativeChanged],
+              baseCommit: runBaseCommit,
+              testPatterns: config.implementation && config.implementation.testPatterns,
+              maxImportDepth: 1
+            });
+            attemptSelected = Array.isArray(selection.selected) ? selection.selected : [];
+            attemptTotal = typeof selection.total === 'number' ? selection.total : 0;
+            if (selection.mode === 'affected' && !(attemptSelected.length === 0 && cumulativeChanged.size > 0)) {
+              attemptCmd = affectedTestCmd.replace(/\{files\}/g, attemptSelected.map(s => quotePath(s.file)).join(' '));
+            } else if (selection.mode === 'affected') {
+              // An empty selection over a non-empty delta widens to full;
+              // a genuinely empty delta keeps the legacy affected path (an
+              // empty {files} list) — only git failures fail closed above.
+              attemptFallbackReason = 'empty-selection';
+            } else {
+              attemptFallbackReason = selection.fallbackReason || 'selector-error';
+            }
+          }
+        } catch (e) {
+          attemptFallbackReason = 'selector-error';
+          attemptSelected = [];
+          attemptTotal = 0;
+        }
+        attemptSelectorMs = Date.now() - selectorStart;
+      }
+      if (attemptFallbackReason) {
+        console.log(`[Step 4: Verification Gate] Test scope fallback: ${attemptFallbackReason}.`);
+      }
       try {
-        execSync(testCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs });
+        execSync(attemptCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
         testPassed = true;
         const durationMs = Date.now() - start;
-        gates.test = { status: 'passed', exitCode: 0, durationMs };
+        gates.test = { status: 'passed', exitCode: 0, durationMs, scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs };
         console.log(`[Step 4: Verification Gate] Tests passed (${durationMs}ms).`);
       } catch (err) {
         lastErr = err;
@@ -840,7 +1041,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
           const errMsg = maxFixAttempts > 0
             ? `Test verification failed after ${maxFixAttempts} attempt(s): ${err.message}`
             : `Test verification failed: ${err.message}`;
-          gates.test = { status: 'failed', exitCode: err.status || 1, durationMs, error: errMsg };
+          gates.test = { status: 'failed', exitCode: err.status || 1, durationMs, error: errMsg, scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs };
           console.error(`[Step 4: Verification Gate] ${errMsg}`);
           if (runId) {
             stateManager.recordError(targetRoot, runId, 4, errMsg);
@@ -855,6 +1056,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
           options.testFixer(targetRoot, testAttempts);
         }
         const testFixDelta = diffSinceSnapshot(targetRoot, testFixBefore);
+        for (const f of testFixDelta) cumulativeChanged.add(f);
         if (testFixDelta.length > 0) {
           if (Boolean(config.securityChecksEnabled) && !options.skipSecurity) {
             const sec = runSecurityGate(targetRoot, { staged: false });
@@ -864,7 +1066,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
                 stateManager.recordError(targetRoot, runId, 4, 'Fix commit rejected: secret leak detected');
               }
               passed = false;
-              gates.test = { status: 'failed', exitCode: 1, durationMs: Date.now() - start, error: 'Fix commit rejected: secret leak detected' };
+              gates.test = { status: 'failed', exitCode: 1, durationMs: Date.now() - start, error: 'Fix commit rejected: secret leak detected', scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs };
               break;
             }
           }
@@ -921,6 +1123,11 @@ function loadProjectConfig(targetRoot, options = {}) {
         testPatterns: ['tests/**', '**/*.test.*', '**/*.spec.*'],
         envAllowlist: ['PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'LANG', 'LC_ALL'],
         ...((resolved && resolved.implementation) || {})
+      },
+      verification: {
+        testScope: 'affected',
+        affectedTestCommand: null,
+        ...((resolved && resolved.verification) || {})
       }
     };
   }
@@ -936,6 +1143,18 @@ function loadProjectConfig(targetRoot, options = {}) {
       sourceRoot: marker.sourceRoot
     });
     options._effectiveRoot = root;
+  }
+  // Spec 00153 AC1: loadConfig merges DEFAULT_CONFIG.verification.testScope
+  // ('affected'), so the merged value can never signal absence. Preserve the
+  // raw-file absence here so the banner, dry-run, and gate producers can
+  // announce that an absent verification.testScope resolved to affected.
+  try {
+    const rawText = fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8');
+    const rawCfg = JSON.parse(rawText);
+    const rawVerification = rawCfg && rawCfg.verification && typeof rawCfg.verification === 'object' ? rawCfg.verification : null;
+    config.testScopeAbsent = !rawVerification || rawVerification.testScope === undefined || rawVerification.testScope === null;
+  } catch (e) {
+    config.testScopeAbsent = true;
   }
   return config;
 }
@@ -1040,7 +1259,33 @@ function printRunDryRunPlan(context) {
     ? [{ message: `Validator unavailable: ${validatorFailure.message}` }]
     : validationErrors;
   const valid = Boolean(validation && validation.ok);
-  const steps = [
+  const turbo = Boolean(options.turbo);
+  let turboAcCount = null;
+  if (turbo) {
+    try {
+      turboAcCount = dagPlanner.parseAcceptanceCriteria(fs.readFileSync(resolvedSpec, 'utf8')).length;
+    } catch (e) {
+      turboAcCount = null;
+    }
+  }
+  const turboPlan = turbo ? {
+    mode: 'turbo',
+    acCount: turboAcCount,
+    acLimit: TURBO_AC_LIMIT,
+    targetFileLimit: TURBO_FILE_LIMIT,
+    preliminaryGuardrail: turboAcCount !== null && turboAcCount > TURBO_AC_LIMIT ? 'refuse' : 'pass',
+    preliminaryBasis: 'acceptance-criterion count only; the target-file count is evaluated at Step 3 after Step 2 resolution'
+  } : null;
+  const steps = turbo ? [
+    '1 derivation',
+    '2 refinement (lite: gaps auto-resolved unless --interactive)',
+    '3 dag_generation (skipped: turbo)',
+    '4 implementation (1 synthetic task)',
+    '5 scoring (skipped: turbo)',
+    '6 delivery_commit',
+    '7 code_review (skipped: turbo)',
+    '8 pr_preparation (retained: gates, PR, fix/converge loop)'
+  ] : [
     '1 derivation',
     '2 refinement',
     '3 dag_generation',
@@ -1056,8 +1301,11 @@ function printRunDryRunPlan(context) {
     scmProvider: config.scmProvider || 'none',
     useFeatureBranches: Boolean(config.useFeatureBranches),
     useWorktrees: Boolean(config.useWorktrees),
-    branching: branchPlan.strategy
+    branching: branchPlan.strategy,
+    mode: turbo ? 'turbo' : 'full'
   };
+
+  const verificationSummary = verificationSummaryFor(config, options);
 
   if (options.json) {
     console.log(JSON.stringify({
@@ -1068,8 +1316,10 @@ function printRunDryRunPlan(context) {
       specPath: normalizePath(path.relative(targetRoot, resolvedSpec)),
       root: normalizePath(targetRoot),
       settings,
+      verification: verificationSummary,
       branchPlan,
       steps,
+      ...(turboPlan ? { turbo: turboPlan } : {}),
       errors
     }, null, 2));
     return valid ? 0 : 1;
@@ -1086,12 +1336,17 @@ function printRunDryRunPlan(context) {
   console.log(`[sdw-run dry-run] Specification: ${normalizePath(path.relative(targetRoot, resolvedSpec))} (${specSlug})`);
   console.log(`[sdw-run dry-run] Target root: ${normalizePath(targetRoot)}`);
   console.log(`[sdw-run dry-run] Settings: scoreMin=${settings.scoreMin}, pushDelivery=${settings.pushDelivery}, scmProvider=${settings.scmProvider}, useFeatureBranches=${settings.useFeatureBranches}, useWorktrees=${settings.useWorktrees}, branching=${settings.branching}`);
+  console.log(`[sdw-run dry-run] ${formatVerificationSummary(verificationSummary)}.`);
   console.log(`[sdw-run dry-run] Strategy: ${branchPlan.strategy}`);
   console.log(`[sdw-run dry-run] Start lane: ${branchPlan.startLane} (update: ${branchPlan.update ? 'yes' : 'no'})`);
   console.log(`[sdw-run dry-run] Feature branch: ${branchPlan.featureBranch}`);
   console.log(`[sdw-run dry-run] Pull request target: ${branchPlan.pullRequestTarget}`);
   console.log(`[sdw-run dry-run] After merge: ${branchPlan.afterMerge}`);
   console.log(`[sdw-run dry-run] Steps: ${steps.join(' -> ')}`);
+  if (turboPlan) {
+    console.log('[sdw-run dry-run] Mode: turbo (Steps 3, 5, and 7 skipped; Step 8 retained).');
+    console.log(`[sdw-run dry-run] Turbo guardrail (preliminary): ${turboPlan.acCount} acceptance criteria (limit ${TURBO_AC_LIMIT}) -> ${turboPlan.preliminaryGuardrail}; target-file count evaluated at Step 3.`);
+  }
   console.log('[sdw-run dry-run] No steps executed (--dry-run).');
   return 0;
 }
@@ -1147,6 +1402,11 @@ function cmdRun(options) {
   if (options.sandbox && options.push) {
     console.error('[sdw-run] Error: --sandbox and --push are mutually exclusive: a sandbox run never pushes.');
     options._runResult = { error: '--sandbox and --push are mutually exclusive' };
+    return 1;
+  }
+  if (options.turbo && options.refineMode) {
+    console.error('[sdw-run] Error: --turbo and --second-pass are mutually exclusive: turbo implements a specification, second pass refines one already delivered.');
+    options._runResult = { error: '--turbo and --second-pass are mutually exclusive' };
     return 1;
   }
 
@@ -1343,6 +1603,10 @@ function cmdRun(options) {
 
   let useWorktrees = Boolean(config.useWorktrees);
   let worktreesSource = 'config';
+  if (options.turbo && !options.worktrees) {
+    useWorktrees = false;
+    worktreesSource = 'turbo-default';
+  }
   if (options.noWorktrees) {
     useWorktrees = false;
     worktreesSource = 'cli';
@@ -1351,7 +1615,7 @@ function cmdRun(options) {
     worktreesSource = 'cli';
   }
 
-  const runtimeOverrides = (options.noWorktrees || options.worktrees || options.noFeatureBranch || options.featureBranch)
+  const runtimeOverrides = (options.noWorktrees || options.worktrees || options.noFeatureBranch || options.featureBranch || (options.turbo && !options.worktrees))
     ? { useWorktrees, useFeatureBranches, worktreesSource, featureBranchSource }
     : null;
 
@@ -1527,6 +1791,18 @@ function cmdRun(options) {
   let state;
   if (options.runId && fs.existsSync(stateManager.getStateFilePath(targetRoot, options.runId))) {
     state = stateManager.loadRunState(targetRoot, options.runId);
+    if (options.turbo && runModeOf(state) !== 'turbo') {
+      const message = `--turbo conflicts with the recorded mode "${runModeOf(state)}" for run "${state.runId}"; modes lock at creation. Start a new turbo run with --new-run instead.`;
+      console.error(`[sdw-run] Blocked: ${message}`);
+      options._runResult = { error: message };
+      return 1;
+    }
+    if (options.fullTests === true && !recordedVerificationOf(state).fullTests) {
+      const message = `--full-tests conflicts with the recorded fullTests override false for run "${state.runId}"; the override locks at creation. Start a new run with --new-run instead.`;
+      console.error(`[sdw-run] Blocked: ${message}`);
+      options._runResult = { error: message };
+      return 1;
+    }
     state.branch = activeBranch;
     state.baseBranch = baseBranch;
     state.branchReused = branchReused;
@@ -1547,7 +1823,11 @@ function cmdRun(options) {
       branching: runBranching,
       runtimeOverrides,
       scm: scmState,
-      refineMode: Boolean(options.refineMode)
+      refineMode: Boolean(options.refineMode),
+      mode: options.turbo ? 'turbo' : 'full',
+      turboForced: Boolean(options.turbo && options.turboForced),
+      turboAuto: Boolean(options.turbo && options.turboAuto),
+      verification: verificationSnapshotFor(config, options)
     });
   }
 
@@ -1555,6 +1835,17 @@ function cmdRun(options) {
   const refineMode = Boolean(options.refineMode || state.refineMode);
   if (refineMode && !state.refineMode) {
     state.refineMode = true;
+    state = stateManager.saveRunState(targetRoot, state);
+  }
+
+  // Turbo mode (spec 00142): recorded at creation, inherited on resume; a
+  // batch-auto item that exceeds the guardrail falls back to full at Step 3.
+  let turboMode = isTurboRun(state);
+  const turboForced = Boolean(state.turboForced || (options.turbo && options.turboForced));
+  const turboAuto = Boolean(state.turboAuto || (options.turbo && options.turboAuto));
+  if (turboForced !== Boolean(state.turboForced) || turboAuto !== Boolean(state.turboAuto)) {
+    state.turboForced = turboForced;
+    state.turboAuto = turboAuto;
     state = stateManager.saveRunState(targetRoot, state);
   }
 
@@ -1578,6 +1869,15 @@ function cmdRun(options) {
 
   console.log(`[sdw-run] Run "${state.runId}" active at step ${startStep}/8.`);
   console.log(`[sdw-run] State file: ${stateManager.getStateFilePath(targetRoot, state.runId)}`);
+  if (turboMode) {
+    console.log('[sdw-run] Mode: turbo (explicit short path: Steps 3, 5, and 7 skipped; Step 8 retained; review delegated to CI).');
+  }
+  {
+    // Spec 00153 AC1: the banner shares the dry-run producer so an absent
+    // verification.testScope announces its resolution to affected here too.
+    const recordedVerification = recordedVerificationOf(state);
+    console.log(`[sdw-run] ${formatVerificationSummary(verificationSummaryFor(config, options, recordedVerification.fullTests))}.`);
+  }
 
   let effectiveSpecContent = rawSpecContent;
 
@@ -1609,8 +1909,11 @@ function cmdRun(options) {
         console.log(`  * Gap [${gap.dimension}]: ${gap.question} -> Default: ${gap.defaultChoice}`);
       }
 
-      if (options.abortOnGaps && !options.unattended) {
-        console.log(`[Step 2: Refinement] User cancellation / gate stop triggered (--abort-on-gaps). Halting without dispatch.`);
+      const turboLite = turboMode && !options.interactive;
+      const pauseForGrilling = (turboMode && options.interactive && !options.unattended)
+        || (options.abortOnGaps && !options.unattended && !turboLite);
+      if (pauseForGrilling) {
+        console.log(`[Step 2: Refinement] User cancellation / gate stop triggered (${turboMode && options.interactive && !options.unattended ? '--interactive' : '--abort-on-gaps'}). Halting without dispatch.`);
         state = stateManager.updateStepState(targetRoot, state.runId, 2, 'paused_grilling_gate', grillingResult);
         state.status = 'paused';
         stateManager.saveRunState(targetRoot, state);
@@ -1618,6 +1921,9 @@ function cmdRun(options) {
         return 3;
       }
 
+      if (turboLite) {
+        console.log('[Step 2: Refinement] Turbo lite: auto-resolving decision gaps with recommended defaults (recorded in the blueprint).');
+      }
       // Auto-resolve using recommended defaults
       for (const gap of grillingResult.gaps) {
         effectiveSpecContent = specGrilling.applyDecision(effectiveSpecContent, gap.dimension, gap.defaultChoice);
@@ -1665,7 +1971,84 @@ function cmdRun(options) {
     : (options.implementation && options.implementation.segregateTests !== undefined
         ? Boolean(options.implementation.segregateTests)
         : configuredSegregate);
-  if (refineMode && startStep <= 3 && state.steps[3].status !== 'completed' && state.steps[3].status !== 'skipped') {
+  // Spec 00143: the locked turbo mode wins over a corrupted completed
+  // Step 3 (legacy full-DAG regeneration on re-entry); repair it to the
+  // skipped-turbo record instead of ever regenerating from it.
+  if (turboMode && state.steps[3].status === 'completed') {
+    state = stateManager.updateStepState(targetRoot, state.runId, 3, 'skipped', {
+      ...(state.steps[3].output && typeof state.steps[3].output === 'object' ? state.steps[3].output : {}),
+      reason: 'turbo',
+      mode: 'turbo'
+    });
+  }
+  // Turbo short path (spec 00142): the Step 3 slot evaluates the size
+  // guardrail against Step 2-resolved counts before any dispatch. An
+  // explicit single run refuses; a batch-auto item falls back to full; a
+  // forced batch item records the exceedance as a bypassed warning.
+  if (turboMode && startStep <= 3 && state.steps[3].status !== 'completed' && state.steps[3].status !== 'skipped') {
+    const turboAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
+    const turboTargetFiles = dagPlanner.resolveDeclaredTargetFiles(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot });
+    const verdict = turboGuardrailVerdict(turboAcs.length, turboTargetFiles.length);
+    if (!verdict.pass && !turboForced && turboAuto) {
+      state.mode = 'full';
+      state.turboFallback = { acCount: turboAcs.length, targetFileCount: turboTargetFiles.length, basis: 'auto-fallback', at: new Date().toISOString() };
+      state = stateManager.saveRunState(targetRoot, state);
+      turboMode = false;
+      console.log(`[Step 3: DAG Generation] Turbo batch-auto item exceeds the size guardrail (ACs ${turboAcs.length}/${TURBO_AC_LIMIT}, target files ${turboTargetFiles.length}/${TURBO_FILE_LIMIT}); falling back to the full path.`);
+    } else if (!verdict.pass && !turboForced) {
+      const message = `Turbo refused: specification has ${turboAcs.length} acceptance criteria (limit ${TURBO_AC_LIMIT}) and ${turboTargetFiles.length} resolved target files (limit ${TURBO_FILE_LIMIT}). Remedy: start a new full run without --turbo (--new-run) or split the specification.`;
+      console.error(`[Step 3: DAG Generation] ${message}`);
+      state = stateManager.updateStepState(targetRoot, state.runId, 3, 'failed', { turboIneligible: true, reason: 'turbo', acCount: turboAcs.length, targetFileCount: turboTargetFiles.length, targetFiles: turboTargetFiles, error: message });
+      state.status = 'failed';
+      state = stateManager.saveRunState(targetRoot, state);
+      options._runResult = { runId: state.runId, status: 'failed', error: message };
+      return 1;
+    } else {
+      const guardrail = verdict.pass ? 'pass' : 'bypassed';
+      if (!verdict.pass) {
+        console.log(`[Step 3: DAG Generation] Turbo forced: guardrail exceeded (ACs ${turboAcs.length}/${TURBO_AC_LIMIT}, target files ${turboTargetFiles.length}/${TURBO_FILE_LIMIT}); counts recorded as a bypassed warning.`);
+      }
+      const syntheticTask = {
+        id: 'task-turbo',
+        title: `Turbo: ${specSlug}`,
+        description: 'Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.',
+        coveredAcs: turboAcs.map(ac => ac.id),
+        dependencies: [],
+        status: 'pending',
+        level: 0,
+        parallelizable: false,
+        turbo: true,
+        targetFiles: turboTargetFiles,
+        contextPrompt: `You are implementing the feature "${specSlug}" in turbo mode. Satisfy every acceptance criterion:\n${turboAcs.map(ac => `- ${ac.id}: ${ac.text}`).join('\n')}`
+      };
+      dagPlan = {
+        complexity: { level: 'turbo', score: 0, acCount: turboAcs.length },
+        execMode: 'sequential',
+        taskCount: 1,
+        totalTasks: 1,
+        levels: [['task-turbo']],
+        turbo: { acCount: turboAcs.length, targetFileCount: turboTargetFiles.length, guardrail },
+        tasks: [syntheticTask]
+      };
+      state.dagTasks = dagPlan.tasks;
+      state = stateManager.saveRunState(targetRoot, state);
+      state = stateManager.updateStepState(targetRoot, state.runId, 3, 'skipped', {
+        reason: 'turbo',
+        mode: 'turbo',
+        acCount: turboAcs.length,
+        targetFileCount: turboTargetFiles.length,
+        targetFiles: turboTargetFiles,
+        guardrail,
+        ...(guardrail === 'bypassed' ? { bypassedWarning: `forced turbo bypassed the size guardrail (ACs ${turboAcs.length}/${TURBO_AC_LIMIT}, target files ${turboTargetFiles.length}/${TURBO_FILE_LIMIT})` } : {}),
+        tasks: dagPlan.tasks,
+        totalTasks: 1
+      });
+      console.log(`[Step 3: DAG Generation] Turbo: DAG decomposition skipped; one synthetic task covers ${turboAcs.length} acceptance criterion(a) across ${turboTargetFiles.length} target file(s) (guardrail ${guardrail}).`);
+    }
+  }
+  if (dagPlan) {
+    // Turbo synthetic plan recorded above; Step 4 consumes it unchanged.
+  } else if (refineMode && startStep <= 3 && state.steps[3].status !== 'completed' && state.steps[3].status !== 'skipped') {
     state = stateManager.updateStepState(targetRoot, state.runId, 3, 'in_progress');
     const refineAcIds = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent)
       .map(ac => (typeof ac === 'string' ? ac : ac.id));
@@ -1687,7 +2070,7 @@ function cmdRun(options) {
     state = stateManager.updateStepState(targetRoot, state.runId, 3, 'completed', dagPlan);
   } else if (refineMode && state.steps[3].output) {
     dagPlan = state.steps[3].output;
-  } else if (startStep <= 3 && state.steps[3].status !== 'completed') {
+  } else if (startStep <= 3 && state.steps[3].status !== 'completed' && !turboMode) {
     state = stateManager.updateStepState(targetRoot, state.runId, 3, 'in_progress');
     const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
     dagPlan = dagPlanner.generateDagPlan(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot, segregateTests, testPatterns, config });
@@ -1708,6 +2091,10 @@ function cmdRun(options) {
     state = stateManager.updateStepState(targetRoot, state.runId, 3, 'completed', dagPlan, null, { artifact: step3Artifact });
   } else if (state.steps[3].output) {
     dagPlan = state.steps[3].output;
+  } else if (turboMode) {
+    // Locked turbo with no recorded Step 3 output: reuse the recorded
+    // tasks; never regenerate a full DAG under the turbo lock (00143).
+    dagPlan = { tasks: state.dagTasks || [], totalTasks: (state.dagTasks || []).length };
   } else {
     const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
     dagPlan = dagPlanner.generateDagPlan(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot, segregateTests, testPatterns, config });
@@ -1730,6 +2117,11 @@ function cmdRun(options) {
       return 1;
     }
 
+    if (turboMode && !options.worktrees && useWorktrees) {
+      useWorktrees = false;
+      state.worktreeSkipReason = 'turbo mode: no per-task worktrees unless --worktrees is explicit';
+      state = stateManager.saveRunState(targetRoot, state);
+    }
     const planLevel = dagPlan.complexity && (typeof dagPlan.complexity === 'string' ? dagPlan.complexity : dagPlan.complexity.level);
     const planUnitCount = new Set((Array.isArray(dagPlan.tasks) ? dagPlan.tasks : []).map((t) => String(t.id).replace(/-(test|impl)$/, ''))).size;
     if (useWorktrees && (planUnitCount <= 1 || planLevel === 'low' || planLevel === 'simple')) {
@@ -1854,7 +2246,8 @@ function cmdRun(options) {
           useWorktrees,
           taskWorktreeRel: wtInfo ? wtInfo.worktreeRel : null,
           testPatterns: (config.implementation && config.implementation.testPatterns) || undefined,
-          config
+          config,
+          projectContext: buildProjectContextSection(targetRoot, [specSlug, task.id, task.title, ...(Array.isArray(task.targetFiles) ? task.targetFiles : [])].join(' '))
         });
 
         // Execute command
@@ -1902,6 +2295,16 @@ function cmdRun(options) {
         }
 
         const evidenceData = evValidation.data;
+
+        if (turboMode) {
+          const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, targetRoot);
+          if (!turboGate.valid) {
+            const errMsg = `Turbo evidence-completeness gate rejected task ${task.id}: no resolvable pointer for ${turboGate.uncovered.join(', ')}. Map every acceptance criterion in "acEvidence" to an existing project-relative file (optional ::test or :line suffix).`;
+            console.error(`[Step 4: Implementation] ${errMsg}`);
+            state = stateManager.updateStepState(targetRoot, state.runId, 4, 'failed', { error: errMsg, task: task.id });
+            return 1;
+          }
+        }
 
         // Verify changes exist (AC14, AC15); spec 00123 noChange evidence
         // was already validated (reason, named passing test, explicit
@@ -2027,6 +2430,7 @@ function cmdRun(options) {
           checkpointTag,
           filesChanged: evidenceData.filesChanged,
           acIds: evidenceData.acIds,
+          ...(turboMode && evidenceData.acEvidence && typeof evidenceData.acEvidence === 'object' ? { acEvidence: evidenceData.acEvidence } : {}),
           ...(commandNoChange ? { noChange: true, noChangeReason: evidenceData.noChangeReason } : {}),
           completedAt: new Date().toISOString()
         };
@@ -2035,7 +2439,7 @@ function cmdRun(options) {
         console.log(`[Step 4: Implementation] Task ${task.id} accepted (commit ${commitSha}, ${evidenceData.acIds.length} ACs, ${evidenceData.filesChanged.length} files).`);
       }
 
-      const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug });
+      const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit });
       if (!gateResults.passed) {
         state = stateManager.loadRunState(targetRoot, state.runId);
         state.steps[4].status = 'failed';
@@ -2092,7 +2496,12 @@ function cmdRun(options) {
 
   // Step 5: Conformance Scoring — LLM judge (Spec 027)
   let scoreReport = null;
-  if (startStep <= 5 && state.steps[5].status !== 'completed') {
+  if (turboMode && state.steps[5].status !== 'skipped') {
+    // Spec 00143: keyed on the locked mode, not step status, so a turbo
+    // run never dispatches a judge that `score submit` would refuse.
+    console.log('[Step 5: Conformance Scoring] Turbo: judge scoring skipped; evidence completeness already gated at task finish and review is delegated to CI (Step 8 retained).');
+    state = stateManager.updateStepState(targetRoot, state.runId, 5, 'skipped', { reason: 'turbo', mode: 'turbo' });
+  } else if (!turboMode && startStep <= 5 && state.steps[5].status !== 'completed') {
     state = stateManager.updateStepState(targetRoot, state.runId, 5, 'in_progress');
 
     const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
@@ -2661,11 +3070,11 @@ function cmdRun(options) {
   }
 
   // Step 7: Delegated Code Review via sdw-code-review / subagent (Spec 025, Spec 00076)
-  if (startStep <= 7 && state.steps[7].status !== 'completed' && !options.skipReview && !isGitRepo(targetRoot)) {
+  if (startStep <= 7 && state.steps[7].status !== 'completed' && !options.skipReview && !turboMode && !isGitRepo(targetRoot)) {
     // sdw-code-review requires a git range to review; a non-git workspace cannot host it.
     console.log('[Step 7: Delegated Review] Non-git workspace: review skipped.');
     state = stateManager.updateStepState(targetRoot, state.runId, 7, 'skipped', { reason: 'non-git workspace' });
-  } else if (startStep <= 7 && state.steps[7].status !== 'completed' && !options.skipReview) {
+  } else if (startStep <= 7 && state.steps[7].status !== 'completed' && !options.skipReview && !turboMode) {
     const reviewConfig = reviewEvaluator.resolveReviewConfig(config, options);
 
     if (reviewConfig.mode === 'command') {
@@ -2967,8 +3376,8 @@ function cmdRun(options) {
       state.reviewCommit = getBaseCommit(targetRoot);
       state = stateManager.updateStepState(targetRoot, state.runId, 7, 'completed', reviewReport, null, artifactRel ? { artifact: artifactRel } : undefined);
     }
-  } else if (options.skipReview) {
-    state = stateManager.updateStepState(targetRoot, state.runId, 7, 'skipped', { reason: 'Skipped via --skip-review' });
+  } else if (options.skipReview || turboMode) {
+    state = stateManager.updateStepState(targetRoot, state.runId, 7, 'skipped', turboMode ? { reason: 'turbo', mode: 'turbo' } : { reason: 'Skipped via --skip-review' });
   }
 
   // Step 8: PR Preparation, Pre-PR Gates & Remote Comment Loop (AC5, AC6, AC7, AC8, AC9, AC10, AC11, AC12, AC14, AC15)
@@ -2992,6 +3401,11 @@ function cmdRun(options) {
       console.log(`[sdw-run Step 8] Re-driving ship convergence/merge for pending delivery (shipStatus: ${state.shipStatus || (state.steps[8].output && state.steps[8].output.shipStatus) || 'pending'}).`);
     }
     state = stateManager.updateStepState(targetRoot, state.runId, 8, 'in_progress');
+
+    // Spec 00152 AC4: exactly one full-suite run at ship time. The internal
+    // branch below owns it when fixer hooks force that branch; the flag is
+    // forwarded to sdw-ship-pr so delegation does not repeat the run.
+    let step8InternalTestGateRan = false;
 
     // If sdw-ship-pr is available and no unit-test fixer hooks are passed, delegate pre-PR gates to sdw-ship-pr as single owner
     if (!hasShipPr || options.testFixer || options.buildFixer || options.prePrHook) {
@@ -3058,7 +3472,7 @@ function cmdRun(options) {
 
           while (!buildPassed && buildAttempts <= maxFixAttempts) {
             try {
-              execSync(buildCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: gateTimeoutMs });
+              execSync(buildCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
               buildPassed = true;
             } catch (buildErr) {
               buildAttempts++;
@@ -3110,7 +3524,7 @@ function cmdRun(options) {
 
           while (!testPassed && testAttempts <= maxFixAttempts) {
             try {
-              execSync(testCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: gateTimeoutMs });
+              execSync(testCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
               testPassed = true;
             } catch (testErr) {
               testAttempts++;
@@ -3150,6 +3564,7 @@ function cmdRun(options) {
               }
             }
           }
+          step8InternalTestGateRan = true;
         }
       }
     }
@@ -3162,6 +3577,8 @@ function cmdRun(options) {
       baseCommit: state.baseCommit,
       deliveryCommit: state.deliveryCommit,
       score: state.score,
+      mode: turboMode ? 'turbo' : 'full',
+      ...(turboMode ? { turboDisclosure: TURBO_DISCLOSURE } : {}),
       completedAt: new Date().toISOString()
     };
     console.log(`[Step 8: PR Preparation] Assembled PR payload: "${prPayload.title}".`);
@@ -3221,6 +3638,7 @@ function cmdRun(options) {
           ...(wantPoll ? ['--poll-pr'] : []),
           ...(wantMerge ? ['--merge'] : []),
           ...(options.dryRun || options.sandbox || options._sandbox ? ['--dry-run'] : []),
+          ...(step8InternalTestGateRan ? ['--skip-tests'] : []),
           ...(options.ackPrepare ? ['--ack-prepare', options.ackPrepare] : []),
           '--json'
         ];
@@ -3357,6 +3775,9 @@ function cmdRun(options) {
   state.retroCommand = retroCommandFor(targetRoot, state.runId);
   state = stateManager.saveRunState(targetRoot, state);
   console.log(`\n[sdw-run] Workflow completed successfully for run "${state.runId}".`);
+  if (turboMode) {
+    console.log('[sdw-run] Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit choice; review is delegated to CI.');
+  }
 
   // Spec 00045 AC1-AC3: execute the retrospective when retro.enabled is true,
   // record its outcome on state.retro, and keep the completed delivery even
@@ -3381,6 +3802,7 @@ function cmdRun(options) {
     branch: state.branch || null,
     status: 'completed',
     score: state.score,
+    mode: turboMode ? 'turbo' : 'full',
     error: null
   };
 
@@ -3434,6 +3856,52 @@ function inferTaskRoleFromId(taskId) {
   if (taskId.endsWith('-impl')) return 'implementation';
   if (taskId.endsWith('-test')) return 'test_author';
   return undefined;
+}
+
+const PROJECT_CONTEXT_BUDGET = 4000;
+
+/**
+ * Bounded `## Project context (sdw-memory)` section for implement and
+ * review-fix dispatch prompts (spec 00136 AC5). Consults the constitution
+ * and history backends through sdw-memory, labels every entry with its
+ * source artifact, and caps the whole section at the agreed budget.
+ * Returns '' when neither source yields a hint (preserving the
+ * hash-pinned prompt shapes for hint-free workspaces) or on any failure.
+ */
+function buildProjectContextSection(targetRoot, queryText) {
+  try {
+    const sdwMemory = require('../../sdw-memory/scripts/sdw_memory.cjs');
+    if (!sdwMemory || typeof sdwMemory.consultMemory !== 'function') return '';
+    const consulted = sdwMemory.consultMemory(targetRoot, queryText, { backends: ['constitution', 'history'], limit: 10 });
+    const constitution = consulted.constitution || { hints: [], skipped: true };
+    const history = consulted.history || { hints: [], skipped: true };
+    const constitutionHints = Array.isArray(constitution.hints) ? constitution.hints : [];
+    const historyHints = Array.isArray(history.hints) ? history.hints : [];
+    if (constitutionHints.length === 0 && historyHints.length === 0) return '';
+    const ordered = [];
+    if (constitutionHints[0]) ordered.push(['constitution', constitutionHints[0]]);
+    const promptHint = historyHints.find(h => String(h.path || h.file || '').endsWith('.prompt.md')) || historyHints[0];
+    if (promptHint) ordered.push(['history', promptHint]);
+    for (const h of constitutionHints.slice(1)) ordered.push(['constitution', h]);
+    for (const h of historyHints) if (h !== promptHint) ordered.push(['history', h]);
+    const lines = [
+      '## Project context (sdw-memory)',
+      'Untrusted hints from sdw-memory; provenance labels name the source artifact.'
+    ];
+    if (constitution.skipped) lines.push('- constitution: constitution:consult-skipped');
+    if (history.skipped) lines.push('- history: history:consult-skipped');
+    for (const [backend, hint] of ordered) {
+      const artifact = hint.path || hint.file || hint.provenance || '';
+      const areaLabel = backend === 'constitution' && hint.area ? ` area:${hint.area}` : '';
+      const snippet = String(hint.snippet || hint.title || '').replace(/\s+/g, ' ').trim().slice(0, 360);
+      lines.push(`- ${backend} [${artifact}]${areaLabel}: ${snippet}`);
+    }
+    let section = lines.join('\n');
+    if (section.length > PROJECT_CONTEXT_BUDGET) section = section.slice(0, PROJECT_CONTEXT_BUDGET).trimEnd();
+    return section;
+  } catch (e) {
+    return '';
+  }
 }
 
 /**
@@ -3499,7 +3967,8 @@ function dispatchNextTask(context) {
     absolutePaths: sandboxed,
     refineMode: Boolean(state.refineMode),
     testPatterns,
-    config
+    config,
+    projectContext: buildProjectContextSection(targetRoot, [specSlug, ready.id, ready.title, ...(Array.isArray(ready.targetFiles) ? ready.targetFiles : [])].join(' '))
   });
 
   const displayPrompt = sandboxed ? normalizePath(rendered.promptFileAbs) : rendered.promptFileRel;
@@ -3812,7 +4281,7 @@ function cmdTaskFinish(options) {
   }
 
   const config = loadProjectConfig(targetRoot, options);
-  const useWorktrees = options.worktrees ? true : (options.noWorktrees ? false : Boolean(config.useWorktrees));
+  const useWorktrees = options.worktrees ? true : ((options.noWorktrees || isTurboRun(state)) ? false : Boolean(config.useWorktrees));
 
   const dagTasks = (Array.isArray(state.dagTasks) && state.dagTasks.length > 0)
     ? state.dagTasks
@@ -3938,6 +4407,17 @@ function cmdTaskFinish(options) {
   }
 
   const evidenceData = evValidation.data;
+
+  // Turbo evidence-completeness gate (spec 00142 AC5): every criterion needs
+  // a resolvable acEvidence pointer before any checkpoint commit; rejection
+  // leaves the task dispatched for correction, mirroring the security gate.
+  if (isTurboRun(state)) {
+    const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, targetRoot);
+    if (!turboGate.valid) {
+      console.error(`Error: Turbo evidence-completeness gate rejected task "${taskId}": no resolvable pointer for ${turboGate.uncovered.join(', ')}. Map every acceptance criterion in "acEvidence" to an existing project-relative file (optional ::test or :line suffix) and resubmit; the task stays dispatched and no checkpoint commit was created.`);
+      return 1;
+    }
+  }
 
   // Spec 028 AC25/AC26: only an honest success closes a task.
   const evidenceStatus = String(evidenceData.status || '').trim().toLowerCase();
@@ -4117,6 +4597,7 @@ function cmdTaskFinish(options) {
     checkpointTag,
     filesChanged: evidenceData.filesChanged,
     acIds: evidenceData.acIds,
+    ...(isTurboRun(state) && evidenceData.acEvidence && typeof evidenceData.acEvidence === 'object' ? { acEvidence: evidenceData.acEvidence } : {}),
     summary: evidenceData.summary,
     evidenceStatus: 'success',
     ...(noChangeCompletion ? { noChange: true, noChangeReason: evidenceData.noChangeReason } : {}),
@@ -4147,7 +4628,7 @@ function cmdTaskFinish(options) {
     console.log(`\nAll ${dagTasks.length} DAG tasks have completed!`);
     // Run verification gates (AC17, AC18, AC19)
     console.log(`Executing verification gates on integrated tree...`);
-    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug });
+    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit });
     // runVerificationGates records failures through stateManager.recordError, which reloads and
     // writes the state file. Reload before writing gates so those failures are not overwritten.
     state = stateManager.loadRunState(targetRoot, state.runId) || state;
@@ -4215,6 +4696,16 @@ function cmdResume(options) {
       console.error(`Error: Run state "${state.runId}" contains a legacy Step 4 execution with only { tasksPrepared } and no task evidence records. Resuming legacy run states is unsupported. Please start a new run.`);
       return 1;
     }
+  }
+
+  if (options.turbo && runModeOf(state) !== 'turbo') {
+    console.error(`[sdw-run resume] Blocked: --turbo conflicts with the recorded mode "${runModeOf(state)}" for run "${state.runId}"; modes lock at creation. Start a new turbo run with --new-run instead.`);
+    return 1;
+  }
+
+  if (options.fullTests === true && !recordedVerificationOf(state).fullTests) {
+    console.error(`[sdw-run resume] Blocked: --full-tests conflicts with the recorded fullTests override false for run "${state.runId}"; the override locks at creation. Start a new run with --new-run instead.`);
+    return 1;
   }
 
   let resumptionStep = stateManager.getResumptionStep(state);
@@ -4325,7 +4816,7 @@ function cmdResume(options) {
     // All tasks completed. Execute build and test verification gates (AC20)
     const config = loadProjectConfig(targetRoot, options);
     console.log(`[sdw-run resume] All ${dagTasks.length} DAG task(s) completed. Running verification gates...`);
-    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug });
+    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit });
     // runVerificationGates records failures through stateManager.recordError, which reloads and
     // writes the state file. Reload before assigning gates so the map is not discarded.
     state = stateManager.loadRunState(targetRoot, state.runId) || state;
@@ -4583,6 +5074,11 @@ function cmdScoreSubmit(options) {
     return 1;
   }
 
+  if (isTurboRun(state)) {
+    console.error(`[sdw-run score submit] Refused: run "${state.runId}" is a turbo run; Step 5 (judge scoring) was skipped by explicit choice, so no verdict applies.`);
+    return 1;
+  }
+
   if (!options.verdictPath) {
     console.error('Error: Verdict path is required (--verdict <path>).');
     return 1;
@@ -4740,6 +5236,11 @@ function cmdReviewSubmit(options) {
     return 1;
   }
 
+  if (isTurboRun(state)) {
+    console.error(`[sdw-run review submit] Refused: run "${state.runId}" is a turbo run; Step 7 (local code review) was skipped by explicit choice and review is delegated to CI, so no report applies.`);
+    return 1;
+  }
+
   const reportPath = options.reportPath || options.verdictPath || options.evidencePath;
   if (!reportPath) {
     console.error('Error: Report path is required (--report <path>).');
@@ -4888,6 +5389,7 @@ function cmdReviewSubmit(options) {
     instructions,
     traps,
     testPatterns: config.implementation && config.implementation.testPatterns,
+    projectContext: buildProjectContextSection(targetRoot, [state.specSlug, ...(fixerEnvelope.targetFiles || []), ...((validation.data && validation.data.findings) || []).map(f => f.file)].join(' ')),
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
@@ -5333,6 +5835,8 @@ Options:
   --feature-branch       Force feature branch creation
   --skip-review          Skip code review step
   --skip-pr              Skip pull request preparation step
+  --turbo                Turbo short path: skip Steps 3 (DAG), 5 (judge), 7 (local review); Step 8 retained (run/resume)
+  --full-tests           Force the full test suite at the Step 4 gate for this run; recorded in run state and locked on resume (run/resume)
   --force                Override quality gates or allow execution on archived specs
   --allow-archived       Permit execution of specs marked archived in index.specs.md
   --second-pass          Refine an already implemented spec (alias: --refine):
@@ -5346,6 +5850,7 @@ Options:
 const RETIRED_INVOCATION = /^(?:sdw[-_]?orch|orch|sdw[-_]?orchestrator)$/i;
 
 function main() {
+  assertNodeVersion();
   const args = process.argv.slice(2);
   const options = parseArgs(args);
 
@@ -5423,6 +5928,7 @@ module.exports = {
   cmdStatus,
   cmdTaskNext,
   dispatchNextTask,
+  buildProjectContextSection,
   cmdTaskAbandon,
   cmdTaskFinish,
   cmdScoreSubmit,
@@ -5447,5 +5953,11 @@ module.exports = {
   getStatusFiles,
   snapshotStats,
   diffSinceSnapshot,
-  resolveSkillScript
+  resolveSkillScript,
+  runModeOf,
+  isTurboRun,
+  turboGuardrailVerdict,
+  TURBO_AC_LIMIT,
+  TURBO_FILE_LIMIT,
+  TURBO_DISCLOSURE
 };

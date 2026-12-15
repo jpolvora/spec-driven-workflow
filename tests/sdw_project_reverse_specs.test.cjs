@@ -1,0 +1,356 @@
+'use strict';
+
+// Spec 00135: experimental reverse-specs generated only from the constitution.
+// AC1 bundle-only reading; AC2 output fence/refusal/--force; AC3 router order
+// plus architecture first; AC4 authoring-valid self-contained specs; AC5
+// binding contracts vs replaceable stack; AC6 gaps/broken links/missing
+// router; AC7 disabled no-op and no delivery-hook invocation; AC8 round trip
+// with originals removed; AC9 atomic inside-root writes and sdw-spec scanner
+// exclusion. Tests drive sdw_project.cjs as a black box on temp projects.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const PROJECT_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-project', 'scripts', 'sdw_project.cjs');
+const VALIDATE_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-spec', 'scripts', 'validate_spec.cjs');
+const SHIP_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-ship-pr', 'scripts', 'sdw_ship_pr.cjs');
+
+function makeProject(t, { enabled = true, splitLines = 300, label = 'rs' } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-reverse-135-${label}-`));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    specsDir: '{projectRoot}/.sdw/specs',
+    constitution: { enabled, splitLines }
+  }, null, 2) + '\n', 'utf8');
+  return { root, specsDir, areasDir: path.join(specsDir, 'constitution'), outDir: path.join(specsDir, 'constitution', 'reverse-specs') };
+}
+
+function writeFile(file, content) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content, 'utf8');
+}
+
+function output(proc) { return `${proc.stdout || ''}${proc.stderr || ''}`; }
+
+function runReverse(root, args = []) {
+  return spawnSync(process.execPath, [PROJECT_SCRIPT, 'reverse-specs', '--root', root, ...args], { cwd: root, encoding: 'utf8' });
+}
+
+function runProject(root, subcommand, args = []) {
+  return spawnSync(process.execPath, [PROJECT_SCRIPT, subcommand, '--root', root, ...args], { cwd: root, encoding: 'utf8' });
+}
+
+function hashFile(file) {
+  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+}
+
+function listOut(outDir) {
+  if (!fs.existsSync(outDir)) return [];
+  return fs.readdirSync(outDir).sort();
+}
+
+function validateGenerated(file) {
+  return spawnSync(process.execPath, [VALIDATE_SCRIPT, '--mode=authoring', file], { encoding: 'utf8' });
+}
+
+function assertAllValid(outDir) {
+  const files = listOut(outDir);
+  assert.ok(files.length > 0, 'reverse-specs output is non-empty');
+  for (const name of files) {
+    const result = validateGenerated(path.join(outDir, name));
+    assert.equal(result.status, 0, `${name} passes authoring validation: ${output(result)}`);
+    const content = fs.readFileSync(path.join(outDir, name), 'utf8');
+    assert.ok(!/\b\d{5}-[a-z0-9-]+\.md\b/i.test(content), `${name} carries no original spec filename reference`);
+    assert.ok(!content.includes('index.specs.md'), `${name} carries no registry reference`);
+  }
+  return files;
+}
+
+function writeInlineBundle(specsDir, { architecture = true } = {}) {
+  const archSection = architecture
+    ? `## Project architecture
+
+- The system shall expose the alpha CLI surface as a binding observable contract.
+- Current stack choice: Node.js CommonJS modules; this current stack is replaceable by an equivalent stack.
+
+`
+    : '';
+  writeFile(path.join(specsDir, 'constitution.md'), `# Product Constitution — fixture
+<!-- sdw-constitution:managed -->
+- Updated: 2026-12-15 · Specs folded: 1 · Areas: 1
+
+## Project summary
+
+Fixture product summary.
+
+${archSection}## Areas
+
+### beta-area
+
+Current beta behavior keeps records ready for export.
+
+#### Requirements
+
+- The system shall export beta records nightly.
+
+#### Acceptance criteria
+
+- AC1: The system shall finish beta exports with marker BETA_EXPORT_DONE.
+
+#### Architecture & stack
+
+- Binding observable contracts: the beta file format stays observable; the current stack choice is replaceable.
+
+<!-- /sdw-constitution:managed -->
+`);
+}
+
+function writeSplitBundle(specsDir, areasDir) {
+  writeFile(path.join(specsDir, 'constitution.md'), `# Product Constitution — fixture
+<!-- sdw-constitution:managed -->
+- Updated: 2026-12-15 · Specs folded: 2 · Areas: 2
+
+## Project architecture
+
+- Binding observable contracts: CLI surface and exit codes stay observable on a rebuild.
+- Current stack choice: Node.js CommonJS modules; this current stack is replaceable by an equivalent stack.
+
+## Areas
+
+| Area | Summary | Specs | Details |
+|---|---|---|---|
+| beta-area | Beta keeps records ready. | 1 | [area-beta-area.md](constitution/area-beta-area.md) |
+| alpha-area | Alpha stores records. | 1 | [area-alpha-area.md](constitution/area-alpha-area.md) |
+
+## Implemented specs
+
+| Order | Prefix | Slug | Title | Area |
+|---|---|---|---|---|
+| 1 | 00001 | 00001-origin | Origin | alpha-area |
+<!-- /sdw-constitution:managed -->
+`);
+  writeFile(path.join(areasDir, 'area-beta-area.md'), `# Area — beta-area
+<!-- sdw-constitution:managed area:beta-area -->
+## Current state
+
+Beta keeps records ready for nightly export.
+
+## Requirements
+
+- The system shall export beta records nightly.
+
+## Acceptance criteria
+
+- AC1: The system shall finish beta exports with marker BETA_EXPORT_DONE.
+<!-- /sdw-constitution:managed -->
+`);
+  writeFile(path.join(areasDir, 'area-alpha-area.md'), `# Area — alpha-area
+<!-- sdw-constitution:managed area:alpha-area -->
+## Current state
+
+Alpha stores records atomically before acknowledging success.
+
+## Requirements
+
+- The system shall store alpha records atomically.
+
+## Acceptance criteria
+
+- AC1: The system shall acknowledge alpha saves only after persistence.
+<!-- /sdw-constitution:managed -->
+`);
+}
+
+test('AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording', (t) => {
+  const { root, specsDir, areasDir, outDir } = makeProject(t, { splitLines: 10, label: 'roundtrip' });
+  const specBody = (labelWord, marker, date) => `## Summary
+
+Alpha save button behavior for the store.
+
+## Description
+
+- Requirement REQ_SAVE_LABEL: The system shall label the save button ${labelWord} and submit on click.
+
+## Acceptance Criteria
+
+- AC1: The system shall show the save button label with marker ${marker}.
+
+## Architecture & Stack
+
+- The current stack choice is Node.js CommonJS and is replaceable by an equivalent stack.
+
+## Notes
+
+- Area: alpha-store
+`;
+  const writeSpec = (prefix, suffix, title, body, specDate) => {
+    const slug = `${prefix}-${suffix}`;
+    writeFile(path.join(specsDir, `${slug}.md`), `---\nid: "${prefix}"\nslug: ${slug}\ntitle: ${JSON.stringify(title)}\nsource: local\nstatus: implemented\nspecDate: ${specDate}\n---\n\n# Specification — ${title}\n\n${body}\n`);
+    return { prefix, slug, title, specDate };
+  };
+  const first = writeSpec('00001', 'alpha-save-old', 'Alpha save old', specBody('Gravar', 'SAVE_OLD_MARKER', '2026-01-01'), '2026-01-01');
+  const second = writeSpec('00002', 'alpha-save-new', 'Alpha save new', specBody('Armazenar', 'SAVE_NEW_MARKER', '2026-02-01'), '2026-02-01');
+  const rows = [first, second].map((r) => `| ${r.prefix} | ${r.slug} | ${r.title} | completed | medium | local | ${r.specDate} | PASS | - |`).join('\n');
+  writeFile(path.join(specsDir, 'index.specs.md'), `# Specification Index\n\n## Specifications\n\n| Prefix | Slug | Title | Status | Priority | Source | Spec Date | Validation | Archival Date |\n|---|---|---|---|---|---|---|---|---|\n${rows}\n`);
+  writeFile(path.join(root, 'src', 'alpha.cjs'), `'use strict';\nmodule.exports = {};\n`);
+
+  const boot = runProject(root, 'bootstrap');
+  assert.equal(boot.status, 0, `bootstrap exits 0: ${output(boot)}`);
+  assert.ok(fs.existsSync(path.join(areasDir, 'area-alpha-store.md')), 'enriched bootstrap writes the split area file');
+
+  // Remove originals and product code; the constitution bundle alone remains.
+  for (const name of fs.readdirSync(specsDir)) {
+    if (name.endsWith('.md') && name !== 'constitution.md') fs.rmSync(path.join(specsDir, name), { force: true });
+  }
+  fs.rmSync(path.join(root, 'src'), { recursive: true, force: true });
+
+  const result = runReverse(root);
+  assert.equal(result.status, 0, `reverse-specs exits 0 from the bundle alone: ${output(result)}`);
+  const files = assertAllValid(outDir);
+  assert.deepEqual(files, ['00001-project-architecture.md', '00002-alpha-store.md']);
+  const areaContent = fs.readFileSync(path.join(outDir, '00002-alpha-store.md'), 'utf8');
+  assert.ok(areaContent.includes('Armazenar'), 'current wording survives');
+  assert.ok(!areaContent.includes('Gravar'), 'superseded wording is absent');
+  assert.ok(!areaContent.includes('SAVE_OLD_MARKER'), 'superseded marker is absent');
+  assert.ok(areaContent.includes('SAVE_NEW_MARKER'), 'current marker survives');
+  const archContent = fs.readFileSync(path.join(outDir, '00001-project-architecture.md'), 'utf8');
+  const acSection = archContent.split('## Acceptance Criteria')[1].split('## Out of Scope')[0];
+  assert.match(acSection, /binding/i, 'architecture ACs state binding contracts (AC5)');
+  assert.match(acSection, /replaceable/i, 'architecture ACs mark the stack replaceable (AC5)');
+});
+
+test('AC1: only the constitution bundle is read; escaping links are not followed and related in-bundle links are', (t) => {
+  const { root, specsDir, areasDir, outDir } = makeProject(t, { label: 'ac1' });
+  writeSplitBundle(specsDir, areasDir);
+  writeFile(path.join(specsDir, 'poison-outside.md'), 'SECRET_POISON_MARKER_ORIGINAL\n');
+  writeFile(path.join(specsDir, '00099-poison-origin.md'), '---\nid: "00099"\nslug: 00099-poison-origin\ntitle: "Poison origin"\nsource: local\nstatus: implemented\nspecDate: 2026-01-01\n---\n\nSECRET_POISON_MARKER_ORIGINAL\n');
+  writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'fixture', engines: { node: 'SECRET_POISON_MARKER_PKG' } }));
+  writeFile(path.join(root, 'src', 'product.cjs'), `'use strict';\n// SECRET_POISON_MARKER_CODE\n`);
+  // Alpha area links outside the constitution (poison) and to a related in-bundle file.
+  const alphaFile = path.join(areasDir, 'area-alpha-area.md');
+  fs.appendFileSync(alphaFile, `\n## Related detail\n\n- See [outside](../poison-outside.md) and [notes](related-notes.md).\n`);
+  writeFile(path.join(areasDir, 'related-notes.md'), `# Related notes\n\n## Requirements\n\n- The system shall keep the RELATED_IN_BUNDLE_MARKER note.\n`);
+
+  const result = runReverse(root);
+  assert.equal(result.status, 0, `reverse-specs exits 0: ${output(result)}`);
+  assert.match(output(result), /escapes the constitution directory/, 'escaping link is reported');
+  const files = assertAllValid(outDir);
+  const combined = files.map((f) => fs.readFileSync(path.join(outDir, f), 'utf8')).join('\n');
+  assert.ok(!combined.includes('SECRET_POISON'), 'no original spec, registry, package, or code content is read');
+  assert.ok(combined.includes('RELATED_IN_BUNDLE_MARKER'), 'related in-bundle linked file is followed');
+  assert.ok(combined.includes('BETA_EXPORT_DONE'), 'split area content converts');
+});
+
+test('AC3 inline mode: one spec per area in router order, architecture first only when present', (t) => {
+  const withArch = makeProject(t, { label: 'ac3-arch' });
+  writeInlineBundle(withArch.specsDir, { architecture: true });
+  let result = runReverse(withArch.root);
+  assert.equal(result.status, 0, output(result));
+  assert.deepEqual(assertAllValid(withArch.outDir), ['00001-project-architecture.md', '00002-beta-area.md']);
+  const archContent = fs.readFileSync(path.join(withArch.outDir, '00001-project-architecture.md'), 'utf8');
+  assert.ok(!archContent.includes('current-state detail for this area is missing'), 'architecture bullets alone do not raise a false current-state gap');
+
+  const noArch = makeProject(t, { label: 'ac3-noarch' });
+  writeInlineBundle(noArch.specsDir, { architecture: false });
+  result = runReverse(noArch.root);
+  assert.equal(result.status, 0, output(result));
+  assert.deepEqual(assertAllValid(noArch.outDir), ['00001-beta-area.md']);
+});
+
+test('AC2: non-empty output refuses without --force untouched; --force replaces the whole directory; originals and registry untouched', (t) => {
+  const { root, specsDir, outDir } = makeProject(t, { label: 'ac2' });
+  writeInlineBundle(specsDir);
+  const original = path.join(specsDir, '00001-origin.md');
+  const registry = path.join(specsDir, 'index.specs.md');
+  writeFile(original, 'original spec hash guard\n');
+  writeFile(registry, 'registry hash guard\n');
+  const beforeOriginal = hashFile(original);
+  const beforeRegistry = hashFile(registry);
+  writeFile(path.join(outDir, 'sentinel.txt'), 'sentinel\n');
+  const beforeSentinel = hashFile(path.join(outDir, 'sentinel.txt'));
+
+  let result = runReverse(root);
+  assert.equal(result.status, 1, 'refusal exits non-zero');
+  assert.equal(hashFile(path.join(outDir, 'sentinel.txt')), beforeSentinel, 'sentinel untouched after refusal');
+  assert.deepEqual(listOut(outDir), ['sentinel.txt']);
+
+  result = runReverse(root, ['--force']);
+  assert.equal(result.status, 0, `forced run exits 0: ${output(result)}`);
+  assert.ok(!fs.existsSync(path.join(outDir, 'sentinel.txt')), '--force replaces the whole directory');
+  assert.deepEqual(assertAllValid(outDir), ['00001-project-architecture.md', '00002-beta-area.md']);
+  assert.equal(hashFile(original), beforeOriginal, 'original spec untouched');
+  assert.equal(hashFile(registry), beforeRegistry, 'registry untouched');
+  const areasDir = path.join(specsDir, 'constitution');
+  assert.ok(!fs.readdirSync(areasDir).some((n) => n.startsWith('.reverse-specs-')), 'no staging or backup directories remain (AC9)');
+});
+
+test('AC6: broken area link is reported, marked as a gap, and remaining areas still convert', (t) => {
+  const { root, specsDir, areasDir, outDir } = makeProject(t, { label: 'ac6-broken' });
+  writeSplitBundle(specsDir, areasDir);
+  fs.rmSync(path.join(areasDir, 'area-beta-area.md'));
+  const result = runReverse(root, ['--json']);
+  assert.equal(result.status, 0, `broken link degrades, not fails: ${output(result)}`);
+  const parsed = JSON.parse(result.stdout);
+  assert.ok(parsed.gaps.some((g) => g.includes('could not be read')), 'JSON reports the broken-link gap');
+  const files = assertAllValid(outDir);
+  assert.deepEqual(files, ['00001-project-architecture.md', '00002-beta-area.md', '00003-alpha-area.md']);
+  const beta = fs.readFileSync(path.join(outDir, '00002-beta-area.md'), 'utf8');
+  assert.match(beta, /Gap:/, 'gap is marked in the output');
+  assert.match(beta, /could not be read/, 'gap names the unreadable link');
+  assert.ok(beta.includes('Beta keeps records ready'), 'router summary still carries into the broken area spec');
+  assert.ok(fs.readFileSync(path.join(outDir, '00003-alpha-area.md'), 'utf8').includes('Alpha stores records atomically'));
+});
+
+test('AC6: missing detail is marked as a gap and summary-only bundles still convert', (t) => {
+  const { root, specsDir, areasDir, outDir } = makeProject(t, { label: 'ac6-gap' });
+  writeSplitBundle(specsDir, areasDir);
+  writeFile(path.join(areasDir, 'area-alpha-area.md'), `# Area — alpha-area\n\n## Current state\n\nAlpha summary-only current state.\n`);
+  const result = runReverse(root);
+  assert.equal(result.status, 0, output(result));
+  const files = assertAllValid(outDir);
+  const alpha = fs.readFileSync(path.join(outDir, files.find((f) => f.includes('alpha'))), 'utf8');
+  assert.match(alpha, /structured requirement detail for this area is missing/, 'missing detail gap is marked');
+  assert.ok(alpha.includes('Alpha summary-only current state'), 'readable remainder carried over');
+});
+
+test('AC6: missing or unreadable router fails non-zero and writes nothing, even with --force', (t) => {
+  const { root, specsDir, outDir } = makeProject(t, { label: 'ac6-router' });
+  writeFile(path.join(outDir, 'sentinel.txt'), 'sentinel\n');
+  const before = hashFile(path.join(outDir, 'sentinel.txt'));
+  for (const args of [[], ['--force']]) {
+    const result = runReverse(root, args);
+    assert.equal(result.status, 1, `missing router exits non-zero for args ${args.join(' ') || '(none)'}`);
+    assert.equal(hashFile(path.join(outDir, 'sentinel.txt')), before, 'previous output untouched');
+  }
+  assert.ok(!fs.readdirSync(path.join(specsDir, 'constitution')).some((n) => n.startsWith('.reverse-specs-')), 'no staging leftovers');
+});
+
+test('AC7: disabled constitution exits 0 writing nothing and no delivery hook invokes reverse-specs', (t) => {
+  const { root, specsDir, outDir } = makeProject(t, { enabled: false, label: 'ac7' });
+  const result = runReverse(root);
+  assert.equal(result.status, 0, `disabled exits 0: ${output(result)}`);
+  assert.ok(!fs.existsSync(outDir), 'disabled writes no output directory');
+  assert.ok(!fs.existsSync(path.join(specsDir, 'constitution')), 'disabled creates no areas directory');
+  const shipSource = fs.readFileSync(SHIP_SCRIPT, 'utf8');
+  assert.ok(!shipSource.includes('reverse-specs'), 'ship/delivery script never invokes reverse-specs');
+});
+
+test('AC9: sdw-spec scanners never mistake reverse-specs output for real specifications', (t) => {
+  const { root, specsDir, outDir } = makeProject(t, { label: 'ac9' });
+  writeInlineBundle(specsDir);
+  const result = runReverse(root);
+  assert.equal(result.status, 0, output(result));
+  assertAllValid(outDir);
+  const { scanSpecsDir } = require(path.join(REPO_ROOT, 'skills', 'sdw-spec', 'scripts', 'spec_index.cjs'));
+  const entries = scanSpecsDir({ root });
+  assert.ok(!entries.some((e) => String(e.slug || '').includes('beta-area') || String(e.filename || '').includes('reverse-specs')), 'scanner ignores reverse-specs files');
+  assert.ok(entries.every((e) => !String(e.filename || '').includes('constitution')), 'scanner sees no constitution subtree files');
+});

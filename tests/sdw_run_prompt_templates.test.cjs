@@ -73,7 +73,7 @@ test('AC3: implementation prompt hash matches the pre-refactor golden', () => {
     // pin stays byte-exact everywhere else. The pin assertion inlines the
     // normalization call so the AC3 audit below can verify it syntactically.
     const raw = renderGoldenImplementationPrompt(base);
-    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), '2d10e0f4d1dcd1c48dc37a05af5903118f3187732f49ee20d1b4fb1de104a198');
+    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), '5cd3cc41c0996501ac24358e5bb0956aa82e2487eef5d3330fdb38603f811c8e');
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -111,7 +111,7 @@ test('AC3: fixer prompt hash matches the pre-refactor golden', () => {
     }],
     targetFiles: ['lib/a.cjs', 'lib/b.cjs']
   });
-  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), '23325273a422bc5dbe8c47b2df58cfc77ac35b7e81f0a7bed4c605453ea1d40b');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), 'f7a4b13f6c362909d59a75ed8043b1222e9043e11cf26a4d65ab66a4952a1649');
 });
 
 test('AC1: template inventory present under skills/sdw-run/templates/', () => {
@@ -179,7 +179,7 @@ test('00130 AC1: the finish-command script path is normalized out of the prompt 
     );
     assert.equal(
       sha256(implementationRunner.normalizePromptPaths(raw)),
-      '2d10e0f4d1dcd1c48dc37a05af5903118f3187732f49ee20d1b4fb1de104a198',
+      '5cd3cc41c0996501ac24358e5bb0956aa82e2487eef5d3330fdb38603f811c8e',
       'the golden pin is computed over the normalized prompt, not the raw checkout-bound bytes'
     );
   } finally {
@@ -545,4 +545,105 @@ test('00130 fenced parity: sandbox prompts embedding clone and source roots norm
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00153 AC2: worker prompts instruct focused checks only. The rendered
+// task prompt (consumer: implementation_runner.renderTaskPrompt over
+// test-discipline.md) and the fixer prompt
+// (consumer: review_evaluator.buildFixerPrompt) must never carry a
+// full-suite-before-reporting obligation.
+// ---------------------------------------------------------------------------
+
+function render00153RolePrompt(base, role) {
+  const root = path.join(base, `role-${role}`);
+  fs.mkdirSync(path.join(root, 'lib'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'lib', 'a.cjs'), "'use strict';\n");
+  const rendered = implementationRunner.renderTaskPrompt({
+    targetRoot: root,
+    stateDir: path.join(base, `state-${role}`),
+    specSlug: '00153-prompts',
+    runId: 'run-00153-prompts',
+    specPath: '.sdw/specs/00153-affected-file-test-selection-completion-.md',
+    enableTestingFeatures: true,
+    task: {
+      id: 'task-1-test',
+      role,
+      title: 'Author the tests',
+      description: 'Write focused failing tests for the assigned criteria.',
+      coveredAcs: ['AC1', 'AC2'],
+      dependencies: [],
+      targetFiles: role === 'test_author' ? ['tests/a.test.cjs'] : ['lib/a.cjs']
+    },
+    specAcs: ACS,
+    taskStates: {}
+  });
+  return fs.readFileSync(rendered.promptFileAbs, 'utf8');
+}
+
+test('00153 AC2: implementation task prompt instructs focused checks with no full-suite-before-reporting', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-153-impl-'));
+  try {
+    const prompt = render00153RolePrompt(base, 'implementation');
+    assert.match(prompt, /focused check/i, 'task prompt must instruct focused checks for touched files');
+    assert.doesNotMatch(prompt, /run the full suite once/i, 'task prompt must not obligate a full-suite run');
+    assert.doesNotMatch(prompt, /before reporting/i, 'task prompt must not gate reporting on a full-suite run');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('00153 AC2: test-author task prompt instructs focused checks with no full-suite-before-reporting', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-153-testauth-'));
+  try {
+    const prompt = render00153RolePrompt(base, 'test_author');
+    assert.match(prompt, /focused check/i, 'test-author prompt must instruct focused checks for touched files');
+    assert.doesNotMatch(prompt, /run the full suite once/i, 'test-author prompt must not obligate a full-suite run');
+    assert.doesNotMatch(prompt, /before reporting/i, 'test-author prompt must not gate reporting on a full-suite run');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('00153 AC2: test-discipline.md template carries no full-suite obligation', () => {
+  const template = fs.readFileSync(path.join(SKILL_DIR, 'templates', 'test-discipline.md'), 'utf8');
+  assert.match(template, /focused check/i, 'template must keep the focused-check instruction');
+  assert.doesNotMatch(template, /run the full suite once/i, 'template must not obligate a full-suite run');
+  assert.doesNotMatch(template, /before reporting/i, 'template must not gate reporting on a full-suite run');
+});
+
+test('00153 AC2: fixer prompt instructs focused checks only', () => {
+  const prompt = reviewEvaluator.buildFixerPrompt({
+    slug: '00153-fixer',
+    runId: 'run-00153-fixer',
+    iteration: 1,
+    skillsRoot: 'skills',
+    instructions: '# Project Instructions\n- Keep the fix surgical\n',
+    traps: [],
+    findings: [{
+      id: 'CR-001',
+      defectClass: 'missing-check',
+      file: 'lib/a.cjs',
+      line: 10,
+      evidence: 'Guard missing on empty input.',
+      suggestedFix: '- old\n+ new',
+      otherLocations: [],
+      severity: 'warning'
+    }],
+    targetFiles: ['lib/a.cjs']
+  });
+  assert.match(prompt, /focused check/i, 'fixer prompt must instruct focused checks for touched files');
+  assert.doesNotMatch(prompt, /run the full suite once/i, 'fixer prompt must not obligate a full-suite run');
+  assert.doesNotMatch(prompt, /before reporting/i, 'fixer prompt must not gate reporting on a full-suite run');
+});
+
+test('00153 AC2: orchestrator_protocol.md describes gate-side selection without worker full-suite runs', () => {
+  const protocol = fs.readFileSync(path.join(SKILL_DIR, 'references', 'orchestrator_protocol.md'), 'utf8');
+  assert.doesNotMatch(protocol, /before reporting/i, 'protocol must not gate worker reporting on a full-suite run');
+  assert.doesNotMatch(
+    protocol,
+    /runs the full suite once at the gates/i,
+    'protocol must not state that during-run gates run the full suite'
+  );
+  assert.ok(protocol.includes('affected'), 'protocol must describe the affected selection vocabulary');
 });

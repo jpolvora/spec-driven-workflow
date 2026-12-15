@@ -22,7 +22,7 @@
   },
   "scmCodeReviewEnabled": true,
   "pushDelivery": true,
-  "autoCleanUpFeatureBranchesAfterMergedPR": false,
+  "autoCleanUpFeatureBranchesAfterMergedPR": true,
   "automation": {
     "autoShip": true,
     "autoMerge": true
@@ -41,6 +41,7 @@
   "autoResolveGaps": true,
   "securityChecksEnabled": true,
   "useWorktrees": false,
+  "turboBatch": "auto",
   "useFeatureBranches": true,
   "branching": {
     "strategy": "gitflow",
@@ -75,6 +76,8 @@
   "verification": {
     "buildCommand": null,
     "testCommand": "npm test",
+    "testScope": "affected",
+    "affectedTestCommand": "node --test {files}",
     "timeoutMs": 600000
   },
   "requiredBuild": false,
@@ -86,44 +89,45 @@
   "maxPreemptions": 10,
   "llmConfig": {
     "orch": {
-      "model": "opencode-go/muse-ember-1.1-free",
+      "model": "current",
       "effort": "high"
     },
     "refine": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "max"
+      "model": "opencode-go/subq-savant-1.4-free",
+      "effort": "medium"
     },
     "implement": {
       "model": "opencode-go/muse-ember-1.1-free",
-      "effort": "xhigh"
+      "effort": "max"
     },
     "test": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "high"
+      "model": "opencode-go/hy4-flash",
+      "effort": "default"
     },
     "fixer": {
       "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "high"
+      "effort": "medium"
     },
     "reviewer": {
       "model": "opencode-go/muse-spark-1.3-contributor",
-      "effort": "high"
+      "effort": "default"
     },
     "judge": {
       "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "high"
+      "effort": "default"
     },
     "ship": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "opencode-go/beam-contributor",
       "effort": "default"
     },
     "retro": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "default"
+      "model": "opencode-go/muse-spark-1.3-contributor",
+      "effort": "xhigh"
     }
   },
   "availableModels": [
     "opencode-go/beam-contributor",
+    "opencode-go/claude-haiku-5-5",
     "opencode-go/deepseek-v4.1-flash",
     "opencode-go/glm-5.3-flash",
     "opencode-go/gpt-6-luna",
@@ -147,7 +151,9 @@
     "backends": {
       "wsMemo": true,
       "traps": true,
-      "files": false
+      "files": false,
+      "constitution": true,
+      "history": true
     }
   },
   "harness": {

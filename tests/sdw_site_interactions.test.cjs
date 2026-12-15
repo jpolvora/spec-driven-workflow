@@ -431,3 +431,36 @@ test('AC15: running the generator twice on unchanged fixture inputs produces byt
     `generator output must be byte-identical across two runs on unchanged inputs (first ${firstBytes.length} bytes, second ${secondBytes.length} bytes)`
   );
 });
+
+test('00153 site: generated index carries the affected-during-run claim', () => {
+  const index = readRequired(indexPath, 'docs/index.html');
+  assert.match(index, /affected/i, 'the generated site must describe the affected-during-run behavior');
+  assert.ok(index.includes('--full-tests'), 'the generated site must document the --full-tests override');
+});
+
+// ---------------------------------------------------------------------------
+// 00155-task-2-test (split 00145-b, Task 2): AC6 regeneration mechanism.
+// Guard: the generator (not a hand edit) is what embeds skill text into the
+// island, proven by mutating the sdw-config description on a fixture tree
+// and observing the token in the regenerated island. Passes now; it pins
+// the `node scripts/build-site.cjs` (never hand-edit) + site-tests gate the
+// implementer must run when skill descriptions change.
+// ---------------------------------------------------------------------------
+
+test('00155 AC6: generator run on a tmp fixture embeds a mutated sdw-config description in the island (regen, not hand-edit)', (t) => {
+  const token = 'fixture-island-token-00155-autoload';
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-config', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      const marked = `${original}\n${token}\n`;
+      assert.ok(marked !== original, 'fixture must mark the sdw-config body with a unique token');
+      fs.writeFileSync(skillPath, marked, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  const island = parseSkillsData(generated, 'fixture docs/index.html');
+  assert.ok(island['sdw-config'].includes(token), 'fixture island must embed the mutated sdw-config token, proving build-time regeneration');
+});

@@ -1,0 +1,274 @@
+'use strict';
+
+// Round-1 regression tests for review findings CR-001..CR-004
+// (spec 00152-affected-file-test-selection-foundation-, step-7 review round 1).
+// Each test reproduces its finding's probe and pins the fixed behavior.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { execSync } = require('child_process');
+const Module = require('module');
+
+const selector = require('../skills/sdw-run/scripts/test_selection.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
+const sandbox = require('../skills/sdw-run/scripts/sandbox.cjs');
+
+function setupAffectedRepo() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-r1-affected-'));
+  execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git config user.name "SDW Tester"', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git config user.email "tester@sdw.org"', { cwd: tmpDir, stdio: 'ignore' });
+  fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'src', 'alpha.cjs'), 'module.exports = { alpha: () => 1 };\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'src', 'beta.cjs'), 'module.exports = { beta: () => 2 };\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'src', 'gamma.cjs'), 'module.exports = { gamma: () => 3 };\n', 'utf8');
+  for (const n of ['alpha', 'beta', 'gamma']) {
+    fs.writeFileSync(path.join(tmpDir, 'tests', `${n}.test.cjs`), `require('../src/${n}.cjs');\n`, 'utf8');
+  }
+  execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git commit -m "baseline"', { cwd: tmpDir, stdio: 'ignore' });
+  return tmpDir;
+}
+
+// CR-001: a committed run delta (task checkpoint) must be visible to Step 4
+// selection when the run base commit is supplied; the affected gate must run
+// the covering test instead of passing an empty {files} list.
+test('CR-001: committed run delta is visible to selection via baseCommit', () => {
+  const repoRoot = setupAffectedRepo();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-r1-cr001-'));
+  try {
+    const baseCommit = execSync('git rev-parse HEAD', { cwd: repoRoot, encoding: 'utf8' }).trim();
+    // Simulate a task checkpoint: modify a production file and commit it.
+    fs.writeFileSync(path.join(repoRoot, 'src', 'alpha.cjs'), 'module.exports = { alpha: () => 2 };\n', 'utf8');
+    execSync('git add -A', { cwd: repoRoot, stdio: 'ignore' });
+    execSync('git commit -m "checkpoint task"', { cwd: repoRoot, stdio: 'ignore' });
+
+    assert.deepStrictEqual(selector.computeChangedFiles(repoRoot), [], 'uncommitted delta is empty after the checkpoint commit');
+    const committed = selector.computeChangedFiles(repoRoot, { baseCommit });
+    assert.ok(committed.includes('src/alpha.cjs'), 'committed delta must be visible with baseCommit');
+
+    const sel = selector.selectAffectedTests({ root: repoRoot, changed: [], baseCommit });
+    assert.strictEqual(sel.mode, 'affected', 'committed delta must select, not widen');
+    assert.ok(sel.selected.some(s => s.file.includes('alpha.test.cjs')), 'selection must cover the committed change');
+
+    const fullMarker = path.join(scratch, 'full.marker');
+    const affectedMarker = path.join(scratch, 'affected.marker');
+    const recorder = path.join(repoRoot, 'affected_recorder.cjs');
+    fs.writeFileSync(recorder, 'const fs = require(\'fs\');\nfs.appendFileSync(' + JSON.stringify(affectedMarker) + ', process.argv.slice(2).join(\' \') + \'\\n\');\n', 'utf8');
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      verification: {
+        testCommand: `node -e "require('fs').writeFileSync('${fullMarker}', 'full')"`,
+        testScope: 'affected',
+        affectedTestCommand: `node ${JSON.stringify(recorder)} {files}`
+      }
+    };
+    const res = sdwRun.runVerificationGates(repoRoot, config, { runAllTests: true, baseCommit });
+    assert.strictEqual(res.passed, true);
+    assert.strictEqual(res.gates.test.status, 'passed');
+    const got = fs.existsSync(affectedMarker) ? fs.readFileSync(affectedMarker, 'utf8') : '';
+    assert.ok(got.includes('alpha.test.cjs'), `affected command must run the covering test, got: ${JSON.stringify(got)}`);
+    assert.ok(got.trim().length > 0, 'affected command must not run with an empty file list');
+    assert.ok(!fs.existsSync(fullMarker), 'narrow committed delta must not run the full suite');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+function setupShipRepo() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-r1-ship-'));
+  execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git config user.name "SDW Tester"', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git config user.email "tester@sdw.org"', { cwd: tmpDir, stdio: 'ignore' });
+  fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, '.sdw'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'src', 'alpha.cjs'), 'module.exports = { alpha: () => 1 };\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'tests', 'alpha.test.cjs'), "require('../src/alpha.cjs');\n", 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'tests', 'beta.test.cjs'), 'void 0;\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'tests', 'gamma.test.cjs'), 'void 0;\n', 'utf8');
+  execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git commit -m "affected fixture"', { cwd: tmpDir, stdio: 'ignore' });
+  return tmpDir;
+}
+
+function shipConfig() {
+  return {
+    scmProvider: 'github',
+    baseBranch: 'master',
+    pushDelivery: false,
+    scmCodeReviewEnabled: true,
+    requiredBuild: false,
+    runAllTests: true,
+    enableTestingFeatures: true,
+    securityChecksEnabled: false,
+    verification: {
+      testCommand: 'npm test',
+      testScope: 'affected',
+      affectedTestCommand: 'node affected_check.cjs {files}'
+    }
+  };
+}
+
+function shipExecutor(executed, fixMarker) {
+  return (cmd) => {
+    executed.push(cmd);
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    if (cmd.includes('gh pr list')) {
+      return JSON.stringify([{ number: 42, url: 'https://github.com/fake-owner/fake-repo/pull/42', headRefName: 'develop', baseRefName: 'master' }]);
+    }
+    if (cmd.includes('pr checks')) return JSON.stringify([{ name: 'ci/test', state: 'fail', bucket: 'fail' }]);
+    if (cmd.includes('node fix_script.cjs')) {
+      fixMarker.applied = true;
+      return '';
+    }
+    if (cmd.includes('git status --porcelain')) return fixMarker.applied ? ' M src/alpha.cjs\0' : '';
+    if (cmd.includes('git diff --name-only')) return '';
+    return '';
+  };
+}
+
+// CR-002: a selector load failure during review-fix verification must fail
+// closed to the full suite with a selector-error fallback, never to an
+// affected command over raw production paths.
+test('CR-002: review-fix selector failure runs the full suite with selector-error', async () => {
+  const tmpDir = setupShipRepo();
+  const executed = [];
+  const fixMarker = { applied: false };
+  const origLoad = Module._load;
+  Module._load = function (request, ...rest) {
+    if (String(request).includes('test_selection.cjs')) throw new Error('forced selector load failure');
+    return origLoad.call(this, request, ...rest);
+  };
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config: shipConfig(),
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      reviewFixCommand: 'node fix_script.cjs'
+    }, shipExecutor(executed, fixMarker));
+    assert.ok(executed.some(c => c === 'npm test'), `selector failure must run the full testCommand, got: ${JSON.stringify(executed)}`);
+    assert.ok(!executed.some(c => c.includes('affected_check.cjs')), `selector failure must not run the affected command, got: ${JSON.stringify(executed)}`);
+    const manifest = report.reviewConvergence && report.reviewConvergence.testSelection;
+    assert.ok(manifest, 'review-fix verification must record a selection manifest');
+    assert.strictEqual(manifest.fallbackReason, 'selector-error');
+  } finally {
+    Module._load = origLoad;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-003: review-fix verification must record the AC1 selection manifest
+// (selected/total/selectorMs/fallbackReason/scope) on the convergence report.
+test('CR-003: review-fix verification records the selection manifest', async () => {
+  const tmpDir = setupShipRepo();
+  const executed = [];
+  const fixMarker = { applied: false };
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config: shipConfig(),
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      reviewFixCommand: 'node fix_script.cjs'
+    }, shipExecutor(executed, fixMarker));
+    assert.ok(executed.some(c => c.includes('affected_check.cjs') && c.includes('alpha.test.cjs')),
+      `narrow fix delta must run the affected command over the covering test, got: ${JSON.stringify(executed)}`);
+    const manifest = report.reviewConvergence && report.reviewConvergence.testSelection;
+    assert.ok(manifest, 'reviewConvergence.testSelection must be recorded');
+    assert.strictEqual(manifest.scope, 'affected');
+    assert.strictEqual(manifest.fallbackReason, null);
+    assert.ok(Array.isArray(manifest.selected) && manifest.selected.length > 0, 'manifest must list the selected tests');
+    assert.ok(manifest.selected.every(s => typeof s.file === 'string' && s.file.length > 0), 'each selection needs a file');
+    assert.strictEqual(typeof manifest.total, 'number');
+    assert.strictEqual(typeof manifest.selectorMs, 'number');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-004: a recorded run-state verification.fullTests override must reach
+// sandbox promotion evaluation, running the full suite instead of affected.
+test('CR-004: sandbox promote honors the run-state fullTests override', () => {
+  const src = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-r1-src-'));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-r1-sbx-'));
+  try {
+    execSync('git init', { cwd: src, stdio: 'ignore' });
+    execSync('git config user.name "SDW Tester"', { cwd: src, stdio: 'ignore' });
+    execSync('git config user.email "tester@sdw.org"', { cwd: src, stdio: 'ignore' });
+    fs.mkdirSync(path.join(src, 'src'), { recursive: true });
+    fs.mkdirSync(path.join(src, 'tests'), { recursive: true });
+    fs.mkdirSync(path.join(src, '.sdw', 'specs'), { recursive: true });
+    fs.writeFileSync(path.join(src, 'src', 'alpha.cjs'), 'module.exports = { alpha: () => 1 };\n', 'utf8');
+    for (const n of ['alpha', 'beta', 'gamma']) {
+      fs.writeFileSync(path.join(src, 'tests', `${n}.test.cjs`), "require('../src/alpha.cjs');\n", 'utf8');
+    }
+    const fullMarker = path.join(scratch, 'full.marker');
+    const affectedMarker = path.join(scratch, 'affected.marker');
+    const judgeScript = path.join(src, 'judge_write.cjs');
+    fs.writeFileSync(judgeScript, 'const fs = require(\'fs\');\nconst f = process.env.SDW_JUDGE_VERDICT;\nfs.writeFileSync(f, JSON.stringify({ score: 10, verdicts: [{ id: \'AC1\', verdict: \'verified\', evidence: \'diff shows change\' }] }));\n', 'utf8');
+    const cfg = {
+      runAllTests: true,
+      enableTestingFeatures: true,
+      requiredBuild: false,
+      scoreMin: 9,
+      verification: {
+        testCommand: `node -e "require('fs').appendFileSync('${fullMarker}', 'full\\n')"`,
+        testScope: 'affected',
+        affectedTestCommand: `node -e "require('fs').appendFileSync('${affectedMarker}', process.argv.slice(2).join(' ') + '\\n')" {files}`
+      },
+      scoring: { judgeMode: 'command', judgeCommand: `node ${JSON.stringify(judgeScript)}` },
+      codeReview: { mode: 'command', command: 'node -e "process.exit(0)"' }
+    };
+    fs.writeFileSync(path.join(src, '.sdw', 'config.json'), JSON.stringify(cfg, null, 2), 'utf8');
+    fs.writeFileSync(path.join(src, '.sdw', 'specs', 'probe-spec.md'), '---\nslug: probe-spec\ntitle: probe\n---\n# probe\n- AC1: thing works\n', 'utf8');
+    fs.writeFileSync(path.join(src, '.gitignore'), '.sdw/state/*\n!.sdw/state/.gitkeep\n.sdw/sandbox/\n.sdw/worktrees/\n', 'utf8');
+    execSync('git add -A', { cwd: src, stdio: 'ignore' });
+    execSync('git commit -m "baseline"', { cwd: src, stdio: 'ignore' });
+
+    const runId = 'run-1-probe-spec';
+    const meta = sandbox.createSandbox({ sourceRoot: src, runId, slug: 'probe-spec', specPath: path.join(src, '.sdw', 'specs', 'probe-spec.md') });
+    const clone = meta.absoluteRoot;
+    fs.writeFileSync(path.join(clone, 'src', 'alpha.cjs'), 'module.exports = { alpha: () => 2 };\n', 'utf8');
+    execSync('git add src/alpha.cjs', { cwd: clone, stdio: 'ignore' });
+    execSync('git commit -m "sandbox work"', { cwd: clone, stdio: 'ignore' });
+    const stateDir = path.join(clone, '.sdw', 'state');
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify({
+      runId,
+      specSlug: 'probe-spec',
+      status: 'completed',
+      baseCommit: meta.baseCommit,
+      score: 10,
+      verification: { fullTests: true },
+      steps: {
+        4: { status: 'completed', tasks: { 'task-1': { status: 'completed' } }, gates: { test: { status: 'passed' } } },
+        5: { status: 'completed' },
+        7: { status: 'completed', output: { passed: true, blockingCount: 0, findings: [] } }
+      }
+    }, null, 2), 'utf8');
+
+    const res = sandbox.promoteSandbox(src, runId, undefined, {});
+    assert.strictEqual(res.promoteStatus, 'ship-ready', 'promotion must succeed');
+    assert.ok(fs.existsSync(fullMarker), 'fullTests override must run the full suite');
+    assert.ok(!fs.existsSync(affectedMarker), 'fullTests override must not run the affected command');
+    assert.strictEqual(res.gates.test.fallbackReason, 'full-mode');
+  } finally {
+    fs.rmSync(src, { recursive: true, force: true });
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});

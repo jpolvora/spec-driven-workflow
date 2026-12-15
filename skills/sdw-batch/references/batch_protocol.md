@@ -123,7 +123,7 @@ A failed specification creation is recorded as `{ candidateId, error }` in `fail
 - Resume starts at the first item that is not `completed`.
 - If the item records a `runId` whose state is `paused` or `in_progress`, delegate `sdw-run resume` with that exact id (never a new run).
 - If the recorded state is already `completed`, reconcile the item (copy delivery commit and branch) and advance without re-executing.
-- If the recorded state is `failed`, delegate again with that recorded runId instead of applying the registry skip, so a failure after Step 6 is not masked as `already_implemented`.
+- If the recorded state is `failed`, delegate again with that recorded runId instead of applying the registry skip, so a failure after Step 6 is not masked as `already_implemented`. A failed turbo run (`mode: turbo`) delegates via `sdw-run resume --run-id <recordedId>` with its recorded turbo flags, so it re-drives the failed step under the turbo lock; a failed full-mode run keeps the existing fresh `run` re-delegation with the recorded runId.
 - If the state file is missing, delegate a fresh `run` with a new run id.
 - The manifest policy (`continueOnError`, `syncIndex`) is preserved unless the resuming invocation overrides it.
 
@@ -137,7 +137,7 @@ A failed specification creation is recorded as `{ candidateId, error }` in `fail
 
 ## 6. Summary
 
-After completion, halt, or pause, `sdw-batch` prints one table: index, slug, status, duration, delivery commit. A follow-up section below the table lists the queued specifications and every creation failure with its candidate id. `--json` prints the manifest instead. Per-spec artifacts and state remain in the single run's directory.
+`sdw-batch status` (the default human path) prints the shared `formatStatus` queue table, header `# | Spec | Status | Mode | PR | Duration`, followed by a plain header sentence naming the current state and next action. The same table appears automatically when a batch starts and whenever an item changes state during `run` and `resume`, and it is the closing summary after completion, halt, or pause; a follow-up section below the table lists the queued specifications and every creation failure with its candidate id. With no batch manifest and no `batchId`, `status` prints `No batch running` plus `Start one with: sdw-batch run <specPath...>` and exits with exit 0. `--json` is the machine path: it prints the manifest as JSON instead of the table. Per-spec artifacts and state remain in the single run's directory.
 
 ## 7. Boundaries
 
@@ -146,3 +146,10 @@ After completion, halt, or pause, `sdw-batch` prints one table: index, slug, sta
 - No worker dispatch: the host agent spawns subagents for dispatched tasks.
 - No duplicated review, scoring, or commit logic.
 - No direct specification authoring: follow-up drafts go through `sdw-spec`, and no follow-up is created from a follow-up item.
+
+## 8. Turbo Batch Selection (Spec 00142)
+
+- **Config:** top-level `turboBatch` in `.sdw/config.json` (`auto` | `on` | `off`, validated by `sdw-config check` naming the key on invalid values; a missing key reads as `off`). The batch `--turbo` switch overrides the config for that batch. Precedence: CLI switch over config snapshot over absent-key default.
+- **Snapshot:** the config value, its presence, and the CLI switch are snapshotted into the manifest `policy` (`turboBatch`, `turboBatchPresent`, `turboCli`) at creation. Resume uses the snapshot: config edits mid-batch apply to the next batch only, and legacy manifests without the fields resume as full.
+- **Per-item decision:** at delegation each item records `modeDecision` (`mode`, `basis`, `forced`, `acCount`, `targetFileCount`) computed from spec-text counts (AC lines; named existing target paths). Bases: `cli-forced`, `config-on`, `config-auto`, `auto-fallback`, `config-off`, `config-absent`. `auto` delegates turbo only when both counts fit (at most 15 ACs, at most 6 files) and forwards `--turbo-auto`; a Step 3 exceedance after Step 2 finalizes the decision to `auto-fallback` full inside the same run (never a refusal that halts the queue). `on` and the CLI switch forward `--turbo-forced` for every item with guardrail counts recorded as bypassed warnings. Single-run explicit `--turbo` refusal semantics are unchanged.
+- **Visibility:** the delegation line, queue summary, and `status` output show per-item mode with basis and counts. Eval fixtures for auto-mixed, auto-fallback, on-forced, cli-forces-all, cli-beats-auto, config-absent, config-off, invalid-value, and resume-snapshot live in `skills/sdw-batch/evals/evals.json`.

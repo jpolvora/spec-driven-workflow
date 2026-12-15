@@ -3,14 +3,42 @@
 const fs = require('fs');
 const path = require('path');
 
+// Spec 00149 dual-layer format: pinned area headings, Area 1 (human prose)
+// above Area 2 (executor brief) in one file. Detection is by exact heading
+// lines only (same convention as validate_spec.cjs), so a near-miss marker
+// never reads as dual-layer and derivation simply falls back to legacy.
+const AREA1_HEADING = '## Part 1 — For humans';
+const AREA2_HEADING = '## Part 2 — For the implementing agent';
+
+const EARS_AC_RE = /^- AC\d+:\s*(?:The\s+.+\s+shall|When\s+.+,\s*the\s+.+\s+shall|While\s+.+,\s*the\s+.+\s+shall|Where\s+.+,\s*the\s+.+\s+shall|If\s+.+,\s*then\s+the\s+.+\s+shall)/im;
+
+function dualLayerArea2(content) {
+  const lines = String(content || '').split(/\r?\n/);
+  const area1Index = lines.findIndex((line) => line.trim() === AREA1_HEADING);
+  const area2Index = lines.findIndex((line) => line.trim() === AREA2_HEADING);
+  if (area1Index < 0 || area2Index < 0 || area2Index < area1Index) return null;
+  return lines.slice(area2Index + 1).join('\n');
+}
+
 function isAgentReadySpec(content) {
-  const hasYamlFm = /^---\s*\n[\s\S]*?\n---\s*\n?/.test(content);
-  const hasAcceptanceCriteria = /##\s+Acceptance Criteria\b/i.test(content);
-  const hasEarsPatterns = /^- AC\d+:\s*(?:The\s+.+\s+shall|When\s+.+,\s*the\s+.+\s+shall|While\s+.+,\s*the\s+.+\s+shall|Where\s+.+,\s*the\s+.+\s+shall|If\s+.+,\s*then\s+the\s+.+\s+shall)/im.test(content);
-  const hasDor = /##\s+Definition of Ready\b/i.test(content);
+  const text = String(content || '');
+  const hasYamlFm = /^---\s*\n[\s\S]*?\n---\s*\n?/.test(text);
+
+  // Dual-layer (00149 AC8): Area 2 is already the executor brief, so a spec
+  // whose Area 2 carries EARS acceptance criteria passes through instead of
+  // being re-derived from Area 1 prose. No DoR heading is required here:
+  // the executor brief lives under the Area 2 heading, not the legacy
+  // section hierarchy.
+  const area2 = dualLayerArea2(text);
+  if (area2 !== null) {
+    return hasYamlFm && EARS_AC_RE.test(area2);
+  }
+
+  const hasAcceptanceCriteria = /##\s+Acceptance Criteria\b/i.test(text);
+  const hasDor = /##\s+Definition of Ready\b/i.test(text);
 
   // If YAML frontmatter exists with EARS-pattern ACs, it is already agent-ready
-  return hasYamlFm && hasAcceptanceCriteria && hasEarsPatterns && hasDor;
+  return hasYamlFm && hasAcceptanceCriteria && EARS_AC_RE.test(text) && hasDor;
 }
 
 function deriveAgentSpec(humanSpecContent, options) {

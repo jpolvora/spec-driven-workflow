@@ -1183,7 +1183,7 @@ function pausedAwaitingProject() {
 test('AC7: the batch summary shows the awaiting_merge item with its pull request number and observed state', () => {
   const { root, manifest, output } = pausedAwaitingProject();
   try {
-    assert.match(output, /SDW Batch Execution Summary/, 'the pause prints the batch summary');
+    assert.match(output, /#\s*\|\s*Spec\s*\|\s*Status/, 'the pause prints the unified closing table');
     const line = output.split('\n').find(l => l.includes('awaiting_merge') && l.includes('00001-alpha'));
     assert.ok(line, 'the summary has a row for the awaiting_merge item');
     assert.ok(line.includes('122'), `the summary row names PR #122 (row: ${line})`);

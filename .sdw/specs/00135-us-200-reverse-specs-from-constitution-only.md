@@ -7,7 +7,7 @@ sourceIssue: 200
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/200
 type: feature
-status: awaiting-approval
+status: implemented
 specDate: 2026-12-14
 ---
 # Specification — feat: experimental reverse-specs generated only from constitution
@@ -96,6 +96,7 @@ Reviewed specs 00089 (constitution source rule AC8), 00134 (enrichment split sou
 ## Notes
 
 - Split from issue #200 / spec 00134 by grill decision (2026-12-14); blocked on 00134 delivery. Implementation order is a maintainer decision after both specs reach `awaiting-approval`.
+- Rewrite 2026-12-14 (all-open-issues import batch, specs 00136-00141): added the final Memory Reconciliation section per the standing end-of-spec rule; status unchanged.
 - Grill defaults settled without further rounds per maintainer instruction (2026-12-14): whole-directory `--force` replace; per-area granularity in router order with architecture spec first, no index file; no new config key (derived from `areasDir`); broken link = report + gap + continue, missing router = fail non-zero writing nothing.
 - All helper scripts and tooling anchors must use Node.js CommonJS (.cjs) using standard library modules only.
 - Adhere strictly to the 3-Tier skill authoring standard and EARS acceptance criteria conventions.
@@ -143,3 +144,9 @@ Reviewed specs 00089 (constitution source rule AC8), 00134 (enrichment split sou
 - Disabled constitution: exit `0`, zero writes.
 - Broken area link: reported, gap marked, readable areas still convert.
 - `sdw-spec` scanners ignore `reverse-specs/` (no registry entries created).
+
+## Memory Reconciliation
+
+- Consulted: per-spec enrichment consult on 2026-12-14 (`sdw-memory query "00135 reverse-specs constitution"`) returned trap `ci-spec-validation-loop-excludes-constitution` (active, the only hint); constitution bundle layout confirmed in constitution router and `area-sdw-project.md`. Earlier vault search for conversion traps returned none.
+- Fixed by this spec: n/a because no consulted trap records a defect this specification retires.
+- Not fixed: `ci-spec-validation-loop-excludes-constitution` remains active on purpose as an implementation guard for generated reverse-specs content; delivery stays blocked on sibling spec 00134.

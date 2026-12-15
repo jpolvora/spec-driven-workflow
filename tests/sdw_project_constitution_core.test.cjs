@@ -1001,3 +1001,899 @@ test('AC7: with no agent-state block, Current state derives from the newest spec
   assert.ok(!state.includes('OLDER_DESCRIPTION_MARKER'), 'fallback current state does not emit the older Description');
   assert.ok(area.includes(older.title) && area.includes(newer.title), 'earlier specifications stay visible through Delivered features');
 });
+
+// ---------- Spec 00148 AC1-AC3: sdw-project init guided new-project skeleton ----------
+// Tests drive skills/sdw-project/scripts/sdw_project.cjs `init` as a black box
+// against empty temporary directories; no production code is touched here.
+// Producer/consumer anchors outside this spec's own files: sdw-config init
+// scaffolding (producer of .sdw/ defaults, sole owner of config schema
+// defaults) and consumer_agents_setup.md (producer of the consumer AGENTS.md
+// template). TDD red: `init` does not exist yet, so these fail until Step 1-3
+// of the spec land.
+
+const PROJECT_SKILL = path.join(REPO_ROOT, 'skills', 'sdw-project', 'SKILL.md');
+const CONSUMER_SETUP = path.join(REPO_ROOT, 'skills', 'sdw-router', 'references', 'consumer_agents_setup.md');
+const INIT_IDEA = 'I want a dashboard to manage stock of my products';
+
+function runInit(root, args = []) {
+  return spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', INIT_IDEA, '--root', root, ...args], {
+    cwd: root,
+    encoding: 'utf8'
+  });
+}
+
+function readInitJson(proc) {
+  assert.equal(proc.status, 0, `sdw-project init must exit 0 in an empty directory: ${output(proc)}`);
+  const parsed = JSON.parse(proc.stdout);
+  return parsed;
+}
+
+test('00148 AC1: sdw-project init creates the full skeleton in an empty directory and names every path in --json', (t) => {
+  const root = makeRoot(t, '148-ac1');
+  const proc = runInit(root, ['--json']);
+  const report = readInitJson(proc);
+  const named = JSON.stringify(report);
+
+  const configPath = path.join(root, '.sdw', 'config.json');
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  const specsDirAbs = path.resolve(root, config.specsDir.replace('{projectRoot}/', '').replace('{projectRoot}', ''));
+  const fileDirAbs = path.dirname(path.resolve(specsDirAbs, 'constitution.md'));
+  const areasDirAbs = path.resolve(
+    root,
+    String(config.constitution.areasDir || '')
+      .replace('{projectRoot}/', '')
+      .replace('{projectRoot}', '')
+      .replace(/\{fileDir\}/g, fileDirAbs)
+      .replace(/\{specsDir\}/g, specsDirAbs)
+  );
+
+  const expected = [
+    '.sdw/config.json',
+    '.sdw/specs/index.specs.md',
+    'PROJECT.PRD.md',
+    'AGENTS.md'
+  ];
+  for (const rel of expected) {
+    assert.ok(fs.existsSync(path.join(root, rel)), `init creates ${rel}`);
+    assert.ok(named.includes(rel), `--json output names ${rel}: ${named.slice(0, 400)}`);
+  }
+  assert.ok(fs.existsSync(path.join(specsDirAbs, 'index.specs.md')), 'init creates a valid .sdw/specs/index.specs.md');
+  const registry = fs.readFileSync(path.join(specsDirAbs, 'index.specs.md'), 'utf8');
+  assert.match(registry, /\|\s*Prefix\s*\|/, 'the generated registry carries the spec index table header');
+  assert.ok(fs.existsSync(areasDirAbs), 'init creates the constitution directories');
+  const skillsDir = path.join(root, '.agents', 'skills');
+  assert.ok(fs.existsSync(skillsDir), 'init provisions .agents/skills/');
+  assert.ok(
+    fs.readdirSync(skillsDir).length > 0,
+    'the provisioned .agents/skills/ is populated by vendored copy of canonical skills/'
+  );
+});
+
+test('00148 AC2: generated config carries constitution.enabled true while matching sdw-config init scaffolding everywhere else', (t) => {
+  // Reuse anchor: the script must delegate to sdw-config scaffolding rather
+  // than carry a second config writer.
+  const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  assert.ok(
+    scriptSource.includes('sdw_config'),
+    'sdw_project.cjs reuses sdw-config scaffolding (references sdw_config) instead of a second config writer'
+  );
+
+  const root = makeRoot(t, '148-ac2');
+  readInitJson(runInit(root, ['--json']));
+  const generated = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  assert.equal(generated.constitution.enabled, true, 'init flips only constitution.enabled to the exact value true');
+
+  const baselineRoot = makeRoot(t, '148-ac2-baseline');
+  const baselineProc = spawnSync(process.execPath, [CONFIG_SCRIPT, 'init', '--root', baselineRoot], { encoding: 'utf8' });
+  assert.equal(baselineProc.status, 0, `sdw-config init baseline must succeed: ${output(baselineProc)}`);
+  const baseline = JSON.parse(fs.readFileSync(path.join(baselineRoot, '.sdw', 'config.json'), 'utf8'));
+  assert.equal(baseline.constitution.enabled, false, 'sdw-config init keeps the exact schema fallback false');
+  const { constitution: genConstitution, ...genRest } = generated;
+  const { constitution: baseConstitution, ...baseRest } = baseline;
+  assert.deepEqual(genRest, baseRest, 'every non-constitution key matches the sdw-config init scaffold exactly');
+  assert.deepEqual(
+    { ...genConstitution, enabled: false },
+    baseConstitution,
+    'constitution.* matches the scaffold on every key except the flipped enabled flag'
+  );
+});
+
+test('00148 AC3: guided protocol asks one decision at a time with a recommended default across all six areas', () => {
+  const skill = fs.readFileSync(PROJECT_SKILL, 'utf8');
+  assert.match(skill, /one decision at a time/i, 'the protocol asks one decision at a time');
+  assert.match(skill, /recommended default/i, 'each question carries a recommended default');
+  for (const [label, pattern] of [
+    ['goal', /goal/i],
+    ['primary users', /primary users/i],
+    ['scope in/out', /scope/i],
+    ['stack preferences', /stack/i],
+    ['data constraints', /data/i],
+    ['integration constraints', /integration/i],
+    ['success criteria', /success criteria/i]
+  ]) {
+    assert.match(skill, pattern, `the protocol covers ${label}: ${pattern}`);
+  }
+  assert.match(skill, /sdw-spec/i, 'the protocol follows sdw-spec grilling discipline');
+});
+
+// ---------- Spec 00148 AC4-AC6: init purity, PRD draft, review-gated breakdown ----------
+// Tests drive skills/sdw-project/scripts/sdw_project.cjs `init` as a black box
+// against empty temporary directories, plus static purity assertions over the
+// script source and protocol assertions over skills/sdw-project/SKILL.md.
+// Producer/consumer anchors outside this spec's own files: the sdw-config CLI
+// (sole config writer the script must shell out to) and sdw-spec authoring
+// validation (the consumer that first-spec breakdowns must pass).
+
+const INIT_SKILL_SECTION = (() => {
+  const skill = fs.readFileSync(PROJECT_SKILL, 'utf8');
+  const start = skill.indexOf('5. **Start a new project');
+  const end = skill.indexOf('## Agent synthesis');
+  assert.ok(start >= 0 && end > start, 'SKILL.md carries the guided-init step before Agent synthesis');
+  return skill.slice(start, end);
+})();
+
+function readInitPrd(root) {
+  return fs.readFileSync(path.join(root, 'PROJECT.PRD.md'), 'utf8');
+}
+
+test('00148 AC4: init script requires only Node.js builtins and reuses sdw-config through its CLI', () => {
+  const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  const required = [...scriptSource.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
+  assert.deepEqual(
+    [...new Set(required)].sort(),
+    ['child_process', 'crypto', 'fs', 'path'],
+    `sdw_project.cjs requires exactly the Node.js builtins it uses today: ${required.join(', ')}`
+  );
+  assert.ok(scriptSource.includes('spawnSync'), 'sibling reuse goes through child_process spawn, never a literal require');
+  assert.ok(
+    scriptSource.includes('sdw_config') && scriptSource.includes('sdw_config.cjs'),
+    'config scaffolding is delegated to the sdw-config CLI anchor (sole owner of config defaults)'
+  );
+});
+
+test('00148 AC4: init script carries zero network or LLM surface', () => {
+  const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  assert.equal(/fetch\s*\(/.test(scriptSource), false, 'no fetch() calls (exact fallback false)');
+  assert.equal(/https?:\/\//.test(scriptSource), false, 'no http(s) URL (exact fallback false)');
+  assert.equal(/require\(\s*['"]https?['"]\s*\)/.test(scriptSource), false, 'no http/https module require (exact fallback false)');
+  assert.equal(/require\(\s*['"](net|tls|dgram|dns|http2|ws|websocket)['"]\s*\)/.test(scriptSource), false, 'no socket/dns module require (exact fallback false)');
+  assert.equal(/openai|anthropic|claude|gpt-|llm[_-]?api|api[_-]?key|bearer/i.test(scriptSource), false, 'no LLM/API surface (exact fallback false)');
+});
+
+test('00148 AC4: guided questions and prose belong to the host agent, never the script', () => {
+  assert.match(INIT_SKILL_SECTION, /host agent \(not the script\)/i, 'the init step assigns the guided flow to the host agent');
+  assert.match(INIT_SKILL_SECTION, /script makes no questions and writes no prose/i, 'the script owns scaffolding only, never questions or prose');
+  assert.match(INIT_SKILL_SECTION, /draft stub/i, 'the script writes a PROJECT.PRD.md draft stub, not finished prose');
+});
+
+test('00148 AC5: PROJECT.PRD.md draft contains every mandated part with the stack choice split', (t) => {
+  const root = makeRoot(t, '148-ac5');
+  readInitJson(runInit(root, ['--json']));
+  const prd = readInitPrd(root);
+  for (const heading of [
+    '## Goal',
+    '## Primary users',
+    '## Scope in/out',
+    '## Candidate capability areas',
+    '## Stack',
+    '## Constraints',
+    '## Open questions'
+  ]) {
+    assert.ok(prd.includes(heading), `the PRD draft carries ${heading}`);
+  }
+  assert.ok(prd.includes('### Replaceable choices'), 'the Stack section splits out replaceable choices');
+  assert.ok(prd.includes('### Binding contracts'), 'the Stack section splits out binding contracts');
+  const goalBody = prd.split('## Primary users')[0];
+  assert.ok(goalBody.includes(INIT_IDEA), 'the Goal section records the grilled idea verbatim');
+});
+
+test('00148 AC5: ungrilled PRD parts are exactly TBD placeholders the host agent fills', (t) => {
+  const root = makeRoot(t, '148-ac5-tbd');
+  readInitJson(runInit(root, ['--json']));
+  const prd = readInitPrd(root);
+  const sectionBody = (heading, next) => prd.split(heading)[1].split(next)[0].trim();
+  assert.equal(sectionBody('## Primary users', '## Scope'), 'TBD', 'users stay exactly TBD until the host agent grills them');
+  assert.equal(sectionBody('## Candidate capability areas', '## Stack'), 'TBD', 'capability areas stay exactly TBD until the host agent drafts them');
+  assert.equal(sectionBody('### Replaceable choices', '### Binding'), 'TBD', 'replaceable choices stay exactly TBD');
+  assert.equal(sectionBody('### Binding contracts', '## Constraints'), 'TBD', 'binding contracts stay exactly TBD');
+  assert.equal(sectionBody('## Open questions', '## Success'), 'TBD', 'open questions stay exactly TBD');
+});
+
+test('00148 AC5: PRD breakdown consumer anchor — sdw-spec authoring validation owns first-spec readiness', () => {
+  const validator = path.join(REPO_ROOT, 'skills', 'sdw-spec', 'scripts', 'validate_spec.cjs');
+  assert.equal(fs.existsSync(validator), true, 'the sdw-spec authoring validator exists as the breakdown readiness gate (exact fallback true)');
+  assert.match(INIT_SKILL_SECTION, /sdw-spec/i, 'the init step routes grilling and breakdown discipline through sdw-spec');
+});
+
+test('00148 AC6: the PRD stub presents itself for user review before any spec breakdown', (t) => {
+  const root = makeRoot(t, '148-ac6-stub');
+  readInitJson(runInit(root, ['--json']));
+  const prd = readInitPrd(root);
+  assert.match(prd, /presents? this draft for review before any breakdown into specifications/i, 'the stub declares the review-before-breakdown gate');
+});
+
+test('00148 AC6: SKILL.md gates the breakdown on PRD approval and leaves implementation to an explicit sdw-run order', () => {
+  assert.match(INIT_SKILL_SECTION, /present/i, 'the init step presents the PRD draft for user review');
+  assert.match(INIT_SKILL_SECTION, /review/i, 'the init step names the user review gate');
+  assert.match(INIT_SKILL_SECTION, /approv/i, 'the init step breaks down only approved PRD content');
+  assert.match(INIT_SKILL_SECTION, /sdw-run/i, 'the init step leaves implementation to a separate explicit sdw-run order');
+});
+
+test('00148 AC6: init writes zero specification files and no application code', (t) => {
+  const root = makeRoot(t, '148-ac6-nospecs');
+  readInitJson(runInit(root, ['--json']));
+  const config = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  const specsDirAbs = path.resolve(root, config.specsDir.replace('{projectRoot}/', '').replace('{projectRoot}', ''));
+  const specFiles = fs.existsSync(specsDirAbs)
+    ? fs.readdirSync(specsDirAbs).filter((name) => name.endsWith('.md') && name !== 'index.specs.md')
+    : [];
+  assert.deepEqual(specFiles, [], 'init drafts no specification files — first specs come only from the approved PRD (exact fallback [])');
+  assert.equal(fs.existsSync(path.join(root, 'src')), false, 'init writes no application code (exact fallback false)');
+});
+
+test('00148 AC6: legacy and approved PRD prose survives re-runs without --force, even under a new idea', (t) => {
+  const root = makeRoot(t, '148-ac6-rerun');
+  const legacyPrd = '# PROJECT.PRD — Approved\n\n## Goal\n\nLegacy goal the user already approved.\n';
+  fs.writeFileSync(path.join(root, 'PROJECT.PRD.md'), legacyPrd, 'utf8');
+  readInitJson(runInit(root, ['--json']));
+  assert.equal(readInitPrd(root), legacyPrd, 'a legacy PRD predating the stub marker is never overwritten without --force');
+
+  const approved = `${legacyPrd}\n## Open questions\n\n- None: approved by the user.\n`;
+  fs.writeFileSync(path.join(root, 'PROJECT.PRD.md'), approved, 'utf8');
+  const otherIdea = 'I want a dashboard to track warehouse pallets';
+  const rerun = spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', otherIdea, '--root', root, '--json'], {
+    cwd: root,
+    encoding: 'utf8'
+  });
+  assert.equal(rerun.status, 0, `re-run without --force exits 0: ${output(rerun)}`);
+  assert.equal(readInitPrd(root), approved, 'read-only inputs (the new idea) never overwrite approved PRD prose without --force');
+});
+
+test('00148 AC6: init without an idea is rejected with usage and writes nothing', (t) => {
+  const root = makeRoot(t, '148-ac6-noidea');
+  const proc = spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', '--root', root], {
+    cwd: root,
+    encoding: 'utf8'
+  });
+  assert.notEqual(proc.status, 0, 'a missing idea argument is rejected non-zero');
+  assert.match(output(proc), /Usage:.*init "<idea>"/, 'the rejection prints the init usage message');
+  assert.deepEqual(fs.readdirSync(root), [], 'nothing is written when the idea is missing (exact fallback [])');
+});
+
+test('00148 AC3: init script makes no LLM or network calls and AGENTS.md follows the consumer setup template', (t) => {
+  // Negative pins the exact fallback: no network surface at all (exact false).
+  const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  assert.equal(/fetch\s*\(/.test(scriptSource), false, 'sdw_project.cjs performs no fetch() calls (exact fallback false)');
+  assert.equal(/https?:\/\//.test(scriptSource), false, 'sdw_project.cjs contains no http(s) URL (exact fallback false)');
+  assert.equal(/openai|anthropic|llm[_-]?api|api[_-]?key/i.test(scriptSource), false, 'sdw_project.cjs contains no LLM/API surface (exact fallback false)');
+
+  // Consumer anchor: AGENTS.md derives from consumer_agents_setup.md, and the
+  // host agent (not the script) owns the questions, so the idea text is
+  // read-only input that must not leak into the generated config.
+  const root = makeRoot(t, '148-ac3');
+  readInitJson(runInit(root, ['--json']));
+  const agents = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8');
+  const setup = fs.readFileSync(CONSUMER_SETUP, 'utf8');
+  assert.ok(
+    agents.includes('sdw-router') && setup.includes('sdw-router'),
+    'generated AGENTS.md wires the sdw-router autoload from the consumer setup template'
+  );
+  const generated = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  assert.equal(
+    JSON.stringify(generated).includes(INIT_IDEA),
+    false,
+    'the read-only idea argument is never written back into .sdw/config.json (exact fallback false)'
+  );
+});
+
+// ---------- Spec 00148 AC7-AC9: draft-only first specs, no implementation, refusal ----------
+// AC7 and AC8 are host-agent protocol rules: the init script writes zero first
+// specs, so they are asserted over skills/sdw-project/SKILL.md plus the sdw-spec
+// authoring validator the protocol names as the readiness gate. AC9 is a script
+// behavior: init in an existing SDW project without --force must refuse
+// untouched. Producer/consumer anchors outside this spec's own files: the
+// sdw-spec validator (first-spec readiness gate) and the sdw-config init
+// scaffold (an existing SDW project that init must refuse to upgrade). TDD red:
+// the protocol text and the refusal guard are not present yet.
+
+const VALIDATOR_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-spec', 'scripts', 'validate_spec.cjs');
+
+// A minimal authoring-valid first-spec draft that traces to a PRD section.
+const AC7_VALID_DRAFT = `---
+id: "90001"
+slug: 90001-first-dashboard-spec
+title: First dashboard spec
+source: local
+status: draft
+specDate: 2026-12-15
+---
+
+# Specification — First dashboard spec
+
+## Description
+
+Dashboard stock capability traced to the PROJECT.PRD.md Goal section.
+
+## Acceptance Criteria
+
+- AC1: The system shall display the product stock dashboard.
+
+## Out of Scope
+
+| Feature | Reason |
+|---|---|
+| Hosting | Not part of init |
+
+## Assumptions & Open Questions
+
+| Assumption | Chosen default | Rationale | Confirmed |
+|---|---|---|---|
+| Storage | Local file | Simple | n |
+
+## Definition of Ready (DoR)
+
+| Readiness item | Requirement | Verification Method |
+|---|---|---|
+| Schema | Valid frontmatter | validate_spec.cjs authoring mode |
+
+## Validation & Observation Notes
+
+### Negative & Failing Test Scenarios
+
+- A draft that fails authoring validation is not presented as ready.
+`;
+
+function runAuthoringValidator(specPath) {
+  return spawnSync(process.execPath, [VALIDATOR_SCRIPT, '--mode=authoring', specPath], { encoding: 'utf8' });
+}
+
+// Byte-for-byte snapshot of a directory tree: relative path -> base64 content.
+// Used to prove a refused init leaves an existing project untouched.
+function snapshotTree(root) {
+  const entries = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path.join(dir, entry.name);
+      const rel = path.relative(root, full);
+      if (entry.isDirectory()) {
+        entries.push([`${rel}/`, 'dir']);
+        walk(full);
+      } else {
+        entries.push([rel, fs.readFileSync(full).toString('base64')]);
+      }
+    }
+  };
+  walk(root);
+  return entries;
+}
+
+test('00148 AC7: the init protocol presents only authoring-valid drafts traced to a PRD section', () => {
+  assert.match(INIT_SKILL_SECTION, /validate_spec\.cjs/i, 'the protocol names validate_spec.cjs as the draft gate');
+  assert.match(INIT_SKILL_SECTION, /--mode=authoring/i, 'the protocol requires authoring-mode validation');
+  assert.match(INIT_SKILL_SECTION, /drafts?/i, 'the protocol presents first specs only as drafts');
+  assert.match(INIT_SKILL_SECTION, /pass/i, 'the protocol requires drafts to pass the gate before being presented');
+  assert.match(
+    INIT_SKILL_SECTION,
+    /PRD section|trace[sd]?\s+to\s+(?:a\s+)?PRD|PRD[^\n]*section/i,
+    'the protocol requires each draft to trace to a PRD section'
+  );
+});
+
+test('00148 AC7: the sdw-spec authoring gate accepts a PRD-traced draft and rejects an invalid draft', (t) => {
+  // Consumer anchor outside this spec's own files: validate_spec.cjs owns readiness.
+  const root = makeRoot(t, '148-ac7-gate');
+  const validPath = path.join(root, '90001-first-dashboard-spec.md');
+  fs.writeFileSync(validPath, AC7_VALID_DRAFT, 'utf8');
+  const good = runAuthoringValidator(validPath);
+  assert.equal(good.status, 0, `a PRD-traced draft passes authoring validation: ${output(good)}`);
+
+  const invalidPath = path.join(root, 'invalid-draft.md');
+  fs.writeFileSync(invalidPath, '# Not a spec\n\nNo frontmatter and no acceptance criteria.\n', 'utf8');
+  const bad = runAuthoringValidator(invalidPath);
+  assert.equal(bad.status, 1, 'a draft that fails authoring validation is rejected (exact fallback 1), never presented as ready');
+});
+
+test('00148 AC8: the init protocol keeps first specs as drafts and defers implementation to an explicit sdw-run order', () => {
+  assert.match(INIT_SKILL_SECTION, /drafts?/i, 'first specs stay drafts after init');
+  assert.match(
+    INIT_SKILL_SECTION,
+    /explicit\s+sdw-run\s+order|separate\s+explicit\s+sdw-run|only\s+on\s+a\s+separate\s+explicit/i,
+    'implementation requires a separate explicit sdw-run order'
+  );
+  assert.match(
+    INIT_SKILL_SECTION,
+    /no\s+application\s+code|implement(?:s|ing)?\s+no\s+(?:specification|application)|never\s+implement/i,
+    'init implements no specification and no application code'
+  );
+});
+
+test('00148 AC8: init creates no first-spec file, no application code, and reports none in --json', (t) => {
+  const root = makeRoot(t, '148-ac8');
+  const report = readInitJson(runInit(root, ['--json']));
+  const config = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  const specsDirAbs = path.resolve(root, config.specsDir.replace('{projectRoot}/', '').replace('{projectRoot}', ''));
+  const specFiles = fs.existsSync(specsDirAbs)
+    ? fs.readdirSync(specsDirAbs).filter((name) => name.endsWith('.md') && name !== 'index.specs.md')
+    : [];
+  assert.deepEqual(specFiles, [], 'init creates no first-spec files (exact fallback [])');
+  assert.equal(fs.existsSync(path.join(root, 'src')), false, 'init creates no application code directory (exact fallback false)');
+  const specWrites = (report.written || []).filter(
+    (p) => /(?:^|\/)specs\//.test(p) && /\.md$/.test(p) && !/index\.specs\.md$/.test(p)
+  );
+  assert.deepEqual(specWrites, [], 'init --json reports no first-spec file written (exact fallback [])');
+});
+
+test('00148 AC9: init in an existing sdw-config scaffold without --force refuses non-destructively and names the doctor/check path', (t) => {
+  const root = makeRoot(t, '148-ac9-refuse');
+  // An sdw-config init-only scaffold counts as an existing SDW project (legacy-data invariant).
+  const base = spawnSync(process.execPath, [CONFIG_SCRIPT, 'init', '--root', root], { encoding: 'utf8' });
+  assert.equal(base.status, 0, `sdw-config init baseline must succeed: ${output(base)}`);
+  const before = snapshotTree(root);
+
+  const proc = runInit(root); // no --force
+  assert.equal(proc.status, 1, `init must refuse an existing SDW project without --force (exact fallback 1): ${output(proc)}`);
+  const message = output(proc);
+  assert.match(message, /check|doctor/i, 'the refusal names the doctor/check path to inspect the existing project');
+  assert.deepEqual(snapshotTree(root), before, 'the existing tree is byte-identical after the refusal');
+});
+
+test('00148 AC9: repeated init attempts without --force each refuse a legacy SDW project untouched', (t) => {
+  const root = makeRoot(t, '148-ac9-repeat');
+  // A legacy .sdw/config.json predating any init marker is still an existing SDW project.
+  writeJson(path.join(root, '.sdw', 'config.json'), { specsDir: '{projectRoot}/.sdw/specs', constitution: { enabled: false } });
+  const before = snapshotTree(root);
+
+  const ideas = [INIT_IDEA, 'a different dashboard idea'];
+  for (let attempt = 0; attempt < ideas.length; attempt += 1) {
+    const proc = spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', ideas[attempt], '--root', root], {
+      cwd: root,
+      encoding: 'utf8'
+    });
+    assert.equal(
+      proc.status,
+      1,
+      `attempt ${attempt + 1}: a legacy SDW project is refused without --force (exact fallback 1): ${output(proc)}`
+    );
+    assert.match(output(proc), /check|doctor/i, `attempt ${attempt + 1}: the refusal names the doctor/check path`);
+    assert.deepEqual(snapshotTree(root), before, `attempt ${attempt + 1}: the tree stays byte-identical`);
+  }
+});
+
+// ---------- Spec 00148 AC10-AC12: force overwrite reporting, re-run preservation, write containment ----------
+// AC10 and AC11 drive skills/sdw-project/scripts/sdw_project.cjs `init` as a
+// black box. AC12 asserts write containment both statically (atomic temp-file
+// plus rename, standard-library-only imports, zero network/LLM surface) and
+// behaviorally (a specsDir that escapes the project root must produce no write
+// outside it). Producer/consumer anchors outside this spec's own files:
+// sdw-config init (sole producer of the .sdw/ scaffold init overwrites under
+// --force) and sdw-project check (consumer that must still pass after a re-run).
+
+// A fully scaffolded sdw-project (constitution.enabled true) with user-edited
+// PROJECT.PRD.md and AGENTS.md, ready for force or re-run scenarios.
+function scaffoldWithUserEdits(t, label) {
+  const root = makeRoot(t, label);
+  readInitJson(runInit(root, ['--json']));
+  const prdPath = path.join(root, 'PROJECT.PRD.md');
+  const agentsPath = path.join(root, 'AGENTS.md');
+  const prdEdit = '# User-approved PRD edit\n\nMaintainer prose; do not overwrite without --force.\n';
+  const agentsEdit = '# User-edited AGENTS\n\nLocal autoload rules; do not overwrite without --force.\n';
+  fs.writeFileSync(prdPath, prdEdit, 'utf8');
+  fs.writeFileSync(agentsPath, agentsEdit, 'utf8');
+  return { root, prdPath, agentsPath, prdEdit, agentsEdit };
+}
+
+test('00148 AC10: --force over an sdw-config scaffold reports overwrite semantics in --json and replaces user files', (t) => {
+  const root = makeRoot(t, '148-ac10-json');
+  // Named producer anchor: sdw-config init owns the scaffold init overwrites.
+  const base = spawnSync(process.execPath, [CONFIG_SCRIPT, 'init', '--root', root], { encoding: 'utf8' });
+  assert.equal(base.status, 0, `sdw-config init baseline must succeed: ${output(base)}`);
+  const marker = 'USER-EDITED-PRD-MARKER-AC10\n';
+  fs.writeFileSync(path.join(root, 'PROJECT.PRD.md'), marker, 'utf8');
+  fs.writeFileSync(path.join(root, 'AGENTS.md'), marker, 'utf8');
+
+  const report = readInitJson(runInit(root, ['--force', '--json']));
+  for (const relName of ['PROJECT.PRD.md', 'AGENTS.md', '.sdw/config.json']) {
+    assert.ok(
+      report.overwritten.includes(relName),
+      `--json reports ${relName} as overwritten: ${JSON.stringify(report.overwritten)}`
+    );
+    assert.ok(
+      report.written.includes(relName),
+      `--json written names the overwritten ${relName}: ${JSON.stringify(report.written)}`
+    );
+  }
+  assert.notEqual(fs.readFileSync(path.join(root, 'PROJECT.PRD.md'), 'utf8'), marker, '--force replaced the user-edited PRD');
+  assert.notEqual(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), marker, '--force replaced the user-edited AGENTS.md');
+});
+
+test('00148 AC10: non-JSON --force output names overwritten files while a no-force re-run skips and preserves edits', (t) => {
+  const { root, prdPath, agentsPath, prdEdit, agentsEdit } = scaffoldWithUserEdits(t, '148-ac10-contrast');
+
+  const skip = runInit(root); // no --force
+  assert.equal(skip.status, 0, `no-force re-run must exit 0: ${output(skip)}`);
+  assert.match(output(skip), /^skipped: PROJECT\.PRD\.md$/m, 'no-force re-run records the skip in plain output');
+  assert.match(output(skip), /^skipped: AGENTS\.md$/m, 'no-force re-run records the AGENTS.md skip');
+  assert.equal(fs.readFileSync(prdPath, 'utf8'), prdEdit, 'no-force re-run preserves the user-edited PRD');
+  assert.equal(fs.readFileSync(agentsPath, 'utf8'), agentsEdit, 'no-force re-run preserves the user-edited AGENTS.md');
+
+  const forced = runInit(root, ['--force']);
+  assert.equal(forced.status, 0, `--force re-run must exit 0: ${output(forced)}`);
+  assert.match(output(forced), /^overwritten: PROJECT\.PRD\.md$/m, '--force records the explicit PRD overwrite in plain output');
+  assert.match(output(forced), /^overwritten: AGENTS\.md$/m, '--force records the explicit AGENTS.md overwrite in plain output');
+  assert.notEqual(fs.readFileSync(prdPath, 'utf8'), prdEdit, '--force replaced the previously preserved PRD');
+  assert.notEqual(fs.readFileSync(agentsPath, 'utf8'), agentsEdit, '--force replaced the previously preserved AGENTS.md');
+});
+
+test('00148 AC11: repeated re-runs without --force keep user-edited PRD and AGENTS.md byte-identical', (t) => {
+  const { root, prdPath, agentsPath, prdEdit, agentsEdit } = scaffoldWithUserEdits(t, '148-ac11-repeat');
+  const ideas = [INIT_IDEA, 'a different dashboard idea', 'yet another idea'];
+  for (let attempt = 0; attempt < ideas.length; attempt += 1) {
+    const proc = spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', ideas[attempt], '--root', root, '--json'], {
+      cwd: root,
+      encoding: 'utf8'
+    });
+    assert.equal(proc.status, 0, `attempt ${attempt + 1}: re-run exits 0: ${output(proc)}`);
+    const report = JSON.parse(proc.stdout);
+    assert.ok(report.skipped.includes('PROJECT.PRD.md'), `attempt ${attempt + 1}: PRD is reported skipped`);
+    assert.ok(report.skipped.includes('AGENTS.md'), `attempt ${attempt + 1}: AGENTS.md is reported skipped`);
+    assert.equal(fs.readFileSync(prdPath, 'utf8'), prdEdit, `attempt ${attempt + 1}: a distinct idea never overwrites the PRD`);
+    assert.equal(fs.readFileSync(agentsPath, 'utf8'), agentsEdit, `attempt ${attempt + 1}: AGENTS.md stays byte-identical`);
+  }
+});
+
+test('00148 AC11: re-run stays idempotent with one registry and no duplicate specs, and sdw-project check still passes', (t) => {
+  const { root } = scaffoldWithUserEdits(t, '148-ac11-idempotent');
+  const config = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  const specsDir = path.resolve(root, String(config.specsDir).replace(/\{projectRoot\}\/?/g, ''));
+  const registryPath = path.join(specsDir, 'index.specs.md');
+  const registryBefore = fs.readFileSync(registryPath, 'utf8');
+  const before = snapshotTree(root);
+
+  readInitJson(runInit(root, ['--json']));
+  readInitJson(runInit(root, ['--json']));
+
+  assert.deepEqual(snapshotTree(root), before, 'a re-run leaves the whole tree byte-identical');
+  assert.equal(fs.readFileSync(registryPath, 'utf8'), registryBefore, 'the specs registry is not duplicated or rewritten');
+  assert.equal(fs.existsSync(path.join(specsDir, 'index.specs.md')), true, 'exactly one registry remains');
+  const specFiles = fs.readdirSync(specsDir).filter((name) => /^\d{5}-.*\.md$/.test(name));
+  assert.deepEqual(specFiles, [], 're-runs never append first-spec files (exact fallback [])');
+  // Named consumer anchor: the preserved skeleton must still satisfy sdw-project check.
+  const check = runProject(root, 'check');
+  assert.equal(check.status, 0, `sdw-project check must pass after a preserved re-run: ${output(check)}`);
+});
+
+test('00148 AC11: a failed init after success writes nothing, and a legacy PRD without a marker survives re-runs', (t) => {
+  const { root, prdPath, agentsPath, prdEdit, agentsEdit } = scaffoldWithUserEdits(t, '148-ac11-after-success');
+  const before = snapshotTree(root);
+
+  // Failure-after-success: a rejected invocation (missing idea) writes nothing.
+  const bad = spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', '--root', root], {
+    cwd: root,
+    encoding: 'utf8'
+  });
+  assert.notEqual(bad.status, 0, 'a missing idea is rejected non-zero');
+  assert.match(output(bad), /Usage:.*init "<idea>"/, 'the rejection prints the init usage message');
+  assert.deepEqual(snapshotTree(root), before, 'the failed invocation leaves the successful scaffold byte-identical');
+  assert.equal(fs.readFileSync(prdPath, 'utf8'), prdEdit, 'the PRD edit survives the failed invocation');
+  assert.equal(fs.readFileSync(agentsPath, 'utf8'), agentsEdit, 'the AGENTS.md edit survives the failed invocation');
+
+  // Legacy record predating any stub marker is read-only input on re-run.
+  const legacyPrd = '# Approved PRD (legacy, no stub marker)\n\n## Goal\n\nUser prose already approved.\n';
+  fs.writeFileSync(prdPath, legacyPrd, 'utf8');
+  readInitJson(runInit(root, ['--json']));
+  assert.equal(fs.readFileSync(prdPath, 'utf8'), legacyPrd, 'a legacy PRD without a stub marker survives a re-run intact');
+});
+
+test('00148 AC12: init writes atomically with standard-library-only code and no network or LLM surface', () => {
+  const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  const required = [...scriptSource.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
+  assert.deepEqual(
+    [...new Set(required)].sort(),
+    ['child_process', 'crypto', 'fs', 'path'],
+    `init's script requires only Node.js builtins: ${required.join(', ')}`
+  );
+  assert.equal(/fetch\s*\(/.test(scriptSource), false, 'no fetch() call (exact fallback false)');
+  assert.equal(/https?:\/\//.test(scriptSource), false, 'no http(s) URL (exact fallback false)');
+  assert.equal(/require\(\s*['"](net|tls|dgram|dns|http2|ws|websocket)['"]\s*\)/.test(scriptSource), false, 'no socket module (exact fallback false)');
+  assert.equal(/openai|anthropic|claude|gpt-|llm[_-]?api|api[_-]?key|bearer/i.test(scriptSource), false, 'no LLM/API surface (exact fallback false)');
+  assert.match(scriptSource, /\.tmp-\$\{process\.pid\}/, 'atomic writes use a pid-scoped temp file');
+  assert.match(scriptSource, /renameSync\(\s*tempPath\s*,\s*filePath\s*\)/, 'the temp file is renamed into place atomically');
+});
+
+test('00148 AC12: a completed init leaves no half-written temp files', (t) => {
+  const root = makeRoot(t, '148-ac12-atomic');
+  readInitJson(runInit(root, ['--json']));
+  const temps = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.tmp-/.test(entry.name)) temps.push(path.relative(root, full));
+    }
+  };
+  walk(root);
+  assert.deepEqual(temps, [], 'atomic writes leave no temp files behind (exact fallback [])');
+});
+
+test('00148 AC12: init never writes outside the project root even when specsDir escapes it', (t) => {
+  const root = makeRoot(t, '148-ac12-contained');
+  const escapeName = `escape-specs-${process.pid}-${Date.now()}`;
+  const outsideSpecs = path.resolve(root, '..', escapeName);
+  assert.equal(fs.existsSync(outsideSpecs), false, 'the escape target must not pre-exist');
+  writeJson(path.join(root, '.sdw', 'config.json'), {
+    specsDir: `{projectRoot}/../${escapeName}`,
+    constitution: {
+      enabled: true,
+      file: '{projectRoot}/.sdw/specs/constitution.md',
+      areasDir: '{projectRoot}/.sdw/specs/constitution'
+    }
+  });
+  try {
+    spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', INIT_IDEA, '--root', root], {
+      cwd: root,
+      encoding: 'utf8'
+    });
+    assert.equal(fs.existsSync(outsideSpecs), false, 'init must not create a specs directory outside the project root');
+    assert.equal(
+      fs.existsSync(path.join(outsideSpecs, 'index.specs.md')),
+      false,
+      'init must not write the specs registry outside the project root'
+    );
+  } finally {
+    fs.rmSync(outsideSpecs, { recursive: true, force: true });
+  }
+});
+
+// ---------- Spec 00148 AC13-AC15: fresh-skeleton health and project-creation routing ----------
+// AC13 drives sdw-project check (and the bootstrap consumer) on a fresh init
+// skeleton; AC14 drives sdw-rules doctor against the skeleton's vendored
+// .agents/skills/; AC15 drives sdw-router route with project-creation prompts
+// plus the router docs. Producer/consumer anchors outside this spec's own
+// files: sdw-project init (producer of the skeleton), sdw-project bootstrap and
+// check (consumers of the skeleton), sdw-rules doctor (consumer of the
+// provisioned skills), and sdw-router scan/route (consumer of .agents/skills/).
+// TDD red: doctor and the router have no fresh-skeleton/project-creation path
+// yet, so AC14 and AC15 fail until those surfaces land; the AC13 behavior
+// already exists and is pinned here to stay correct.
+
+const RULES_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs');
+const ROUTER_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-router', 'scripts', 'sdw_router.cjs');
+const ROUTER_SKILL = path.join(REPO_ROOT, 'skills', 'sdw-router', 'SKILL.md');
+const ROUTING_TABLE = path.join(REPO_ROOT, 'skills', 'sdw-router', 'references', 'routing_table.md');
+
+function freshSkeleton(t, label) {
+  const root = makeRoot(t, label);
+  readInitJson(runInit(root, ['--json']));
+  return root;
+}
+
+function registrySpecRows(registryText) {
+  return registryText.split(/\r?\n/).filter((line) => /^\|\s*\d{4,}\s*\|/.test(line));
+}
+
+function implementedLedgerRows(constitutionText) {
+  const section = constitutionText.split('## Implemented specs')[1] || '';
+  return section.split(/\r?\n/).filter((line) => /^\|\s*\d+\s*\|/.test(line));
+}
+
+function runRulesDoctor(root, useRootFlag = true) {
+  const args = [RULES_SCRIPT, 'doctor'];
+  const options = { encoding: 'utf8' };
+  if (useRootFlag) args.push('--root', root);
+  else options.cwd = root;
+  args.push('--json');
+  return spawnSync(process.execPath, args, options);
+}
+
+function runRouterRoute(root, prompt) {
+  return spawnSync(
+    process.execPath,
+    [ROUTER_SCRIPT, 'route', prompt, '--root', root, '--json'],
+    { encoding: 'utf8' }
+  );
+}
+
+const PROJECT_CREATION_PROMPTS = [
+  'I want to create a new project for a stock dashboard',
+  'Create a new SDW project from the idea of a stock dashboard'
+];
+
+test('00148 AC13: sdw-project check exits clean with zero drift on a freshly initialized skeleton', (t) => {
+  const root = freshSkeleton(t, '148-ac13-check');
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const check = runProject(root, 'check', ['--json']);
+    assert.equal(check.status, 0, `attempt ${attempt + 1}: check exits 0 on the fresh skeleton: ${output(check)}`);
+    const report = JSON.parse(check.stdout);
+    assert.equal(report.code, 0, `attempt ${attempt + 1}: check code is exactly 0`);
+    assert.deepEqual(report.drift, [], `attempt ${attempt + 1}: check reports an empty drift ledger (exact fallback [])`);
+    assert.deepEqual(report.written, [], `attempt ${attempt + 1}: check writes nothing (exact fallback [])`);
+  }
+});
+
+test('00148 AC13: fresh skeleton has an empty specs registry and a bootstrappable constitution with an empty ledger', (t) => {
+  const root = freshSkeleton(t, '148-ac13-bootstrap');
+  const config = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  const specsDir = path.resolve(root, String(config.specsDir).replace(/\{projectRoot\}\/?/g, ''));
+  const registry = fs.readFileSync(path.join(specsDir, 'index.specs.md'), 'utf8');
+  assert.deepEqual(registrySpecRows(registry), [], 'the fresh skeleton registry has zero specification rows (exact fallback [])');
+
+  // Named consumer anchor: bootstrap consumes the skeleton and must succeed.
+  const bootstrap = runProject(root, 'bootstrap', ['--json']);
+  assert.equal(bootstrap.status, 0, `bootstrap succeeds on the fresh skeleton: ${output(bootstrap)}`);
+  const report = JSON.parse(bootstrap.stdout);
+  assert.equal(report.code, 0, 'bootstrap code is exactly 0');
+  assert.ok(report.written.some((p) => /constitution\.md$/.test(p)), 'bootstrap writes the constitution router');
+
+  const routerFile = path.join(specsDir, 'constitution.md');
+  assert.ok(fs.existsSync(routerFile), 'the constitution is bootstrappable on the fresh skeleton');
+  const constitution = fs.readFileSync(routerFile, 'utf8');
+  assert.match(constitution, /Specs folded:\s*0/, 'the bootstrapped constitution records zero folded specs');
+  assert.deepEqual(implementedLedgerRows(constitution), [], 'the bootstrapped Implemented specs ledger is empty (exact fallback [])');
+  assert.deepEqual(listAreaFiles(path.join(specsDir, 'constitution')), [], 'no area files are synthesized for an empty ledger (exact fallback [])');
+
+  // Named consumer anchor: check stays clean after bootstrap on the skeleton.
+  const check = runProject(root, 'check', ['--json']);
+  assert.equal(check.status, 0, `check exits 0 after bootstrap: ${output(check)}`);
+  assert.deepEqual(JSON.parse(check.stdout).drift, [], 'check still reports an empty drift ledger after bootstrap');
+});
+
+test('00148 AC14: sdw-rules doctor passes on the fresh skeleton and audits its provisioned skills', (t) => {
+  const root = freshSkeleton(t, '148-ac14-doctor');
+  const provisioned = fs.readdirSync(path.join(root, '.agents', 'skills'));
+  assert.ok(provisioned.length > 0, 'init provisions skills for the doctor to audit');
+  assert.ok(provisioned.includes('sdw-project'), 'the provisioned skills include sdw-project');
+
+  for (const useRootFlag of [true, false]) {
+    const style = useRootFlag ? '--root' : 'cwd';
+    const doctor = runRulesDoctor(root, useRootFlag);
+    assert.equal(doctor.status, 0, `doctor exits 0 on the fresh skeleton (${style}): ${output(doctor)}`);
+    const report = JSON.parse(doctor.stdout);
+    assert.equal(report.passed, true, `doctor reports passed exactly true (${style})`);
+    assert.equal(report.violationsCount, 0, `doctor reports exactly zero violations (${style})`);
+    assert.deepEqual(report.violations, [], `doctor violations array is empty (${style}, exact fallback [])`);
+    assert.ok(report.checkedSkillsCount > 0, `doctor audited skeleton skills, not a vacuous empty set (${style})`);
+    assert.ok(
+      report.checkedSkills.some((s) => s.name === 'sdw-project'),
+      `the doctor audit includes the vendored sdw-project skill (${style})`
+    );
+  }
+});
+
+test('00148 AC15: sdw-router routes project-creation requests to sdw-project init', (t) => {
+  const root = freshSkeleton(t, '148-ac15-route');
+  // Named consumer anchor: router scan consumes the skeleton's .agents/skills/.
+  assert.ok(
+    fs.existsSync(path.join(root, '.agents', 'skills', 'sdw-project', 'SKILL.md')),
+    'the vendored sdw-project skill is discoverable by router scan'
+  );
+
+  for (const prompt of PROJECT_CREATION_PROMPTS) {
+    const proc = runRouterRoute(root, prompt);
+    assert.equal(proc.status, 0, `route exits 0 for "${prompt}": ${output(proc)}`);
+    const result = JSON.parse(proc.stdout);
+    assert.equal(result.matched, true, `project-creation prompt "${prompt}" matches a skill (exact fallback true)`);
+    assert.notEqual(result.isAmbiguous, true, `project-creation prompt "${prompt}" is not an ambiguous tie`);
+    assert.equal(result.targetSkill, 'sdw-project', `project-creation prompt "${prompt}" routes to sdw-project`);
+    const initSignals = [
+      ...Object.values(result.options || {}),
+      result.subcommand,
+      result.command,
+      result.reason
+    ].filter((value) => typeof value === 'string');
+    assert.ok(
+      initSignals.some((value) => /\binit\b/i.test(value)),
+      `route payload carries the init subcommand for "${prompt}": ${JSON.stringify(result)}`
+    );
+  }
+});
+
+test('00148 AC15: router skill docs describe project-creation routing to sdw-project init', () => {
+  const routerSkill = fs.readFileSync(ROUTER_SKILL, 'utf8');
+  const projectRow = routerSkill.split(/\r?\n/).find(
+    (line) => /^\|.*sdw-project.*\|/i.test(line) &&
+      /project\s*-?\s*creation|create\s+(a\s+)?(new\s+)?project|new\s+project/i.test(line)
+  );
+  assert.ok(projectRow, 'the routing matrix has a project-creation row routed to sdw-project');
+
+  const table = fs.readFileSync(ROUTING_TABLE, 'utf8');
+  const section = table.split('### Skill: `sdw-project`')[1] || '';
+  const entry = section.split(/^### Skill:/m)[0];
+  assert.ok(
+    /create\s+(a\s+)?(new\s+)?project|new\s+project|project\s*-?\s*creation/i.test(entry),
+    'the sdw-project dispatch entry names project-creation trigger keywords'
+  );
+  assert.ok(/sdw-project\s+init|init\s+subcommand/i.test(entry), 'the dispatch entry names the sdw-project init subcommand');
+
+  const projectSkill = fs.readFileSync(PROJECT_SKILL, 'utf8');
+  assert.match(projectSkill, /sdw-project init/, 'sdw-project advertises the init invocation');
+});
+
+// ---------- Spec 00148 review round 1 remediation regressions (CR-001..CR-005) ----------
+
+test('00148 fix CR-001: existing enabled SDW project without own-scaffold marker refuses non-destructively', (t) => {
+  const root = makeRoot(t, '148-fix-cr001');
+  const base = spawnSync(process.execPath, [CONFIG_SCRIPT, 'init', '--root', root], { encoding: 'utf8' });
+  assert.equal(base.status, 0, `sdw-config init baseline must succeed: ${output(base)}`);
+  const configPath = path.join(root, '.sdw', 'config.json');
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  config.constitution = { ...(config.constitution || {}), enabled: true };
+  writeJson(configPath, config);
+  const before = snapshotTree(root);
+
+  const proc = runInit(root);
+  assert.equal(proc.status, 1, `init must refuse an existing enabled SDW project without --force: ${output(proc)}`);
+  assert.match(output(proc), /check|doctor/i, 'the refusal names the doctor/check path');
+  assert.deepEqual(snapshotTree(root), before, 'the existing tree stays byte-identical after refusal');
+
+  const fresh = makeRoot(t, '148-fix-cr001-marker');
+  readInitJson(runInit(fresh, ['--json']));
+  assert.equal(fs.existsSync(path.join(fresh, '.sdw', '.sdw-project-init')), true, 'a completed init writes its own-scaffold marker');
+});
+
+test('00148 fix CR-002: fresh init creates no literal token directory and reports only resolved paths', (t) => {
+  const root = makeRoot(t, '148-fix-cr002');
+  const report = readInitJson(runInit(root, ['--json']));
+  const reported = [...report.created, ...report.overwritten];
+  assert.equal(reported.some((entry) => /[{}]/.test(entry)), false, `no token-like path is reported: ${JSON.stringify(reported)}`);
+  const entries = fs.readdirSync(root);
+  assert.equal(entries.some((entry) => entry.includes('{')), false, `no literal token directory exists at root: ${JSON.stringify(entries)}`);
+  assert.ok(report.created.includes('.sdw/specs/constitution'), 'the resolved constitution areas directory is reported once');
+});
+
+test('00148 fix CR-003: .sdw/config.json appears in exactly one reporting bucket on re-run', (t) => {
+  const root = makeRoot(t, '148-fix-cr003');
+  readInitJson(runInit(root, ['--json']));
+  const buckets = ['created', 'overwritten', 'skipped', 'unchanged'];
+  const assertSingleBucket = (report, label) => {
+    const hits = buckets.filter((bucket) => report[bucket].includes('.sdw/config.json'));
+    assert.equal(hits.length, 1, `${label}: config appears in exactly one bucket: ${JSON.stringify(report)}`);
+    for (let i = 0; i < buckets.length; i += 1) {
+      for (let j = i + 1; j < buckets.length; j += 1) {
+        const overlap = report[buckets[i]].filter((entry) => report[buckets[j]].includes(entry));
+        assert.deepEqual(overlap, [], `${label}: ${buckets[i]} and ${buckets[j]} must be disjoint: ${JSON.stringify(overlap)}`);
+      }
+    }
+  };
+
+  assertSingleBucket(readInitJson(runInit(root, ['--json'])), 'identical re-run');
+  const configPath = path.join(root, '.sdw', 'config.json');
+  const crlf = fs.readFileSync(configPath, 'utf8').replace(/\n/g, '\r\n');
+  fs.writeFileSync(configPath, crlf, 'utf8');
+  assertSingleBucket(readInitJson(runInit(root, ['--json'])), 'CRLF-touched re-run');
+});
+
+test('00148 fix CR-004: no-force re-run preserves user edits under vendored .agents/skills', (t) => {
+  const root = makeRoot(t, '148-fix-cr004');
+  readInitJson(runInit(root, ['--json']));
+  const target = path.join(root, '.agents', 'skills', 'sdw-rules', 'SKILL.md');
+  fs.appendFileSync(target, '\nUSER EDIT LINE\n', 'utf8');
+  const edited = fs.readFileSync(target, 'utf8');
+
+  const report = readInitJson(runInit(root, ['--json']));
+  assert.equal(fs.readFileSync(target, 'utf8'), edited, 'user-edited vendored skill content survives a no-force re-run');
+  assert.ok(report.skipped.includes('.agents/skills/'), 'the preserved skills directory is reported skipped');
+  assert.equal(report.overwritten.includes('.agents/skills/'), false, 'the preserved skills directory is not reported overwritten');
+
+  const forced = readInitJson(runInit(root, ['--force', '--json']));
+  assert.ok(forced.overwritten.includes('.agents/skills/'), '--force reports the skills overwrite');
+  assert.equal(fs.readFileSync(target, 'utf8').includes('USER EDIT LINE'), false, '--force replaces the user-edited vendored skill');
+});
+
+test('00148 fix CR-005: no-force re-run leaves user-edited llmConfig bytes in .sdw/config.json untouched', (t) => {
+  const root = makeRoot(t, '148-fix-cr005');
+  readInitJson(runInit(root, ['--json']));
+  const configPath = path.join(root, '.sdw', 'config.json');
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  config.llmConfig = {
+    ...(config.llmConfig || {}),
+    orch: { model: 'current', effort: 'high' },
+    retro: { model: 'opencode-go/hy4-flash', effort: 'xhigh' }
+  };
+  config.availableModels = [...(config.availableModels || []), 'opencode-go/claude-haiku-5-5'];
+  const custom = `${JSON.stringify(config, null, 2).replace(/\n/g, '\r\n')}\r\n`;
+  fs.writeFileSync(configPath, custom, 'utf8');
+
+  const report = readInitJson(runInit(root, ['--json']));
+  assert.equal(fs.readFileSync(configPath, 'utf8'), custom, 'no-force re-run does not rewrite or reformat user config');
+  assert.ok(report.unchanged.includes('.sdw/config.json'), 'the untouched config is reported unchanged');
+});

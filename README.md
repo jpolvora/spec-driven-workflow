@@ -8,6 +8,9 @@
 > development with AI coding agents: a written specification goes through an
 > 8-step pipeline (plan, implement with evidence, scored verification, code
 > review, PR shipping) and only named gates decide whether work advances.
+> For quick fixes, `sdw-run --turbo` records an explicit short path that skips
+> DAG planning, judge scoring, and local code review while keeping tests,
+> security, and the PR convergence loop; the full eight steps remain the default.
 
 By default, an SDW agent **investigates and proposes a plan before changing
 anything**; unattended execution happens only through an explicitly invoked
@@ -19,7 +22,7 @@ declared once in [package.json](package.json).
 | At a glance | |
 |---|---|
 | Skills | 15 `sdw-*` skills, installable with `npx skills` |
-| Pipeline | `sdw-run`: 8 steps from spec to converged PR |
+| Pipeline | `sdw-run`: 8 steps from spec to converged PR (explicit `--turbo` short path for quick fixes; full path is the default) |
 | Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 9/10) the work loops back for rework |
 | Runtime | Zero runtime dependencies; Node.js 22 standard library only |
 | SCM | GitHub or Azure DevOps through one provider contract (or `none`, local only) |
@@ -35,6 +38,11 @@ npx skills add jpolvora/spec-driven-workflow --all
 
 # Initialize the .sdw/ workspace and verify the installation
 node .agents/skills/sdw-config/scripts/sdw_config.cjs init
+
+# Optional: route skills at session start (read-only plan; apply only after
+# confirmation; skipping is supported)
+node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan
+
 node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check
 ```
 
@@ -77,6 +85,8 @@ SDW standardizes how developers specify, refine, implement, review, and ship fea
 | 7 | Code review | `sdw-code-review` reviews the diff and applies surgical fixes in a loop |
 | 8 | Ship PR | `sdw-ship-pr` runs pre-PR gates, opens the PR on the integration lane, and converges review threads |
 
+**Turbo short path (`sdw-run --turbo`):** an explicit per-run waiver of Steps 3 (DAG), 5 (judge), and 7 (local review) only, guarded by a size limit (at most 15 criteria and 6 target files), Step 2-lite gap auto-resolution, and a deterministic evidence-completeness gate; Step 8 and every retained gate run unchanged and review is delegated to CI. Urgency wording never selects turbo.
+
 The full contract for each stage is [§2](#2-the-core-workflow-orchestrator-sdw-run) below.
 
 > 📖 **Feature Showcase:** For an in-depth, presentation-style breakdown of all implemented capabilities, subsystems, and the product roadmap, see [FEATURES.md](FEATURES.md).
@@ -95,6 +105,8 @@ flowchart TD
     B --> C[2. Grilling Round & Gap Resolution]
     C -->|Interactive Q&A if needed| C
     C --> D[3. Complexity Analysis & DAG Generation]
+    C -.->|explicit --turbo| T[Turbo short path: Steps 3, 5, 7 skipped; one synthetic task]
+    T --> E
     D --> E[4. Isolated Subagent Implementation]
     E --> F[5. Conformance Score Analysis]
     F -->|< Min Threshold| E
@@ -128,7 +140,7 @@ flowchart TD
    - Enforces single-flight ordering — a second dispatch, or a `task finish` for any task but the dispatched one, is rejected — and releases a lost worker's task with `task abandon --reason`.
    - Corroborates each task against a baseline captured at dispatch (dirty paths plus content hashes), so edits inherited from an earlier task never satisfy the evidence gate. `command` mode still isolates multi-task plans in sequential git worktrees branching from primary `HEAD`.
    - Requires task completion via `sdw-run task finish` with schema-validated evidence, including a required `status` where only `success` is accepted.
-   - Executes build and test verification gates (`verification.buildCommand`, `verification.testCommand`) once all tasks are accepted.
+   - Executes build and test verification gates (`verification.buildCommand`, `verification.testCommand`) once all tasks are accepted. Workers run focused checks for the files they touched only; during-run test gates select the affected tests for the changed delta under the resolved `verification.testScope` (absent `testScope` resolves to `affected` with an announcement), `sdw-run --full-tests` forces the full suite at Step 4 and locks into run state, and the Step 8 ship gate always runs the full suite.
 
 5. **LLM-Judge Conformance Scoring**
    - Delegates scoring to an LLM judge fenced to the acceptance criteria plus the generated diff, excluding transcripts and evidence claims.
@@ -154,6 +166,8 @@ flowchart TD
    - Delegates active review findings to `sdw-fixer` when `reviewFixCommand` is unset, and reports `review_pending` when the fixer returns no applied fix.
    - Optionally merges the converged pull request with `--merge` / `--allow-merge`: required checks are settled first (`--merge-settle-timeout`, default `30s`), GitHub auto-merge (`--auto`) is preferred, and success is recorded only after `MERGED` is observed. A refused, unsettled, or unobserved merge records `shipStatus: "awaiting_merge"` with `success: false` instead of an unqualified delivered verdict. After an observed merge, `branching.syncWorkBranchAfterMerge` fast-forwards the work lane to the integration lane and `branching.pushSyncedWorkBranch` pushes it; a dirty tree or a non-fast-forward leaves every local branch untouched and records `branchingSync.status: "blocked"`.
    - Updates the specification index to `completed` and records PR metadata, the resolved `branching` lanes, and the `branchingSync` outcome in the run state.
+
+**Turbo short path (`sdw-run --turbo`):** Steps 3, 5, and 7 are recorded skipped with reason `turbo` after a size guardrail (at most 15 acceptance criteria and 6 resolved target files) passes; one synthetic task implements the whole specification, Step 2 gaps auto-resolve unless `--interactive`, and task-finish evidence must map every criterion to an existing file pointer. Steps 4 gates, 6 security/delivery, and 8 (gates, PR, fix/converge loop) run verbatim; `sdw-ship-pr` accepts the recorded Step 5 skip as turbo-satisfied and the PR body discloses that review is delegated to CI. Mode locks at creation, and `sdw-batch` selects per item with `turboBatch: auto | on | off` plus a batch `--turbo` override.
 
 ---
 
@@ -320,6 +334,8 @@ Installed layout (project scope under `<projectRoot>/.agents/skills/`, global sc
 # Initialize .sdw/ structure in the consumer project
 node .agents/skills/sdw-config/scripts/sdw_config.cjs init
 
+# Optional session-start autoload: read-only plan (skipping is supported)
+node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan
 # Verify installation and workspace health
 node .agents/skills/sdw-config/scripts/sdw_config.cjs check
 node .agents/skills/sdw-router/scripts/sdw_router.cjs scan
@@ -354,6 +370,10 @@ The `sdw-config` skill manages the `.sdw/` workspace infrastructure:
 ```bash
 # Initialize .sdw/ structure in current or target repository
 node skills/sdw-config/scripts/sdw_config.cjs init [--root <path>] [--force]
+
+# Optional session-start autoload: read-only plan (apply only after confirmation; skipping is supported)
+node skills/sdw-config/scripts/sdw_config.cjs autoload-plan [--root <path>] [--json]
+# Next step: verify the installation with sdw-doctor check (following section)
 
 # Add absent schema-defaulted keys without overwriting existing values
 node skills/sdw-config/scripts/sdw_config.cjs sync [--root <path>] [--json]
@@ -591,15 +611,15 @@ The helper uses the `OPENCODE_API_KEY` from the OS environment through the `open
 
 ## 6. Versioning & Releases
 
-- The packaging version is **0.13.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
+- The packaging version is **0.14.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
 - Delivery history is append-only in [CHANGELOG.md](CHANGELOG.md), written through `sdw-changelog`.
 - Release tags follow `vMAJOR.MINOR.PATCH`. Pushing a `v*.*.*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which re-validates every specification, runs `npm test`, verifies packaging, and then publishes the GitHub Release with generated notes. No build artifacts are produced; skills are consumed from the repository sources.
 - Branches flow `feature/*` → `develop` → `master`. `master` accepts promotions from `develop` plus the explicit `release/*` and `hotfix/*` exceptions; branch protection is declared in [`.github/rulesets/`](.github/rulesets/).
 
 ```bash
 npm test                                   # verification before tagging
-git tag v0.13.0                            # tag the promoted master commit
-git push origin v0.13.0                    # triggers release.yml and publishes the release
+git tag v0.14.0                            # tag the promoted master commit
+git push origin v0.14.0                    # triggers release.yml and publishes the release
 ```
 
 ## 7. License & Contribution
