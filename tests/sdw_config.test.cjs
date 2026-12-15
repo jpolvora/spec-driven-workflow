@@ -1551,5 +1551,145 @@ test('00157 CR-003: symlinked target file outside root is refused with no write'
   }
 });
 
+// Round-2 CR-001: a shorter fence run must not close a longer opener
+// (CommonMark: closing run length >= opening run).
+test('00157 round-2 CR-001: shorter backtick run does not close a longer fence', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-fencelen-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '````md\n```\n# not heading\n````\n\n# Real Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'fence-length insert');
+    const realH1 = lines.findIndex((l) => l === '# Real Title');
+    assert.ok(realH1 !== -1, 'the real H1 survives');
+    assert.ok(start > realH1, 'the block sits after the real H1, not inside the fenced block');
+    assert.deepEqual(lines.slice(0, 4), ['````md', '```', '# not heading', '````'],
+      'the fenced block stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-001: a BOM-prefixed frontmatter opener is still frontmatter.
+test('00157 round-2 CR-001: BOM-prefixed frontmatter comment is not the H1 anchor', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-bomfront-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '\uFEFF---\n# config comment\ntitle: x\n---\n# Real Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'BOM-frontmatter insert');
+    const realH1 = lines.findIndex((l) => l === '# Real Title');
+    assert.ok(realH1 !== -1, 'the real H1 survives');
+    assert.ok(start > realH1, 'the block sits after the real H1, not inside the frontmatter');
+    assert.deepEqual(lines.slice(0, 4), ['\uFEFF---', '# config comment', 'title: x', '---'],
+      'frontmatter stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-001: an unclosed leading --- is a thematic break, not frontmatter.
+test('00157 round-2 CR-001: unclosed leading --- does not swallow the file as frontmatter', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-tbreak-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '---\n\n# Real Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'thematic-break insert');
+    const realH1 = lines.findIndex((l) => l === '# Real Title');
+    assert.ok(realH1 !== -1, 'the real H1 survives');
+    assert.ok(start > realH1, 'the block sits after the real H1, not at the top');
+    assert.equal(lines[0], '---', 'the thematic break stays the first line');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-001 sweep: tilde length rule, longer closers, and info-string
+// closers (a closing fence carries trailing spaces only).
+test('00157 round-2 CR-001 sweep: tilde length, longer close, info close', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-fencesweep-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    // Longer tilde run closes: H1 after it is the anchor.
+    fs.writeFileSync(agentsPath, '~~~\n# not h1\n~~~~~\n# Real\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    let content = fs.readFileSync(agentsPath, 'utf8');
+    let parsed = assertSingleBlock00157(content, 'longer tilde close');
+    assert.ok(parsed.start > parsed.lines.findIndex((l) => l === '# Real'),
+      'a longer closing run closes the fence');
+    // Shorter tilde run does not close: fence stays open, block goes on top.
+    fs.writeFileSync(agentsPath, '~~~~\n# not h1\n~~~\n# Real\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    content = fs.readFileSync(agentsPath, 'utf8');
+    parsed = assertSingleBlock00157(content, 'shorter tilde no-close');
+    assert.equal(parsed.start, 0, 'an unclosed fence leaves no H1 anchor so the block goes on top');
+    // Closing run with an info string does not close: fence stays open.
+    fs.writeFileSync(agentsPath, '```\n# not h1\n``` js\n# Real\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    content = fs.readFileSync(agentsPath, 'utf8');
+    parsed = assertSingleBlock00157(content, 'info-string no-close');
+    assert.equal(parsed.start, 0, 'a fence run with trailing info does not close the block');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-002: a dangling symlink target outside --root is refused.
+test('00157 round-2 CR-002: dangling symlink target outside root is refused with no write', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-dangle-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-dangle-out-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const outsideFile = path.join(outside, 'new.md');
+    assert.ok(!fs.existsSync(outsideFile), 'outside target is absent before apply');
+    fs.symlinkSync(outsideFile, path.join(tmpDir, 'AGENTS.md'));
+    const res = runCli00157(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir]);
+    assert.notEqual(res.code, 0, `dangling-target escape exits non-zero; stderr: ${res.stderr}`);
+    assert.ok(/outside root/i.test(res.stderr), `refusal names the reason; got: ${res.stderr}`);
+    assert.ok(!fs.existsSync(outsideFile), 'nothing is written outside the root');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-002: a dangling symlink to an inside target still works.
+test('00157 round-2 CR-002: dangling symlink to an inside target is created', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-dangle-in-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(path.join(tmpDir, 'docs', 'new.md'), path.join(tmpDir, 'AGENTS.md'));
+    const res = runCli00157(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir]);
+    assert.equal(res.code, 0, `inside dangling link succeeds; stderr: ${res.stderr}`);
+    const content = fs.readFileSync(path.join(tmpDir, 'docs', 'new.md'), 'utf8');
+    assertSingleBlock00157(content, 'inside dangling link creation');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-002 sweep: chained dangling links escaping root are refused.
+test('00157 round-2 CR-002 sweep: chained dangling links outside root are refused', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-chain-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-chain-out-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(path.join(outside, 'gone.md'), path.join(tmpDir, 'l2'));
+    fs.symlinkSync(path.join(tmpDir, 'l2'), path.join(tmpDir, 'l1'));
+    const res = runCli00157(['autoload-apply', '--file', 'l1', '--root', tmpDir]);
+    assert.notEqual(res.code, 0, `chained dangling escape exits non-zero; stderr: ${res.stderr}`);
+    assert.ok(/outside root/i.test(res.stderr), `refusal names the reason; got: ${res.stderr}`);
+    assert.ok(!fs.existsSync(path.join(outside, 'gone.md')), 'nothing is written outside the root');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
 
 

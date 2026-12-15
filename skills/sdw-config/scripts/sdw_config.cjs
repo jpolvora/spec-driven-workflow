@@ -98,15 +98,36 @@ function isPathInside(childPath, parentPath) {
 }
 
 // Spec 00157 fix CR-003: lexical isPathInside misses symlinked parents and
-// symlinked targets. Resolve the nearest existing ancestor so creation paths
-// (missing target) still refuse when a symlinked parent points outside root.
+// symlinked targets. Resolve the nearest existing ancestor (lstat-based, so a
+// dangling symlink itself counts as existing) then follow readlink chains
+// relative to the link directory (bounded); a dangling final target is
+// anchored to its nearest existing ancestor. Refuses when the resolved
+// location escapes root; an inside-root dangling link stays allowed.
 function isRealPathInside(childPath, parentPath) {
   try {
     const parentReal = fs.realpathSync(path.resolve(parentPath));
-    let probe = path.resolve(childPath);
-    while (!fs.existsSync(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
-    const probeReal = fs.realpathSync(probe);
-    const resolved = path.resolve(probeReal, path.relative(probe, path.resolve(childPath)));
+    const childAbs = path.resolve(childPath);
+    const existsNoFollow = (p) => { try { fs.lstatSync(p); return true; } catch (_) { return false; } };
+    let probe = childAbs;
+    while (!existsNoFollow(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
+    let probeReal = null;
+    let cur = probe;
+    for (let i = 0; i < 20; i++) {
+      let st;
+      try { st = fs.lstatSync(cur); } catch (_) { return false; }
+      if (!st.isSymbolicLink()) { probeReal = fs.realpathSync(cur); break; }
+      cur = path.resolve(path.dirname(cur), fs.readlinkSync(cur));
+      if (existsNoFollow(cur)) {
+        if (i === 19) return false;
+        continue;
+      }
+      let anchor = cur;
+      while (!existsNoFollow(anchor) && path.dirname(anchor) !== anchor) anchor = path.dirname(anchor);
+      probeReal = path.join(fs.realpathSync(anchor), path.relative(anchor, cur));
+      break;
+    }
+    if (probeReal === null) return false;
+    const resolved = path.resolve(probeReal, path.relative(probe, childAbs));
     const rel = path.relative(parentReal, resolved);
     return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
   } catch (_) {
@@ -1985,10 +2006,22 @@ function cmdAutoloadPlan(options) {
 // Spec 00157 fix CR-001: markdown-aware first-H1 scan. Skips fenced code
 // blocks and YAML frontmatter so '# comment' lines there never count as the
 // insertion anchor; recognizes up-to-3-space indented ATX H1 (CommonMark).
+// Fence close requires same char, length >= opener, and trailing spaces only;
+// a leading BOM is stripped before the frontmatter check, and frontmatter
+// mode is entered only when a closing ---/... delimiter exists later.
 function findFirstH1Line(lines) {
   let inFence = false;
   let fenceChar = null;
-  let inFrontmatter = lines.length > 0 && lines[0].replace(/\r$/, '') === '---';
+  let fenceLen = 0;
+  const stripCR = (s) => s.replace(/\r$/, '');
+  const firstStripped = lines.length > 0 ? stripCR(lines[0].replace(/^\uFEFF/, '')) : '';
+  let inFrontmatter = false;
+  if (firstStripped === '---') {
+    for (let j = 1; j < lines.length; j++) {
+      const t = stripCR(lines[j]);
+      if (t === '---' || t === '...') { inFrontmatter = true; break; }
+    }
+  }
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].replace(/\r$/, '');
     if (inFrontmatter) {
@@ -1997,8 +2030,9 @@ function findFirstH1Line(lines) {
     }
     const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);
     if (fence) {
-      if (!inFence) { inFence = true; fenceChar = fence[1][0]; }
-      else if (fence[1][0] === fenceChar) inFence = false;
+      const run = fence[1];
+      if (!inFence) { inFence = true; fenceChar = run[0]; fenceLen = run.length; }
+      else if (run[0] === fenceChar && run.length >= fenceLen && /^[ \t]*$/.test(line.slice(fence[0].length))) inFence = false;
       continue;
     }
     if (inFence) continue;
@@ -2044,7 +2078,23 @@ function cmdAutoloadApply(options) {
   let action;
   try {
     if (!fs.existsSync(targetAbs)) {
-      fs.mkdirSync(path.dirname(targetAbs), { recursive: true });
+      // Spec 00157 fix CR-002: a dangling symlink inside root (guard above
+      // already refused outside targets) materializes missing parents at the
+      // resolved link target so the write lands where the link points.
+      let parentDir = path.dirname(targetAbs);
+      try {
+        if (fs.lstatSync(targetAbs).isSymbolicLink()) {
+          let cur = targetAbs;
+          for (let i = 0; i < 20; i++) {
+            let st;
+            try { st = fs.lstatSync(cur); } catch (_) { break; }
+            if (!st.isSymbolicLink()) break;
+            cur = path.resolve(path.dirname(cur), fs.readlinkSync(cur));
+          }
+          if (isRealPathInside(cur, targetRoot)) parentDir = path.dirname(cur);
+        }
+      } catch (_) { /* plain missing path: keep the lexical parent */ }
+      fs.mkdirSync(parentDir, { recursive: true });
       fs.writeFileSync(targetAbs, `# Project\n\n${snippet}\n`, 'utf8');
       action = 'created';
     } else {
