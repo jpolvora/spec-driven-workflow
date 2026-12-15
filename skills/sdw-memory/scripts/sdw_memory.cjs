@@ -466,10 +466,12 @@ const HISTORY_SENSITIVE_KEY = (() => {
   const hex = (ch) => ch.codePointAt(0).toString(16).padStart(4, '0');
   const letter = (ch) => `(?:${ch}|\\\\u${hex(ch)}|\\\\u${hex(ch.toUpperCase())})`;
   const word = (value) => [...value].map(letter).join('');
-  const separator = String.raw`(?:[_-]|\\u005f|\\u002d)?`;
-  return `(?:${word('password')}|${word('passwd')}|${word('pwd')}|${word('secret')}|${word('token')}|${word('api')}${separator}${word('key')}|${word('access')}${separator}${word('token')})`;
+  const separator = String.raw`(?:[_-]|\s|\\u005f|\\u002d)?`;
+  return `(?:${word('password')}|${word('passwd')}|${word('pwd')}|${word('secret')}|${word('token')}|${word('api')}${separator}${word('key')}|${word('access')}${separator}${word('token')}|${word('authorization')})`;
 })();
-const HISTORY_KEY_PREFIX = String.raw`((?:\\*["'\[]){0,2}${HISTORY_KEY_NAME_SEGMENT}${HISTORY_SENSITIVE_KEY}${HISTORY_KEY_NAME_SEGMENT}(?:\\*["'\]]){0,2}\s*[:=]\s*)`;
+// Assignment separator: one or two ':'/'=' runs (`:`, `=`, `:=`, `::`,
+// `==`, optionally space-separated) so those assignment forms redact.
+const HISTORY_KEY_PREFIX = String.raw`((?:\\*["'\[]){0,2}${HISTORY_KEY_NAME_SEGMENT}${HISTORY_SENSITIVE_KEY}${HISTORY_KEY_NAME_SEGMENT}(?:\\*["'\]]){0,2}(?:\s*[:=]\s*){1,2})`;
 
 function redactQuotedHistoryAssignments(text) {
   const keyPattern = new RegExp(HISTORY_KEY_PREFIX, 'gi');
@@ -544,17 +546,74 @@ function scanJsonStringToken(text, start) {
 }
 
 function isSensitiveHistoryKey(decoded) {
-  return /password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token/i.test(decoded);
+  return /password|passwd|pwd|secret|token|api[\s_-]?key|access[\s_-]?token|authorization/i.test(decoded);
+}
+
+// End index of the quote closing a string token that opens at `start`,
+// allowing the string to span lines (a literal newline inside a quoted
+// composite member still closes at its next unescaped quote). Composite
+// scanners use this so a multiline-string member balances instead of
+// failing the whole scan and leaking its continuation line. A quote
+// with no closer on its line that follows bare content and precedes a
+// closer/comma/end-of-line is instead its own terminator (the closing
+// quote of a string opened on an earlier line), so it cannot swallow
+// the composite closer and any same-line siblings after it.
+function scanCompositeStringToken(text, start, from = start) {
+  const quote = text[start];
+  // Terminator-first: a quote glued to bare word content and followed
+  // by a closer/comma/end-of-line closes an earlier-line string even
+  // when a later quote exists on the same line (e.g. after `],`).
+  {
+    let p0 = start + 1;
+    while (text[p0] === ' ' || text[p0] === '\t') p0 += 1;
+    const after0 = p0 < text.length ? text[p0] : '';
+    let q0 = start - 1;
+    while (q0 >= from && /\s/.test(text[q0])) q0 -= 1;
+    const prev0 = q0 >= from ? text[q0] : '';
+    if (/[\w]/.test(prev0) && (after0 === ']' || after0 === '}' || after0 === ',' || after0 === '' || after0 === '\n' || after0 === '\r')) {
+      return start;
+    }
+  }
+  let sameLine = true;
+  for (let j = start + 1; j < text.length; j += 1) {
+    const ch = text[j];
+    if (ch === '\n' || ch === '\r') { sameLine = false; break; }
+    if (ch === '\\') {
+      if (j + 1 >= text.length || text[j + 1] === '\n' || text[j + 1] === '\r') { sameLine = false; break; }
+      j += 1;
+      continue;
+    }
+    if (ch === quote) return j;
+  }
+  if (sameLine) return -1;
+  let p = start + 1;
+  while (text[p] === ' ' || text[p] === '\t') p += 1;
+  const after = p < text.length ? text[p] : '';
+  let q = start - 1;
+  while (q >= from && /\s/.test(text[q])) q -= 1;
+  const prevCh = q >= from ? text[q] : '';
+  const tokenStartPrev = prevCh === '[' || prevCh === '{' || prevCh === ','
+    || prevCh === ':' || prevCh === '=';
+  if (!tokenStartPrev && (after === ']' || after === '}' || after === ',' || after === '' || after === '\n' || after === '\r')) {
+    return start;
+  }
+  for (let j = start + 1; j < text.length; j += 1) {
+    const ch = text[j];
+    if (ch === '\\') { j += 1; continue; }
+    if (ch === quote) return j;
+  }
+  return -1;
 }
 
 // End index of a balanced {...} / [...] composite starting at `start`
-// (string tokens inside are skipped whole), or -1 when unbalanced.
+// (string tokens inside are skipped whole, including tokens whose
+// closing quote lands on a later line), or -1 when unbalanced.
 function scanJsonCompositeValue(text, start) {
   let depth = 0;
   for (let j = start; j < text.length; j += 1) {
     const ch = text[j];
     if (ch === '"') {
-      const tokenEnd = scanJsonStringToken(text, j);
+      const tokenEnd = scanCompositeStringToken(text, j, start);
       if (tokenEnd === -1) return -1;
       j = tokenEnd;
       continue;
@@ -647,24 +706,10 @@ function scanBareCompositeValue(text, start) {
   let depth = 0;
   for (let j = start; j < text.length; j += 1) {
     const ch = text[j];
-    if (ch === '"') {
-      const tokenEnd = scanJsonStringToken(text, j);
+    if (ch === '"' || ch === "'") {
+      const tokenEnd = scanCompositeStringToken(text, j, start);
       if (tokenEnd === -1) return -1;
       j = tokenEnd;
-      continue;
-    }
-    if (ch === "'") {
-      let k = j + 1;
-      let closed = false;
-      while (k < text.length) {
-        const c = text[k];
-        if (c === '\n' || c === '\r') break;
-        if (c === '\\') { k += 2; continue; }
-        if (c === "'") { closed = true; break; }
-        k += 1;
-      }
-      if (!closed) return -1;
-      j = k;
       continue;
     }
     if (ch === '{' || ch === '[') depth += 1;
@@ -686,54 +731,138 @@ function lineEndIndex(text, from) {
   return end;
 }
 
-// Exclusive end of an unbalanced composite starting at `start`. A loose
-// scan (string tokens may run to end-of-line instead of failing the whole
-// scan) first looks for a later closer across lines; when none exists,
-// consumption extends past end-of-line only over continuation lines of
-// the same fragment (indented lines, lines opening with a quote/bracket/
-// comma, or following a line that ends mid-value), stopping at the first
-// unrelated line so same-line and next-line siblings survive.
+// Exclusive end of an unbalanced composite starting at `start`. The scan
+// is string-aware across lines: a quoted string may close on a later
+// line, and a lone quote preceded by bare content and followed by a
+// closer/comma/end-of-line terminates a string opened on an earlier
+// line instead of opening a new string that swallows the closer.
+// Consumption extends past end-of-line only over continuation lines of
+// the same fragment (lines while inside a string, indented lines, lines
+// opening with a quote/bracket/comma, lines following a line that ends
+// mid-value, lines carrying a closer or a closing quote, and bare
+// non-assignment lines following a quote-ended line), stopping at the
+// first unrelated line so same-line and next-line siblings survive.
 function unbalancedCompositeEnd(text, start) {
   let depth = 0;
-  for (let j = start; j < text.length; j += 1) {
+  let inString = null;
+  let escaped = false;
+  let lineStart = start;
+  let prevLineBare = false;
+  let j = start;
+  while (j < text.length) {
     const ch = text[j];
-    if (ch === '"' || ch === "'") {
-      let k = j + 1;
-      while (k < text.length && text[k] !== '\n' && text[k] !== '\r') {
-        if (text[k] === '\\') { k += 2; continue; }
-        if (text[k] === ch) { k += 1; break; }
-        k += 1;
+    if (ch === '\n' || ch === '\r') {
+      const lineEnd = j;
+      let nextStart = j + 1;
+      if (text[j] === '\r' && text[j + 1] === '\n') nextStart = j + 2;
+      if (nextStart >= text.length) return lineEnd;
+      const nextEnd = lineEndIndex(text, nextStart);
+      const nextLine = text.slice(nextStart, nextEnd);
+      let consume = false;
+      let viaBare = false;
+      if (inString) {
+        consume = true;
+      } else if (!nextLine.trim()) {
+        // A blank line belongs to the fragment only when the next
+        // non-blank line still looks like a continuation.
+        let peekStart = nextEnd;
+        while (peekStart < text.length) {
+          let pStart = peekStart + 1;
+          if (text[peekStart] === '\r' && text[peekStart + 1] === '\n') pStart = peekStart + 2;
+          if (pStart >= text.length) break;
+          const pEnd = lineEndIndex(text, pStart);
+          const peekLine = text.slice(pStart, pEnd);
+          if (!peekLine.trim()) { peekStart = pEnd; continue; }
+          const peekFirst = peekLine.trimStart()[0];
+          if (/[\]}]/.test(peekLine) || /["']\s*[,}\]]?\s*$/.test(peekLine)
+            || peekLine[0] === ' ' || peekLine[0] === '\t'
+            || peekFirst === '"' || peekFirst === "'" || peekFirst === '['
+            || peekFirst === '{' || peekFirst === ']' || peekFirst === '}' || peekFirst === ',') {
+            consume = true;
+            viaBare = true;
+          }
+          break;
+        }
+      } else {
+        const prevTrimmed = text.slice(Math.max(start, lineStart), lineEnd).trimEnd();
+        const nextFirst = nextLine.trimStart()[0];
+        const indented = nextLine[0] === ' ' || nextLine[0] === '\t';
+        const opensValue = nextFirst === '"' || nextFirst === "'" || nextFirst === '['
+          || nextFirst === '{' || nextFirst === ']' || nextFirst === '}' || nextFirst === ',';
+        const prevIncomplete = /[[{,:\\]$/.test(prevTrimmed);
+        const hasCloser = /[\]}]/.test(nextLine);
+        const endsWithQuote = /["']\s*[,}\]]?\s*$/.test(nextLine);
+        const freshKey = /^\s*(?:\\*["'\[]){0,2}[A-Za-z_][\w.-]*(?:\\*["'\]]){0,2}\s*(?::=|::|[:=])\s*\S/.test(nextLine);
+        if (indented || opensValue || prevIncomplete || hasCloser || endsWithQuote) {
+          consume = true;
+        } else if (!freshKey && (prevLineBare || /["']$/.test(prevTrimmed))) {
+          consume = true;
+          viaBare = true;
+        }
       }
-      j = k - 1;
+      if (!consume) return lineEnd;
+      prevLineBare = viaBare;
+      lineStart = nextStart;
+      escaped = false;
+      j = nextStart;
+      continue;
+    }
+    if (inString) {
+      if (escaped) { escaped = false; j += 1; continue; }
+      if (ch === '\\') { escaped = true; j += 1; continue; }
+      if (ch === inString) inString = null;
+      j += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      {
+        let p0 = j + 1;
+        while (text[p0] === ' ' || text[p0] === '\t') p0 += 1;
+        const after0 = p0 < text.length ? text[p0] : '';
+        let q0 = j - 1;
+        while (q0 >= start && /\s/.test(text[q0])) q0 -= 1;
+        const prev0 = q0 >= start ? text[q0] : '';
+        if (/[\w]/.test(prev0) && (after0 === ']' || after0 === '}' || after0 === ',' || after0 === '' || after0 === '\n' || after0 === '\r')) {
+          j += 1;
+          continue;
+        }
+      }
+      let close = -1;
+      for (let k = j + 1; k < text.length; k += 1) {
+        const c = text[k];
+        if (c === '\n' || c === '\r') break;
+        if (c === '\\') {
+          if (k + 1 >= text.length || text[k + 1] === '\n' || text[k + 1] === '\r') break;
+          k += 1;
+          continue;
+        }
+        if (c === ch) { close = k; break; }
+      }
+      if (close !== -1) { j = close + 1; continue; }
+      let p = j + 1;
+      while (text[p] === ' ' || text[p] === '\t') p += 1;
+      const after = p < text.length ? text[p] : '';
+      let q = j - 1;
+      while (q >= start && (text[q] === ' ' || text[q] === '\t')) q -= 1;
+      const prevCh = q >= start ? text[q] : '';
+      const tokenStartPrev = prevCh === '[' || prevCh === '{' || prevCh === ','
+        || prevCh === ':' || prevCh === '=';
+      if (!tokenStartPrev && (after === ']' || after === '}' || after === ',' || after === '' || after === '\n' || after === '\r')) {
+        j += 1;
+        continue;
+      }
+      inString = ch;
+      j += 1;
       continue;
     }
     if (ch === '{' || ch === '[') depth += 1;
     else if (ch === '}' || ch === ']') {
       depth -= 1;
-      if (depth === 0) return j + 1;
-      if (depth < 0) return j + 1;
+      if (depth <= 0) return j + 1;
     }
+    j += 1;
   }
-  let end = lineEndIndex(text, start);
-  while (end < text.length) {
-    let nextStart = end;
-    if (text[nextStart] === '\r') nextStart += 1;
-    if (text[nextStart] === '\n') nextStart += 1;
-    if (nextStart >= text.length) break;
-    const nextEnd = lineEndIndex(text, nextStart);
-    const nextLine = text.slice(nextStart, nextEnd);
-    if (!nextLine.trim()) break;
-    const prevStart = text.lastIndexOf('\n', Math.max(start, end - 1)) + 1;
-    const prevTrimmed = text.slice(Math.max(start, prevStart), end).trimEnd();
-    const nextFirst = nextLine.trimStart()[0];
-    const indented = nextLine[0] === ' ' || nextLine[0] === '\t';
-    const opensValue = nextFirst === '"' || nextFirst === "'" || nextFirst === '['
-      || nextFirst === '{' || nextFirst === ']' || nextFirst === '}' || nextFirst === ',';
-    const prevIncomplete = /[[{,:\\]$/.test(prevTrimmed);
-    if (!indented && !opensValue && !prevIncomplete) break;
-    end = nextEnd;
-  }
-  return end;
+  return text.length;
 }
 
 // Redact balanced [...]/{...} values following a sensitive key whose key
@@ -776,10 +905,10 @@ function redactHistorySecretsInternal(text, depth) {
   out = redactJsonStringTokens(out, depth);
   out = out.replace(new RegExp(String.raw`("${HISTORY_SENSITIVE_KEY}"\s*:\s*")(?:\\.|[^"\\])*(")`, 'gi'), '$1[redacted]$2');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
-  out = out.replace(/\bAuthorization\s*[:=]\s*[^\s,;"]+/gi, 'Authorization: [redacted]');
+  out = out.replace(/\bAuthorization(?:\s*[:=]\s*){1,2}(?![\["'{])(?![=:](?=[\s\"'\[\{]|$))[^\s,;"]+/gi, 'Authorization: [redacted]');
   out = redactQuotedHistoryAssignments(out);
   out = redactCompositeHistoryAssignments(out);
-  out = out.replace(new RegExp(String.raw`${HISTORY_KEY_PREFIX}(?!\\*["']?\[redacted\])(?:\\*["'])?[^\s,;"'\]]+`, 'gi'), '$1[redacted]');
+  out = out.replace(new RegExp(String.raw`${HISTORY_KEY_PREFIX}(?!\\*["']?\[redacted\])(?![:=](?=[\s\"'\[\{]|$))(?:\\*["'])?[^\s,;"'\]]+`, 'gi'), '$1[redacted]');
   out = out.replace(/(\/\/[^:\s\/@"'<>]+:)[^\s\/\"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
   out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+/g, '[redacted]');

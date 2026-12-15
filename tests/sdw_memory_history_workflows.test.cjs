@@ -638,6 +638,80 @@ test('00136 CR-002 round-6 regression: composite values under unquoted sensitive
   assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
 });
 
+test('00136 CR-002 round-7 regression: multiline-string composites, Authorization composites, and spaced/:=/:: assignment lexicon redact without leaking continuations', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  // Exact-output cases: a composite member string that closes on a
+  // continuation line (or whose closing quote sits after bare secret
+  // content on that line) is consumed with the whole composite, so no
+  // continuation line survives; Authorization composites redact like
+  // other sensitive keys; spaced `api key` and `:=`/`::` separators
+  // redact. Siblings after the composite closer stay preserved.
+  const exactCases = [
+    ['password: ["x"\nround7secretAlpha1"]\nuser: bob', 'password: [redacted]\nuser: bob'],
+    ['password: ["part\nround7secretBravo2"]\nuser: bob', 'password: [redacted]\nuser: bob'],
+    ["password: ['part\nround7secretCharlie3']\nuser: bob", 'password: [redacted]\nuser: bob'],
+    ['password: ["round7secretDelta4A\nround7secretDelta4B"]', 'password: [redacted]'],
+    ['{"password":["part\nround7secretEcho5"]}\nuser: bob', '{"password":"[redacted]"}\nuser: bob'],
+    [JSON.stringify({ note: 'password: ["x"\nround7secretFoxtrot6"]' }), JSON.stringify({ note: 'password: [redacted]' })],
+    ['Authorization: ["round7secretGolf7"]', 'Authorization: [redacted]'],
+    ['{"Authorization":["round7secretHotel8"]}', '{"Authorization":"[redacted]"}'],
+    ['api key: ["round7secretIndia9"]', 'api key: [redacted]'],
+    ['api key: round7secretJuliet0', 'api key: [redacted]'],
+    ['password := ["round7secretKilo1"]', 'password := [redacted]'],
+    ['password:: ["round7secretLima2"]', 'password:: [redacted]'],
+    ['password := round7secretMike3', 'password := [redacted]'],
+    ['authorization: {"k":"part\nround7secretNovember4"}', 'authorization: [redacted]'],
+    ['password: ["part\nround7secretOscar5", "other"]\nuser: bob', 'password: [redacted]\nuser: bob'],
+    ['password: ["a\nb\nround7secretPapa6"]\nuser: bob', 'password: [redacted]\nuser: bob'],
+    ['password: ["x"\nround7secretQuebec7"\nuser: bob', 'password: [redacted]\nuser: bob'],
+    ['password: ["x"\nround7secretRomeo8\nround7secretRomeo9"]\nuser: bob', 'password: [redacted]\nuser: bob'],
+    ['{"password":["x"\nround7secretSierra1"], "user":"bob"}', '{"password":"[redacted]", "user":"bob"}'],
+    ['password: "part\nround7secretTango2"', 'password: "[redacted]"'],
+    ['Authorization:=["round7secretUniform3"]', 'Authorization:=[redacted]'],
+    [JSON.stringify({ note: '{"Authorization":["round7secretVictor4"]}' }), JSON.stringify({ note: '{"Authorization":"[redacted]"}' })]
+  ];
+  const secrets = [
+    'round7secretAlpha1', 'round7secretBravo2', 'round7secretCharlie3', 'round7secretDelta4A',
+    'round7secretDelta4B', 'round7secretEcho5', 'round7secretFoxtrot6', 'round7secretGolf7',
+    'round7secretHotel8', 'round7secretIndia9', 'round7secretJuliet0', 'round7secretKilo1',
+    'round7secretLima2', 'round7secretMike3', 'round7secretNovember4', 'round7secretOscar5',
+    'round7secretPapa6', 'round7secretQuebec7', 'round7secretRomeo8', 'round7secretRomeo9',
+    'round7secretSierra1', 'round7secretTango2', 'round7secretUniform3', 'round7secretVictor4'
+  ];
+  for (const [input, expected] of exactCases) {
+    const redacted = memory.redactHistorySecrets(input);
+    assert.strictEqual(redacted, expected, `exact well-formed redaction for: ${input}`);
+    assert.strictEqual(memory.redactHistorySecrets(redacted), redacted, `redaction is idempotent for: ${input}`);
+    for (const secret of secrets) {
+      assert.ok(!redacted.includes(secret), `raw secret never surfaces for: ${input}`);
+    }
+    let inputParses = true;
+    try { JSON.parse(input); } catch (e) { inputParses = false; }
+    if (inputParses) {
+      assert.doesNotThrow(() => JSON.parse(redacted), `JSON-encoded output stays parseable for: ${input}`);
+    }
+  }
+  assert.strictEqual(JSON.parse(memory.redactHistorySecrets(exactCases[5][0])).note, 'password: [redacted]');
+  assert.strictEqual(JSON.parse(memory.redactHistorySecrets(exactCases[21][0])).note, '{"Authorization":"[redacted]"}');
+
+  // Integration: the same shapes inside a history artifact never surface
+  // raw in returned hints.
+  fs.writeFileSync(path.join(root, RUN_DIR_REL, 'legacy-secret-shapes-round7.md'), [
+    `legacy secret shapes round7 marker-willow-7 for ${SPEC_SLUG}`,
+    ...exactCases.map(([input]) => input),
+    ''
+  ].join('\n'), 'utf8');
+  const result = memory.queryMemory(root, 'marker-willow-7', { backend: 'history' });
+  const hit = assertHistoryHint(result, { pathSuffix: 'legacy-secret-shapes-round7.md', contains: 'marker-willow-7' });
+  const serialized = JSON.stringify(hit);
+  for (const secret of secrets) {
+    assert.ok(!serialized.includes(secret), 'raw round-7 secret shape never surfaces in history hints');
+  }
+  assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
+});
+
 test('00136 CR-005 regression: a consulted backend capped out by the limit reports 0 hints, not consult-skipped', (t) => {
   const root = setupRoot({ constitutionEnabled: true, withConstitution: true });
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
