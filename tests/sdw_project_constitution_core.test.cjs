@@ -1001,3 +1001,138 @@ test('AC7: with no agent-state block, Current state derives from the newest spec
   assert.ok(!state.includes('OLDER_DESCRIPTION_MARKER'), 'fallback current state does not emit the older Description');
   assert.ok(area.includes(older.title) && area.includes(newer.title), 'earlier specifications stay visible through Delivered features');
 });
+
+// ---------- Spec 00148 AC1-AC3: sdw-project init guided new-project skeleton ----------
+// Tests drive skills/sdw-project/scripts/sdw_project.cjs `init` as a black box
+// against empty temporary directories; no production code is touched here.
+// Producer/consumer anchors outside this spec's own files: sdw-config init
+// scaffolding (producer of .sdw/ defaults, sole owner of config schema
+// defaults) and consumer_agents_setup.md (producer of the consumer AGENTS.md
+// template). TDD red: `init` does not exist yet, so these fail until Step 1-3
+// of the spec land.
+
+const PROJECT_SKILL = path.join(REPO_ROOT, 'skills', 'sdw-project', 'SKILL.md');
+const CONSUMER_SETUP = path.join(REPO_ROOT, 'skills', 'sdw-router', 'references', 'consumer_agents_setup.md');
+const INIT_IDEA = 'I want a dashboard to manage stock of my products';
+
+function runInit(root, args = []) {
+  return spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', INIT_IDEA, '--root', root, ...args], {
+    cwd: root,
+    encoding: 'utf8'
+  });
+}
+
+function readInitJson(proc) {
+  assert.equal(proc.status, 0, `sdw-project init must exit 0 in an empty directory: ${output(proc)}`);
+  const parsed = JSON.parse(proc.stdout);
+  return parsed;
+}
+
+test('00148 AC1: sdw-project init creates the full skeleton in an empty directory and names every path in --json', (t) => {
+  const root = makeRoot(t, '148-ac1');
+  const proc = runInit(root, ['--json']);
+  const report = readInitJson(proc);
+  const named = JSON.stringify(report);
+
+  const configPath = path.join(root, '.sdw', 'config.json');
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  const specsDirAbs = path.resolve(root, config.specsDir.replace('{projectRoot}/', '').replace('{projectRoot}', ''));
+  const areasDirAbs = path.resolve(
+    root,
+    String(config.constitution.areasDir || '').replace('{projectRoot}/', '').replace('{projectRoot}', '')
+  );
+
+  const expected = [
+    '.sdw/config.json',
+    '.sdw/specs/index.specs.md',
+    'PROJECT.PRD.md',
+    'AGENTS.md'
+  ];
+  for (const rel of expected) {
+    assert.ok(fs.existsSync(path.join(root, rel)), `init creates ${rel}`);
+    assert.ok(named.includes(rel), `--json output names ${rel}: ${named.slice(0, 400)}`);
+  }
+  assert.ok(fs.existsSync(path.join(specsDirAbs, 'index.specs.md')), 'init creates a valid .sdw/specs/index.specs.md');
+  const registry = fs.readFileSync(path.join(specsDirAbs, 'index.specs.md'), 'utf8');
+  assert.match(registry, /\|\s*Prefix\s*\|/, 'the generated registry carries the spec index table header');
+  assert.ok(fs.existsSync(areasDirAbs), 'init creates the constitution directories');
+  const skillsDir = path.join(root, '.agents', 'skills');
+  assert.ok(fs.existsSync(skillsDir), 'init provisions .agents/skills/');
+  assert.ok(
+    fs.readdirSync(skillsDir).length > 0,
+    'the provisioned .agents/skills/ is populated by vendored copy of canonical skills/'
+  );
+});
+
+test('00148 AC2: generated config carries constitution.enabled true while matching sdw-config init scaffolding everywhere else', (t) => {
+  // Reuse anchor: the script must delegate to sdw-config scaffolding rather
+  // than carry a second config writer.
+  const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  assert.ok(
+    scriptSource.includes('sdw_config'),
+    'sdw_project.cjs reuses sdw-config scaffolding (references sdw_config) instead of a second config writer'
+  );
+
+  const root = makeRoot(t, '148-ac2');
+  readInitJson(runInit(root, ['--json']));
+  const generated = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  assert.equal(generated.constitution.enabled, true, 'init flips only constitution.enabled to the exact value true');
+
+  const baselineRoot = makeRoot(t, '148-ac2-baseline');
+  const baselineProc = spawnSync(process.execPath, [CONFIG_SCRIPT, 'init', '--root', baselineRoot], { encoding: 'utf8' });
+  assert.equal(baselineProc.status, 0, `sdw-config init baseline must succeed: ${output(baselineProc)}`);
+  const baseline = JSON.parse(fs.readFileSync(path.join(baselineRoot, '.sdw', 'config.json'), 'utf8'));
+  assert.equal(baseline.constitution.enabled, false, 'sdw-config init keeps the exact schema fallback false');
+  const { constitution: genConstitution, ...genRest } = generated;
+  const { constitution: baseConstitution, ...baseRest } = baseline;
+  assert.deepEqual(genRest, baseRest, 'every non-constitution key matches the sdw-config init scaffold exactly');
+  assert.deepEqual(
+    { ...genConstitution, enabled: false },
+    baseConstitution,
+    'constitution.* matches the scaffold on every key except the flipped enabled flag'
+  );
+});
+
+test('00148 AC3: guided protocol asks one decision at a time with a recommended default across all six areas', () => {
+  const skill = fs.readFileSync(PROJECT_SKILL, 'utf8');
+  assert.match(skill, /one decision at a time/i, 'the protocol asks one decision at a time');
+  assert.match(skill, /recommended default/i, 'each question carries a recommended default');
+  for (const [label, pattern] of [
+    ['goal', /goal/i],
+    ['primary users', /primary users/i],
+    ['scope in/out', /scope/i],
+    ['stack preferences', /stack/i],
+    ['data constraints', /data/i],
+    ['integration constraints', /integration/i],
+    ['success criteria', /success criteria/i]
+  ]) {
+    assert.match(skill, pattern, `the protocol covers ${label}: ${pattern}`);
+  }
+  assert.match(skill, /sdw-spec/i, 'the protocol follows sdw-spec grilling discipline');
+});
+
+test('00148 AC3: init script makes no LLM or network calls and AGENTS.md follows the consumer setup template', (t) => {
+  // Negative pins the exact fallback: no network surface at all (exact false).
+  const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  assert.equal(/fetch\s*\(/.test(scriptSource), false, 'sdw_project.cjs performs no fetch() calls (exact fallback false)');
+  assert.equal(/https?:\/\//.test(scriptSource), false, 'sdw_project.cjs contains no http(s) URL (exact fallback false)');
+  assert.equal(/openai|anthropic|llm[_-]?api|api[_-]?key/i.test(scriptSource), false, 'sdw_project.cjs contains no LLM/API surface (exact fallback false)');
+
+  // Consumer anchor: AGENTS.md derives from consumer_agents_setup.md, and the
+  // host agent (not the script) owns the questions, so the idea text is
+  // read-only input that must not leak into the generated config.
+  const root = makeRoot(t, '148-ac3');
+  readInitJson(runInit(root, ['--json']));
+  const agents = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8');
+  const setup = fs.readFileSync(CONSUMER_SETUP, 'utf8');
+  assert.ok(
+    agents.includes('sdw-router') && setup.includes('sdw-router'),
+    'generated AGENTS.md wires the sdw-router autoload from the consumer setup template'
+  );
+  const generated = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  assert.equal(
+    JSON.stringify(generated).includes(INIT_IDEA),
+    false,
+    'the read-only idea argument is never written back into .sdw/config.json (exact fallback false)'
+  );
+});
