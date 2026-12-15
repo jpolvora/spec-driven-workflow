@@ -1095,33 +1095,28 @@ function applyRunState(item, state) {
   if (state.branchingSync) item.branchingSync = state.branchingSync;
 }
 
+// Best-effort human transition render (AC9/AC10): format and emit are
+// guarded together, suppressed under --json, and rendered only from the
+// in-memory manifest, so a throwing render never changes the outcome.
+function renderQueueTable(manifest, options) {
+  if (options && options.json) return;
+  try {
+    console.log(formatStatus(manifest));
+  } catch (e) {
+    // A failed render must never halt or alter the queue.
+  }
+}
+
+function hasLaterOpenItem(manifest, index) {
+  return manifest.queue.slice(index + 1).some(item => item.status !== 'completed' && item.status !== 'already_implemented');
+}
+
 function printSummary(manifest, options = {}) {
   if (options.json) {
     process.stdout.write(`${JSON.stringify(manifest, null, 2)}\n`);
     return;
   }
-  const count = status => manifest.queue.filter(item => item.status === status).length;
-  console.log('\n============================================================');
-  console.log('SDW Batch Execution Summary');
-  console.log(`Batch ID: ${manifest.batchId}`);
-  console.log(`Status:   ${manifest.status}`);
-  console.log(`Total:    ${manifest.total} (Completed: ${count('completed')}, Skipped: ${count('already_implemented')}, Failed: ${count('failed')}, Paused: ${manifest.queue.filter(item => item.status.startsWith('awaiting_')).length})`);
-  console.log('------------------------------------------------------------');
-  console.log('# | Slug                           | Status      | Duration | Delivery Commit');
-  console.log('--|--------------------------------|-------------|----------|----------------');
-  manifest.queue.forEach(item => {
-    const index = String(item.index + 1).padEnd(2);
-    const slug = String(item.slug || item.spec).padEnd(30).slice(0, 30);
-    const status = String(item.status || 'unknown').padEnd(11);
-    const duration = item.durationMs ? `${(item.durationMs / 1000).toFixed(1)}s`.padEnd(8) : '-       ';
-    const commit = item.deliveryCommit ? String(item.deliveryCommit).slice(0, 12) : '-';
-    const prNumber = prNumberOf(item);
-    const prLabel = prNumber !== null && prNumber !== undefined
-      ? ` PR #${prNumber}${item.prState ? ` ${item.prState}` : ''}`
-      : '';
-    const turboLabel = item.modeDecision ? ` [${item.modeDecision.mode}:${item.modeDecision.basis}]` : '';
-    console.log(`${index}| ${slug} | ${status} | ${duration} | ${commit}${prLabel}${turboLabel}`);
-  });
+  renderQueueTable(manifest, options);
   // Follow-up outcomes stay visible: queued specs and creation failures are
   // the operator's only signal that the retrospective changed the queue.
   const followUps = manifest.queue.filter(item => {
@@ -1146,7 +1141,6 @@ function printSummary(manifest, options = {}) {
       (followUp.failures || []).forEach(failure => console.log(`  ! ${failure.candidateId || 'candidate'}: ${failure.error}`));
     });
   }
-  console.log('============================================================\n');
 }
 
 function finishFailure(manifest, config, item, exitCode, message, options, continueOnError) {
@@ -1162,6 +1156,7 @@ function finishFailure(manifest, config, item, exitCode, message, options, conti
     return 1;
   }
   say(options, `[sdw-batch] "${item.slug}" failed; continuing queue (--continue-on-error).`);
+  if (hasLaterOpenItem(manifest, manifest.queue.indexOf(item))) renderQueueTable(manifest, options);
   return null;
 }
 
@@ -1208,6 +1203,7 @@ function executeQueue(manifest, config, options) {
         });
         say(options, `[sdw-batch] "${item.slug}" advanced on run completion for pull request ${prLabel} (autoMerge disabled).`);
         saveManifest(config, manifest);
+        if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
         if (syncIndex) triggerSpecSync(config);
         continue;
       }
@@ -1277,6 +1273,7 @@ function executeQueue(manifest, config, options) {
       item.blockingReason = null;
       say(options, `[sdw-batch] Pull request ${prLabel} for "${item.slug}" is MERGED; cleared awaiting_merge without re-executing its run${sync.status === 'synced' ? ` and synchronized work branch "${sync.workBranch}" to ${sync.sha}` : ''}.`);
       saveManifest(config, manifest);
+      if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
       if (syncIndex) triggerSpecSync(config);
       continue;
     }
@@ -1301,6 +1298,7 @@ function executeQueue(manifest, config, options) {
     if (item.status === 'already_implemented') {
       if (!hasOpenRun) {
         say(options, `[sdw-batch] Skipping already-implemented specification [${item.index + 1}/${manifest.total}]: ${item.slug} (${item.skipReason})`);
+        if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
         continue;
       }
       item.skipReason = null;
@@ -1494,6 +1492,7 @@ function executeQueue(manifest, config, options) {
       }
       say(options, `[sdw-batch] "${item.slug}" completed in ${(item.durationMs / 1000).toFixed(1)}s.`);
       saveManifest(config, manifest);
+      if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
       if (syncIndex) triggerSpecSync(config);
     } else if (PAUSE_STATUS[exitCode]) {
       item.status = PAUSE_STATUS[exitCode];
@@ -1571,6 +1570,7 @@ function runBatch(specs, options = {}) {
   const manifest = createManifest({ specs: validation.resolved, options, config });
   say(options, `[sdw-batch] Initialized "${manifest.batchId}" with ${manifest.total} specification(s).`);
   say(options, `Policy: continueOnError=${manifest.policy.continueOnError}, syncIndex=${manifest.policy.syncIndex}, turboBatch=${manifest.policy.turboBatch}${manifest.policy.turboCli ? ' (CLI --turbo overrides)' : ''}`);
+  renderQueueTable(manifest, options);
   return executeQueue(manifest, config, options);
 }
 
