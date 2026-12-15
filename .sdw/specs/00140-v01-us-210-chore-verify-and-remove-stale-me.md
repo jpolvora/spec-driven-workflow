@@ -7,7 +7,7 @@ sourceIssue: 210
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/210
 type: task
-status: draft
+status: implemented
 specDate: 2026-12-14
 ---
 # Specification — chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery)
