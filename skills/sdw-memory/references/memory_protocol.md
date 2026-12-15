@@ -47,7 +47,7 @@ every writable backend on record; `files` is read-only).
 `.sdw/config.json` selects enabled backends per user:
 
 ```json
-{ "memory": { "backends": { "wsMemo": true, "traps": true, "files": true } } }
+{ "memory": { "backends": { "wsMemo": true, "traps": true, "files": true, "constitution": true, "history": true } } }
 ```
 
 Missing keys default to enabled; the `memo` CLI is resolved without a shell
@@ -102,8 +102,8 @@ classification on every vault write.
 5. Execution history under `.sdw/state` matching spec slug, task id, touched
    file, or keywords (structured prompt/evidence/state artifacts rank before
    generic notes; identical content is deduplicated).
-6. Merge traps, then files, then vault, then constitution, then history,
-   capped at `--limit` (default 5, max 20).
+6. Merge round-robin constitution, then history, then traps, then files,
+   then vault, capped at `--limit` (default 5, max 20).
 
 ## 5. Report Schemas
 

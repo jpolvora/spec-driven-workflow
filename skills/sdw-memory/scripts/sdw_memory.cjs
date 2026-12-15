@@ -86,7 +86,8 @@ function kindOf(options) {
 
 /* ---------------- backend selection: CLI > config > availability ----------------
    `.sdw/config.json` may declare `{ "memory": { "backends": {
-   "wsMemo": true|false, "traps": true|false, "files": true|false } } }`.
+   "wsMemo": true|false, "traps": true|false, "files": true|false,
+   "constitution": true|false, "history": true|false } } }`.
    Missing keys default to enabled. Explicit `--backend` pins the target set;
    requesting a config-disabled backend is an error. SDW_MEMORY_NO_MEMO=1 and
    an unreachable memo CLI always disable the ws-memo vault. */
@@ -378,9 +379,9 @@ function redactHistorySecrets(text) {
   out = out.replace(/("(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)"\s*:\s*")[^"]*(")/gi, '$1[redacted]$2');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
   out = out.replace(/\bAuthorization\s*[:=]\s*[^\s,;"]+/gi, 'Authorization: [redacted]');
-  out = out.replace(/(["']?[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*["']?\s*[:=]\s*)("[^"]*"|'[^']*')/gi, '$1"[redacted]"');
-  out = out.replace(/(["']?[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*["']?\s*[:=]\s*)["']?[^\s,;"'\]]+/gi, '$1[redacted]');
-  out = out.replace(/(\b[a-z][a-z0-9+.-]*:\/\/[^:\s\/@]+:)[^@\s]+@/gi, '$1[redacted]@');
+  out = out.replace(/(["'\[]?[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*["'\]]?\s*[:=]\s*)(\\?["'])[^"'\\]*(\\?["'])/gi, '$1$2[redacted]$3');
+  out = out.replace(/(["'\[]?[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*["'\]]?\s*[:=]\s*)(?!\\?["']?\[redacted\])(?:\\?["'])?[^\s,;"'\]]+/gi, '$1[redacted]');
+  out = out.replace(/(\/\/[^:\s\/@"'<>]+:)[^\s\/\"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
   out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+/g, '[redacted]');
   return out;
@@ -634,8 +635,8 @@ function queryMemory(root, text, options = {}) {
     }
   }
   const sources = [
-    returned.traps > 0 ? `memory-traps:${returned.traps} hints` : 'memory-traps:consult-skipped',
-    returned.files > 0 ? `memory-files:${returned.files} hints` : 'memory-files:consult-skipped',
+    c.traps.skipped ? 'memory-traps:consult-skipped' : `memory-traps:${returned.traps} hints`,
+    c.files.skipped ? 'memory-files:consult-skipped' : `memory-files:${returned.files} hints`,
     c.vault.skipped ? 'spec-memo:consult-skipped' : `spec-memo:${returned.vault} hints`,
     !c.constitution || c.constitution.skipped ? 'constitution:consult-skipped' : `constitution:${returned.constitution} hints`,
     !c.history || c.history.skipped ? 'history:consult-skipped' : `history:${returned.history} hints`

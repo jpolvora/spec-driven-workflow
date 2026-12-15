@@ -332,6 +332,82 @@ test('00136 CR-002 regression: history redaction covers compound keys, quoted va
   assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
 });
 
+test('00136 CR-002 round-2 regression: quoted values stay well-formed, escaped quotes and //authority or bracketed keys redact', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  // Exact-output cases pin well-formedness: no `[redacted]]"` double-processing
+  // remnant, quotes (or backslash-escaped quotes) preserved around [redacted].
+  const exactCases = [
+    ['password: "round2secretAlpha1"', 'password: "[redacted]"'],
+    [`password: 'round2secretBravo2'`, `password: '[redacted]'`],
+    [JSON.stringify({ password: 'round2secretCharlie3' }), '{"password":"[redacted]"}'],
+    [JSON.stringify({ note: 'password: "round2secretDelta4" end' }), JSON.stringify({ note: 'password: "[redacted]" end' })],
+    [JSON.stringify({ note: 'token="round2secretIndia9" end' }), JSON.stringify({ note: 'token="[redacted]" end' })],
+    ['//svcuser:round2secretEcho5@db.example.com/path', '//svcuser:[redacted]@db.example.com/path'],
+    ['[password]: round2secretFoxtrot6', '[password]: [redacted]'],
+    ['[password]: "round2secretGolf7"', '[password]: "[redacted]"'],
+    ['https://svcuser:p@ssround2secretHotel8@db.example.com/path', 'https://svcuser:[redacted]@db.example.com/path']
+  ];
+  const secrets = [
+    'round2secretAlpha1', 'round2secretBravo2', 'round2secretCharlie3', 'round2secretDelta4',
+    'round2secretEcho5', 'round2secretFoxtrot6', 'round2secretGolf7',
+    'p@ssround2secretHotel8', 'ssround2secretHotel8', 'round2secretIndia9'
+  ];
+  for (const [input, expected] of exactCases) {
+    const redacted = memory.redactHistorySecrets(input);
+    assert.strictEqual(redacted, expected, `exact well-formed redaction for: ${input}`);
+    assert.ok(!redacted.includes('[redacted]]'), `no double-processed remnant for: ${input}`);
+  }
+  // Escaped-quote output is still parseable JSON with the secret gone.
+  const escaped = memory.redactHistorySecrets(exactCases[3][0]);
+  assert.strictEqual(JSON.parse(escaped).note, 'password: "[redacted]" end');
+
+  // Integration: the same shapes inside a history artifact never surface raw
+  // (or malformed) in returned hints.
+  fs.writeFileSync(path.join(root, RUN_DIR_REL, 'legacy-secret-shapes-round2.md'), [
+    `legacy secret shapes round2 marker-juniper-2 for ${SPEC_SLUG}`,
+    ...exactCases.map(([input]) => input),
+    ''
+  ].join('\n'), 'utf8');
+  const result = memory.queryMemory(root, 'marker-juniper-2', { backend: 'history' });
+  const hit = assertHistoryHint(result, { pathSuffix: 'legacy-secret-shapes-round2.md', contains: 'marker-juniper-2' });
+  const serialized = JSON.stringify(hit);
+  for (const secret of secrets) {
+    assert.ok(!serialized.includes(secret), 'raw round-2 secret shape never surfaces in history hints');
+  }
+  assert.ok(!serialized.includes('[redacted]]'), 'no malformed double-processed redaction in history hints');
+  assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
+});
+
+test('00136 CR-005 regression: a consulted backend capped out by the limit reports 0 hints, not consult-skipped', (t) => {
+  const root = setupRoot({ constitutionEnabled: true, withConstitution: true });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const cfgPath = path.join(root, '.sdw', 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  cfg.memory.backends.traps = true;
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+  fs.mkdirSync(path.join(root, '.sdw', 'memory'), { recursive: true });
+  const rows = Array.from({ length: 3 }, (_, i) =>
+    `| crowded-trap-${i} | ${SPEC_SLUG} crowded frontier ${i} | tests | avoid crowded frontier | do frontier action ${i} | 2026-01-01 |`).join('\n');
+  fs.writeFileSync(path.join(root, '.sdw', 'memory', 'traps.md'),
+    `# Anti-Regression Traps Log\n\n| Slug | Title | Layer | Avoid | Action | Date |\n|---|---|---|---|---|---|\n${rows}\n`, 'utf8');
+
+  // Limit 2 is filled by the first round-robin round (constitution, history),
+  // so traps returns 0 hints this query while holding consulted hints.
+  const consulted = memory.consultMemory(root, SPEC_SLUG, { backends: ['traps'] });
+  assert.strictEqual(consulted.traps.skipped, false, 'traps backend was consulted');
+  assert.ok(consulted.traps.hints.length >= 1, 'traps backend held hints before the cap');
+
+  const result = memory.queryMemory(root, SPEC_SLUG, { backend: 'auto', limit: 2 });
+  assert.ok(result && !result.error, `auto query must not error: ${result && result.error}`);
+  assert.ok((result.sources || []).includes('memory-traps:0 hints'),
+    `capped-out traps reports 0 hints, not consult-skipped; got ${JSON.stringify(result.sources)}`);
+  assert.ok(!(result.sources || []).includes('memory-traps:consult-skipped'),
+    `consulted traps is not mislabeled consult-skipped; got ${JSON.stringify(result.sources)}`);
+});
+
 test('00136 AC4: repeated queries and re-indexing identical content produce no duplicate records', (t) => {
   const root = setupRoot();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
