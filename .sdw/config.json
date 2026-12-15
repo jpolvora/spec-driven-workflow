@@ -115,7 +115,7 @@
       "effort": "xhigh"
     },
     "ship": {
-      "model": "current",
+      "model": "opencode-go/beam-contributor",
       "effort": "default"
     },
     "retro": {
