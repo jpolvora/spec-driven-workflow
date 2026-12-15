@@ -443,11 +443,12 @@ function resolveStateDir(projectRoot, config = {}) {
   return path.isAbsolute(raw) ? path.normalize(raw) : path.resolve(projectRoot, raw);
 }
 
-function listChangedPaths(executor) {
+function listChangedPaths(executor, options = {}) {
   let out = '';
   try {
     out = String(executor('git status --porcelain -z -uall') || '');
   } catch (e) {
+    if (options.throwOnError) throw e;
     return new Set();
   }
   return new Set(parsePorcelain(out).map(entry => entry.path));
@@ -2165,7 +2166,7 @@ async function runShipPr(options = {}, customExecutor = null) {
           const selectorStart = Date.now();
           let changed = [];
           try {
-            const afterSet = listChangedPaths(executor);
+            const afterSet = listChangedPaths(executor, { throwOnError: true });
             changed = [...afterSet].filter(file => !(beforeSet && beforeSet.has(file)));
           } catch (e) {
             log(`[sdw-ship-pr] Review-fix test scope fallback: selector-error; running full test command.`);
