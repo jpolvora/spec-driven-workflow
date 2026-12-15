@@ -542,6 +542,8 @@ function parseArgs(args) {
       options.nativeWatch = false;
     } else if (arg === '--native-watch') {
       options.nativeWatch = true;
+    } else if (arg === '--skip-tests') {
+      options.skipTests = true;
     } else if (arg === '--dry-run') {
       options.dryRun = true;
     } else if (arg === '--json') {
@@ -1482,6 +1484,12 @@ async function runShipPr(options = {}, customExecutor = null) {
       boardRow('tests', 'skipped', 'enableTestingFeatures is false');
     } else if (!config.runAllTests) {
       boardRow('tests', 'skipped', 'runAllTests is false');
+    } else if (options.skipTests) {
+      // Spec 00152 AC4: sdw-run's internal Step 8 branch already ran the
+      // full suite (fixer hooks cannot cross into this child process), so
+      // the delegated ship gate must not run it a second time.
+      log('[sdw-ship-pr] runAllTests test gate skipped: already run by sdw-run Step 8 internal gate.');
+      boardRow('tests', 'skipped', 'full test gate already run by sdw-run Step 8 internal gate');
     } else if (dryRun) {
       log('[sdw-ship-pr] (dry-run) runAllTests not executed.');
       boardRow('tests', 'skipped', 'dry-run: tests were not executed');

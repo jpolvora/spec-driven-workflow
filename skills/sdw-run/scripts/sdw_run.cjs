@@ -3256,6 +3256,11 @@ function cmdRun(options) {
     }
     state = stateManager.updateStepState(targetRoot, state.runId, 8, 'in_progress');
 
+    // Spec 00152 AC4: exactly one full-suite run at ship time. The internal
+    // branch below owns it when fixer hooks force that branch; the flag is
+    // forwarded to sdw-ship-pr so delegation does not repeat the run.
+    let step8InternalTestGateRan = false;
+
     // If sdw-ship-pr is available and no unit-test fixer hooks are passed, delegate pre-PR gates to sdw-ship-pr as single owner
     if (!hasShipPr || options.testFixer || options.buildFixer || options.prePrHook) {
       // 1. Project-Specific Pre-PR Instructions / Lifecycle Hook (AC11, AC12)
@@ -3413,6 +3418,7 @@ function cmdRun(options) {
               }
             }
           }
+          step8InternalTestGateRan = true;
         }
       }
     }
@@ -3486,6 +3492,7 @@ function cmdRun(options) {
           ...(wantPoll ? ['--poll-pr'] : []),
           ...(wantMerge ? ['--merge'] : []),
           ...(options.dryRun || options.sandbox || options._sandbox ? ['--dry-run'] : []),
+          ...(step8InternalTestGateRan ? ['--skip-tests'] : []),
           ...(options.ackPrepare ? ['--ack-prepare', options.ackPrepare] : []),
           '--json'
         ];
