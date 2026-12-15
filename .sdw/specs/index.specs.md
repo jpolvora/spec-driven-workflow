@@ -140,6 +140,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00140 | 00140-us-210-chore-verify-and-remove-stale-me | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) | pending | medium | github | 2026-12-14 | PASS | - |
 | 00141 | 00141-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | pending | medium | github | 2026-12-14 | PASS | - |
 | 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained | completed | medium | local | 2026-12-14 | PASS | - |
+| 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | pending | medium | github | 2026-12-15 | FAIL | - |
 
 ## Lean-Core Cut (2026-10-25)
 
