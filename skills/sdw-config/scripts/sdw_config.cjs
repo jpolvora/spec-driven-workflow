@@ -97,6 +97,23 @@ function isPathInside(childPath, parentPath) {
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
+// Spec 00157 fix CR-003: lexical isPathInside misses symlinked parents and
+// symlinked targets. Resolve the nearest existing ancestor so creation paths
+// (missing target) still refuse when a symlinked parent points outside root.
+function isRealPathInside(childPath, parentPath) {
+  try {
+    const parentReal = fs.realpathSync(path.resolve(parentPath));
+    let probe = path.resolve(childPath);
+    while (!fs.existsSync(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
+    const probeReal = fs.realpathSync(probe);
+    const resolved = path.resolve(probeReal, path.relative(probe, path.resolve(childPath)));
+    const rel = path.relative(parentReal, resolved);
+    return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+  } catch (_) {
+    return false;
+  }
+}
+
 // Resolves sandboxDir with {projectRoot}, {skillsRoot}, and {temp} tokens and
 // enforces the placement rule: the default location lives inside the project,
 // every custom location must live outside it.
@@ -1965,6 +1982,31 @@ function cmdAutoloadPlan(options) {
   return 0;
 }
 
+// Spec 00157 fix CR-001: markdown-aware first-H1 scan. Skips fenced code
+// blocks and YAML frontmatter so '# comment' lines there never count as the
+// insertion anchor; recognizes up-to-3-space indented ATX H1 (CommonMark).
+function findFirstH1Line(lines) {
+  let inFence = false;
+  let fenceChar = null;
+  let inFrontmatter = lines.length > 0 && lines[0].replace(/\r$/, '') === '---';
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].replace(/\r$/, '');
+    if (inFrontmatter) {
+      if (i > 0 && (line === '---' || line === '...')) inFrontmatter = false;
+      continue;
+    }
+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (fence) {
+      if (!inFence) { inFence = true; fenceChar = fence[1][0]; }
+      else if (fence[1][0] === fenceChar) inFence = false;
+      continue;
+    }
+    if (inFence) continue;
+    if (/^ {0,3}#(?:[ \t]+\S|[ \t]*$)/.test(line)) return i;
+  }
+  return -1;
+}
+
 // Spec 00157 (00154-b): gated apply writer for a confirmed clean file only.
 // Reuses the 00156 snippet store/rendering and `isPathInside` against
 // `--root`. Clean existing file: insert after the first H1 (or at top).
@@ -1980,7 +2022,7 @@ function cmdAutoloadApply(options) {
   const targetRoot = opts.root ? path.resolve(opts.root) : findProjectRoot(process.cwd());
   const relPosix = normalizePath(fileArg.trim());
   const targetAbs = path.resolve(targetRoot, fileArg.trim());
-  if (!isPathInside(targetAbs, targetRoot)) {
+  if (!isPathInside(targetAbs, targetRoot) || !isRealPathInside(targetAbs, targetRoot)) {
     console.error(`[sdw-config autoload-apply] refused: ${relPosix} is outside root ${normalizePath(targetRoot)}`);
     return 1;
   }
@@ -2008,6 +2050,11 @@ function cmdAutoloadApply(options) {
     } else {
       const content = fs.readFileSync(targetAbs, 'utf8');
       const lines = content.split('\n');
+      // Spec 00157 fix CR-002: keep the file's CRLF convention for inserted
+      // or replaced block lines so a CRLF file never drifts to mixed EOL.
+      const snippetOut = content.includes('\r\n')
+        ? snippetLines.map((line) => `${line}\r`)
+        : snippetLines;
       let startIdx = -1;
       let endIdx = -1;
       lines.forEach((line, idx) => {
@@ -2017,12 +2064,12 @@ function cmdAutoloadApply(options) {
         else if (m[1] === 'end' && startIdx !== -1 && endIdx === -1 && idx > startIdx) endIdx = idx;
       });
       if (startIdx !== -1 && endIdx !== -1) {
-        lines.splice(startIdx, endIdx - startIdx + 1, ...snippetLines);
+        lines.splice(startIdx, endIdx - startIdx + 1, ...snippetOut);
         action = 'updated';
       } else {
-        const h1Idx = lines.findIndex((line) => /^#\s+\S/.test(line.replace(/\r$/, '')));
+        const h1Idx = findFirstH1Line(lines);
         const insertIdx = h1Idx === -1 ? 0 : h1Idx + 1;
-        lines.splice(insertIdx, 0, ...snippetLines);
+        lines.splice(insertIdx, 0, ...snippetOut);
         action = 'inserted';
       }
       fs.writeFileSync(targetAbs, lines.join('\n'), 'utf8');
