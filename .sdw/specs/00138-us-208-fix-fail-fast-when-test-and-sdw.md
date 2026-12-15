@@ -7,10 +7,9 @@ sourceIssue: 208
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/208
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-14
 ---
-
 # Specification — fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required)
 
 ## Description

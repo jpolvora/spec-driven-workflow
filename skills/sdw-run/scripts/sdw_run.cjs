@@ -16,6 +16,7 @@ const evidenceValidator = require('./evidence_validator.cjs');
 const sandbox = require('./sandbox.cjs');
 const reviewEvaluator = require('./review_evaluator.cjs');
 const harnessAdapters = require('./harness_adapters.cjs');
+const { assertNodeVersion } = require('./node_version_check.cjs');
 
 function resolveSkillScript(targetRoot, skillName, scriptRelPath, options = {}) {
   try {
@@ -759,6 +760,7 @@ function runSecurityGate(targetRoot, options = {}) {
 }
 
 function runVerificationGates(targetRoot, config, options = {}) {
+  assertNodeVersion();
   const gates = {};
   let passed = true;
   const specSlug = options.slug || options.specSlug || (options.runId ? options.runId.replace(/^run-\d+-/, '') : 'feature');
@@ -5559,6 +5561,7 @@ Options:
 const RETIRED_INVOCATION = /^(?:sdw[-_]?orch|orch|sdw[-_]?orchestrator)$/i;
 
 function main() {
+  assertNodeVersion();
   const args = process.argv.slice(2);
   const options = parseArgs(args);
 
