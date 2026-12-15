@@ -475,6 +475,19 @@ dispatch, and model configuration.
 - Absent `verification.testScope`: expect the resolution announcement naming `affected`; a silent unannounced default fails the test.
 - Config with `enableTestingFeatures: false`: a selector invocation spy must observe zero calls and gates must retain the existing skipped reason.
 - `testScope: "full"` or a recorded `--full-tests` override: expect the full suite at Step 4 (fallback reason `full-mode` for the flag) instead of an affected subset.
+- User skips or declines at confirmation: expect zero writes, verified by mtime/content snapshot, with `consumer_agents_setup.md` named in one line.
+- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.
+- Multi-attempt and failure-after-success sequences: skip or decline at confirmation performs zero writes (pinned by mtime/content snapshot in tests); confirmation never transfers across files or positions, and a changed mind re-runs placement; `autoload-apply` twice is byte-identical on the second run (marker replacement), leaving the file unchanged after the first successful write. Refusal sequences for semantic-only, escaping or absolute paths, unknown flags, and unresolved skills roots belong to companion spec 00155.
+- Producers: `autoload-apply` is the only SDW producer of the marker block in a consumer instruction file (invoked post-confirmation by the `sdw-config` skill flow), rendering the single canonical snippet owned under `skills/sdw-config/` (established by companion spec 00156); humans produce semantic (non-marker) references and hand-written rules, which are never rewritten by SDW; `sdw-config init` produces no instruction file.
+- Consumers: consumer harnesses loading the instruction file at session start (via the router reference); the post-apply verify step from companion spec 00156 (plan marker-once result, `sdw-router doctor`, one `route` probe), which consumes apply output naming file, action, and snippet paths used; `autoload-plan` duplicate detection (`marker` | `semantic` | `none` with line numbers). Check and doctor warning consumers belong to companion spec 00155.
+- Ordering keys: insertion position is after the first H1 (or top when no H1) for clean files, and the existing block body span for marker updates; candidate ranking and confirmation ordering belong to companion spec 00156. No timestamp or mtime ordering is used.
+- Legacy data: pre-existing semantic references with no marker (including this repo's `AGENTS.md` section 5-6 shape and manual snippets placed per spec 00003 / `consumer_agents_setup.md`) are detected and reported read-only, never auto-edited; existing clean files keep all content outside the inserted block byte-for-byte; existing marker blocks keep everything outside the block untouched on update.
+- Edge cases: already-configured semantic text is report-only; duplicate references across files warn and recommend one primary file (companion spec 00156); no candidate present suggests root `AGENTS.md` or the user-named harness file; conflicting `AGENTS.md`/`CLAUDE.md` recommends the current-harness match and notes the other as a manual mirror; monorepo roots are governed by the `--root` value and newly created parent directories stay under root.
+- Apply rerun on a marker file: expect a byte-identical second run, not an accumulated second block.
+- Existing clean file with content before and after the insertion position: bytes outside the inserted block must remain identical; any drift fails the fixture.
+- Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged (companion spec 00156 behavior); refusal behavior belongs to companion spec 00155.
+- Missing nested target (such as `.cursor/rules/x.mdc`): expect the file created minimally with parent directories under root only, never outside `--root`.
+- Missing nested target whose parent directories would fall outside `--root`: escaping-path refusal belongs to companion spec 00155 and is not asserted in this split.
 
 ## Architecture & stack
 
@@ -572,4 +585,5 @@ dispatch, and model configuration.
 | 00140 | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) |
 | 00152 | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) |
 | 00153 | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) |
+| 00157 | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) |
 <!-- /sdw-constitution:managed -->
