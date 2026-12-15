@@ -409,14 +409,20 @@ function extractSpecDetail(content) {
   // headings. Derive those two buckets from such cues so the sections are
   // emitted and the completeness gate can see them; prose concepts
   // (rules/features/data/constraints/vocabulary) stay declaration-based.
+  const isFileLikeKey = (k) => k.includes('/') || /\.(md|mdx|json|cjs|mjs|js|ts|tsx|html|css|sh)$/i.test(k);
   for (const text of [...detail.requirements, ...detail.acceptance]) {
-    const dottedKey = configKeyOf(text);
-    if (dottedKey && dottedKey.includes('.')) {
-      const item = { key: dottedKey, text };
+    // Precise config cues only: a ticked dotted token that is not a filename,
+    // or a dotted key named after "config key" in prose. Bare dotted prose
+    // (index.specs.md, config.json) is filename noise, not a config key.
+    const tickedDotted = backtickedTokens(text).find((t) => /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/.test(t) && !isFileLikeKey(t));
+    const proseKey = (String(text).match(/config key\s+`?([A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+)`?\b/i) || [])[1];
+    const cueKey = tickedDotted || (proseKey && !isFileLikeKey(proseKey) ? proseKey : null);
+    if (cueKey) {
+      const item = { key: cueKey, text, cued: true };
       if (!detail.config.some((existing) => existing.key === item.key && existing.text === item.text)) detail.config.push(item);
     }
-    if (/exit code/i.test(text) || /--[a-z][a-z0-9-]*/i.test(text)) {
-      const item = interfaceItemOf(text);
+    if (/exit code[^0-9`]*`?\s*\d+/i.test(text) || (/\bcli\b/i.test(text) && /--[a-z][a-z0-9-]*/i.test(text))) {
+      const item = { ...interfaceItemOf(text), cued: true };
       if (!detail.interfaces.some((existing) => existing.key === item.key && existing.text === item.text)) detail.interfaces.push(item);
     }
   }
@@ -668,11 +674,15 @@ function specDiscrepancies(root, spec) {
     }
   }
   for (const item of spec.detail.config) {
+    // Cue-derived surfaces (from AC prose) only emit when code confirms
+    // them (mergedAreaDetail filters); they never raise drift.
+    if (item.cued) continue;
     if (!surfaceConfirmed({ tokens: [item.key] }, evidence)) {
       lines.push(`spec-vs-code discrepancy: config key ${item.key} declared by ${spec.slug} is not read in its named delivered code files`);
     }
   }
   for (const item of spec.detail.interfaces) {
+    if (item.cued) continue;
     if (!surfaceConfirmed(item, evidence)) {
       lines.push(`spec-vs-code discrepancy: interface ${item.display || item.key} declared by ${spec.slug} is not exposed in its named delivered code files (${item.text})`);
     }
@@ -1297,7 +1307,7 @@ function projectArchitectureIssue(paths, knownAreas) {
   return null;
 }
 
-function reconstructiveWarnings(paths, implemented) {
+function reconstructiveWarnings(paths, implemented, root = null) {
   const warnings = [];
   const grouped = groupAreas(implemented);
   const areas = [...grouped.keys()];
@@ -1308,7 +1318,10 @@ function reconstructiveWarnings(paths, implemented) {
     // Warning for every concept would make --strict unsatisfiable for areas
     // whose implemented specs never declared the other buckets (AC4:
     // sections that apply).
-    const detail = mergedAreaDetail(grouped.get(area) || [], null);
+    // Applicability uses the same evidence-filtered detail the generator
+    // emits (root-bound), so a cue-extracted surface that code evidence does
+    // not confirm neither emits nor warns — the gate stays satisfiable.
+    const detail = mergedAreaDetail(grouped.get(area) || [], root);
     const applicable = new Set(['architecture']);
     if (detail.businessRules.length) applicable.add('businessRules');
     if (detail.features.length) applicable.add('features');
@@ -1384,7 +1397,7 @@ function cmdCheck(root, paths, options = {}) {
       }
     }
   }
-  const warnings = reconstructiveWarnings(paths, implemented);
+  const warnings = reconstructiveWarnings(paths, implemented, root);
   const strict = Boolean(options && options.strict);
   return { code: drift.length > 0 || (strict && warnings.length > 0) ? 1 : 0, written: [], unchanged: [], drift, warnings };
 }
