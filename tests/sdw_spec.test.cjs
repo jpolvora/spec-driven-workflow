@@ -928,6 +928,245 @@ test('00080 AC11: invalid sourceIssue or sourceRepo shapes are rejected with the
   }
 });
 
+// Spec 00141 AC1 & AC2: every specification ends with memory reconciliation.
+// The scaffold (new/import) must emit ## Memory Reconciliation as the final
+// section with Consulted / Fixed by this spec / Not fixed parts; a draft
+// missing the section must fail authoring validation while pre-rule
+// implemented history stays valid.
+const SPEC_00141_PATH = path.join(__dirname, '..', '.sdw', 'specs', '00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory.md');
+
+function finalTopHeading(text) {
+  const heads = [...String(text || '').matchAll(/^## (.+?)\s*$/gm)].map((m) => `## ${m[1].trim()}`);
+  return heads.length ? heads[heads.length - 1] : '';
+}
+
+function memoryReconciliationBody(text) {
+  const start = String(text || '').search(/^## Memory Reconciliation\s*$/m);
+  assert.ok(start >= 0, 'expected a ## Memory Reconciliation section');
+  return String(text || '').slice(start);
+}
+
+function stripMemoryReconciliation(text) {
+  const start = String(text || '').search(/^## Memory Reconciliation\s*$/m);
+  assert.ok(start >= 0, 'fixture carries a ## Memory Reconciliation section to strip');
+  return String(text || '').slice(0, start).replace(/\s+$/, '') + '\n';
+}
+
+function withSpecStatus(text, status) {
+  assert.ok(/^status: .+$/m.test(text), 'fixture carries a status frontmatter key');
+  return String(text || '').replace(/^status: .+$/m, `status: ${status}`);
+}
+
+test('00141 AC1: synthesizeCanonicalSpec ends with a Memory Reconciliation final section', () => {
+  const { synthesizeCanonicalSpec } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+  const out = synthesizeCanonicalSpec({
+    slug: '00001-demo',
+    title: 'Demo',
+    description: 'Demo text.',
+    acceptanceCriteria: ['The system shall demo.']
+  });
+  assert.equal(finalTopHeading(out), '## Memory Reconciliation', 'the final section names Memory Reconciliation');
+  const body = memoryReconciliationBody(out);
+  for (const part of ['Consulted', 'Fixed by this spec', 'Not fixed']) {
+    assert.match(body, new RegExp(part), `final section carries a "${part}" part`);
+  }
+});
+
+test('00141 AC1: sdw-spec new writes Memory Reconciliation as the final section', () => {
+  const { tmpDir } = setupTestWorkspace();
+  try {
+    const created = createNewSpec('Memory reconciliation demo\n- The system shall reconcile memory.', { root: tmpDir, title: 'Memory Demo' });
+    const content = fs.readFileSync(created.filePath, 'utf8');
+    assert.equal(finalTopHeading(content), '## Memory Reconciliation', 'the written spec ends with Memory Reconciliation');
+    const body = memoryReconciliationBody(content);
+    for (const part of ['Consulted', 'Fixed by this spec', 'Not fixed']) {
+      assert.match(body, new RegExp(part), `written spec carries a "${part}" part`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC1: sdw-spec import writes Memory Reconciliation as the final section', async () => {
+  const { tmpDir } = setupTestWorkspace();
+  try {
+    const mockProvider = {
+      async fetchWorkItem(id) {
+        return {
+          id: String(id),
+          title: 'Memory reconciliation import',
+          description: 'Imported tracker item.',
+          acceptanceCriteria: ['The system shall reconcile memory.'],
+          source: 'github',
+          url: `https://github.com/org/repo/issues/${id}`,
+          state: 'open',
+          tags: []
+        };
+      },
+      async queryWorkItems() {
+        return [];
+      }
+    };
+    const imported = await importRemoteSpec({
+      root: tmpDir,
+      provider: 'github',
+      id: '211',
+      scmProvider: mockProvider
+    });
+    const content = fs.readFileSync(imported.filePath, 'utf8');
+    assert.equal(finalTopHeading(content), '## Memory Reconciliation', 'the imported spec ends with Memory Reconciliation');
+    const body = memoryReconciliationBody(content);
+    for (const part of ['Consulted', 'Fixed by this spec', 'Not fixed']) {
+      assert.match(body, new RegExp(part), `imported spec carries a "${part}" part`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC2: draft without Memory Reconciliation fails authoring; frozen implemented history still passes', () => {
+  const full = fs.readFileSync(SPEC_00141_PATH, 'utf8');
+  assert.equal(finalTopHeading(full), '## Memory Reconciliation', 'the 00141 fixture ends with the section');
+  const stripped = withSpecStatus(stripMemoryReconciliation(full), 'draft');
+
+  // Read-only input: validation reports without mutating its input.
+  const snapshot = stripped;
+  const first = validate(stripped, { mode: 'authoring' });
+  assert.equal(stripped, snapshot, 'validate leaves its input unchanged');
+
+  // Negative case pins the exact fallback: ok is false, never merely falsy.
+  assert.equal(first.ok, false, 'a draft missing the section fails authoring validation');
+  assert.ok(
+    first.errors.some((e) => String(e.message).includes('Memory Reconciliation')),
+    `the failure names Memory Reconciliation: ${JSON.stringify(first.errors.map((e) => e.message))}`
+  );
+
+  // Repeated attempts are deterministic: same input, same error codes.
+  const second = validate(stripped, { mode: 'authoring' });
+  assert.equal(second.ok, false, 'a repeated authoring attempt still fails');
+  assert.deepEqual(
+    second.errors.map((e) => e.code).sort(),
+    first.errors.map((e) => e.code).sort(),
+    'repeated attempts report identical error codes'
+  );
+
+  // Legacy record predating the marker: the same body as implemented history
+  // stays valid and is not retroactively invalidated.
+  const frozen = withSpecStatus(stripMemoryReconciliation(full), 'implemented');
+  const frozenRes = validate(frozen, { mode: 'authoring' });
+  assert.equal(frozenRes.ok, true, `a pre-rule implemented spec without the section still passes: ${JSON.stringify(frozenRes.errors)}`);
+});
+
+test('00141 AC1/AC2 consumer: spec 00141 keeps its final section and passes authoring', () => {
+  const content = fs.readFileSync(SPEC_00141_PATH, 'utf8');
+  assert.equal(finalTopHeading(content), '## Memory Reconciliation', 'spec 00141 ends with the section');
+  const body = memoryReconciliationBody(content);
+  for (const part of ['Consulted', 'Fixed by this spec', 'Not fixed']) {
+    assert.match(body, new RegExp(part), `spec 00141 carries a "${part}" part`);
+  }
+  const res = validate(content, { mode: 'authoring' });
+  assert.equal(res.ok, true, `spec 00141 passes authoring validation: ${JSON.stringify(res.errors)}`);
+});
+
+// Spec 00141 AC5 (spec side): the Fixed-by-this-spec declaration is the
+// reconciliation candidate list the Step 8 hook consumes. A delivered run that
+// fixes those listed traps with run evidence records them forgotten in Step 8
+// `memoryReconciliation`, in the section's declared order, and later queries
+// omit them. (The Step 8 implementation task owns reconcileStep8Memory in
+// sdw_ship_pr.cjs, where Step 8 already delegates; the hook mirrors the
+// constitution hook beside it.)
+function fixedByThisSpecSlugs(text) {
+  const body = memoryReconciliationBody(text);
+  const start = body.search(/^-\s*Fixed by this spec:/m);
+  assert.ok(start >= 0, 'expected a "Fixed by this spec" part');
+  const rest = body.slice(start);
+  const end = rest.search(/^-\s*Not fixed:/m);
+  const section = end >= 0 ? rest.slice(0, end) : rest;
+  return [...section.matchAll(/-\s*([a-z0-9][a-z0-9-]*)/g)].map((m) => m[1]);
+}
+
+test('00141 AC5: Fixed-by-this-spec slugs reconcile at delivery in declared order', () => {
+  const { tmpDir } = setupTestWorkspace();
+  try {
+    const specText = `---
+id: "999"
+slug: 00999-memory-demo
+title: "Memory demo"
+source: local
+status: draft
+specDate: 2026-12-15
+---
+# Specification — Memory demo
+## Description
+Demo.
+## Acceptance Criteria
+- AC1: The system shall demo.
+## Notes
+None.
+## Out of Scope
+| Feature | Reason |
+|---|---|
+| Extra | Out of scope |
+## Assumptions & Open Questions
+| Assumption | Chosen default | Rationale | Confirmed |
+|---|---|---|---|
+| Default | Value | Sound rationale | y |
+## Definition of Ready (DoR)
+| Readiness Item | Requirement | Verification Method |
+|---|---|---|
+| Ready | Valid | Check |
+## Validation & Observation Notes
+### Telemetry & Observable Signals
+- Signals
+### Negative & Failing Test Scenarios
+- None
+## Memory Reconciliation
+- Consulted: n/a because this demo consults nothing.
+- Fixed by this spec:
+  - alpha-fixed-trap
+  - beta-fixed-trap
+- Not fixed: n/a because nothing else was consulted.
+`;
+    const slugs = fixedByThisSpecSlugs(specText);
+    assert.deepEqual(slugs, ['alpha-fixed-trap', 'beta-fixed-trap'],
+      'the Fixed declaration yields candidates in declared order');
+
+    const memory = require('../skills/sdw-memory/scripts/sdw_memory.cjs');
+    for (const slug of slugs) {
+      fs.mkdirSync(path.join(tmpDir, '.sdw', 'memory'), { recursive: true });
+      const trapsFile = path.join(tmpDir, '.sdw', 'memory', 'traps.md');
+      if (!fs.existsSync(trapsFile)) {
+        fs.writeFileSync(trapsFile,
+          '# Anti-Regression Traps Log\n\n| Slug | Title | Layer | Avoid | Action | Date |\n|---|---|---|---|---|---|\n', 'utf8');
+      }
+      const title = slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+      const rec = memory.recordMemory(tmpDir,
+        { kind: 'trap', title, avoid: 'Stale consult noise', action: 'Forget on delivery' },
+        { backend: 'traps' });
+      assert.equal(rec.exit, 0, `trap ${slug} is recorded before reconciliation`);
+      assert.equal(rec.report.slug, slug, `the recorded slug matches the declared slug ${slug}`);
+    }
+
+    const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
+    assert.equal(typeof sdwShipPr.reconcileStep8Memory, 'function',
+      'Step 8 exposes reconcileStep8Memory(projectRoot, { fixed, backend })');
+    const r = sdwShipPr.reconcileStep8Memory(tmpDir, {
+      fixed: slugs.map((slug) => ({ slug, evidence: 'AC1 verified by tests/sdw_spec.test.cjs' })),
+      backend: 'traps'
+    });
+    assert.equal(r.exit, 0, 'reconciliation exits 0 when the declared traps are forgotten');
+    assert.deepEqual(r.memoryReconciliation.forgotten.map((f) => f.slug), slugs,
+      'forgotten follows the Fixed declaration order');
+    for (const slug of slugs) {
+      const q = memory.queryMemory(tmpDir, slug.replace(/-/g, ' '), { backend: 'traps' });
+      assert.equal(q.hints.filter((h) => h.slug === slug).length, 0,
+        `later queries omit the reconciled trap ${slug}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('00082 AC1: index.specs.md round-trip preserves pipe-bearing titles across init, sync, and status', () => {
   const { tmpDir, specsDir } = setupTestWorkspace();
   try {

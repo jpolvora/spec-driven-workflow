@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-15 · Specs folded: 113 · Areas: 15
+- Updated: 2026-12-15 · Specs folded: 114 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 113 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 114 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Project architecture
 
@@ -16,7 +16,7 @@ The product is currently delivered by 113 implemented specification(s) across 15
 | Area | Summary | Specs | Details |
 |---|---|---|---|
 | sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 24 | [area-sdw-run.md](constitution/area-sdw-run.md) |
-| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 7 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
+| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 8 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
@@ -148,6 +148,7 @@ The product is currently delivered by 113 implemented specification(s) across 15
 | 111 | 00136 | 00136-us-206-feat-sdw-memory-sdw-rules-query | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops | sdw-memory |
 | 112 | 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | sdw-spec |
 | 113 | 00140 | 00140-v01-us-210-chore-verify-and-remove-stale-me | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) | general |
+| 114 | 00141 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | sdw-spec |
 
 ## Delivered features
 
@@ -266,4 +267,5 @@ The product is currently delivered by 113 implemented specification(s) across 15
 | 00136-us-206-feat-sdw-memory-sdw-rules-query | 00136 | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops |
 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | 00149 | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing |
 | 00140-v01-us-210-chore-verify-and-remove-stale-me | 00140 | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) |
+| 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | 00141 | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec |
 <!-- /sdw-constitution:managed -->

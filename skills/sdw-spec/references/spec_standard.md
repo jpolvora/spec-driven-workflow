@@ -57,7 +57,7 @@ A specification written in dual-layer format places two areas in one file, Area 
 - **Single-source rule:** normative acceptance criteria live once, in Area 2. Area 1 must not duplicate the EARS list (`single-source` defect).
 - **Precedence:** Area 2 is normative on conflict. An Area 1/Area 2 conflict surfaces as a specification defect (`area-conflict`) in authoring validation rather than passing silently.
 - **Detection:** `validate_spec.cjs` detects the format by the pinned heading lines. Both areas present in order is `dual-layer`; a missing area (`area-missing`), out-of-order areas (`area-order`), an area empty of required content (`area1-empty`, `area1-content`, `area2-empty`, `area2-steps`, `area2-done-when`, `area2-files`, `area2-acceptance-criteria`, `area2-invariants`, `area2-negative`, `area2-validation`), or partial/malformed markers fail closed in authoring mode instead of being silently misread as single-layer.
-- **Section mapping:** `## Description` and `### Design Intent` map to Area 1 (plain rewrite); `## Acceptance Criteria` (EARS), `## Invariants & Edge Cases`, `## Definition of Ready (DoR)`, and `## Validation & Observation Notes` map to Area 2; `## Out of Scope` maps to Area 1 (plain) and, where execution depends on it, a restated prohibition to Area 2 steps; human-confirmed `## Assumptions & Open Questions` items map to Area 1 and chosen defaults the execution depends on are also pinned in Area 2; `## Notes` splits between human constraints (Area 1) and signatures/schemas (Area 2).
+- **Section mapping:** `## Description` and `### Design Intent` map to Area 1 (plain rewrite); `## Acceptance Criteria` (EARS), `## Invariants & Edge Cases`, `## Definition of Ready (DoR)`, `## Validation & Observation Notes`, and the final `## Memory Reconciliation` section map to Area 2; `## Out of Scope` maps to Area 1 (plain) and, where execution depends on it, a restated prohibition to Area 2 steps; human-confirmed `## Assumptions & Open Questions` items map to Area 1 and chosen defaults the execution depends on are also pinned in Area 2; `## Notes` splits between human constraints (Area 1) and signatures/schemas (Area 2).
 - **Legacy specs:** a single-layer specification with no area markers validates exactly as today in every mode. Existing specs are not migrated; rewrite to dual-layer happens only on explicit request.
 - **Scaffolding:** `sdw-spec new` / `import` scaffolds (`spec_creator.cjs` `synthesizeCanonicalSpec()`) create both areas under the pinned headings, ready for refine authoring.
 
@@ -92,6 +92,10 @@ A valid single-layer specification must contain the following section hierarchy 
 12. `## Validation & Observation Notes`
     - `### Telemetry & Observable Signals`
     - `### Negative & Failing Test Scenarios` (at least one failing/error test case).
+13. `## Memory Reconciliation` *(final section; `sdw-spec new` / `import` scaffold it with the three parts below, each allowed `n/a because <reason>`; hard authoring failure applies to tracker (`github` / `azure-devops`) dual-layer specifications still being authored (`draft` / `awaiting-approval`), mirroring the Invariants gate precedent, while local specs, legacy single-layer specs, and approved (`ready-to-implement`) / `implemented` / `abandoned` history stay valid)*
+    - Consulted: the memory traps consulted while authoring this specification, or `n/a because <reason>`.
+    - Fixed by this spec: each consulted trap this specification fixes, to be forgotten at delivery on run evidence, or `n/a because <reason>`.
+    - Not fixed: each consulted trap this specification does not fix, or `n/a because <reason>`.
 
 ### Preparation and refine authoring (`new` / `import`)
 

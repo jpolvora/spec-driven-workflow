@@ -251,6 +251,7 @@ Step 8 delegates all final PR verification gates, remote publishing, SCM submiss
 - **Responsibilities Delegated to `sdw-ship-pr`:**
   - Evaluation of pre-PR instructions and lifecycle commands (`prePrCommand`, `prePrInstructions`).
   - Constitution hook (when `constitution.enabled` is true): runs `sdw-project update --spec <slug>` in the pre-PR gates and includes the changed constitution files in the delivery commit before push; a failed update is recorded on the board and delivery continues.
+  - Memory reconciliation hook (spec 00141 AC5/AC6): beside the constitution hook, `reconcileStep8Memory(projectRoot, { fixed: [{ slug, evidence }], backend })` in `sdw_ship_pr.cjs` forgets only traps listed as fixed by the spec with non-empty passing criterion or test evidence from the delivering run, in the fixed list's declared order, through `sdw-memory`; record the resulting `memoryReconciliation` (`forgotten`/`skipped`/`failed` per backend) in `steps[8].output` and the delivery report. A backend failure is recorded in `failed` and delivery continues with its outcome unchanged (exit 0); a listed trap without run evidence stays active as `skipped`, never forgotten on topic similarity alone.
   - Pre-PR build and test verification gates (`requiredBuild`, `runAllTests`).
   - Remote branch pushing (`pushDelivery` or `--push`).
   - Pull request creation and idempotent reuse across SCM providers (`github`, `ado`, `none`). The PR base is `branching.integrationBranch`; an explicit `--base` and the legacy fallbacks keep lower priority.

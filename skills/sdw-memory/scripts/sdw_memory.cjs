@@ -2,7 +2,7 @@
 'use strict';
 /**
  * sdw-memory Tier-3 helper (stdlib only: fs, path, child_process, os).
- * Central wrapper for product knowledge: query/record/consolidate/classify
+ * Central wrapper for product knowledge: query/record/forget/consolidate/classify
  * memory entries (trap|gap|pattern|error) across pluggable store backends.
  *
  * Backends live in separated contract files and are the only modules that
@@ -24,7 +24,8 @@ const os = require('os');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { createBackend } = require('./backends/base.cjs');
-const { memoDisabled, memoAvailable, resolveSkillDir, wsMemoStatus } = require('./backends/wsmemo.cjs');
+const { trapsPathFor } = require('./backends/traps.cjs');
+const { memoDisabled, memoAvailable, resolveSkillDir, wsMemoStatus, runMemo, MEMO_TIMEOUT_WRITE_MS } = require('./backends/wsmemo.cjs');
 
 const KINDS = new Set(['trap', 'gap', 'pattern', 'error']);
 const CORE_MODULES = new Set(['fs', 'path', 'os', 'child_process', 'util', 'crypto']);
@@ -1302,6 +1303,102 @@ function consolidateMemory(root, options = {}) {
   return { exit: 0, report: { backend: 'traps', removed: r.removed, kept: r.kept, dryRun: Boolean(options.dryRun), ...(r.note ? { note: r.note } : {}) } };
 }
 
+function slugLinePattern(slug) {
+  const escaped = String(slug).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9-])${escaped}([^a-z0-9-]|$)`);
+}
+
+/* Files-backend forget: drop every line that names the slug from the same
+   memory-file candidates the files backend queries (MEMORY.md,
+   .sdw/MEMORY.md, memory/*.md, .sdw/memory/*.md), excluding the traps
+   table itself. Sibling lines without the slug survive verbatim. */
+function forgetFromMemoryFiles(root, slug) {
+  const rootAbs = path.resolve(root);
+  const candidates = [
+    path.join(rootAbs, 'MEMORY.md'),
+    path.join(rootAbs, '.sdw', 'MEMORY.md')
+  ];
+  const addDir = (dir) => {
+    try {
+      if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) {
+        for (const entry of fs.readdirSync(dir)) {
+          if (entry.toLowerCase().endsWith('.md')) candidates.push(path.join(dir, entry));
+        }
+      }
+    } catch (e) {}
+  };
+  addDir(path.join(rootAbs, 'memory'));
+  addDir(path.join(rootAbs, '.sdw', 'memory'));
+  const excludedTable = norm(trapsPathFor(rootAbs));
+  const pattern = slugLinePattern(slug);
+  let removed = 0;
+  for (const abs of candidates.filter(p => norm(p) !== excludedTable)) {
+    let content;
+    try {
+      if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
+      content = fs.readFileSync(abs, 'utf8');
+    } catch (e) { continue; }
+    const lines = content.split('\n');
+    const kept = lines.filter(line => !pattern.test(line));
+    const dropped = lines.length - kept.length;
+    if (dropped > 0) {
+      removed += dropped;
+      fs.writeFileSync(abs, kept.join('\n'), 'utf8');
+    }
+  }
+  if (removed === 0) return { forgotten: false, reason: `no record found for slug "${slug}"` };
+  return { forgotten: true, slug };
+}
+
+/* Forget one slug on each targeted backend: traps rows are removed, files
+   stanza lines naming the slug are removed, and vault records are
+   soft-archived through `memo forget` (never purge). Disabled or
+   unavailable backends and absent records are recorded as skipped; the
+   only failure exit is an unknown backend or a missing slug, so a fully
+   skipped run still exits 0 and never blocks the caller. */
+function forgetMemory(root, slug, options = {}) {
+  const target = String(slug || '').trim();
+  const backendOpt = options.backend === undefined || options.backend === null ? 'auto' : String(options.backend).toLowerCase();
+  if (!['auto', 'ws-memo', 'traps', 'files', 'all'].includes(backendOpt)) {
+    return { exit: 1, error: `unknown backend "${options.backend}" (expected auto|ws-memo|traps|files|all)` };
+  }
+  if (!target) return { exit: 1, error: 'forget requires a slug' };
+  const cfg = backendsEnabled(root, backendOpt);
+  if (cfg.error) return { exit: 1, error: cfg.error };
+  const rootAbs = path.resolve(root);
+  const vaultUp = !memoDisabled() && memoAvailable();
+  const candidates = (backendOpt === 'auto' || backendOpt === 'all') ? ['ws-memo', 'traps', 'files'] : [backendOpt];
+  const forgotten = [];
+  const skipped = [];
+  for (const name of candidates) {
+    const enabled = name === 'ws-memo' ? cfg.enabled['ws-memo'] : cfg.enabled[name];
+    if (!enabled) {
+      skipped.push({ backend: name, reason: `${name} backend disabled in .sdw/config.json memory.backends` });
+      continue;
+    }
+    if (name === 'ws-memo' && !vaultUp) {
+      skipped.push({ backend: 'ws-memo', reason: 'memo CLI unavailable' });
+      continue;
+    }
+    let result;
+    try {
+      if (name === 'traps') {
+        result = createBackend('traps', { root: rootAbs }).forget(target);
+      } else if (name === 'files') {
+        result = forgetFromMemoryFiles(rootAbs, target);
+      } else {
+        const r = runMemo(['forget', '--kind', 'trap', '--slug', target, '--cwd', rootAbs, '--json'], { timeout: MEMO_TIMEOUT_WRITE_MS });
+        result = r.ok ? { forgotten: true, slug: target } : { forgotten: false, reason: r.reason || 'memo forget failed' };
+      }
+    } catch (e) {
+      result = { forgotten: false, reason: e.message };
+    }
+    if (result.forgotten) forgotten.push({ backend: name, slug: target });
+    else skipped.push({ backend: name, reason: result.reason || `no record found for slug "${target}"` });
+  }
+  return { exit: 0, report: { slug: target, forgotten, skipped } };
+}
+
 function cmdDoctor(options = {}) {
   const root = path.resolve(options.root || findProjectRoot());
   const issues = [];
@@ -1402,6 +1499,7 @@ Backends live in scripts/backends/ (contract: backends/base.cjs). Default backen
 Usage:
   node sdw_memory.cjs query "<text>" [--kind <kind>] [--backend auto|ws-memo|traps|files|constitution|history|all] [--limit N] [--json]
   node sdw_memory.cjs record --kind <kind> --title "..." --avoid "..." --action "..." [--slug S] [--tags a,b] [--paths f] [--layer L] [--severity S] [--backend ...] [--json]
+  node sdw_memory.cjs forget <slug> [--backend auto|ws-memo|traps|files|all] [--json]
   node sdw_memory.cjs consolidate [--backend traps] [--dry-run] [--json]
   node sdw_memory.cjs classify "<text>" [--json]
   node sdw_memory.cjs doctor [--json]`);
@@ -1437,6 +1535,15 @@ Usage:
     else console.log(`[sdw-memory] Recorded ${r.report.slug}: ${r.report.recorded.map(x => x.backend).join(', ')}`);
     process.exit(0);
   }
+  if (options.subcommand === 'forget') {
+    const slug = (options.text || '').trim().split(/\s+/)[0] || options.slug || '';
+    if (!slug) { console.error('[sdw-memory] Error: forget requires a slug'); process.exit(1); }
+    const r = forgetMemory(root, slug, { backend: options.backend });
+    if (r.exit !== 0) { console.error(`[sdw-memory] Error: ${r.error}`); process.exit(1); }
+    if (options.json) console.log(JSON.stringify(r.report, null, 2));
+    else console.log(`[sdw-memory] Forget ${r.report.slug}: forgotten=${r.report.forgotten.map(x => x.backend).join(', ') || 'none'}; skipped=${r.report.skipped.map(x => `${x.backend} (${x.reason})`).join(', ') || 'none'}`);
+    process.exit(0);
+  }
   if (options.subcommand === 'consolidate') {
     const r = consolidateMemory(root, { backend: options.backend === 'auto' ? 'traps' : options.backend, dryRun: options.dryRun });
     if (r.exit !== 0) { console.error(`[sdw-memory] Error: ${r.error}`); process.exit(1); }
@@ -1453,7 +1560,7 @@ Usage:
     const r = cmdDoctor({ root, json: options.json });
     process.exit(r.exit);
   }
-  console.error(`[sdw-memory] Unknown subcommand "${options.subcommand}". Use query|record|consolidate|classify|doctor.`);
+  console.error(`[sdw-memory] Unknown subcommand "${options.subcommand}". Use query|record|forget|consolidate|classify|doctor.`);
   process.exit(1);
 }
 
@@ -1461,7 +1568,7 @@ module.exports = {
   findProjectRoot, keywordsOf, slugOf, memoAvailable, memoDisabled,
   resolveSkillDir, wsMemoStatus, trapsPathFor: require('./backends/traps.cjs').trapsPathFor,
   consultMemory, queryMemory, queryTraps, queryConstitution, queryHistory, redactHistorySecrets, recordMemory, recordTrap, loadMemoryConfig, backendsEnabled,
-  classifyMemory, consolidateMemory, cmdDoctor
+  classifyMemory, forgetMemory, consolidateMemory, cmdDoctor
 };
 
 if (require.main === module) main();
