@@ -58,7 +58,7 @@ function findProjectRoot(startDir) {
 }
 
 function parseArgs(argv) {
-  const result = { subcommand: null, root: null, spec: null, force: false, json: false, argErrors: [] };
+  const result = { subcommand: null, root: null, spec: null, force: false, json: false, strict: false, argErrors: [] };
   const positional = [];
   const takeValue = (flag, index) => {
     const next = argv[index + 1];
@@ -261,9 +261,20 @@ function classifyDetailHeading(heading) {
   if (h.startsWith('configuration') || h === 'config' || h.includes('configuration surface')) return 'config';
   if (h.includes('interface')) return 'interfaces';
   if (h.includes('invariant') || h.includes('failure case') || h.includes('negative case') || h.includes('error case')) return 'acceptance';
-  if (h.startsWith('description') || h.startsWith('requirement') || h.startsWith('purpose') || h.includes('business rule')) return 'requirements';
+  if (h.includes('architecture') || h.includes('stack')) return 'architecture';
+  if (h.includes('business rule')) return 'businessRules';
+  if ((/^features?\b/.test(h) || /^behaviou?r\b/.test(h) || /^capabilit/.test(h)) && !/delivered\s+features/.test(h)) return 'features';
+  if (/data\s*(?:&|\/|and)?\s*state|data\s+model|\bdata\b/.test(h) || h.startsWith('state')) return 'dataState';
+  if (/constraints?/.test(h)) return 'constraints';
+  if (/vocabular|glossary|terminology/.test(h)) return 'vocabulary';
+  if (h.startsWith('description') || h.startsWith('requirement') || h.startsWith('purpose')) return 'requirements';
   return null;
 }
+
+const STACK_TOKEN_RE = /node(?:\.js)?|javascript|commonjs|\.cjs/i;
+const CONTRACT_TOKEN_RE = /interface|cli|command|config|exit code|file format|schema|protocol/i;
+const BINDING_MARKER_RE = /\bbinding\b|\bobservable\s+contracts?\b/i;
+const REPLACEABLE_MARKER_RE = /\breplaceable\b|\bsubstitut(?:e|able|ed|ion)\b|\bcurrent\s+stack(?:\s+choice)?\b|\bcurrent\s+(?:implementation\s+)?choice\b|\bcurrent\s+implementation\b|\bmay\s+be\s+replaced\b|\bequivalent\s+(?:different\s+)?stack\b/i;
 
 function backtickedTokens(text) {
   return [...String(text || '').matchAll(/`([^`]+)`/g)].map((m) => m[1].trim()).filter(Boolean);
@@ -313,7 +324,10 @@ function targetPathsOf(text) {
 }
 
 function extractSpecDetail(content) {
-  const detail = { requirements: [], acceptance: [], config: [], interfaces: [], targets: [] };
+  const detail = {
+    requirements: [], acceptance: [], config: [], interfaces: [], targets: [],
+    architecture: [], businessRules: [], features: [], dataState: [], constraints: [], vocabulary: []
+  };
   let category = null;
   for (const line of String(content || '').split(/\r?\n/)) {
     const heading = line.match(/^##\s+(.*)$/);
@@ -330,6 +344,12 @@ function extractSpecDetail(content) {
     if (!text) continue;
     if (category === 'requirements' && !detail.requirements.includes(text)) detail.requirements.push(text);
     else if (category === 'acceptance' && !detail.acceptance.includes(text)) detail.acceptance.push(text);
+    else if (category === 'architecture' && !detail.architecture.includes(text)) detail.architecture.push(text);
+    else if (category === 'businessRules' && !detail.businessRules.includes(text)) detail.businessRules.push(text);
+    else if (category === 'features' && !detail.features.includes(text)) detail.features.push(text);
+    else if (category === 'dataState' && !detail.dataState.includes(text)) detail.dataState.push(text);
+    else if (category === 'constraints' && !detail.constraints.includes(text)) detail.constraints.push(text);
+    else if (category === 'vocabulary' && !detail.vocabulary.includes(text)) detail.vocabulary.push(text);
     else if (category === 'config') {
       const key = configKeyOf(text);
       const item = { key: key || text, text };
@@ -467,11 +487,26 @@ function mergedAreaDetail(areaSpecs, root) {
   let acceptance = [];
   let config = [];
   let interfaces = [];
+  let architecture = [];
+  let businessRules = [];
+  let features = [];
+  let dataState = [];
+  let constraints = [];
+  let vocabulary = [];
   const targets = [];
   for (const spec of areaSpecs) {
-    const detail = spec.detail || { requirements: [], acceptance: [], config: [], interfaces: [], targets: [] };
+    const detail = spec.detail || {
+      requirements: [], acceptance: [], config: [], interfaces: [], targets: [],
+      architecture: [], businessRules: [], features: [], dataState: [], constraints: [], vocabulary: []
+    };
     requirements = mergeTextDetail(requirements, detail.requirements);
     acceptance = mergeTextDetail(acceptance, detail.acceptance);
+    architecture = mergeTextDetail(architecture, detail.architecture || []);
+    businessRules = mergeTextDetail(businessRules, detail.businessRules || []);
+    features = mergeTextDetail(features, detail.features || []);
+    dataState = mergeTextDetail(dataState, detail.dataState || []);
+    constraints = mergeTextDetail(constraints, detail.constraints || []);
+    vocabulary = mergeTextDetail(vocabulary, detail.vocabulary || []);
     const evidence = root ? specCodeEvidence(root, spec) : null;
     const confirmedConfig = evidence
       ? detail.config.filter((item) => surfaceConfirmed({ tokens: [item.key] }, evidence))
@@ -487,7 +522,70 @@ function mergedAreaDetail(areaSpecs, root) {
       if (exists && !targets.includes(normalized)) targets.push(normalized);
     }
   }
-  return { requirements, acceptance, config, interfaces, targets };
+  return { requirements, acceptance, config, interfaces, targets, architecture, businessRules, features, dataState, constraints, vocabulary };
+}
+
+// Current-stack descriptor from package.json plus named target extensions.
+// Used only to phrase the replaceable-stack line when folded architecture
+// bullets do not already carry that distinction (AC5); never invents a
+// runtime the delivered code does not evidence.
+function detectedStackDescriptor(root, specs) {
+  const parts = [];
+  const push = (part) => {
+    const cleaned = String(part || '').replace(/\s+/g, ' ').trim();
+    if (cleaned && !parts.some((existing) => existing.toLowerCase() === cleaned.toLowerCase())) parts.push(cleaned);
+  };
+  try {
+    const pkgPath = path.join(root, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      if (isPlainObject(pkg)) {
+        const enginesNode = pkg.engines && typeof pkg.engines.node === 'string' ? pkg.engines.node.trim() : '';
+        if (enginesNode) push(`Node.js ${enginesNode}`);
+        const deps = [
+          ...(isPlainObject(pkg.dependencies) ? Object.keys(pkg.dependencies) : []),
+          ...(isPlainObject(pkg.devDependencies) ? Object.keys(pkg.devDependencies) : [])
+        ];
+        if (deps.length > 0) push(`package dependencies: ${deps.slice(0, 8).join(', ')}`);
+        if (pkg.type === 'module') push('JavaScript ES modules');
+        else if (pkg.type === 'commonjs') push('JavaScript CommonJS modules');
+      }
+    }
+  } catch {
+    // An unreadable manifest contributes no stack descriptor.
+  }
+  const extensions = new Set();
+  for (const spec of specs || []) {
+    for (const target of (spec.detail && spec.detail.targets) || []) {
+      const match = String(target).match(/\.([A-Za-z0-9]+)$/);
+      if (match) extensions.add(match[1].toLowerCase());
+    }
+  }
+  if (extensions.has('cjs')) push('CommonJS .cjs modules');
+  else if (extensions.has('mjs')) push('JavaScript ES modules (.mjs)');
+  else if (extensions.has('js')) push('JavaScript modules');
+  else if (extensions.has('py')) push('Python modules');
+  return parts.length > 0 ? parts.join('; ') : null;
+}
+
+// AC5: architecture/stack content distinguishes binding observable contracts
+// from the current replaceable stack choice. Folded bullets that already
+// carry both distinctions are emitted verbatim; only a missing distinction
+// is supplied, phrased from detected stack evidence when available.
+function architectureItemsWithDistinction(items, root, specs) {
+  const result = [...(items || [])];
+  const hasReplaceableStack = result.some((item) => REPLACEABLE_MARKER_RE.test(item) && STACK_TOKEN_RE.test(item));
+  if (!hasReplaceableStack) {
+    const descriptor = detectedStackDescriptor(root, specs);
+    result.push(descriptor
+      ? `Current stack choice: ${descriptor}; this current stack is replaceable by an equivalent stack.`
+      : 'Current stack choice: the current implementation stack is replaceable by an equivalent stack.');
+  }
+  const hasBindingContract = result.some((item) => BINDING_MARKER_RE.test(item) && CONTRACT_TOKEN_RE.test(item));
+  if (!hasBindingContract) {
+    result.push('Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.');
+  }
+  return result;
 }
 
 // Spec-vs-code discrepancies for one implemented specification (AC2). Only
@@ -808,8 +906,16 @@ function areaDetailLines(areaSpecs, root, headingPrefix) {
   };
   section('Requirements', detail.requirements);
   section('Acceptance criteria', detail.acceptance);
+  if (detail.architecture && detail.architecture.length > 0) {
+    section('Architecture & stack', architectureItemsWithDistinction(detail.architecture, root, areaSpecs));
+  }
+  section('Business rules', detail.businessRules || []);
+  section('Features / behavior', detail.features || []);
+  section('Data & state', detail.dataState || []);
   section('Configuration', detail.config.map((item) => item.text));
   section('Interfaces', detail.interfaces.map((item) => item.text));
+  section('Constraints', detail.constraints || []);
+  section('Vocabulary', detail.vocabulary || []);
   section('Target files', detail.targets.map((target) => `\`${target}\``));
   return lines;
 }
@@ -838,6 +944,18 @@ function areaContent(area, areaSpecs, agentBlocks, root) {
   return lines.join('\n');
 }
 
+// Project-level architecture content (AC4/AC5): folded architecture bullets
+// merged across every area in registry order, with the binding-vs-replaceable
+// distinction supplied only when the folded bullets do not carry it.
+function projectArchitectureLines(root, orderedSpecs) {
+  let architecture = [];
+  for (const spec of orderedSpecs || []) {
+    architecture = mergeTextDetail(architecture, (spec.detail && spec.detail.architecture) || []);
+  }
+  return architectureItemsWithDistinction(architecture, root, orderedSpecs || [])
+    .map((item) => `- ${item}`);
+}
+
 function buildRouter({ root, orderedSpecs, areas, file, areasDir, split, agentBlocks }) {
   const projectName = path.basename(root) || 'Project';
   const today = new Date().toISOString().slice(0, 10);
@@ -855,6 +973,7 @@ function buildRouter({ root, orderedSpecs, areas, file, areasDir, split, agentBl
     const areaNames = [...areas.keys()].join(', ');
     lines.push(`The product is currently delivered by ${orderedSpecs.length} implemented specification(s) across ${areas.size} area(s): ${areaNames}.`, '');
   }
+  lines.push('## Project architecture', '', ...projectArchitectureLines(root, orderedSpecs), '');
   lines.push('## Areas');
   if (split) {
     lines.push('', '| Area | Summary | Specs | Details |', '|---|---|---|---|');
@@ -1018,7 +1137,126 @@ function cmdBootstrap(root, paths, options) {
   return { code: 0, written: result.written, unchanged: result.unchanged, removed };
 }
 
-function cmdCheck(root, paths) {
+// --- Reconstructive completeness gate (AC4) -------------------------------
+// `check` reads the constitution bundle on disk and warns when a required
+// reconstructive section is missing or placeholder-only. Warnings never fail
+// a default check; `--strict` turns them into failures (AC6 seam).
+
+const RECONSTRUCTIVE_CONCEPTS = [
+  { key: 'architecture', label: 'architecture/stack', matches: (h) => /architecture/i.test(h) && !/area\s*—/i.test(h) },
+  { key: 'businessRules', label: 'business rules', matches: (h) => /business\s+rules?/i.test(h) },
+  { key: 'features', label: 'features/behavior', matches: (h) => !/delivered\s+features/i.test(h) && /features?|behaviou?r|capabilit/i.test(h) },
+  { key: 'dataState', label: 'data/state', matches: (h) => /data\s*(?:&|\/|and)?\s*state|data\s+model|\bdata\b/i.test(h) },
+  { key: 'interfaces', label: 'interfaces', matches: (h) => /interfaces?/i.test(h) },
+  { key: 'configuration', label: 'configuration', matches: (h) => /configuration/i.test(h) },
+  { key: 'constraints', label: 'constraints', matches: (h) => /constraints?/i.test(h) },
+  { key: 'vocabulary', label: 'vocabulary', matches: (h) => /vocabular|glossary|terminology/i.test(h) }
+];
+
+const PLACEHOLDER_ONLY_RE = /^(?:tbd|todo|placeholder|n\/a|none|to be documented|coming soon|[-—.]+)$/i;
+
+function parseMarkdownSections(content) {
+  const lines = String(content || '').split(/\r?\n/);
+  const sections = [];
+  for (let i = 0; i < lines.length; i++) {
+    const match = lines[i].match(/^(#{2,6})\s+(.*?)\s*$/);
+    if (!match) continue;
+    const level = match[1].length;
+    let endLine = lines.length;
+    for (let j = i + 1; j < lines.length; j++) {
+      const nextHeading = lines[j].match(/^(#{1,6})\s+/);
+      if (nextHeading && nextHeading[1].length <= level) {
+        endLine = j;
+        break;
+      }
+    }
+    sections.push({
+      level,
+      heading: match[2],
+      startLine: i,
+      endLine,
+      body: lines.slice(i + 1, endLine).join('\n').trim()
+    });
+  }
+  return sections;
+}
+
+function conceptIssue(sections, concept) {
+  const matches = (sections || [])
+    .filter((section) => concept.matches(section.heading))
+    .sort((a, b) => a.level - b.level || a.startLine - b.startLine);
+  if (matches.length === 0) return 'missing';
+  const body = String(matches[0].body || '').trim().replace(/^[-*]\s+/, '').trim();
+  if (!body || PLACEHOLDER_ONLY_RE.test(body)) return 'placeholder';
+  return null;
+}
+
+// Area sections on disk: the inline router section wins when present (it is
+// the current-location authority, mirroring readAgentBlocks); otherwise the
+// split area subfile. Null when neither exists.
+function areaSectionsOnDisk(paths, area) {
+  if (fs.existsSync(paths.file)) {
+    const inline = parseMarkdownSections(fs.readFileSync(paths.file, 'utf8'))
+      .find((section) => section.heading.trim() === area);
+    if (inline) return parseMarkdownSections(inline.body);
+  }
+  const areaFile = path.join(paths.areasDir, `area-${area}.md`);
+  if (fs.existsSync(areaFile)) return parseMarkdownSections(fs.readFileSync(areaFile, 'utf8'));
+  return null;
+}
+
+function hasAreaAncestorSection(sections, section, knownAreas) {
+  let maxLevel = section.level;
+  for (let i = sections.indexOf(section) - 1; i >= 0; i--) {
+    const current = sections[i];
+    if (current.level < maxLevel) {
+      if (knownAreas.includes(current.heading.trim())) return true;
+      maxLevel = current.level;
+      if (current.level === 2) break;
+    }
+  }
+  return false;
+}
+
+function projectArchitectureIssue(paths, knownAreas) {
+  if (!fs.existsSync(paths.file)) return 'missing';
+  const sections = parseMarkdownSections(fs.readFileSync(paths.file, 'utf8'));
+  const candidates = sections
+    .filter((section) => section.level <= 3
+      && /architecture/i.test(section.heading)
+      && !/area\s*—/i.test(section.heading)
+      && !hasAreaAncestorSection(sections, section, knownAreas))
+    .sort((a, b) => a.level - b.level || a.startLine - b.startLine);
+  if (candidates.length === 0) return 'missing';
+  const body = String(candidates[0].body || '').trim().replace(/^[-*]\s+/, '').trim();
+  if (!body || PLACEHOLDER_ONLY_RE.test(body)) return 'placeholder';
+  return null;
+}
+
+function reconstructiveWarnings(paths, implemented) {
+  const warnings = [];
+  const areas = [...groupAreas(implemented).keys()];
+  for (const area of areas) {
+    const sections = areaSectionsOnDisk(paths, area);
+    for (const concept of RECONSTRUCTIVE_CONCEPTS) {
+      const issue = sections === null ? 'missing' : conceptIssue(sections, concept);
+      if (issue === 'missing') {
+        warnings.push(`area ${area} is missing the ${concept.label} reconstructive section (missing ${concept.label})`);
+      } else if (issue === 'placeholder') {
+        warnings.push(`area ${area} ${concept.label} reconstructive section is placeholder-only (placeholder ${concept.label})`);
+      }
+    }
+  }
+  const projectIssue = projectArchitectureIssue(paths, areas);
+  if (projectIssue === 'missing') {
+    warnings.push('project-level architecture/stack reconstructive section is missing (missing architecture/stack)');
+  } else if (projectIssue === 'placeholder') {
+    warnings.push('project-level architecture/stack reconstructive section is placeholder-only (placeholder architecture/stack)');
+  }
+  return warnings;
+}
+
+function cmdCheck(root, paths, options = {}) {
   const implemented = listImplementedSpecs(paths.specsDir);
   const ledger = readExistingLedger(paths);
   const ledgerSlugs = new Set(ledger.map((row) => row.slug));
@@ -1066,7 +1304,9 @@ function cmdCheck(root, paths) {
       }
     }
   }
-  return { code: drift.length > 0 ? 1 : 0, written: [], unchanged: [], drift };
+  const warnings = reconstructiveWarnings(paths, implemented);
+  const strict = Boolean(options && options.strict);
+  return { code: drift.length > 0 || (strict && warnings.length > 0) ? 1 : 0, written: [], unchanged: [], drift, warnings };
 }
 
 function main(argv) {
@@ -1076,7 +1316,7 @@ function main(argv) {
     return 1;
   }
   if (!['update', 'bootstrap', 'check'].includes(options.subcommand)) {
-    console.error('Usage: sdw_project.cjs <update|bootstrap|check> [--spec <slug>] [--root <path>] [--force] [--json]');
+    console.error('Usage: sdw_project.cjs <update|bootstrap|check> [--spec <slug>] [--root <path>] [--force] [--strict] [--json]');
     return 1;
   }
   const root = options.root ? path.resolve(options.root) : findProjectRoot(process.cwd());
@@ -1111,14 +1351,16 @@ function main(argv) {
     let result;
     if (options.subcommand === 'update') result = cmdUpdate(root, paths, options);
     else if (options.subcommand === 'bootstrap') result = cmdBootstrap(root, paths, options);
-    else result = cmdCheck(root, paths);
+    else result = cmdCheck(root, paths, options);
 
     if (options.json) {
-      console.log(JSON.stringify({ command: options.subcommand, code: result.code, written: result.written, unchanged: result.unchanged, removed: result.removed || [], drift: result.drift || [] }, null, 2));
+      console.log(JSON.stringify({ command: options.subcommand, code: result.code, written: result.written, unchanged: result.unchanged, removed: result.removed || [], drift: result.drift || [], warnings: result.warnings || [] }, null, 2));
     } else if (options.subcommand === 'check') {
-      if (result.drift && result.drift.length > 0) {
-        for (const line of result.drift) console.log(`drift: ${line}`);
-      } else {
+      const driftLines = result.drift || [];
+      const warningLines = result.warnings || [];
+      for (const line of driftLines) console.log(`drift: ${line}`);
+      for (const line of warningLines) console.log(`warning: ${line}`);
+      if (driftLines.length === 0 && result.code === 0) {
         console.log('constitution check passed');
       }
     } else if (result.code === 0) {
@@ -1150,5 +1392,8 @@ module.exports = {
   extractSpecDetail,
   mergedAreaDetail,
   specDiscrepancies,
+  architectureItemsWithDistinction,
+  projectArchitectureLines,
+  reconstructiveWarnings,
   main
 };

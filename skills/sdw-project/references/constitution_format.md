@@ -12,6 +12,8 @@ Written at `constitution.file` (default `{specsDir}/constitution.md`), wholly ma
 - Updated: YYYY-MM-DD · Specs folded: N · Areas: M
 ## Project summary
 <2–5 lines: what the product is today, synthesized from the areas>
+## Project architecture
+- <folded architecture/stack bullets merged across areas; binding observable contracts are distinguished from the current replaceable stack choice>
 ## Areas
 | Area | Summary | Specs | Details |
 |---|---|---|---|
@@ -41,10 +43,22 @@ Written at `{areasDir}/area-<slug>.md` (default `{fileDir}/constitution/area-<sl
 - <folded requirement bullets, supersession applied>
 ## Acceptance criteria
 - <folded acceptance bullets, including invariants and failure cases>
+## Architecture & stack
+- <folded architecture/stack bullets; binding observable contracts distinguished from the current replaceable stack choice>
+## Business rules
+- <folded business-rule bullets>
+## Features / behavior
+- <folded feature/behavior bullets>
+## Data & state
+- <folded data/state bullets>
 ## Configuration
 - <folded config-key bullets confirmed in named delivered code>
 ## Interfaces
 - <folded interface, CLI, and exit-code bullets confirmed in named delivered code>
+## Constraints
+- <folded constraint bullets>
+## Vocabulary
+- <folded vocabulary bullets>
 ## Target files
 - `<named target file that exists in delivered code>`
 ## Delivered features
@@ -66,7 +80,9 @@ When split, the router keeps only the one-line area summary, the specification c
 
 ## Reconstructive detail and code evidence
 
-- Folded buckets, taken from structured bullets only (never narrative paragraphs from sections such as Motivation or Proposal, and never a verbatim Description dump): requirement bullets from *Description*, acceptance bullets from *Acceptance Criteria* (positive, invariant, and failure/negative cases as written), config-key bullets from *Configuration*, interface/CLI/exit-code bullets from *Interfaces*, and path bullets from *Target Files*. Bullets referencing an original specification file are dropped, and markdown links or spec-file paths in folded text are stripped, so descriptive content stands alone with the originals absent; only the ledger and *Delivered features* rows retain specification history.
+- Folded buckets, taken from structured bullets only (never narrative paragraphs from sections such as Motivation or Proposal, and never a verbatim Description dump): requirement bullets from *Description*, acceptance bullets from *Acceptance Criteria* (positive, invariant, and failure/negative cases as written), architecture/stack bullets from *Architecture & Stack*, business-rule bullets from *Business Rules*, feature/behavior bullets from *Features / Behavior*, data/state bullets from *Data & State*, config-key bullets from *Configuration*, interface/CLI/exit-code bullets from *Interfaces*, constraint bullets from *Constraints*, vocabulary bullets from *Vocabulary*, and path bullets from *Target Files*. Bullets referencing an original specification file are dropped, and markdown links or spec-file paths in folded text are stripped, so descriptive content stands alone with the originals absent; only the ledger and *Delivered features* rows retain specification history.
+- Architecture/stack content (per area, and merged once at project level in the router's *Project architecture* section) distinguishes binding observable contracts (CLI surface, configuration schema, interfaces, file formats, exit codes) from the current stack choice, which is recorded as replaceable by an equivalent stack. Folded bullets carrying both distinctions are emitted verbatim; a missing distinction is supplied from detected stack evidence (`package.json` engines/dependencies, named target extensions) and the generic binding-contracts line.
+- Completeness gate: `check` reads the bundle on disk and emits `warning:` lines naming the area (or the project-level architecture) and the section when a reconstructive section (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) is missing or placeholder-only (empty or `TBD`/`TODO`/`placeholder`-style body). Warnings do not fail a default `check` (exit stays `0` unless drift is present); `check --strict` fails on warnings. Pre-00134 constitutions therefore still read and check with warnings until the next `update` enriches the area.
 - Supersession within an area, in registry order: a requirement or acceptance bullet replaces an older bullet on a shared requirement id (`REQ_...`), on an explicit supersedes/replaces signal with topic overlap, or on strong topic overlap; distinct bullets are preserved. Config keys merge by key, interfaces by interface name, CLI flag, or exit-code number, and target files by path; the newest bullet for a surface wins.
 - Code evidence (spec 00134): only target files a specification names are read. A declared config key folds only when the key string appears in those named files, an interface or CLI bullet only when its name or flag appears there, an exit-code bullet only when that number appears there, and a target file only when it exists inside the project root. Unconfirmed surfaces are omitted from the folded detail and `check` reports each one as a `spec-vs-code discrepancy:` line naming the surface; code-only behavior with no implemented specification is never scanned for, folded, or flagged.
 - A failed fold writes nothing: `update --spec` with no slug value (or an empty `--spec=`/`--root` value) is rejected with a descriptive `--spec requires a slug value` style error before any constitution file is written.
