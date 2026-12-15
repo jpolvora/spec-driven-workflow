@@ -1638,3 +1638,167 @@ test('00148 AC12: init never writes outside the project root even when specsDir 
     fs.rmSync(outsideSpecs, { recursive: true, force: true });
   }
 });
+
+// ---------- Spec 00148 AC13-AC15: fresh-skeleton health and project-creation routing ----------
+// AC13 drives sdw-project check (and the bootstrap consumer) on a fresh init
+// skeleton; AC14 drives sdw-rules doctor against the skeleton's vendored
+// .agents/skills/; AC15 drives sdw-router route with project-creation prompts
+// plus the router docs. Producer/consumer anchors outside this spec's own
+// files: sdw-project init (producer of the skeleton), sdw-project bootstrap and
+// check (consumers of the skeleton), sdw-rules doctor (consumer of the
+// provisioned skills), and sdw-router scan/route (consumer of .agents/skills/).
+// TDD red: doctor and the router have no fresh-skeleton/project-creation path
+// yet, so AC14 and AC15 fail until those surfaces land; the AC13 behavior
+// already exists and is pinned here to stay correct.
+
+const RULES_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs');
+const ROUTER_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-router', 'scripts', 'sdw_router.cjs');
+const ROUTER_SKILL = path.join(REPO_ROOT, 'skills', 'sdw-router', 'SKILL.md');
+const ROUTING_TABLE = path.join(REPO_ROOT, 'skills', 'sdw-router', 'references', 'routing_table.md');
+
+function freshSkeleton(t, label) {
+  const root = makeRoot(t, label);
+  readInitJson(runInit(root, ['--json']));
+  return root;
+}
+
+function registrySpecRows(registryText) {
+  return registryText.split(/\r?\n/).filter((line) => /^\|\s*\d{4,}\s*\|/.test(line));
+}
+
+function implementedLedgerRows(constitutionText) {
+  const section = constitutionText.split('## Implemented specs')[1] || '';
+  return section.split(/\r?\n/).filter((line) => /^\|\s*\d+\s*\|/.test(line));
+}
+
+function runRulesDoctor(root, useRootFlag = true) {
+  const args = [RULES_SCRIPT, 'doctor'];
+  const options = { encoding: 'utf8' };
+  if (useRootFlag) args.push('--root', root);
+  else options.cwd = root;
+  args.push('--json');
+  return spawnSync(process.execPath, args, options);
+}
+
+function runRouterRoute(root, prompt) {
+  return spawnSync(
+    process.execPath,
+    [ROUTER_SCRIPT, 'route', prompt, '--root', root, '--json'],
+    { encoding: 'utf8' }
+  );
+}
+
+const PROJECT_CREATION_PROMPTS = [
+  'I want to create a new project for a stock dashboard',
+  'Create a new SDW project from the idea of a stock dashboard'
+];
+
+test('00148 AC13: sdw-project check exits clean with zero drift on a freshly initialized skeleton', (t) => {
+  const root = freshSkeleton(t, '148-ac13-check');
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const check = runProject(root, 'check', ['--json']);
+    assert.equal(check.status, 0, `attempt ${attempt + 1}: check exits 0 on the fresh skeleton: ${output(check)}`);
+    const report = JSON.parse(check.stdout);
+    assert.equal(report.code, 0, `attempt ${attempt + 1}: check code is exactly 0`);
+    assert.deepEqual(report.drift, [], `attempt ${attempt + 1}: check reports an empty drift ledger (exact fallback [])`);
+    assert.deepEqual(report.written, [], `attempt ${attempt + 1}: check writes nothing (exact fallback [])`);
+  }
+});
+
+test('00148 AC13: fresh skeleton has an empty specs registry and a bootstrappable constitution with an empty ledger', (t) => {
+  const root = freshSkeleton(t, '148-ac13-bootstrap');
+  const config = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  const specsDir = path.resolve(root, String(config.specsDir).replace(/\{projectRoot\}\/?/g, ''));
+  const registry = fs.readFileSync(path.join(specsDir, 'index.specs.md'), 'utf8');
+  assert.deepEqual(registrySpecRows(registry), [], 'the fresh skeleton registry has zero specification rows (exact fallback [])');
+
+  // Named consumer anchor: bootstrap consumes the skeleton and must succeed.
+  const bootstrap = runProject(root, 'bootstrap', ['--json']);
+  assert.equal(bootstrap.status, 0, `bootstrap succeeds on the fresh skeleton: ${output(bootstrap)}`);
+  const report = JSON.parse(bootstrap.stdout);
+  assert.equal(report.code, 0, 'bootstrap code is exactly 0');
+  assert.ok(report.written.some((p) => /constitution\.md$/.test(p)), 'bootstrap writes the constitution router');
+
+  const routerFile = path.join(specsDir, 'constitution.md');
+  assert.ok(fs.existsSync(routerFile), 'the constitution is bootstrappable on the fresh skeleton');
+  const constitution = fs.readFileSync(routerFile, 'utf8');
+  assert.match(constitution, /Specs folded:\s*0/, 'the bootstrapped constitution records zero folded specs');
+  assert.deepEqual(implementedLedgerRows(constitution), [], 'the bootstrapped Implemented specs ledger is empty (exact fallback [])');
+  assert.deepEqual(listAreaFiles(path.join(specsDir, 'constitution')), [], 'no area files are synthesized for an empty ledger (exact fallback [])');
+
+  // Named consumer anchor: check stays clean after bootstrap on the skeleton.
+  const check = runProject(root, 'check', ['--json']);
+  assert.equal(check.status, 0, `check exits 0 after bootstrap: ${output(check)}`);
+  assert.deepEqual(JSON.parse(check.stdout).drift, [], 'check still reports an empty drift ledger after bootstrap');
+});
+
+test('00148 AC14: sdw-rules doctor passes on the fresh skeleton and audits its provisioned skills', (t) => {
+  const root = freshSkeleton(t, '148-ac14-doctor');
+  const provisioned = fs.readdirSync(path.join(root, '.agents', 'skills'));
+  assert.ok(provisioned.length > 0, 'init provisions skills for the doctor to audit');
+  assert.ok(provisioned.includes('sdw-project'), 'the provisioned skills include sdw-project');
+
+  for (const useRootFlag of [true, false]) {
+    const style = useRootFlag ? '--root' : 'cwd';
+    const doctor = runRulesDoctor(root, useRootFlag);
+    assert.equal(doctor.status, 0, `doctor exits 0 on the fresh skeleton (${style}): ${output(doctor)}`);
+    const report = JSON.parse(doctor.stdout);
+    assert.equal(report.passed, true, `doctor reports passed exactly true (${style})`);
+    assert.equal(report.violationsCount, 0, `doctor reports exactly zero violations (${style})`);
+    assert.deepEqual(report.violations, [], `doctor violations array is empty (${style}, exact fallback [])`);
+    assert.ok(report.checkedSkillsCount > 0, `doctor audited skeleton skills, not a vacuous empty set (${style})`);
+    assert.ok(
+      report.checkedSkills.some((s) => s.name === 'sdw-project'),
+      `the doctor audit includes the vendored sdw-project skill (${style})`
+    );
+  }
+});
+
+test('00148 AC15: sdw-router routes project-creation requests to sdw-project init', (t) => {
+  const root = freshSkeleton(t, '148-ac15-route');
+  // Named consumer anchor: router scan consumes the skeleton's .agents/skills/.
+  assert.ok(
+    fs.existsSync(path.join(root, '.agents', 'skills', 'sdw-project', 'SKILL.md')),
+    'the vendored sdw-project skill is discoverable by router scan'
+  );
+
+  for (const prompt of PROJECT_CREATION_PROMPTS) {
+    const proc = runRouterRoute(root, prompt);
+    assert.equal(proc.status, 0, `route exits 0 for "${prompt}": ${output(proc)}`);
+    const result = JSON.parse(proc.stdout);
+    assert.equal(result.matched, true, `project-creation prompt "${prompt}" matches a skill (exact fallback true)`);
+    assert.notEqual(result.isAmbiguous, true, `project-creation prompt "${prompt}" is not an ambiguous tie`);
+    assert.equal(result.targetSkill, 'sdw-project', `project-creation prompt "${prompt}" routes to sdw-project`);
+    const initSignals = [
+      ...Object.values(result.options || {}),
+      result.subcommand,
+      result.command,
+      result.reason
+    ].filter((value) => typeof value === 'string');
+    assert.ok(
+      initSignals.some((value) => /\binit\b/i.test(value)),
+      `route payload carries the init subcommand for "${prompt}": ${JSON.stringify(result)}`
+    );
+  }
+});
+
+test('00148 AC15: router skill docs describe project-creation routing to sdw-project init', () => {
+  const routerSkill = fs.readFileSync(ROUTER_SKILL, 'utf8');
+  const projectRow = routerSkill.split(/\r?\n/).find(
+    (line) => /^\|.*sdw-project.*\|/i.test(line) &&
+      /project\s*-?\s*creation|create\s+(a\s+)?(new\s+)?project|new\s+project/i.test(line)
+  );
+  assert.ok(projectRow, 'the routing matrix has a project-creation row routed to sdw-project');
+
+  const table = fs.readFileSync(ROUTING_TABLE, 'utf8');
+  const section = table.split('### Skill: `sdw-project`')[1] || '';
+  const entry = section.split(/^### Skill:/m)[0];
+  assert.ok(
+    /create\s+(a\s+)?(new\s+)?project|new\s+project|project\s*-?\s*creation/i.test(entry),
+    'the sdw-project dispatch entry names project-creation trigger keywords'
+  );
+  assert.ok(/sdw-project\s+init|init\s+subcommand/i.test(entry), 'the dispatch entry names the sdw-project init subcommand');
+
+  const projectSkill = fs.readFileSync(PROJECT_SKILL, 'utf8');
+  assert.match(projectSkill, /sdw-project init/, 'sdw-project advertises the init invocation');
+});
