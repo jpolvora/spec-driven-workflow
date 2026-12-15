@@ -1691,5 +1691,79 @@ test('00157 round-2 CR-002 sweep: chained dangling links outside root are refuse
   }
 });
 
+// Round-3 CR-001: a BOM-prefixed H1 on line 1 anchors the block after it
+// (BOM is an encoding marker; the original bytes stay on line 0).
+test('00157 round-3 CR-001: BOM-prefixed H1 anchors insertion after it', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r3-bomh1-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '\uFEFF# Real Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'BOM-H1 insert');
+    assert.equal(lines[0], '\uFEFF# Real Title', 'the BOM-bearing H1 stays the first line byte-for-byte');
+    assert.equal(start, 1, 'the block sits directly after the BOM-prefixed H1');
+    assert.ok(lines.indexOf('Body') > start, 'the body survives after the block');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-3 CR-001 sweep: BOM + frontmatter still skips to the real H1.
+test('00157 round-3 CR-001 sweep: BOM frontmatter plus later H1 anchors after the H1', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r3-bomfront2-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '\uFEFF---\ntitle: x\n---\n# Real\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'BOM-frontmatter insert');
+    const realH1 = lines.findIndex((l) => l === '# Real');
+    assert.ok(realH1 !== -1, 'the real H1 survives');
+    assert.ok(start > realH1, 'the block sits after the real H1');
+    assert.equal(lines[0], '\uFEFF---', 'the BOM-bearing frontmatter opener stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-3 CR-002: a dangling symlinked parent dir inside root materializes
+// the resolved target (linkdir -> docs with docs absent creates docs/new.md).
+test('00157 round-3 CR-002: dangling symlinked parent inside root creates at the resolved target', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r3-dangleparent-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(path.join(tmpDir, 'docs'), path.join(tmpDir, 'linkdir'));
+    const res = runCli00157(['autoload-apply', '--file', path.join('linkdir', 'new.md'), '--root', tmpDir]);
+    assert.equal(res.code, 0, `dangling-parent creation succeeds; stderr: ${res.stderr}`);
+    const content = fs.readFileSync(path.join(tmpDir, 'docs', 'new.md'), 'utf8');
+    assertSingleBlock00157(content, 'dangling-parent creation');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-3 CR-002 sweep: chained dangling parents and deep nesting resolve;
+// outside escapes and loops still refuse with no write.
+test('00157 round-3 CR-002 sweep: chained and nested dangling parents resolve, escapes refuse', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r3-chainnest-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r3-chainnest-out-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(path.join(tmpDir, 'docs'), path.join(tmpDir, 'l1'));
+    fs.symlinkSync(path.join(tmpDir, 'l1'), path.join(tmpDir, 'l2'));
+    const ok = runCli00157(['autoload-apply', '--file', path.join('l2', 'deep', 'sub', 'n.md'), '--root', tmpDir]);
+    assert.equal(ok.code, 0, `chained dangling parents succeed; stderr: ${ok.stderr}`);
+    assertSingleBlock00157(fs.readFileSync(path.join(tmpDir, 'docs', 'deep', 'sub', 'n.md'), 'utf8'), 'chained-parent creation');
+    fs.symlinkSync(outside, path.join(tmpDir, 'evil'));
+    const bad = runCli00157(['autoload-apply', '--file', path.join('evil', 'x.md'), '--root', tmpDir]);
+    assert.notEqual(bad.code, 0, `escaping parent refuses; stderr: ${bad.stderr}`);
+    assert.ok(!fs.existsSync(path.join(outside, 'x.md')), 'nothing is written outside the root');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
 
 

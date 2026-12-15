@@ -135,6 +135,50 @@ function isRealPathInside(childPath, parentPath) {
   }
 }
 
+// Spec 00157 fix CR-002 round-3: resolve symlinked parent segments during
+// creation. A dangling symlink counts as existing for the deepest-prefix
+// search, and fs.realpathSync resolves every intermediate parent (not just
+// the leaf), so a dangling linkdir -> docs (docs absent) maps to
+// <root>/docs/<rest>. Repeats to a fixpoint (bounded); returns the
+// inside-root absolute write target, or null when it escapes (refuse).
+function resolveDanglingInsideTarget(targetAbs, targetRoot) {
+  try {
+    const rootReal = fs.realpathSync(path.resolve(targetRoot));
+    const existsNoFollow = (p) => { try { fs.lstatSync(p); return true; } catch (_) { return false; } };
+    let cur = path.resolve(targetAbs);
+    for (let outer = 0; outer < 20; outer++) {
+      let probe = cur;
+      while (!existsNoFollow(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
+      let probeReal;
+      try {
+        probeReal = fs.realpathSync(probe);
+      } catch (_) {
+        let c = probe;
+        for (let i = 0; i < 20; i++) {
+          let st;
+          try { st = fs.lstatSync(c); } catch (_) { break; }
+          if (!st.isSymbolicLink()) break;
+          c = path.resolve(path.dirname(c), fs.readlinkSync(c));
+        }
+        let anchor = c;
+        while (!existsNoFollow(anchor) && path.dirname(anchor) !== anchor) anchor = path.dirname(anchor);
+        probeReal = path.join(fs.realpathSync(anchor), path.relative(anchor, c));
+      }
+      const next = path.resolve(probeReal, path.relative(probe, cur));
+      if (next === cur) {
+        cur = next;
+        break;
+      }
+      cur = next;
+    }
+    const rel = path.relative(rootReal, cur);
+    if (rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel)) return cur;
+    return null;
+  } catch (_) {
+    return null;
+  }
+}
+
 // Resolves sandboxDir with {projectRoot}, {skillsRoot}, and {temp} tokens and
 // enforces the placement rule: the default location lives inside the project,
 // every custom location must live outside it.
@@ -2023,7 +2067,10 @@ function findFirstH1Line(lines) {
     }
   }
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].replace(/\r$/, '');
+    // Spec 00157 fix CR-001 round-3: a leading BOM is an encoding marker, not
+    // content. Normalize only this detection copy so a BOM-prefixed H1 on
+    // line 0 still anchors; the original line keeps its BOM bytes on splice.
+    const line = (i === 0 ? lines[i].replace(/^\uFEFF/, '') : lines[i]).replace(/\r$/, '');
     if (inFrontmatter) {
       if (i > 0 && (line === '---' || line === '...')) inFrontmatter = false;
       continue;
@@ -2078,24 +2125,16 @@ function cmdAutoloadApply(options) {
   let action;
   try {
     if (!fs.existsSync(targetAbs)) {
-      // Spec 00157 fix CR-002: a dangling symlink inside root (guard above
-      // already refused outside targets) materializes missing parents at the
-      // resolved link target so the write lands where the link points.
-      let parentDir = path.dirname(targetAbs);
-      try {
-        if (fs.lstatSync(targetAbs).isSymbolicLink()) {
-          let cur = targetAbs;
-          for (let i = 0; i < 20; i++) {
-            let st;
-            try { st = fs.lstatSync(cur); } catch (_) { break; }
-            if (!st.isSymbolicLink()) break;
-            cur = path.resolve(path.dirname(cur), fs.readlinkSync(cur));
-          }
-          if (isRealPathInside(cur, targetRoot)) parentDir = path.dirname(cur);
-        }
-      } catch (_) { /* plain missing path: keep the lexical parent */ }
-      fs.mkdirSync(parentDir, { recursive: true });
-      fs.writeFileSync(targetAbs, `# Project\n\n${snippet}\n`, 'utf8');
+      // Spec 00157 fix CR-002 round-3: resolve symlinked parent segments
+      // (including dangling parents) to the inside-root write target; the
+      // guard above already refused outside escapes and null refuses again.
+      const resolvedTarget = resolveDanglingInsideTarget(targetAbs, targetRoot);
+      if (!resolvedTarget) {
+        console.error(`[sdw-config autoload-apply] refused: ${relPosix} is outside root ${normalizePath(targetRoot)}`);
+        return 1;
+      }
+      fs.mkdirSync(path.dirname(resolvedTarget), { recursive: true });
+      fs.writeFileSync(resolvedTarget, `# Project\n\n${snippet}\n`, 'utf8');
       action = 'created';
     } else {
       const content = fs.readFileSync(targetAbs, 'utf8');
