@@ -94,3 +94,32 @@ test('GitHub checkPrStatus maps REQUESTED to pending and STALE/ERROR conclusions
   assert.equal(status.allPassed, false);
   assert.equal(status.completed, false);
 });
+
+test('GitHub checkPrStatus mirrors conclusion mapping for status-field terminal values (00137 review round 2)', async () => {
+  const providerFor = (rows) => createScmProvider('github', {
+    executor: (cmd) => {
+      if (cmd.includes('gh pr checks')) {
+        const err = new Error('unknown flag: --json');
+        err.stderr = 'unknown flag: --json';
+        throw err;
+      }
+      if (cmd.includes('gh pr view')) return JSON.stringify({ statusCheckRollup: rows });
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+
+  const status = await providerFor([
+    { __typename: 'CheckRun', name: 'action-required-check', status: 'ACTION_REQUIRED', conclusion: '', detailsUrl: 'https://example.test/1' },
+    { __typename: 'CheckRun', name: 'skipped-check', status: 'SKIPPED', conclusion: '', detailsUrl: 'https://example.test/2' },
+    { __typename: 'CheckRun', name: 'cancelled-check', status: 'CANCELLED', conclusion: '', detailsUrl: 'https://example.test/3' }
+  ]).checkPrStatus(42);
+  assert.equal(status.rollupMalformed, false);
+  assert.deepEqual(status.checks.map(c => c.bucket), ['fail', 'skipping', 'cancel']);
+  assert.equal(status.failedCount, 2);
+
+  const completedEmpty = await providerFor([
+    { __typename: 'CheckRun', name: 'verdictless-check', status: 'COMPLETED', conclusion: '', detailsUrl: 'https://example.test/4' }
+  ]).checkPrStatus(42);
+  assert.equal(completedEmpty.checks[0].bucket, 'unknown');
+  assert.equal(completedEmpty.rollupMalformed, true);
+});

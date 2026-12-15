@@ -325,9 +325,13 @@ class GitHubProvider extends ScmProvider {
             if (conclusion === 'SKIPPED' || conclusion === 'NEUTRAL') return 'skipping';
             const running = String(c.status || c.state || '').trim().toUpperCase();
             if (running === 'IN_PROGRESS' || running === 'QUEUED' || running === 'PENDING' || running === 'WAITING' || running === 'EXPECTED' || running === 'REQUESTED') return 'pending';
+            if (running === 'ACTION_REQUIRED' || running === 'TIMED_OUT' || running === 'STARTUP_FAILURE' || running === 'STALE') return 'fail';
+            if (running === 'CANCELLED') return 'cancel';
+            if (running === 'SKIPPED' || running === 'NEUTRAL') return 'skipping';
             if (running === 'SUCCESS') return 'pass';
             if (running === 'FAILURE' || running === 'ERROR') return 'fail';
-            if (running === 'COMPLETED') return 'pending';
+            // COMPLETED with no conclusion carries no terminal verdict: return
+            // 'unknown' so the bounded wait fails loud instead of pending forever.
             return 'unknown';
           };
           const mapped = (Array.isArray(parsed.statusCheckRollup) ? parsed.statusCheckRollup : []).map(c => ({
