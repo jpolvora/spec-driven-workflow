@@ -319,13 +319,24 @@ function backtickedTokens(text) {
   return [...String(text || '').matchAll(/`([^`]+)`/g)].map((m) => m[1].trim()).filter(Boolean);
 }
 
+// Filenames are never surface identities: a bullet that mentions
+// `config.json` or `src/alpha/store.cjs` names a file, not a config key or
+// an interface. Identity derivation skips file-like tokens so the real
+// dotted key / interface name in the same bullet wins.
+function isFileLikeToken(token) {
+  const value = String(token || '');
+  return value.includes('/') || /\.(md|mdx|json|cjs|mjs|js|ts|tsx|html|css|sh|yml|yaml|txt)$/i.test(value);
+}
+
 function configKeyOf(text) {
   const ticked = backtickedTokens(text);
-  const dotted = ticked.find((token) => /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/.test(token));
+  const dotted = ticked.find((token) => /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/.test(token) && !isFileLikeToken(token));
   if (dotted) return dotted;
-  const match = String(text || '').match(/\b([A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)+)\b/);
-  if (match) return match[1];
-  const identifier = ticked.find((token) => /^[A-Za-z_]/.test(token));
+  const prose = [...String(text || '').matchAll(/\b([A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)+)\b/g)]
+    .map((match) => match[1])
+    .find((token) => !isFileLikeToken(token));
+  if (prose) return prose;
+  const identifier = ticked.find((token) => /^[A-Za-z_]/.test(token) && !isFileLikeToken(token));
   return identifier || null;
 }
 
@@ -336,15 +347,17 @@ function interfaceItemOf(text) {
     return { key: `exit:${exitMatch[1]}`, text, tokens: [exitMatch[1]], display: exitMatch[1] };
   }
   const flagMatch = String(text || '').match(/--[a-z][a-z0-9-]*/i);
-  if (flagMatch && /\bcli\b/i.test(text)) {
+  if (flagMatch) {
     return { key: `cli:${flagMatch[0]}`, text, tokens: [flagMatch[0], ...ticked], display: flagMatch[0] };
   }
   if (ticked.length > 0) {
-    return { key: ticked[0], text, tokens: [...ticked], display: ticked[0] };
+    const name = ticked.find((token) => !isFileLikeToken(token)) || ticked[0];
+    return { key: name, text, tokens: [...ticked], display: name };
   }
-  const ident = String(text || '').match(/\b([A-Za-z_][A-Za-z0-9_]*)\b/);
-  const token = ident ? ident[1] : text;
-  return { key: token, text, tokens: ident ? [token] : [], display: token };
+  // No flag or backticked surface to key on: key on the bullet itself and
+  // carry no confirmation token, never the first word of the sentence
+  // (which would collapse every sibling sharing that word).
+  return { key: text, text, tokens: [], display: String(text || '').slice(0, 80) };
 }
 
 function targetPathsOf(text) {
@@ -409,14 +422,13 @@ function extractSpecDetail(content) {
   // headings. Derive those two buckets from such cues so the sections are
   // emitted and the completeness gate can see them; prose concepts
   // (rules/features/data/constraints/vocabulary) stay declaration-based.
-  const isFileLikeKey = (k) => k.includes('/') || /\.(md|mdx|json|cjs|mjs|js|ts|tsx|html|css|sh)$/i.test(k);
   for (const text of [...detail.requirements, ...detail.acceptance]) {
     // Precise config cues only: a ticked dotted token that is not a filename,
     // or a dotted key named after "config key" in prose. Bare dotted prose
     // (index.specs.md, config.json) is filename noise, not a config key.
-    const tickedDotted = backtickedTokens(text).find((t) => /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/.test(t) && !isFileLikeKey(t));
+    const tickedDotted = backtickedTokens(text).find((t) => /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/.test(t) && !isFileLikeToken(t));
     const proseKey = (String(text).match(/config key\s+`?([A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+)`?\b/i) || [])[1];
-    const cueKey = tickedDotted || (proseKey && !isFileLikeKey(proseKey) ? proseKey : null);
+    const cueKey = tickedDotted || (proseKey && !isFileLikeToken(proseKey) ? proseKey : null);
     if (cueKey) {
       const item = { key: cueKey, text, cued: true };
       if (!detail.config.some((existing) => existing.key === item.key && existing.text === item.text)) detail.config.push(item);
@@ -466,12 +478,18 @@ function mergeTextDetail(accumulated, incoming) {
     const tokens = significantTokens(item);
     // Check same-batch / already-merged duplicates FIRST: a snapshot
     // replacement must never shadow an exact restatement merged moments ago
-    // (Criterion n vs ACn of this spec), or both copies survive.
+    // (Criterion n vs ACn of this spec), or both copies survive. Preference
+    // order matters: an exact stripped restatement anywhere wins, then a
+    // same-batch twin (index beyond the snapshot), then any merged bullet —
+    // first-match in merged order would let an older pre-batch bullet
+    // shadow the same-spec twin merged moments ago.
+    const stripPrefix = (value) => String(value).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase();
     const isDup = (existing) =>
       overlapRatio(significantTokens(existing), tokens) >= 0.65
-      || String(existing).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase()
-        === String(item).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase();
-    const dupIndex = merged.findIndex(isDup);
+      || stripPrefix(existing) === stripPrefix(item);
+    let dupIndex = merged.findIndex((existing) => stripPrefix(existing) === stripPrefix(item));
+    if (dupIndex < 0) dupIndex = merged.findIndex((existing, index) => index >= snapshot.length && isDup(existing));
+    if (dupIndex < 0) dupIndex = merged.findIndex(isDup);
     if (dupIndex >= 0) { merged[dupIndex] = item; if (dupIndex < snapshot.length) used.add(dupIndex); continue; }
     const superseding = /\b(supersed\w*|replac\w*|renam\w*)\b/i.test(item);
     let replaceIndex = -1;
@@ -521,6 +539,11 @@ function specCodeEvidence(root, spec) {
   if (!root || !spec) return null;
   if (spec._codeEvidence) return spec._codeEvidence;
   const targets = (spec.detail && spec.detail.targets) || [];
+  // No named targets is absent evidence, not contradicted evidence: step
+  // AC2 discrepancies and surface filtering only apply when the spec named
+  // files to search. A named-but-missing target keeps the empty-corpus
+  // path below and still reports.
+  if (targets.length === 0) return null;
   const existing = new Set();
   const chunks = [];
   for (const target of targets) {
@@ -550,6 +573,10 @@ function tokenInCorpus(token, corpus) {
 
 function surfaceConfirmed(item, evidence) {
   if (!evidence) return true;
+  // An explicitly tokenless item (prose interface bullet with no flag,
+  // backticked name, or exit code) declares no concrete surface for code
+  // evidence to contradict; it folds as declared prose.
+  if (item && Array.isArray(item.tokens) && item.tokens.length === 0) return true;
   const tokens = item.tokens && item.tokens.length > 0 ? item.tokens : [item.key];
   return tokens.some((token) => tokenInCorpus(token, evidence.corpus));
 }
@@ -667,6 +694,9 @@ function architectureItemsWithDistinction(items, root, specs) {
 function specDiscrepancies(root, spec) {
   if (!root || !spec || !spec.detail) return [];
   const evidence = specCodeEvidence(root, spec);
+  // No named targets: absent evidence, not contradicted evidence. Declared
+  // and cued surfaces fold as written and raise no discrepancy.
+  if (!evidence) return [];
   const lines = [];
   for (const target of spec.detail.targets) {
     if (!evidence.existingTargets.has(normalizePath(target))) {
@@ -674,15 +704,17 @@ function specDiscrepancies(root, spec) {
     }
   }
   for (const item of spec.detail.config) {
-    // Cue-derived surfaces (from AC prose) only emit when code confirms
-    // them (mergedAreaDetail filters); they never raise drift.
-    if (item.cued) continue;
+    // Cue-derived surfaces raise drift only when named targets were
+    // actually examined (mergedAreaDetail filters unconfirmed ones out of
+    // the fold either way); with no existing target read there is no
+    // corpus to contradict them. The no-targets case returned above.
+    if (item.cued && evidence.existingTargets.size === 0) continue;
     if (!surfaceConfirmed({ tokens: [item.key] }, evidence)) {
       lines.push(`spec-vs-code discrepancy: config key ${item.key} declared by ${spec.slug} is not read in its named delivered code files`);
     }
   }
   for (const item of spec.detail.interfaces) {
-    if (item.cued) continue;
+    if (item.cued && evidence.existingTargets.size === 0) continue;
     if (!surfaceConfirmed(item, evidence)) {
       lines.push(`spec-vs-code discrepancy: interface ${item.display || item.key} declared by ${spec.slug} is not exposed in its named delivered code files (${item.text})`);
     }

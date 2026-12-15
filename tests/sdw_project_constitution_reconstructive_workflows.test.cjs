@@ -624,6 +624,176 @@ Gamma cue records persist with a configurable retention window.
   assert.equal(strict.status, 0, `check --strict passes with cue-derived sections: ${output(strict)}`);
 });
 
+test('review: a spec with no Target Files heading folds cued surfaces as written and raises no discrepancy (absent evidence is not contradicted evidence)', (t) => {
+  const { root, specsDir, areasDir } = makeProject(t, { label: 'cue-notargets' });
+  const row = writeSpec(specsDir, {
+    prefix: '00034',
+    suffix: 'gamma-notarget-record',
+    title: 'GAMMA gamma-cue service',
+    body: `## Summary
+
+Gamma cue records persist with a configurable retention window.
+
+## Description
+
+- Requirement REQ_GAMMA_NOTARGET: The system shall persist gamma cue records.
+
+## Acceptance Criteria
+
+- AC1: The system shall read config key gamma.retentionDays when saving gamma cue records.
+- AC2: When the gamma store is unavailable, the system shall fail with exit code \`7\`.
+- AC3: The system shall save gamma cue records before acknowledging success.
+
+## Notes
+
+- Area: gamma-cue
+`
+  });
+  writeRegistry(specsDir, [row]);
+
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `bootstrap must exit 0: ${output(bootstrap)}`);
+
+  const { sections } = findAreaSections(specsDir, areasDir, 'gamma-cue', true);
+  const configuration = sections.find((s) => /configuration/i.test(s.heading || ''));
+  assert.ok(configuration, 'Configuration section is emitted for a target-less spec');
+  assert.match(configuration.body, /gamma\.retentionDays/, 'cued config key folds without named targets');
+  const interfaces = sections.find((s) => /interfaces?/i.test(s.heading || ''));
+  assert.ok(interfaces, 'Interfaces section is emitted for a target-less spec');
+  assert.match(interfaces.body, /exit code/, 'cued exit-code surface folds without named targets');
+
+  const strict = runProject(root, 'check', ['--strict']);
+  assert.equal(strict.status, 0, `check --strict passes for a target-less spec: ${output(strict)}`);
+  assert.ok(!output(strict).includes('spec-vs-code discrepancy'), 'no false discrepancies are raised without named targets');
+});
+
+test('review: a cued surface contradicted by examined named targets is dropped from the fold and reported as a discrepancy', (t) => {
+  const { root, specsDir, areasDir } = makeProject(t, { label: 'cue-contradicted' });
+  writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'gamma-fixture', version: '1.0.0', engines: { node: '>=22' } }, null, 2) + '\n');
+  writeFile(path.join(root, 'src', 'gamma', 'store.cjs'), `'use strict';
+
+const DEFAULTS = { 'gamma.retentionDays': 9 };
+
+function saveGammaInterface(record, config) {
+  const retentionDays = config['gamma.retentionDays'] ?? DEFAULTS['gamma.retentionDays'];
+  return { record, retentionDays };
+}
+
+module.exports = { saveGammaInterface };
+`);
+  const row = writeSpec(specsDir, {
+    prefix: '00035',
+    suffix: 'gamma-cued-missing',
+    title: 'GAMMA gamma-cue service',
+    body: `## Summary
+
+Gamma cue records persist with a configurable retention window.
+
+## Description
+
+- Requirement REQ_GAMMA_CUED_MISSING: The system shall persist gamma cue records.
+
+## Acceptance Criteria
+
+- AC1: The system shall read config key \`gamma.missingKey\` when saving gamma cue records.
+- AC2: The system shall save gamma cue records before acknowledging success.
+
+## Target Files
+
+- \`src/gamma/store.cjs\`
+- \`package.json\`
+
+## Notes
+
+- Area: gamma-cue
+`
+  });
+  writeRegistry(specsDir, [row]);
+
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `bootstrap must exit 0: ${output(bootstrap)}`);
+
+  const { sections } = findAreaSections(specsDir, areasDir, 'gamma-cue', true);
+  const configuration = sections.find((s) => /configuration/i.test(s.heading || ''));
+  assert.ok(!configuration || !/gamma\.missingKey/.test(configuration.body), 'the contradicted cued key is not folded');
+
+  const check = runProject(root, 'check');
+  assert.equal(check.status, 1, `check fails on the contradicted cued surface: ${output(check)}`);
+  assert.match(output(check), /spec-vs-code discrepancy: config key gamma\.missingKey/, 'the contradicted cued surface is reported');
+});
+
+test('review: declared config/interface derivation skips filename tokens and keys prose bullets on their full text', (t) => {
+  const { root, specsDir, areasDir } = makeProject(t, { label: 'declared-derivation' });
+  writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'delta-fixture', version: '1.0.0', engines: { node: '>=22' } }, null, 2) + '\n');
+  writeFile(path.join(root, 'src', 'delta', 'store.cjs'), `'use strict';
+
+// Retry budget is set by the --backoff flag; see saveDeltaRecord.
+const DEFAULTS = { 'delta.retentionDays': 30 };
+
+function saveDeltaRecord(record, config) {
+  const retentionDays = config['delta.retentionDays'] ?? DEFAULTS['delta.retentionDays'];
+  return { record, retentionDays };
+}
+
+function loadDeltaRecord(id) {
+  return { id };
+}
+
+module.exports = { saveDeltaRecord, loadDeltaRecord };
+`);
+  const row = writeSpec(specsDir, {
+    prefix: '00036',
+    suffix: 'delta-declared-surfaces',
+    title: 'DELTA delta declared surfaces',
+    body: `## Summary
+
+Delta declared surfaces persist records.
+
+## Description
+
+- Requirement REQ_DELTA_DECLARED: The system shall persist delta records.
+
+## Configuration
+
+- Config key delta.retentionDays (default: \`30\`) in \`config.json\` sets the retention window.
+
+## Interfaces
+
+- \`src/delta/store.cjs\` exposes \`saveDeltaRecord\` for persistence.
+- \`src/delta/store.cjs\` exposes \`loadDeltaRecord\` for retrieval.
+- The system shall retry with --backoff when the delta store is busy.
+- The system shall acknowledge success only after the delta record is durable.
+
+## Target Files
+
+- \`src/delta/store.cjs\`
+- \`package.json\`
+
+## Notes
+
+- Area: delta-store
+`
+  });
+  writeRegistry(specsDir, [row]);
+
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `bootstrap must exit 0: ${output(bootstrap)}`);
+
+  const { sections } = findAreaSections(specsDir, areasDir, 'delta-store', true);
+  const configuration = sections.find((s) => /configuration/i.test(s.heading || ''));
+  assert.ok(configuration, 'Configuration section is emitted');
+  assert.match(configuration.body, /delta\.retentionDays/, 'the real dotted key wins over the config.json filename token');
+  const interfaces = sections.find((s) => /interfaces?/i.test(s.heading || ''));
+  assert.ok(interfaces, 'Interfaces section is emitted');
+  assert.match(interfaces.body, /saveDeltaRecord/, 'first filename-led interface bullet folds under its real name');
+  assert.match(interfaces.body, /loadDeltaRecord/, 'second filename-led interface bullet is not collapsed into the first');
+  assert.match(interfaces.body, /--backoff/, 'a flag bullet without the word cli keys on the flag');
+  assert.match(interfaces.body, /durable/, 'a tokenless prose interface bullet folds as declared and is not collapsed by first word');
+
+  const check = runProject(root, 'check');
+  assert.equal(check.status, 0, `check passes with correctly derived surfaces: ${output(check)}`);
+});
+
 test('AC4: inline (unsplit) mode carries the reconstructive sections in each inline area section and the project-level architecture content', (t) => {
   const { root, specsDir, areasDir, configs } = makeRichProject(t, { splitLines: 100000, label: 'ac4-inline' });
 

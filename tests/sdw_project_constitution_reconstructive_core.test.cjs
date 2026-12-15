@@ -796,3 +796,63 @@ Alpha behavior prose.
   const lines = areaText.split('\n').filter((line) => line.includes('save alpha records atomically'));
   assert.equal(lines.length, 1, `the restated criterion folds exactly once in a non-empty area, got: ${lines.join(' | ')}`);
 });
+
+test('review: same-batch restatement wins over an older pre-batch bullet when both overlap the long form', (t) => {
+  const { root, specsDir } = makeProject(t, { label: 'dup-samebatch' });
+  writeMatchingAlphaCode(root);
+  const seed = writeSpec(specsDir, {
+    prefix: '00045',
+    suffix: 'alpha-merge-seed',
+    title: 'ALPHA alpha-store merge seed',
+    body: `## Summary
+
+Alpha store seed save behavior.
+
+## Description
+
+- Requirement REQ_ALPHA_SEED: The system shall save alpha records.
+
+## Acceptance Criteria
+
+- AC1: The system shall save alpha records atomically before acknowledging success durability guarantees.
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  const restated = writeSpec(specsDir, {
+    prefix: '00046',
+    suffix: 'alpha-merge-dup',
+    title: 'ALPHA alpha-store merge duplicate',
+    body: `## Summary
+
+Alpha store saves records atomically and quickly.
+
+## Description
+
+Alpha behavior prose.
+
+## Acceptance criteria
+
+- Criterion 1: The system shall save alpha records quickly safely reliably.
+
+## Acceptance Criteria
+
+- AC1: The system shall save alpha records atomically before acknowledging success durability guarantees quickly safely.
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  writeRegistry(specsDir, [seed, restated]);
+
+  const result = runProject(root, 'bootstrap');
+  assert.equal(result.status, 0, `bootstrap must exit 0: ${output(result)}`);
+
+  const areaText = fs.readFileSync(path.join(specsDir, 'constitution', 'area-alpha-store.md'), 'utf8');
+  assert.ok(!areaText.includes('reliably'), 'the short same-batch restatement folds into its long twin instead of surviving beside it');
+  const occurrences = areaText.split('guarantees quickly safely').length - 1;
+  assert.equal(occurrences, 1, `the long restatement folds exactly once, got ${occurrences} occurrences`);
+});
