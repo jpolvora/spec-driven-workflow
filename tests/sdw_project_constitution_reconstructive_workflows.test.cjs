@@ -864,9 +864,12 @@ test('review: CLI interfaces key on their command token and multi-code bullets o
   writeFile(path.join(root, 'src', 'delta', 'store.cjs'), `'use strict';
 
 // The sdw-delta CLI accepts --check before saving records.
+const summaryCodes = [3, 5];
+
 function saveDeltaRecord(record) {
   if (record === null) process.exit(7);
-  return { record };
+  if (record === 'corrupt') process.exit(9);
+  return { record, summaryCodes };
 }
 
 module.exports = { saveDeltaRecord };
@@ -888,6 +891,7 @@ Delta command interfaces persist records.
 - CLI \`sdw-delta run --check\` validates delta records before saving.
 - CLI \`sdw-omega run --check\` validates omega records before saving.
 - The delta store shall fail with exit code \`7\` when locked and exit code \`9\` when corrupt.
+- The delta store shall report exit codes 3 and 5 in its summary.
 
 ## Target Files
 
@@ -911,9 +915,62 @@ Delta command interfaces persist records.
   assert.match(interfaces.body, /sdw-omega run --check/, 'the second command sharing --check folds under its own command key');
   assert.match(interfaces.body, /when locked/, 'the multi-code bullet folds on its full text');
   assert.match(interfaces.body, /when corrupt/, 'the multi-code bullet keeps its second code surface');
+  assert.match(interfaces.body, /exit codes 3 and 5/, 'a code list after one exit-codes phrase captures every number');
 
   const check = runProject(root, 'check');
   assert.equal(check.status, 0, `check passes with command-keyed interfaces: ${output(check)}`);
+});
+
+test('review: a multi-code bullet with a missing secondary code folds out and reports a discrepancy', (t) => {
+  const { root, specsDir, areasDir } = makeProject(t, { label: 'exit-missing-code' });
+  writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'delta-fixture', version: '1.0.0', engines: { node: '>=22' } }, null, 2) + '\n');
+  writeFile(path.join(root, 'src', 'delta', 'store.cjs'), `'use strict';
+
+function saveDeltaRecord(record) {
+  if (record === null) process.exit(7);
+  return { record };
+}
+
+module.exports = { saveDeltaRecord };
+`);
+  const row = writeSpec(specsDir, {
+    prefix: '00039',
+    suffix: 'delta-exit-missing',
+    title: 'DELTA delta exit missing',
+    body: `## Summary
+
+Delta exit surfaces persist records.
+
+## Description
+
+- Requirement REQ_DELTA_EXIT: The system shall persist delta records.
+
+## Interfaces
+
+- The delta store shall fail with exit code \`7\` when locked and exit code \`9\` when corrupt.
+
+## Target Files
+
+- \`src/delta/store.cjs\`
+- \`package.json\`
+
+## Notes
+
+- Area: delta-store
+`
+  });
+  writeRegistry(specsDir, [row]);
+
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `bootstrap must exit 0: ${output(bootstrap)}`);
+
+  const { sections } = findAreaSections(specsDir, areasDir, 'delta-store', true);
+  const interfaces = sections.find((s) => /interfaces?/i.test(s.heading || ''));
+  assert.ok(!interfaces || !/when corrupt/.test(interfaces.body), 'the bullet naming a missing code is not folded on the strength of the present code');
+
+  const check = runProject(root, 'check');
+  assert.equal(check.status, 1, `check fails on the missing secondary exit code: ${output(check)}`);
+  assert.match(output(check), /spec-vs-code discrepancy: interface 7, 9/, 'every named exit code is cross-checked, not just the first');
 });
 
 test('AC4: inline (unsplit) mode carries the reconstructive sections in each inline area section and the project-level architecture content', (t) => {

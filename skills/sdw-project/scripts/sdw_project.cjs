@@ -343,15 +343,16 @@ function configKeyOf(text) {
 function interfaceItemOf(text) {
   const ticked = backtickedTokens(text);
   const exitNumbers = [...new Set(
-    [...String(text || '').matchAll(/exit codes?[^0-9`]*`?\s*(\d+)/gi)].map((match) => match[1])
+    [...String(text || '').matchAll(/exit codes?\b[^0-9`]*?(`?\d+(?:\s*(?:and|,|\/)\s*`?\d+)*)/gi)]
+      .flatMap((match) => String(match[1]).match(/\d+/g) || [])
   )];
   if (exitNumbers.length === 1) {
-    return { key: `exit:${exitNumbers[0]}`, text, tokens: [exitNumbers[0]], display: exitNumbers[0] };
+    return { key: `exit:${exitNumbers[0]}`, text, tokens: [exitNumbers[0]], allTokens: true, display: exitNumbers[0] };
   }
   if (exitNumbers.length > 1) {
     // Several codes in one bullet: key on the full text so this bullet does
     // not collapse onto a sibling keyed by its first number alone.
-    return { key: text, text, tokens: [...exitNumbers], display: exitNumbers.join(', ') };
+    return { key: text, text, tokens: [...exitNumbers], allTokens: true, display: exitNumbers.join(', ') };
   }
   const flagMatch = String(text || '').match(/--[a-z][a-z0-9-]*/i);
   if (flagMatch) {
@@ -495,19 +496,20 @@ function mergeTextDetail(accumulated, incoming) {
     const id = detailRequirementId(item);
     const tokens = significantTokens(item);
     // Check same-batch / already-merged duplicates FIRST: a snapshot
-    // replacement must never shadow an exact restatement merged moments ago
+    // replacement must never shadow a restatement merged moments ago
     // (Criterion n vs ACn of this spec), or both copies survive. Preference
-    // order matters: an exact stripped restatement anywhere wins, then a
-    // twin already written by this batch (appended OR placed into a
-    // snapshot slot), then any merged bullet — first-match in merged order
-    // would let an older pre-batch bullet shadow the same-spec twin merged
-    // moments ago.
+    // order matters: a twin already written by this batch (appended OR
+    // placed into a snapshot slot) wins first, then an exact stripped
+    // restatement of a pre-batch bullet, then any merged bullet — an exact
+    // pre-batch match must not shadow the same-spec twin, and first-match
+    // in merged order would let an older bullet shadow it too. The batch
+    // check uses isDup, which already includes exact equality.
     const stripPrefix = (value) => String(value).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase();
     const isDup = (existing) =>
       overlapRatio(significantTokens(existing), tokens) >= 0.65
       || stripPrefix(existing) === stripPrefix(item);
-    let dupIndex = merged.findIndex((existing) => stripPrefix(existing) === stripPrefix(item));
-    if (dupIndex < 0) dupIndex = merged.findIndex((existing, index) => batchIndices.has(index) && isDup(existing));
+    let dupIndex = merged.findIndex((existing, index) => batchIndices.has(index) && isDup(existing));
+    if (dupIndex < 0) dupIndex = merged.findIndex((existing) => stripPrefix(existing) === stripPrefix(item));
     if (dupIndex < 0) dupIndex = merged.findIndex(isDup);
     if (dupIndex >= 0) { merged[dupIndex] = item; batchIndices.add(dupIndex); if (dupIndex < snapshot.length) used.add(dupIndex); continue; }
     const superseding = /\b(supersed\w*|replac\w*|renam\w*)\b/i.test(item);
@@ -599,6 +601,9 @@ function surfaceConfirmed(item, evidence) {
   // evidence to contradict; it folds as declared prose.
   if (item && Array.isArray(item.tokens) && item.tokens.length === 0) return true;
   const tokens = item.tokens && item.tokens.length > 0 ? item.tokens : [item.key];
+  // Exit-code items are allTokens: every named code is a concrete surface
+  // AC2 cross-checks, so one present code must not confirm the whole bullet.
+  if (item.allTokens) return tokens.every((token) => tokenInCorpus(token, evidence.corpus));
   return tokens.some((token) => tokenInCorpus(token, evidence.corpus));
 }
 

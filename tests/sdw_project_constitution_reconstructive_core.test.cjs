@@ -938,3 +938,85 @@ Alpha behavior prose.
   const reliablyLines = areaText.split('\n').filter((line) => line.includes('reliably'));
   assert.equal(reliablyLines.length, 2, `the unrelated earlier bullet survives beside the folded restatement, got: ${reliablyLines.join(' | ')}`);
 });
+
+test('review: a same-batch twin wins over an exact pre-batch restatement match', (t) => {
+  const { root, specsDir } = makeProject(t, { label: 'dup-exact-batch' });
+  writeMatchingAlphaCode(root);
+  const seedP1 = writeSpec(specsDir, {
+    prefix: '00050',
+    suffix: 'alpha-exact-seed-p1',
+    title: 'ALPHA alpha-store exact seed p1',
+    body: `## Summary
+
+Alpha store exact seed p1 save behavior.
+
+## Description
+
+- Requirement REQ_ALPHA_EXACT_P1: The system shall save alpha records.
+
+## Acceptance Criteria
+
+- AC1: The system shall save alpha records quickly safely reliably durability.
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  const seedP2 = writeSpec(specsDir, {
+    prefix: '00051',
+    suffix: 'alpha-exact-seed-p2',
+    title: 'ALPHA alpha-store exact seed p2',
+    body: `## Summary
+
+Alpha store exact seed p2 load behavior.
+
+## Description
+
+- Requirement REQ_ALPHA_EXACT_P2: The system shall load alpha records.
+
+## Acceptance Criteria
+
+- AC1: The system shall load alpha records quickly safely atomically before.
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  const restated = writeSpec(specsDir, {
+    prefix: '00052',
+    suffix: 'alpha-exact-dup',
+    title: 'ALPHA alpha-store exact duplicate',
+    body: `## Summary
+
+Alpha store exact duplicate behavior.
+
+## Description
+
+Alpha behavior prose.
+
+## Acceptance criteria
+
+- Criterion 1: The system shall save alpha records quickly safely reliably durability load atomically before.
+
+## Acceptance Criteria
+
+- AC1: The system shall load alpha records quickly safely atomically before.
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  writeRegistry(specsDir, [seedP1, seedP2, restated]);
+
+  const result = runProject(root, 'bootstrap');
+  assert.equal(result.status, 0, `bootstrap must exit 0: ${output(result)}`);
+
+  const areaText = fs.readFileSync(path.join(specsDir, 'constitution', 'area-alpha-store.md'), 'utf8');
+  const reliablyLines = areaText.split('\n').filter((line) => line.includes('reliably'));
+  assert.equal(reliablyLines.length, 0, `the exact pre-batch match must not shadow the same-batch twin, got: ${reliablyLines.join(' | ')}`);
+  const loadLines = areaText.split('\n').filter((line) => line.includes('load alpha records quickly'));
+  assert.equal(loadLines.length, 2, `the folded restatement and the surviving pre-batch bullet remain, got: ${loadLines.join(' | ')}`);
+});
