@@ -702,7 +702,10 @@ function evaluatePromotedResult(ctx) {
   const verification = (config && config.verification) || {};
   const gateSpecs = [];
   const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));
-  const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
+  // Spec 00153 AC4: with enableTestingFeatures:false test gates stay skipped
+  // exactly as today and the selector is never invoked, at every promote gate.
+  const testingDisabled = Boolean(config && config.enableTestingFeatures === false);
+  const reqTests = !testingDisabled && Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
   if (reqBuild) gateSpecs.push(['build', (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build']);
   const fullTestCommand = (typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test';
   const resolvePromoteTestSelection = () => {
@@ -755,6 +758,8 @@ function evaluatePromotedResult(ctx) {
   // can be recorded for that tip.
   const runPromoteGates = () => {
     facts.gates = {};
+    // Spec 00153 AC4: keep the Step 4 skipped shape when testing is disabled.
+    if (testingDisabled) facts.gates.test = { status: 'skipped', reason: 'enableTestingFeatures is false' };
     for (const [gateName, command] of gateSpecs) {
       const started = Date.now();
       const proc = runPromoteGateCommand(sourceRoot, command);
@@ -1247,7 +1252,10 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   // Mirror Step 4 gate resolution: requiredBuild/runAllTests fall back to the
   // default npm commands when no explicit command is configured.
   const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));
-  const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
+  // Spec 00153 AC4: the dry-run plan must not plan a test gate while testing
+  // is disabled, mirroring the skipped promote gate above.
+  const testingDisabled = Boolean(config && config.enableTestingFeatures === false);
+  const reqTests = !testingDisabled && Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
   const plannedGates = [];
   if (reqBuild) plannedGates.push(`build: ${(typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build'}`);
   if (reqTests) plannedGates.push(`test: ${(typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test'}`);

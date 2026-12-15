@@ -692,8 +692,11 @@ function verificationSummaryFor(config, options, recordedFullTests) {
 }
 
 function formatVerificationSummary(summary) {
-  const scopeText = summary.testScopeAbsent && !summary.fullTests
-    ? `testScope resolved to ${summary.testScope} (absent verification.testScope)`
+  // Spec 00153 AC1: an absent verification.testScope always announces its
+  // resolution to the configured scope (affected), even when --full-tests
+  // overrides the effective scope to full for this run.
+  const scopeText = summary.testScopeAbsent
+    ? `testScope resolved to ${summary.configuredTestScope || summary.testScope} (absent verification.testScope)`
     : `testScope: ${summary.testScope}`;
   return `Verification: ${scopeText}; --full-tests: ${summary.fullTests}${summary.fallbackReason ? `; fallbackReason: ${summary.fallbackReason}` : ''}`;
 }
@@ -929,7 +932,9 @@ function runVerificationGates(targetRoot, config, options = {}) {
     const fullTestsForced = Boolean(options.fullTests) || recordedFullTests;
     const resolvedScope = fullTestsForced ? 'full' : configuredScope;
     if (verificationConfig.testScope === undefined || verificationConfig.testScope === null) {
-      console.log(`[Step 4: Verification Gate] verification.testScope absent, resolved to ${resolvedScope}; --full-tests: ${fullTestsForced}.`);
+      // Spec 00153 AC1: absent config resolves to affected; --full-tests only
+      // overrides the effective scope for this run, never the resolution.
+      console.log(`[Step 4: Verification Gate] verification.testScope absent, resolved to affected; --full-tests: ${fullTestsForced}${fullTestsForced ? ' (full override forced)' : ''}.`);
     } else if (fullTestsForced) {
       console.log('[Step 4: Verification Gate] --full-tests override forces full scope (testScope: full).');
     }
@@ -1856,17 +1861,10 @@ function cmdRun(options) {
     console.log('[sdw-run] Mode: turbo (explicit short path: Steps 3, 5, and 7 skipped; Step 8 retained; review delegated to CI).');
   }
   {
+    // Spec 00153 AC1: the banner shares the dry-run producer so an absent
+    // verification.testScope announces its resolution to affected here too.
     const recordedVerification = recordedVerificationOf(state);
-    console.log(`[sdw-run] ${formatVerificationSummary({
-      testScope: recordedVerification.fullTests ? 'full' : recordedVerification.testScope,
-      configuredTestScope: recordedVerification.testScope,
-      testScopeAbsent: false,
-      affectedTestCommandPresent: recordedVerification.affectedTestCommandPresent,
-      fullTests: recordedVerification.fullTests,
-      fallbackReason: recordedVerification.fullTests
-        ? 'full-mode'
-        : (recordedVerification.testScope === 'affected' && !recordedVerification.affectedTestCommandPresent ? 'no-affected-command' : null)
-    })}.`);
+    console.log(`[sdw-run] ${formatVerificationSummary(verificationSummaryFor(config, options, recordedVerification.fullTests))}.`);
   }
 
   let effectiveSpecContent = rawSpecContent;
