@@ -403,6 +403,23 @@ function extractSpecDetail(content) {
       }
     }
   }
+  // Cue extraction (00134 review): specs routinely declare concrete surfaces
+  // inside Acceptance Criteria / requirement bullets (dotted config keys,
+  // CLI flags, exit codes) without dedicated Configuration/Interfaces
+  // headings. Derive those two buckets from such cues so the sections are
+  // emitted and the completeness gate can see them; prose concepts
+  // (rules/features/data/constraints/vocabulary) stay declaration-based.
+  for (const text of [...detail.requirements, ...detail.acceptance]) {
+    const dottedKey = configKeyOf(text);
+    if (dottedKey && dottedKey.includes('.')) {
+      const item = { key: dottedKey, text };
+      if (!detail.config.some((existing) => existing.key === item.key && existing.text === item.text)) detail.config.push(item);
+    }
+    if (/exit code/i.test(text) || /--[a-z][a-z0-9-]*/i.test(text)) {
+      const item = interfaceItemOf(text);
+      if (!detail.interfaces.some((existing) => existing.key === item.key && existing.text === item.text)) detail.interfaces.push(item);
+    }
+  }
   return detail;
 }
 
@@ -441,6 +458,15 @@ function mergeTextDetail(accumulated, incoming) {
   for (const item of incoming) {
     const id = detailRequirementId(item);
     const tokens = significantTokens(item);
+    // Check same-batch / already-merged duplicates FIRST: a snapshot
+    // replacement must never shadow an exact restatement merged moments ago
+    // (Criterion n vs ACn of this spec), or both copies survive.
+    const isDup = (existing) =>
+      overlapRatio(significantTokens(existing), tokens) >= 0.65
+      || String(existing).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase()
+        === String(item).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase();
+    const dupIndex = merged.findIndex(isDup);
+    if (dupIndex >= 0) { merged[dupIndex] = item; if (dupIndex < snapshot.length) used.add(dupIndex); continue; }
     const superseding = /\b(supersed\w*|replac\w*|renam\w*)\b/i.test(item);
     let replaceIndex = -1;
     for (let i = 0; i < snapshot.length; i++) {
@@ -455,13 +481,6 @@ function mergeTextDetail(accumulated, incoming) {
       used.add(replaceIndex);
       merged[replaceIndex] = item;
     } else {
-      // Same-batch restatements (e.g. Criterion n vs ACn of one spec) must
-      // not accumulate: collapse against items already merged this batch.
-      const dupIndex = merged.findIndex((existing) =>
-        overlapRatio(significantTokens(existing), tokens) >= 0.65
-        || String(existing).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase()
-          === String(item).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase());
-      if (dupIndex >= 0) { merged[dupIndex] = item; continue; }
       merged.push(item);
     }
   }

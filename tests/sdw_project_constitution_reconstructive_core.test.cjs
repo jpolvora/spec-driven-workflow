@@ -725,3 +725,74 @@ Alpha behavior prose.
   const occurrences = text.split('save alpha records atomically').length - 1;
   assert.equal(occurrences, 1, `the restated criterion folds exactly once, got ${occurrences} occurrences`);
 });
+
+test('review: restated Criterion/AC bullets collapse even when a pre-batch bullet also overlaps', (t) => {
+  const { root, specsDir } = makeProject(t, { label: 'dup-seeded' });
+  writeMatchingAlphaCode(root);
+  const seed = writeSpec(specsDir, {
+    prefix: '00043',
+    suffix: 'alpha-seed-save',
+    title: 'ALPHA alpha-store seed save',
+    body: `## Summary
+
+Alpha store seed save behavior.
+
+## Description
+
+- Requirement REQ_ALPHA_SEED: The system shall save alpha records.
+
+## Acceptance Criteria
+
+- AC1: The system shall save alpha records atomically before acknowledging success with durability guarantees.
+
+## Target Files
+
+- \`src/alpha/store.cjs\`
+- \`bin/sdw-alpha.cjs\`
+- \`package.json\`
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  const restated = writeSpec(specsDir, {
+    prefix: '00044',
+    suffix: 'alpha-dup-seeded',
+    title: 'ALPHA alpha-store duplicate seeded',
+    body: `## Summary
+
+Alpha store saves records atomically.
+
+## Description
+
+Alpha behavior prose.
+
+## Acceptance criteria
+
+- Criterion 1: The system shall save alpha records atomically before acknowledging success.
+
+## Acceptance Criteria
+
+- AC1: The system shall save alpha records atomically before acknowledging success.
+
+## Target Files
+
+- \`src/alpha/store.cjs\`
+- \`bin/sdw-alpha.cjs\`
+- \`package.json\`
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  writeRegistry(specsDir, [seed, restated]);
+
+  const result = runProject(root, 'bootstrap');
+  assert.equal(result.status, 0, `bootstrap must exit 0: ${output(result)}`);
+
+  const areaText = fs.readFileSync(path.join(specsDir, 'constitution', 'area-alpha-store.md'), 'utf8');
+  const lines = areaText.split('\n').filter((line) => line.includes('save alpha records atomically'));
+  assert.equal(lines.length, 1, `the restated criterion folds exactly once in a non-empty area, got: ${lines.join(' | ')}`);
+});

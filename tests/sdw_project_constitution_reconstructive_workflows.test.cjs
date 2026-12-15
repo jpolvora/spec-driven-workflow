@@ -553,6 +553,77 @@ Gamma minimal records persist.
   assert.equal(warningSlice(output(strict)), '', 'no inapplicable-section warnings are emitted');
 });
 
+test('AC4 review: dotted config keys and CLI/exit surfaces declared only inside AC bullets still emit Configuration and Interfaces sections', (t) => {
+  const { root, specsDir, areasDir } = makeProject(t, { label: 'ac4-cues' });
+  writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'gamma-fixture', version: '1.0.0', engines: { node: '>=22' } }, null, 2) + '\n');
+  writeFile(path.join(root, 'src', 'gamma', 'store.cjs'), `'use strict';
+
+const DEFAULTS = { 'gamma.retentionDays': 9 };
+
+function saveGammaInterface(record, config) {
+  const retentionDays = config['gamma.retentionDays'] ?? DEFAULTS['gamma.retentionDays'];
+  return { record, retentionDays };
+}
+
+module.exports = { saveGammaInterface };
+`);
+  writeFile(path.join(root, 'bin', 'sdw-gamma.cjs'), `#!/usr/bin/env node
+'use strict';
+
+function main(argv) {
+  if (argv.includes('--check')) return 0;
+  if (argv.includes('--drift')) process.exit(7);
+  return 0;
+}
+
+process.exitCode = main(process.argv.slice(2));
+`);
+  const row = writeSpec(specsDir, {
+    prefix: '00033',
+    suffix: 'gamma-cue-record',
+    title: 'GAMMA gamma-cue service',
+    body: `## Summary
+
+Gamma cue records persist with a configurable retention window.
+
+## Description
+
+- Requirement REQ_GAMMA_CUE: The system shall persist gamma cue records.
+
+## Acceptance Criteria
+
+- AC1: The system shall read config key gamma.retentionDays when saving gamma cue records.
+- AC2: When the gamma store is unavailable, the system shall fail with exit code \`7\`.
+- AC3: The system shall save gamma cue records before acknowledging success.
+
+## Target Files
+
+- \`src/gamma/store.cjs\`
+- \`bin/sdw-gamma.cjs\`
+- \`package.json\`
+
+## Notes
+
+- Area: gamma-cue
+`
+  });
+  writeRegistry(specsDir, [row]);
+
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `bootstrap must exit 0: ${output(bootstrap)}`);
+
+  const { sections } = findAreaSections(specsDir, areasDir, 'gamma-cue', true);
+  const configuration = sections.find((s) => /configuration/i.test(s.heading || ''));
+  assert.ok(configuration, 'Configuration section is emitted from the dotted-key AC cue');
+  assert.match(configuration.body, /gamma\.retentionDays/, 'Configuration section carries the cued config key');
+  const interfaces = sections.find((s) => /interfaces?/i.test(s.heading || ''));
+  assert.ok(interfaces, 'Interfaces section is emitted from the exit-code AC cue');
+  assert.match(interfaces.body, /exit code/, 'Interfaces section carries the cued exit-code surface');
+
+  const strict = runProject(root, 'check', ['--strict']);
+  assert.equal(strict.status, 0, `check --strict passes with cue-derived sections: ${output(strict)}`);
+});
+
 test('AC4: inline (unsplit) mode carries the reconstructive sections in each inline area section and the project-level architecture content', (t) => {
   const { root, specsDir, areasDir, configs } = makeRichProject(t, { splitLines: 100000, label: 'ac4-inline' });
 
