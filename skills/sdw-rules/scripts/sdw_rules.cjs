@@ -142,7 +142,20 @@ function cmdDoctor(options) {
       });
     }
 
-    // 3. Every skill except sdw-rules must reference the shared rules skill.
+    // 3. Product-skill purity: no root harness document tokens in SKILL.md prose.
+    const harnessDocRe = /\b(AGENTS|README|GLOSSARY|FEATURES)\.md\b/gi;
+    lines.forEach((lineText, idx) => {
+      for (const match of String(lineText).matchAll(harnessDocRe)) {
+        violations.push({
+          skill: skillName,
+          rule: 'harness_document_reference',
+          line: idx + 1,
+          message: `SKILL.md in "${skillName}" (skills/${skillName}/SKILL.md) at line ${idx + 1} references root harness document "${match[0]}"`
+        });
+      }
+    });
+
+    // 4. Every skill except sdw-rules must reference the shared rules skill.
     if (skillName !== 'sdw-rules') {
       if (/sdw-rules/i.test(content)) {
         skillInfo.referencesRules = true;

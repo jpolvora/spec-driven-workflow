@@ -5417,6 +5417,95 @@ function cmdReviewSubmit(options) {
   return 0;
 }
 
+// Spec 00167 AC2: a review-fix delta touching skills, templates, or docs
+// island inputs is shared by definition, so verification widens to the full
+// suite instead of an affected selection.
+function isReviewFixSharedDeltaFile(file) {
+  const rel = normalizeRel(file);
+  if (!rel) return false;
+  if (rel.startsWith('skills/') || rel.startsWith('.agents/skills/')) return true;
+  if (rel.startsWith('templates/') || rel.includes('/templates/')) return true;
+  if (rel === 'scripts/build-site.cjs' || rel.startsWith('docs/')) return true;
+  return false;
+}
+
+function runReviewFixVerification(targetRoot, config, options, state, modifiedFiles) {
+  const verificationConfig = (config && config.verification && typeof config.verification === 'object') ? config.verification : {};
+  const enableTestingFeatures = config && config.enableTestingFeatures !== undefined
+    ? Boolean(config.enableTestingFeatures)
+    : false;
+  if (!enableTestingFeatures) {
+    console.log('[sdw-run review fix-finish] Verification skipped (enableTestingFeatures: false).');
+    return true;
+  }
+  const testCommand = typeof verificationConfig.testCommand === 'string' && verificationConfig.testCommand.trim().length > 0
+    ? verificationConfig.testCommand
+    : 'npm test';
+  const gateTimeoutMs = Number(verificationConfig.timeoutMs) > 0 ? Number(verificationConfig.timeoutMs) : 600000;
+  const wide = (modifiedFiles || []).some(isReviewFixSharedDeltaFile);
+  const recordedFullTests = recordedVerificationOf(state).fullTests;
+  const effectiveScope = (options && options.fullTests) || recordedFullTests || wide
+    ? 'full'
+    : resolveVerificationTestScope(verificationConfig);
+  let command = testCommand;
+  let fallbackReason = null;
+  if (effectiveScope === 'full') {
+    fallbackReason = wide && !((options && options.fullTests) || recordedFullTests) ? 'shared-delta' : 'full-mode';
+  } else {
+    const affectedTestCommand = typeof verificationConfig.affectedTestCommand === 'string' && verificationConfig.affectedTestCommand.trim().length > 0
+      ? verificationConfig.affectedTestCommand
+      : null;
+    if (!affectedTestCommand) {
+      fallbackReason = 'no-affected-command';
+    } else {
+      try {
+        const selection = testSelection.selectAffectedTests({
+          root: targetRoot,
+          changed: modifiedFiles,
+          testPatterns: config.implementation && config.implementation.testPatterns,
+          maxImportDepth: 1
+        });
+        const selected = Array.isArray(selection.selected) ? selection.selected : [];
+        // A known selected subset runs the affected command even when the
+        // selector reports it as too broad to shorten (selection-too-broad):
+        // AC2 requires shared-delta widening only, and a narrow delta's
+        // selected tests are exactly the affected selection. Empty
+        // selections and selector errors still fail closed to the full suite.
+        if (selected.length > 0 && selection.fallbackReason !== 'shared-delta' && selection.fallbackReason !== 'selector-error') {
+          const filesArg = selected.map((s) => quotePath(s.file)).join(' ');
+          // Script-file commands place the first positional at argv[2], but
+          // `node -e` templates place it at argv[1]. Insert one placeholder
+          // slot for eval templates so {files} arguments keep the standard
+          // argv.slice(2) position; non-eval templates (e.g. `node --test`)
+          // are substituted unchanged.
+          const evalTemplate = /\bnode\b[^|&;]*\s--?(?:e|eval)\s/.test(affectedTestCommand);
+          command = affectedTestCommand.replace(/\{files\}/g, evalTemplate ? `sdw-affected-files ${filesArg}` : filesArg);
+        } else {
+          fallbackReason = selection.mode === 'affected' ? 'empty-selection' : (selection.fallbackReason || 'selector-error');
+        }
+      } catch (e) {
+        fallbackReason = 'selector-error';
+      }
+    }
+  }
+  if (fallbackReason) {
+    console.log(`[sdw-run review fix-finish] Verification scope fallback: ${fallbackReason}; running full test command.`);
+  }
+  console.log(`[sdw-run review fix-finish] Executing verification (scope: ${effectiveScope === 'full' || fallbackReason ? 'full' : 'affected'}): "${command}"...`);
+  try {
+    execSync(command, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
+    console.log('[sdw-run review fix-finish] Verification passed.');
+    return true;
+  } catch (err) {
+    const stdout = err && err.stdout ? String(err.stdout) : '';
+    const stderr = err && err.stderr ? String(err.stderr) : '';
+    if (stdout.trim()) console.error(stdout.trim());
+    if (stderr.trim()) console.error(stderr.trim());
+    console.error(`[sdw-run review fix-finish] Verification failed (exit code ${err && err.status ? err.status : 1}): "${command}". Failing test output above; refusing to commit.`);
+    return false;
+  }
+}
+
 function cmdReviewFixFinish(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   let state = null;
@@ -5464,6 +5553,35 @@ function cmdReviewFixFinish(options) {
   const fixerEnvelope = priorOutput.fixerEnvelope || {};
   const targetFiles = fixerEnvelope.targetFiles || [];
 
+  // Spec 00167 AC1: evidence must be bound to the active run and round.
+  // Legacy evidence without runId/iteration is refused and must be regenerated.
+  const bindingRound = codeReviewState.round || 1;
+  if (String(evidence.runId ?? '') !== String(state.runId ?? '')) {
+    console.error(`Error: Fix evidence is not bound to the current run: runId mismatch (evidence runId "${evidence.runId ?? ''}" !== state runId "${state.runId}"); refusing to commit.`);
+    return 1;
+  }
+  if (evidence.iteration === undefined || evidence.iteration === null || Number(evidence.iteration) !== Number(bindingRound)) {
+    console.error(`Error: Fix evidence is not bound to the current round: iteration mismatch (evidence iteration "${evidence.iteration ?? ''}" !== current round "${bindingRound}"); refusing to commit.`);
+    return 1;
+  }
+  const roundFindingIds = new Set();
+  const collectFindingIds = (list) => {
+    if (!Array.isArray(list)) return;
+    for (const finding of list) {
+      const id = typeof finding === 'string' ? finding : (finding && finding.id);
+      if (id) roundFindingIds.add(String(id));
+    }
+  };
+  // Production review-submit stores current-round findings at
+  // priorOutput.findings (spread validation.data); fixtures may nest them
+  // under codeReview.findings. Historical rounds are not consulted.
+  collectFindingIds(priorOutput.findings);
+  collectFindingIds(codeReviewState.findings);
+  if (!Array.isArray(evidence.findingsFixed) || evidence.findingsFixed.some((id) => !roundFindingIds.has(String(id)))) {
+    console.error(`Error: Fix evidence findingsFixed is not a subset of the current round findings (${[...roundFindingIds].join(', ') || 'none'}); refusing to commit.`);
+    return 1;
+  }
+
   let modifiedFiles = Array.isArray(evidence.modifiedFiles) && evidence.modifiedFiles.length > 0
     ? evidence.modifiedFiles
     : getStatusFiles(targetRoot);
@@ -5485,6 +5603,13 @@ function cmdReviewFixFinish(options) {
       console.error(`[Step 7: Security Gate] Review-fix commit blocked by security checks gate (exit code ${scanResult.exitCode}).`);
       return 1;
     }
+  }
+
+  // Spec 00167 AC1/AC2: fix-finish executes the configured verification
+  // itself before committing; a red suite (or a selector failure widening
+  // to full and going red) refuses the commit and leaves the round retryable.
+  if (!runReviewFixVerification(targetRoot, config, options, state, modifiedFiles)) {
+    return 1;
   }
 
   const currentRound = codeReviewState.round || 1;
