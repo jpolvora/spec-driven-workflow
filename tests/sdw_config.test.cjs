@@ -1812,5 +1812,337 @@ test('00157 round-3 CR-002 sweep: chained and nested dangling parents resolve, e
   }
 });
 
+// ---------------------------------------------------------------------------
+// 00155-harness-autoload-refusals-doctor-warning (split 00145-b of parent 00145):
+// refusal paths, check warning, snippet single-source. TDD-red: the AC1
+// refusal subset (semantic-only, escape/absolute, unknown flag, unresolved
+// skills root), the AC2 `autoload-not-configured` check warning, and the AC3
+// single-source link/dedup do not exist yet, so the red assertions below
+// must fail until the implementation lands. Contracts pinned:
+//   apply refusal: exit non-zero naming the reason, zero writes (content and
+//     mtime snapshot unchanged, no new files).
+//   check warning: prints exactly `autoload-not-configured` with remediation
+//     exactly `sdw-config autoload-plan (optional)`; exit code and all other
+//     findings unchanged; upstream (this repo, semantic refs) stays silent.
+//   snippet: exactly one canonical store under skills/sdw-config/;
+//     consumer_agents_setup.md links to it, carries no second copy, and the
+//     routing-protocol summary is removed or reduced to a router link.
+// Named consumer/producer outside the spec's own files: the consumer harness
+// loading the instruction file at session start, and this repo's own
+// AGENTS.md sections 5-6 shape (semantic, non-marker router + rules refs)
+// reused as the legacy semantic fixture below.
+// ---------------------------------------------------------------------------
+
+const { spawnSync: spawnSync00155 } = require('node:child_process');
+
+const SDW_CONFIG_CLI_00155 = path.join(__dirname, '..', 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+const AUTOLOAD_WARNING_00155 = 'autoload-not-configured';
+const AUTOLOAD_REMEDIATION_00155 = 'sdw-config autoload-plan (optional)';
+
+// Legacy semantic shape mirroring this repo's AGENTS.md sections 5-6: a
+// human-written, non-marker reference to the rules + router references.
+// Must be refused on apply (never overwritten) and detected read-only.
+const SEMANTIC_FIXTURE_00155 = `# Fixture harness instructions
+
+## 5. Rules
+
+Load \`skills/sdw-rules/SKILL.md\` plus \`interaction_modes.md\` before changing anything.
+
+## 6. Router
+
+Inspect and apply \`skills/sdw-router/SKILL.md\` for dispatch.
+`;
+
+function runCli00155(args, extraEnv) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  if (extraEnv) Object.assign(env, extraEnv);
+  const res = spawnSync00155(process.execPath, [SDW_CONFIG_CLI_00155, ...args], { encoding: 'utf8', env });
+  assert.equal(res.error || null, null, `apply subprocess spawned cleanly: ${res.error}`);
+  return { code: res.status, stdout: res.stdout || '', stderr: res.stderr || '' };
+}
+
+function capture00155(fn) {
+  const lines = [];
+  const origLog = console.log;
+  const origErr = console.error;
+  console.log = (...a) => { lines.push(a.join(' ')); };
+  console.error = (...a) => { lines.push(a.join(' ')); };
+  try {
+    const code = fn();
+    return { code, output: lines.join('\n') };
+  } finally {
+    console.log = origLog;
+    console.error = origErr;
+  }
+}
+
+function snapshot00155(root) {
+  const entries = [];
+  const walk = (dir) => {
+    for (const name of fs.readdirSync(dir)) {
+      const full = path.join(dir, name);
+      const st = fs.statSync(full);
+      if (st.isDirectory()) { walk(full); continue; }
+      entries.push({ rel: path.relative(root, full), content: fs.readFileSync(full, 'utf8'), mtimeMs: st.mtimeMs });
+    }
+  };
+  walk(root);
+  entries.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+  return entries;
+}
+
+function makeLocalSkills00155(root) {
+  for (const skill of ['sdw-router', 'sdw-rules']) {
+    const dir = path.join(root, '.agents', 'skills', skill);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'SKILL.md'), `# ${skill}\n`, 'utf8');
+  }
+  return path.join(root, '.agents', 'skills');
+}
+
+test('00155 AC1: autoload-apply on a semantic-only file refuses naming the reason with zero writes', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-refuse-semantic-'));
+  try {
+    makeLocalSkills00155(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, SEMANTIC_FIXTURE_00155, 'utf8');
+    const before = { content: fs.readFileSync(agentsPath, 'utf8'), mtimeMs: fs.statSync(agentsPath).mtimeMs };
+    const treeBefore = snapshot00155(tmpDir);
+    const res = runCli00155(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir]);
+    assert.notEqual(res.code, 0, `semantic-only apply exits non-zero; stdout: ${res.stdout} stderr: ${res.stderr}`);
+    const detail = `${res.stdout}\n${res.stderr}`;
+    assert.ok(/refus/i.test(detail), `refusal names the refused action; got:\n${detail}`);
+    assert.ok(/semantic/i.test(detail), `refusal names the semantic reason exactly; got:\n${detail}`);
+    assert.ok(detail.includes('AGENTS.md'), `refusal names the target file; got:\n${detail}`);
+    assert.equal(fs.readFileSync(agentsPath, 'utf8'), before.content, 'semantic file content unchanged');
+    assert.equal(fs.statSync(agentsPath).mtimeMs, before.mtimeMs, 'semantic file mtime unchanged');
+    assert.deepEqual(snapshot00155(tmpDir), treeBefore, 'refusal writes no file (contents and mtimes unchanged)');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00155 AC1: autoload-apply escaping --root and absolute paths refuses naming the reason with nothing written', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-refuse-escape-'));
+  try {
+    makeLocalSkills00155(tmpDir);
+    const keepPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(keepPath, '# Project\n\nClean.\n', 'utf8');
+    const keepBefore = { content: fs.readFileSync(keepPath, 'utf8'), mtimeMs: fs.statSync(keepPath).mtimeMs };
+    const treeBefore = snapshot00155(tmpDir);
+    const rel = runCli00155(['autoload-apply', '--file', '../outside.md', '--root', tmpDir]);
+    assert.notEqual(rel.code, 0, `root-escaping apply exits non-zero; stderr: ${rel.stderr}`);
+    assert.ok(/refus/i.test(`${rel.stdout}\n${rel.stderr}`), 'escape refusal names the refused action');
+    assert.ok(/outside root/i.test(`${rel.stdout}\n${rel.stderr}`),
+      `escape refusal names the outside-root reason exactly; got:\n${rel.stderr}`);
+    assert.ok(!fs.existsSync(path.join(path.dirname(tmpDir), 'outside.md')), 'nothing is written outside the root');
+    const absTarget = path.join(os.tmpdir(), `sdw-00155-abs-${process.pid}.md`);
+    try {
+      const abs = runCli00155(['autoload-apply', '--file', absTarget, '--root', tmpDir]);
+      assert.notEqual(abs.code, 0, `absolute-path apply exits non-zero; stderr: ${abs.stderr}`);
+      const absDetail = `${abs.stdout}\n${abs.stderr}`;
+      assert.ok(/refus/i.test(absDetail), 'absolute refusal names the refused action');
+      assert.ok(/outside root|absolute/i.test(absDetail),
+        `absolute refusal names the reason exactly (outside root or absolute); got:\n${absDetail}`);
+      assert.ok(!fs.existsSync(absTarget), 'absolute target is not created');
+    } finally {
+      try { fs.rmSync(absTarget, { force: true }); } catch (_) { /* absent is expected */ }
+    }
+    assert.equal(fs.readFileSync(keepPath, 'utf8'), keepBefore.content, 'inside-root file content unchanged');
+    assert.equal(fs.statSync(keepPath).mtimeMs, keepBefore.mtimeMs, 'inside-root file mtime unchanged');
+    assert.deepEqual(snapshot00155(tmpDir), treeBefore, 'escape refusals write nothing inside the root either');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00155 AC1: autoload-apply with an unknown flag or an unresolvable skills root refuses naming the cause', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-refuse-flags-'));
+  try {
+    makeLocalSkills00155(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# Project\n\nClean.\n', 'utf8');
+    const treeBefore = snapshot00155(tmpDir);
+    const bogus = runCli00155(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir, '--bogus-flag']);
+    assert.notEqual(bogus.code, 0, `unknown-flag apply exits non-zero; stderr: ${bogus.stderr}`);
+    const bogusDetail = `${bogus.stdout}\n${bogus.stderr}`;
+    assert.ok(/unknown|flag/i.test(bogusDetail), `unknown-flag refusal names the flag cause exactly; got:\n${bogusDetail}`);
+    assert.ok(bogusDetail.includes('--bogus-flag'), `unknown-flag refusal echoes the flag; got:\n${bogusDetail}`);
+    const missingSkills = path.join(tmpDir, 'no-such-skills');
+    const skills = runCli00155(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir, '--skills-root', missingSkills]);
+    assert.notEqual(skills.code, 0, `unresolved-skills apply exits non-zero; stderr: ${skills.stderr}`);
+    assert.ok(/skills/i.test(`${skills.stdout}\n${skills.stderr}`),
+      `unresolved-skills refusal names the skills cause exactly; got:\n${skills.stderr}`);
+    assert.deepEqual(snapshot00155(tmpDir), treeBefore, 'flag/skills refusals write nothing');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00155 AC1 sequence: distinct refusal errors, failure-after-success, read-only input, and legacy record stay safe', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-refuse-seq-'));
+  try {
+    makeLocalSkills00155(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, SEMANTIC_FIXTURE_00155, 'utf8');
+    const legacy = '# Project instructions\n\nLoad @.agents/skills/sdw-router/SKILL.md at session start.\n\nRouting protocol: apply sdw-rules before dispatching anything.\n';
+    const claudePath = path.join(tmpDir, 'CLAUDE.md');
+    fs.writeFileSync(claudePath, legacy, 'utf8');
+    const geminiPath = path.join(tmpDir, 'GEMINI.md');
+    fs.writeFileSync(geminiPath, '# Gemini notes\n\nUntouched.\n', 'utf8');
+    fs.chmodSync(geminiPath, 0o444);
+    const states = {
+      agents: { content: fs.readFileSync(agentsPath, 'utf8'), mtimeMs: fs.statSync(agentsPath).mtimeMs },
+      claude: { content: fs.readFileSync(claudePath, 'utf8'), mtimeMs: fs.statSync(claudePath).mtimeMs },
+      gemini: { content: fs.readFileSync(geminiPath, 'utf8'), mtimeMs: fs.statSync(geminiPath).mtimeMs }
+    };
+    // Attempt 1 (distinct error 1): semantic-only refusal.
+    const first = runCli00155(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir]);
+    assert.notEqual(first.code, 0, 'attempt 1 (semantic) refuses');
+    // Attempt 2 (distinct error 2): path escape refusal.
+    const second = runCli00155(['autoload-apply', '--file', '../outside.md', '--root', tmpDir]);
+    assert.notEqual(second.code, 0, 'attempt 2 (escape) refuses');
+    assert.ok(/outside root/i.test(`${second.stdout}\n${second.stderr}`),
+      'attempt 2 names its own escape reason, not the attempt-1 reason');
+    // Failure-after-success: a confirmed clean write lands, then a later
+    // refusal on another file leaves the successful file byte-identical.
+    fs.writeFileSync(path.join(tmpDir, '.cursorrules'), 'rules\n', 'utf8');
+    const ok = runCli00155(['autoload-apply', '--file', '.cursorrules', '--root', tmpDir]);
+    assert.equal(ok.code, 0, `clean apply succeeds; stderr: ${ok.stderr}`);
+    const landed = fs.readFileSync(path.join(tmpDir, '.cursorrules'), 'utf8');
+    assert.ok(landed.includes('<!-- sdw-autoload:start -->'), 'clean apply lands the marker block');
+    const third = runCli00155(['autoload-apply', '--file', 'CLAUDE.md', '--root', tmpDir]);
+    assert.notEqual(third.code, 0, 'attempt 3 (legacy semantic) refuses after the success');
+    assert.equal(fs.readFileSync(path.join(tmpDir, '.cursorrules'), 'utf8'), landed,
+      'failure-after-success: the landed file is byte-identical after the later refusal');
+    // Legacy semantic record and read-only input are untouched throughout.
+    assert.equal(fs.readFileSync(agentsPath, 'utf8'), states.agents.content, 'semantic target content unchanged');
+    assert.equal(fs.statSync(agentsPath).mtimeMs, states.agents.mtimeMs, 'semantic target mtime unchanged');
+    assert.equal(fs.readFileSync(claudePath, 'utf8'), states.claude.content, 'legacy semantic content unchanged');
+    assert.equal(fs.statSync(claudePath).mtimeMs, states.claude.mtimeMs, 'legacy semantic mtime unchanged');
+    assert.equal(fs.readFileSync(geminiPath, 'utf8'), states.gemini.content, 'read-only input content unchanged');
+    assert.equal(fs.statSync(geminiPath).mtimeMs, states.gemini.mtimeMs, 'read-only input mtime unchanged');
+    assert.ok(!fs.existsSync(path.join(path.dirname(tmpDir), 'outside.md')), 'no escape file after the sequence');
+  } finally {
+    try { fs.chmodSync(path.join(tmpDir, 'GEMINI.md'), 0o644); } catch (_) { /* already cleaned */ }
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00155 AC1 named-consumer: repo AGENTS.md sections 5-6 shape is semantic and a copied fixture is refused', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const repoAgents = fs.readFileSync(path.join(repoRoot, 'AGENTS.md'), 'utf8');
+  assert.ok(/sdw-rules\/SKILL\.md/.test(repoAgents), 'repo AGENTS.md references the rules skill (semantic shape)');
+  assert.ok(/sdw-router\/SKILL\.md/.test(repoAgents), 'repo AGENTS.md references the router skill (semantic shape)');
+  assert.ok(!/<!--\s*sdw-autoload:start\s*-->/.test(repoAgents), 'repo AGENTS.md carries no marker block (semantic, not marker)');
+  // The consumer harness loads this shape at session start; copying it into
+  // a fixture and applying must refuse instead of silently editing it.
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-named-consumer-'));
+  try {
+    makeLocalSkills00155(tmpDir);
+    const harnessPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(harnessPath, repoAgents, 'utf8');
+    const before = { content: fs.readFileSync(harnessPath, 'utf8'), mtimeMs: fs.statSync(harnessPath).mtimeMs };
+    const res = runCli00155(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir]);
+    assert.notEqual(res.code, 0, `harness-shaped semantic file refuses; stderr: ${res.stderr}`);
+    assert.ok(/semantic/i.test(`${res.stdout}\n${res.stderr}`), 'harness-shaped refusal names the semantic reason');
+    assert.equal(fs.readFileSync(harnessPath, 'utf8'), before.content, 'harness-loaded preamble unchanged');
+    assert.equal(fs.statSync(harnessPath).mtimeMs, before.mtimeMs, 'harness-loaded mtime unchanged');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00155 AC2: consumer check without a router reference warns autoload-not-configured with remediation and unchanged exit/findings', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-check-warn-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'init succeeds');
+    const skillsFixture = path.resolve(__dirname, '../skills');
+    const captured = capture00155(() => sdwConfig.cmdCheck({ root: tmpDir, skillsRoot: skillsFixture }));
+    assert.equal(captured.code, 0, 'consumer check without a router reference keeps exit code 0 (warning only)');
+    assert.ok(captured.output.includes(AUTOLOAD_WARNING_00155),
+      `check warns exactly ${AUTOLOAD_WARNING_00155}; got:\n${captured.output}`);
+    assert.ok(captured.output.includes(AUTOLOAD_REMEDIATION_00155),
+      `warning carries the exact optional remediation "${AUTOLOAD_REMEDIATION_00155}"; got:\n${captured.output}`);
+    const jsonRaw = capture00155(() => sdwConfig.cmdCheck({ root: tmpDir, skillsRoot: skillsFixture, json: true }));
+    assert.equal(jsonRaw.code, 0, 'JSON check keeps exit code 0');
+    const parsed = JSON.parse(jsonRaw.output);
+    assert.equal(parsed.valid, true, 'warning does not flip validity');
+    assert.deepEqual(parsed.errors, [], 'warning adds no errors: exact empty fallback, not a vague non-failure');
+    const warnings = Array.isArray(parsed.warnings) ? parsed.warnings : [];
+    assert.ok(warnings.some((w) => String(w).includes(AUTOLOAD_WARNING_00155)),
+      `JSON warnings carry exactly ${AUTOLOAD_WARNING_00155}; got: ${JSON.stringify(warnings)}`);
+    assert.ok(warnings.some((w) => String(w).includes(AUTOLOAD_REMEDIATION_00155)),
+      `JSON warning carries the exact remediation; got: ${JSON.stringify(warnings)}`);
+    const names = parsed.checks.map((c) => c.name);
+    for (const expected of ['sdw_directory_exists', 'config_file_exists', 'config_schema_validation', 'skills_root_resolution']) {
+      assert.ok(names.includes(expected), `other finding ${expected} is unchanged and present`);
+    }
+    assert.ok(parsed.checks.filter((c) => c.passed).length === parsed.checks.length,
+      'all other findings still pass alongside the warning');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00155 AC2: failing consumer check keeps its non-zero exit with the warning added and errors unchanged', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-check-fail-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'init succeeds');
+    fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'),
+      JSON.stringify({ specsDir: '{projectRoot}/.sdw/specs', scoreMin: 99 }, null, 2), 'utf8');
+    const skillsFixture = path.resolve(__dirname, '../skills');
+    const captured = capture00155(() => sdwConfig.cmdCheck({ root: tmpDir, skillsRoot: skillsFixture }));
+    assert.equal(captured.code, 1, 'invalid config keeps exit code exactly 1 after the warning is added');
+    assert.ok(captured.output.includes(AUTOLOAD_WARNING_00155), 'warning is present even when the check fails');
+    assert.ok(captured.output.includes(AUTOLOAD_REMEDIATION_00155), 'remediation is present even when the check fails');
+    assert.ok(/scoreMin/.test(captured.output), 'the pre-existing scoreMin error finding is unchanged');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00155 AC2: upstream check on this repo stays silent (semantic references detected)', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const captured = capture00155(() => sdwConfig.cmdCheck({ root: repoRoot }));
+  assert.ok(!captured.output.includes(AUTOLOAD_WARNING_00155),
+    `upstream check prints no ${AUTOLOAD_WARNING_00155} warning because semantic references are detected`);
+});
+
+test('00155 AC3: canonical snippet lives in exactly one place under skills/sdw-config/', () => {
+  const storeDir = path.join(__dirname, '..', 'skills', 'sdw-config');
+  const hits = [];
+  const walk = (dir) => {
+    for (const name of fs.readdirSync(dir)) {
+      const full = path.join(dir, name);
+      if (fs.statSync(full).isDirectory()) { walk(full); continue; }
+      const content = fs.readFileSync(full, 'utf8');
+      if (content.includes('<!-- sdw-autoload:start -->')) hits.push(path.relative(storeDir, full));
+    }
+  };
+  walk(storeDir);
+  assert.deepEqual(hits, [path.join('templates', 'autoload-block.md')],
+    `exactly one canonical snippet store, not a copy plus a template; got: ${JSON.stringify(hits)}`);
+  const template = fs.readFileSync(path.join(storeDir, 'templates', 'autoload-block.md'), 'utf8');
+  assert.ok(template.includes('<!-- sdw-autoload:start -->'), 'store opens with the marker');
+  assert.ok(template.includes('<!-- sdw-autoload:end -->'), 'store closes with the marker');
+  assert.ok(template.includes('sdw-router/SKILL.md'), 'store renders the router skill path');
+});
+
+test('00155 AC3: consumer_agents_setup.md links to the canonical snippet and drops the second copy and routing summary', () => {
+  const guidePath = path.join(__dirname, '..', 'skills', 'sdw-router', 'references', 'consumer_agents_setup.md');
+  const text = fs.readFileSync(guidePath, 'utf8');
+  assert.ok(text.includes('autoload-block.md'),
+    'guide links to the single canonical snippet store by its exact filename');
+  assert.ok(!text.includes('<!-- sdw-autoload:start -->'),
+    'guide carries no second snippet copy (no marker block of its own)');
+  assert.ok(!text.includes('## Spec-Driven Workflow (SDW) Autoload'),
+    'guide carries no copy-paste autoload section duplicating the snippet');
+  assert.ok(!/- \*\*Routing Protocol:\*\*/.test(text) && !/Route specification authoring/.test(text),
+    'duplicated routing-protocol summary is removed or reduced to a router link');
+  assert.ok(/sdw-router\/SKILL\.md/.test(text), 'guide still routes readers to the router skill itself');
+});
+
+
 
 
