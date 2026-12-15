@@ -4,10 +4,9 @@ slug: 00152-affected-file-test-selection-foundation-
 title: "affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235)"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235)
 
 ## Part 1 — For humans
