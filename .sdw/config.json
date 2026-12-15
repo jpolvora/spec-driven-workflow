@@ -22,7 +22,7 @@
   },
   "scmCodeReviewEnabled": true,
   "pushDelivery": true,
-  "autoCleanUpFeatureBranchesAfterMergedPR": false,
+  "autoCleanUpFeatureBranchesAfterMergedPR": true,
   "automation": {
     "autoShip": true,
     "autoMerge": true
