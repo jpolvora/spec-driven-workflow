@@ -166,6 +166,10 @@ function renderTaskPrompt(options) {
   prompt += `## Description\n`;
   prompt += `${task.description || 'Implement the assigned requirements in accordance with the specification.'}\n\n`;
 
+  if (options.projectContext) {
+    prompt += `${String(options.projectContext).trim()}\n\n`;
+  }
+
   prompt += `## Assigned Acceptance Criteria\n`;
   if (assignedAcs.length > 0) {
     assignedAcs.forEach(ac => { prompt += `- ${ac.id}: ${ac.text || '(see specification)'}\n`; });

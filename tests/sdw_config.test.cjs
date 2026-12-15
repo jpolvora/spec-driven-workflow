@@ -38,6 +38,41 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
   }
 });
 
+test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const schemaCopies = [
+    sdwConfig.DEFAULT_SCHEMA,
+    JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8')),
+    JSON.parse(fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'))
+  ];
+  for (const schema of schemaCopies) {
+    const props = schema.properties.memory.properties.backends.properties;
+    for (const key of ['constitution', 'history']) {
+      assert.ok(props[key], `schema declares memory.backends.${key}`);
+      assert.strictEqual(props[key].type, 'boolean', `memory.backends.${key} is boolean`);
+      assert.strictEqual(props[key].default, true, `memory.backends.${key} defaults to true`);
+    }
+  }
+  assert.strictEqual(sdwConfig.DEFAULT_CONFIG.memory.backends.constitution, true, 'DEFAULT_CONFIG enables constitution');
+  assert.strictEqual(sdwConfig.DEFAULT_CONFIG.memory.backends.history, true, 'DEFAULT_CONFIG enables history');
+  const repoConfig = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
+  assert.strictEqual(repoConfig.memory.backends.constitution, true, 'repo config.json enables constitution');
+  assert.strictEqual(repoConfig.memory.backends.history, true, 'repo config.json enables history');
+
+  const valid = sdwConfig.validateConfigSchema({ specsDir: 'x', memory: { backends: { constitution: false, history: true } } });
+  assert.ok(valid.valid, `documented config validates: ${JSON.stringify(valid.errors)}`);
+  const invalid = sdwConfig.validateConfigSchema({ specsDir: 'x', memory: { backends: { constitution: 'yes', history: 1 } } });
+  assert.ok(!invalid.valid, 'non-boolean constitution/history are rejected');
+  assert.ok(invalid.errors.some((e) => e.includes('memory.backends.constitution')),
+    `validator names constitution; got ${JSON.stringify(invalid.errors)}`);
+  assert.ok(invalid.errors.some((e) => e.includes('memory.backends.history')),
+    `validator names history; got ${JSON.stringify(invalid.errors)}`);
+
+  const spec = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config_spec.md'), 'utf8');
+  assert.ok(spec.includes('memory.backends.constitution'), 'config_spec.md documents constitution');
+  assert.ok(spec.includes('memory.backends.history'), 'config_spec.md documents history');
+});
+
 test('sdw-config: loadConfig fails fast on the removed flat build and test commands', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cfg-legacy-'));
   try {

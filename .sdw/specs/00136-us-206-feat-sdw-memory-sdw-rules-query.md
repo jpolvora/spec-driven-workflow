@@ -7,10 +7,9 @@ sourceIssue: 206
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/206
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-14
 ---
-
 # Specification — feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops
 
 ## Description

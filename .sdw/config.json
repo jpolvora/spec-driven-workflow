@@ -99,23 +99,23 @@
       "effort": "max"
     },
     "test": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "high"
+      "model": "opencode-go/muse-spark-1.3-contributor",
+      "effort": "xhigh"
     },
     "fixer": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "high"
+      "model": "opencode-go/muse-spark-1.3-contributor",
+      "effort": "xhigh"
     },
     "reviewer": {
-      "model": "opencode-go/muse-spark-1.3-contributor",
-      "effort": "high"
+      "model": "opencode-go/beam-contributor",
+      "effort": "default"
     },
     "judge": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "high"
+      "model": "opencode-go/muse-spark-1.3-contributor",
+      "effort": "xhigh"
     },
     "ship": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "current",
       "effort": "default"
     },
     "retro": {
@@ -148,7 +148,9 @@
     "backends": {
       "wsMemo": true,
       "traps": true,
-      "files": false
+      "files": false,
+      "constitution": true,
+      "history": true
     }
   },
   "harness": {
