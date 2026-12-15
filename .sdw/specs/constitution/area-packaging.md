@@ -24,6 +24,26 @@ IDE.
   treat harness-specific locations as deployment facts, not product requirements.
 <!-- /sdw-constitution:agent-state -->
 
+## Acceptance criteria
+
+- AC1: The system shall organize all distributable skills under `skills/` with standard YAML frontmatter compatible with the `npx skills` package manager.
+- AC2: When `npx skills add` is executed against the repository, the system shall expose discoverable skills for installation into agent customization directories.
+- AC3: Where an explicit skill name is specified via the skill flag during `npx skills add`, the system shall install only the targeted skill folder.
+- AC4: The system shall provide a deterministic packaging verification script using Node.js standard library modules without external runtime dependencies.
+- AC5: When the packaging script executes with the verify flag, the system shall validate that all skills adhere to the three-tier architecture guidelines.
+- AC6: If a required skill file or script is missing during packaging verification, then the system shall abort verification with an exit code of one.
+- AC7: Where release or review workflows execute, the system shall defer all workflow definitions to spec 011 (github-actions-integration).
+- AC1: The system shall support a {skillsRoot} token in.sdw/config.json and runtime path resolution that resolves to the active skills installation directory.
+- AC2: When resolving the skills root directory, the system shall inspect explicit CLI or environment overrides, project-local canonical and consumer skills directories, the enclosing directory of the executing script, and the global user directory in strict order.
+- AC3: While executing within a project containing local skills, the system shall resolve cross-skill references to the project-local skills root.
+- AC4: While executing within a project lacking local skills, the system shall resolve cross-skill references to the global user skills root in $HOME/.agents/skills.
+- AC5: When sdw-config init executes in a project under hybrid mode, the system shall generate local.sdw configuration defaults without polluting the global skills directory.
+- AC6: When sdw-config check executes, the system shall validate and report the resolved skills root path and active deployment mode.
+- AC7: When sdw-router scans available skills, the system shall discover skills across project canonical, project-local consumer, and global user skills directories.
+- AC8: When generating consumer project configuration and documentation, the system shall reference sdw-router autoloading using the resolved skillsRoot token.
+- AC9: If neither local nor global skills directories exist on disk, then the system shall abort execution with an error indicating missing skills.
+- AC10: When sdw-orch invokes helper scripts or delegated skills, the system shall locate target scripts via the resolved skills root rather than hardcoded workspace paths.
+
 ## Delivered features
 
 | Prefix | Feature |

@@ -81,6 +81,400 @@ dispatch, and model configuration.
   opencode > muse > generic (00133).
 <!-- /sdw-constitution:agent-state -->
 
+## Requirements
+
+- **work lane**: where feature branches start and where the repository returns after delivery.
+- **integration lane**: where the pull request merges.
+- When task finish accepts a task, the system shall assert that the checked-out branch equals the run feature branch recorded in run state before creating the checkpoint commit.
+- If the checked-out branch differs from the run branch, then the system shall refuse the commit, leave the task dispatched, and exit non-zero naming both branches and the resume remedy.
+- The system shall record the observed branch, the expected branch, and the refusal reason in steps[4].tasks[taskId].
+- The system shall cover the guard with tests for a matching branch, a mismatched branch, and a detached HEAD.
+- **Adapter Contract**: A standard, zero-dependency interface defining `detectHarness()`, `formatSubagentDispatch()`, and `formatConfirmation()`.
+- **Environment Detection (`adapter: "auto"`)**: Automatically detects the runtime harness by inspecting environment variables and process markers (e.g. `ANTIGRAVITY_APP`, `CLAUDE_CODE`, `OPENCODE_API_KEY`).
+- **Flexible Model and Effort Mapping**: Normalizes model tiers (`inherit`, `flash_lite`, `flash`, `pro`) and effort levels (`low`, `medium`, `high`) across harnesses, allowing specifications and project configuration to dispatch subagents with the lowest necessary effort and token overhead.
+- **Configurable Override**: Allows projects to configure `harness.adapter` explicitly in `.sdw/config.json` or override per run via CLI flags (`--harness <name>`).
+- Spec 00007 (worker project provisioning) folded into area `sdw-security-checks` — its long title contains "credentials kept worker-local", matching the `security|secret|credential` family.
+- Spec 00008 (MVP first functional version) folded into a `packaging` area.
+
+## Acceptance criteria
+
+- AC1: The system shall remove the static evidence-count formula `round(verifiedAcs/totalAcs*10)` from Step 5 conformance scoring.
+- AC2: The system shall assess conformance by delegating scoring to an LLM judge invoked with a fenced context.
+- AC3: Where the judge is invoked, the system shall include only the specification acceptance criteria and the generated code diff in the judge context and exclude cumulative transcripts.
+- AC4: The system shall accept optional judge configuration for model name, provider, effort, and API endpoint.
+- AC5: When any judge configuration value is absent, the system shall default to the current agent model instance.
+- AC6: The system shall provide a configurable criticity level with permissive, strict, and perfectionist settings.
+- AC7: The system shall require the judge to emit an integer score from 0 to 10 plus per-AC verdicts with evidence references.
+- AC8: If the specification contains zero acceptance criteria, then the system shall score 0/10 and fail closed without invoking the judge.
+- AC9: While the scoreMin threshold gate is configured, the system shall enforce it against the judge score and trigger the re-implementation loop when the score is below threshold.
+- AC10: If the judge is unavailable or returns a malformed verdict, then the system shall fail closed with score 0/10 and actionable error details.
+- AC1: The system shall define a `branching` configuration object in `.sdw/config.json` with keys `strategy`, `featurePrefix`, `workBranch`, `integrationBranch`, `updateWorkBranch`, `syncWorkBranchAfterMerge`, and `pushSyncedWorkBranch`.
+- AC2: The system shall resolve defaults from the `branching.strategy` presets `trunk`, `github`, `develop`, `gitflow`, and `gitlab`, defaulting to `trunk`.
+- AC3: Where an explicit `branching` key is present, the system shall resolve that key over the preset default.
+- AC4: The system shall document every `branching` key and preset in `.sdw/config.schema.json` and `skills/sdw-config/references/config_spec.md`.
+- AC5: The system shall validate every `branching` key in `sdw_config.cjs` and report an error naming the invalid key, its expected type, or the unknown strategy value.
+- AC6: Where the resolved `workBranch` is a non-empty string, the system shall create the feature branch from that work branch instead of the checked-out branch. When local edits prevent checking out the work branch, the system shall create the branch from the checked-out branch with a warning, because a dirty working tree never blocks activation.
+- AC7: While `updateWorkBranch` is `true`, the system shall fetch the work branch from `origin` and fast-forward it before creating the feature branch.
+- AC8: If updating the work branch fails for a reason other than a dirty working tree, then the system shall exit `1` before creating the feature branch and leave the working tree unchanged. A dirty working tree skips the update, warns, and continues from the work branch as it stands, because a dirty tree never blocks activation.
+- AC9: The system shall name the feature branch `{branching.featurePrefix}{specSlug}`.
+- AC10: Where `workBranch` is absent, the system shall create the feature branch from the checked-out branch, preserving the trunk behavior.
+- AC11: The system shall resolve the `sdw-ship-pr` pull request base branch and the `sdw-code-review` review base from `branching.integrationBranch`.
+- AC12: When the pull request reaches `MERGED` and `branching.syncWorkBranchAfterMerge` is `true`, the system shall switch to the work branch, fast-forward it to the integration branch, and push it when `branching.pushSyncedWorkBranch` is `true`.
+- AC13: If the post-merge fast-forward is not possible or the working tree is dirty, then the system shall leave every local branch untouched and record `branchingSync.status` as `blocked` with the reason in run state without failing the completed delivery.
+- AC14: The system shall record the resolved strategy, its source, the effective branch values, and the synchronization outcome in run state.
+- AC15: When `--dry-run` is passed, the system shall print the resolved branch plan (strategy, start branch, update step, feature branch, pull request target, post-merge actions) without mutating repository state.
+- AC1: The system shall new version writes `000NN-v01-slug.md`, original untouched.
+- AC2: The system shall index points to latest, history files remain valid.
+- AC14: The system shall add a non-negotiable directive to `sdw-rules` prohibiting code implementers from modifying test assertions to force test passes.
+- Legacy data: existing config values (`antigravity`, `claude-code`, `opencode`, `cursor`, `dsh`, `generic`, `auto`) remain canonical and keep their current resolved ids and command shapes; no config migration. The one deliberate behavior change is dsh gaining filesystem/`DSH_HOME` markers (spec 00091 tests asserting env-only detection are superseded by this spec), and `cursor` now outranking `opencode` on collisions.
+- AC1: While a task worker iterates on a change confined to one file, the system shall direct it to run only the focused test for that file instead of the full suite.
+- AC2: When a change touches a shared helper, spans several tasks in the same area, or fixes a gate failure outside the task scope, the system shall direct the worker to run the full suite and record the reason in evidence `tests`.
+- AC3: When a task is ready to report, the system shall direct the worker to run the full suite once and record that run in evidence `tests`.
+- AC4: The system shall keep the instruction `Do not record a test you did not execute` in the dispatch prompt.
+- AC5: The system shall document the focused-first, full-last rule in the `orchestrator_protocol.md` Step 4 verification section and shall not duplicate it in `AGENTS.md`.
+- AC1: When task finish accepts a task, the system shall assert that the checked-out branch equals the run feature branch recorded in run state before creating the checkpoint commit.
+- AC2: If the checked-out branch differs from the run branch, then the system shall refuse the commit, leave the task dispatched, and exit non-zero naming both branches and the resume remedy.
+- AC3: The system shall record the observed branch, the expected branch, and the refusal reason in steps[4].tasks[taskId].
+- AC4: The system shall cover the guard with tests for a matching branch, a mismatched branch, and a detached HEAD.
+- AC1: When the blueprint resolves no target file, the system shall not synthesize a path from the specification slug.
+- AC2: If a fallback target file does not exist in the repository, then the system shall refuse the plan naming the missing path and the fallback rule that produced it.
+- AC3: The system shall accept an explicitly declared new file in the specification (a backticked path under a `New files` note) and carry it into the plan as a target file without requiring it to exist yet.
+- AC4: If a specification names no path and declares no new file, then the system shall refuse the plan naming the specification and the declaration the author must add.
+- AC5: The system shall report the resolved target files, any declared new file, and the refusal reason in `dag preview --json` output without writing run state.
+- AC6: The system shall cover a specification with real backticked paths, one with an explicit new-file declaration, and one with neither, with tests.
+- AC1: The sdw-spec validator shall accept an optional `priority` frontmatter key whose value is `high`, `medium`, or `low`.
+- AC2: Where `priority` is absent from a specification frontmatter, the system shall treat that specification as priority `medium`.
+- AC3: If `priority` carries an unknown value, then the system shall reject validation with a message that names `high`, `medium`, and `low`.
+- AC4: When `sync` reconciles the registry, the system shall write a Priority value for every specification row.
+- AC5: The system shall project the frontmatter priority through `registerSpec` into the new registry Priority column.
+- AC6: Where priority ordering is requested, the system shall order non-archived rows `high` first, then `medium`, then `low`.
+- AC7: When two non-archived specifications share a priority, the system shall order them by numeric prefix ascending.
+- AC8: Where priority ordering is requested, the system shall print a rank that states each row's implement position.
+- AC9: Where priority ordering is not requested, the system shall keep the existing `list` columns and order unchanged.
+- AC10: When priority ordering is applied, the system shall place archived specifications after every non-archived row regardless of priority.
+- AC11: The system shall replace the GLOSSARY statement that SDW has no priority model with the definition of the validated priority field.
+- AC12: The system shall keep the GLOSSARY Backlog and Registry status rows truthful about priority.
+- AC13: The system shall validate specifications 00059, 00063, 00069, and 00070 with their existing `priority: high` frontmatter unchanged.
+- AC14: When `sync` runs, the system shall record priority `high` for specifications 00059, 00063, 00069, and 00070 without manual file edits.
+- AC15: The system shall document that an explicit maintainer implementation order overrides the computed priority order.
+- AC1: The system shall provide a configurable setting `codeReview.mode` in `.sdw/config.json` supporting values `"subagent"`, `"cli"`, and `"command"`, defaulting to `"subagent"`.
+- AC2: When `implementation.segregateTests` is enabled, the DAG planner (Step 3) shall decompose each testable requirement unit into a sequential pair: a test authoring task and an implementation task.
+- AC3: The system shall assign test authoring tasks a scope fence containing only test files matching configured test file patterns.
+- AC4: The system shall assign implementation tasks a scope fence containing only production code files and explicitly excluding all test files.
+- AC5: When generating dispatch prompts for test authoring tasks, the system shall include instructions to write failing tests strictly asserting assigned acceptance criteria without modifying production code.
+- AC6: When generating dispatch prompts for implementation tasks, the system shall include instructions to satisfy the existing test suite and declare test file modifications strictly prohibited.
+- AC7: When an implementation task submits evidence via `task finish`, the orchestrator shall verify that `filesChanged` contains no paths matching test file patterns.
+- AC8: If an implementation task attempts to submit evidence containing modified test files, then the system shall reject the submission with an actionable error and exit code 1.
+- AC9: When a test authoring task submits evidence via `task finish`, the orchestrator shall verify that `filesChanged` contains only test files and no production files.
+- AC10: If a test authoring task attempts to submit evidence containing modified production files, then the system shall reject the submission with an actionable error and exit code 1.
+- AC11: The system shall record the task role (`test_author` or `implementation`) in run state under `steps["4"].tasks[taskId]`.
+- AC12: The system shall create an atomic checkpoint commit and tag for completed test authoring tasks before dispatching the corresponding implementation task.
+- AC13: Where `implementation.segregateTests` is disabled, the system shall preserve single-worker task dispatch with combined scope fences.
+- AC15: The system shall add automated tests validating paired DAG generation, test task scope fencing, implementation task scope fencing, and rejection of prohibited test modifications at `task finish`.
+- AC2: While `enableTestingFeatures` is `false`, the DAG planner (Step 3) shall omit test authoring tasks (`role: 'test_author'`) and generate only direct implementation tasks.
+- AC3: While `enableTestingFeatures` is `false`, the system shall bypass test agent segregation regardless of the `implementation.segregateTests` setting.
+- AC4: While `enableTestingFeatures` is `false`, the system shall generate implementation task prompts that instruct workers to satisfy assigned acceptance criteria directly and reference `sdw-rules` without referencing existing test suites or test modification prohibitions.
+- AC5: While `enableTestingFeatures` is `false`, the system shall skip test suite execution during Step 4 integrated tree verification gates.
+- AC6: While `enableTestingFeatures` is `false`, the system shall record the test verification gate status as skipped in the run state.
+- AC7: While `enableTestingFeatures` is `false`, the system shall skip test suite execution during Step 8 and `sdw-ship-pr` pre-PR verification gates.
+- AC8: While `enableTestingFeatures` is `false`, the system shall record tests as skipped on the pre-PR verification board (`boardRow('tests', 'skipped', 'enableTestingFeatures is false')`).
+- AC9: While `enableTestingFeatures` is `false`, the `sdw-ship-pr` skill shall skip test command execution during post-PR review fix convergence loops.
+- AC10: While `enableTestingFeatures` is `false`, the `sdw-code-review` skill shall omit instructions to re-run test suites from review finding fix prescriptions.
+- AC11: While `enableTestingFeatures` is `false`, the refinement runner (Step 2) shall omit test plan requirements and test target files from the generated blueprint.
+- AC12: While `enableTestingFeatures` is `false`, the system shall allow configuration validation to pass without `verification.testCommand` even if `runAllTests` is present.
+- AC13: Where `enableTestingFeatures` is set to `true`, the system shall execute test author task generation, paired test segregation, and test suite execution gates.
+- AC14: The system shall register `enableTestingFeatures` as a boolean property in `.sdw/config.schema.json` and validate its type in `sdw-config`.
+- AC15: The system shall update skill instructions, reference documents, and protocols across `sdw-run`, `sdw-ship-pr`, `sdw-code-review`, `sdw-config`, and `sdw-rules` to document the `enableTestingFeatures` toggle.
+- AC16: The system shall add automated unit tests verifying DAG generation, gate suppression, pre-PR board skipping, and configuration validation when `enableTestingFeatures` is `false`.
+- AC2: While `scoring.judgeMode` is `"subagent"` and no external `scoring.judgeCommand` is specified, the system shall emit a structured subagent dispatch envelope for a fresh-context judge agent in Step 5 (Conformance Scoring).
+- AC3: The system shall configure the judge subagent to execute in an isolated conversation context without inheriting the implementer conversation transcript or prior tool execution turns.
+- AC4: Where `scoring.judgeModel` or `scoring.judgeEffort` are configured, the system shall apply those values to the judge dispatch envelope; otherwise, the judge subagent shall inherit the orchestrator agent model and effort configuration.
+- AC5: The system shall generate a comprehensive judge prompt bundle that includes the specification requirements, full diff against base commit, touched file paths, and explicit qualitative evaluation instructions referencing the `sdw-rules` harness.
+- AC6: The system shall instruct the judge subagent to load and apply `sdw-rules` and its anti-patterns reference to evaluate code quality, implementation soundness, best practices adherence, performance efficiency, redundancy or duplicity, and structural simplicity (YAGNI).
+- AC7: The system shall provide the resolved active skills directory path for `sdw-rules` in the judge dispatch envelope and prompt to ensure harness availability to the worker.
+- AC8: The system shall instruct the judge subagent to verify each acceptance criterion independently with concrete file and diff citations.
+- AC9: The system shall require the judge subagent to return a structured verdict JSON containing per-criterion verification verdicts, overall conformance score, and qualitative findings.
+- AC10: When the judge subagent writes the verdict JSON and submits it via `score submit`, the system shall validate verdict syntax and schema completeness.
+- AC11: When the submitted verdict contains all required acceptance criteria verdicts and achieves the minimum conformance score, the system shall advance Step 5 to `completed`.
+- AC12: While `scoring.judgeMode` is `"command"`, the system shall execute the configured `scoring.judgeCommand` subprocess in place of subagent dispatch.
+- AC13: While `scoring.judgeMode` is `"host"`, the system shall preserve the legacy behavior of pausing Step 5 for the host orchestrator agent to submit the verdict.
+- AC14: If the judge subagent fails to produce a valid verdict JSON within the configured timeout, then the system shall record the failure and fail closed with a score of 0.
+- AC15: The system shall register `scoring.judgeMode` in `.sdw/config.schema.json` and validate its enum values in `sdw-config`.
+- AC20: The system shall update `skills/sdw-run/references/orchestrator_protocol.md` and `skills/sdw-code-review/SKILL.md` to document the fresh-subagent review and local fix loop protocol.
+- AC17: The system shall add automated unit tests verifying judge envelope generation, harness skill referencing, subagent prompt synthesis, verdict schema validation, and mode selection fallback.
+- AC2: The system shall provide a configurable setting `codeReview.maxIterations` in `.sdw/config.json` defining the maximum number of review-and-fix iterations, defaulting to 5.
+- AC3: While `codeReview.mode` is `"subagent"`, the orchestrator in Step 7 shall dispatch a context-fresh reviewer subagent session without inheriting prior implementation, grilling, or judge conversation transcripts.
+- AC4: When generating the reviewer subagent brief, the orchestrator shall restrict worker permissions to read-only access with zero file mutations permitted.
+- AC5: When generating subagent briefs for review and remediation rounds, the orchestrator shall inject repository instructions, active memory traps from sdw-memory, and sdw-rules guardrails.
+- AC6: The system shall require the reviewer subagent to aggregate duplicate occurrences of the same defect class into a single finding referencing primary file line coordinates and secondary locations.
+- AC7: The system shall instruct the reviewer subagent to format findings with concrete failing evidence, minimal fix diffs, and severity ratings in a structured review report JSON.
+- AC8: When the reviewer subagent submits a review report with zero blocking findings, the orchestrator shall mark Step 7 as completed and advance to Step 8.
+- AC9: When the reviewer subagent submits a review report containing blocking findings and the current iteration is below `codeReview.maxIterations`, the orchestrator shall initiate a local remediation round.
+- AC10: While initiating a remediation round, the orchestrator shall dispatch a context-fresh fixer subagent session distinct from the reviewer subagent.
+- AC11: When generating the fixer subagent brief, the orchestrator shall scope write access exclusively to target files identified in the review findings.
+- AC12: The system shall prohibit the fixer subagent from modifying files outside the target finding scope fence.
+- AC13: When the fixer subagent completes surgical modifications and verification passes, the orchestrator shall stage and commit the fix changes with a conventional commit subject.
+- AC14: When a remediation round commit is recorded, the orchestrator shall increment the iteration counter and dispatch a fresh reviewer subagent session to re-evaluate the updated diff.
+- AC15: If the review-and-fix loop reaches `codeReview.maxIterations` and blocking findings remain unresolved, then the orchestrator shall record `review_failed` in Step 7 state and halt execution.
+- AC16: Where `codeReview.maxIterations` is specified via CLI flag `--review-max-iterations`, the orchestrator shall override the configuration value for the active run.
+- AC17: While `codeReview.mode` is `"cli"`, the orchestrator shall execute legacy deterministic review checks using `sdw_code_review.cjs`.
+- AC18: While `codeReview.mode` is `"command"`, the orchestrator shall execute the custom command defined in `codeReview.command`.
+- AC10: The system shall register harness configuration properties in.sdw/config.schema.json with sdw-config validation rules.
+- AC21: The system shall provide automated unit tests verifying Step 7 envelope synthesis, read-only reviewer fencing, defect-class aggregation parsing, fixer write scoping, and iteration limit exhaustion.
+- AC1: The system shall provide a configurable setting harness.adapter in.sdw/config.json supporting values auto, antigravity, claude-code, opencode, cursor, and generic, defaulting to auto.
+- AC2: While harness.adapter is set to auto, the system shall detect the active agent harness by evaluating environment variables and process markers.
+- AC3: When executing in an Antigravity environment, the system shall emit task dispatch envelopes containing invoke_subagent tool parameters including Model and Role.
+- AC4: When executing in an OpenCode environment, the system shall emit task dispatch commands targeting the opencode CLI with designated model flags.
+- AC5: When executing in a Claude Code environment, the system shall emit task dispatch instructions formatted for Claude Code subagent execution.
+- AC6: The system shall support configurable subagent model and effort defaults under harness.subagent in.sdw/config.json.
+- AC7: Where a specification defines model or effort in frontmatter, the system shall override harness configuration defaults for task dispatches within that specification.
+- AC8: If an unrecognized harness adapter name is configured, then the system shall fall back to generic CLI dispatch and log an actionable warning.
+- AC9: When user confirmation is required, the system shall select the confirmation modality corresponding to the active harness adapter.
+- AC11: The system shall update sdw-run and sdw-rules reference documentation to define the harness adapter interface and multi-harness dispatch protocol.
+- AC12: The system shall provide automated unit tests verifying harness auto-detection, adapter envelope synthesis, frontmatter override precedence, and fallback handling.
+- [ ] `config.schema.json` gains `llmConfig` with one key per role above; unknown keys rejected, values are non-empty strings, `"current"` is the default for every key.
+- [ ] Resolution precedence per role: explicit `llmConfig.<role>` > legacy per-section knob (`scoring.judgeModel`, `codeReview.model`, `harness.subagent.defaultModel`, …) > `"current"`. Document whether legacy knobs are deprecated or remain as overrides.
+- [ ] Every dispatch envelope (`task next`, judge envelope, reviewer envelope, fixer brief) carries the resolved `model` (+ `effort` where supported) so `harness_adapters` (`opencode` / `cursor` / `claude-code` / `antigravity` / `generic`) can select it; envelopes today already carry `model: null` — wire the resolved value through.
+- [ ] `subagent` / `command` / `host` / `cli` execution modes keep working: when a role runs in `command`/`host` mode the model key is recorded but no harness dispatch changes.
+- [ ] `sdw-doctor check` validates `llmConfig` keys/values; `sdw-config check` reports the effective model per role.
+- [ ] Docs: migration note showing before (3 scattered knobs) → after (1 table), plus 1–2 copy-paste recipes (e.g. "strong implement, cheap judge/reviewer").
+- [ ] Zero breaking change: repos without `llmConfig` behave exactly as today.
+- AC1: The system shall support an `llmConfig` section with keys `orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, and `refine` where absent, null, or `"current"` inherits the harness model and unknown keys fail validation.
+- AC2: The system shall resolve each role as the explicit `llmConfig` value first, then the legacy per-section knob, then `"current"` while documenting legacy knobs as supported overrides.
+- AC3: The system shall carry the resolved model and effort in every subagent dispatch envelope for `implement`, `test`, `judge`, `reviewer`, and `fixer` across all harness adapters.
+- AC4: While a role executes in `command` or `host` mode, the system shall record the resolved model key without changing harness dispatch behaviour.
+- AC5: The system shall fail `sdw-doctor check` on invalid `llmConfig` keys or values and report the effective model, effort, and source per role in `sdw-config check`.
+- AC6: The system shall publish a migration note mapping scattered legacy knobs to the unified table with recipes for strong implement models and cheap judge and reviewer models.
+- AC7: While `llmConfig` is absent, the system shall preserve existing resolution behaviour for every role.
+- AC8: While a configured model is unavailable in the active harness, the system shall fall back to `current` and log the role, the requested model, and the fallback source without failing the run.
+- AC9: The system shall instruct every skill dispatch prompt for `sdw-run`, `sdw-batch`, `ship`, `review`, `fixer`, `retro`, and `refine` to honor the resolved model passed in the envelope or default to `current` in a harness-agnostic way.
+- AC1: The system shall provide an eval file named evals.json inside every product skill directory under skills/.
+- AC2: The system shall require each eval file to declare a `skill_name` equal to the skill folder name and a non-empty `evals` array.
+- AC3: The system shall require each eval case to declare `id`, `prompt`, `expected_output`, and `assertions` with no additional keys.
+- AC4: The system shall require at least two eval cases per skill.
+- AC5: The system shall require at least three non-empty assertions per eval case.
+- AC6: The system shall require unique integer `id` values starting at 1 within each eval file.
+- AC7: When `node scripts/validate_evals.cjs` executes, the system shall validate every eval file and print the validated file count.
+- AC8: If an eval file is missing, unreadable, or violates the contract, then the system shall exit non-zero and name the file and the failing field.
+- AC9: When `node scripts/verify_skills.cjs verify` executes, the system shall run eval validation and fail packaging on any eval violation.
+- AC10: When `node scripts/validate_evals.cjs --json` executes, the system shall emit structured JSON with `ok`, `files`, `skills`, and `errors`.
+- AC11: The system shall keep eval prompts and assertions harness-neutral, without hardcoded product versions, model names, or absolute consumer paths.
+- AC12: The system shall document the eval location, contract, and authoring rules in `skills/sdw-doctor/references/evals.md` and link that document from `skills/sdw-doctor/SKILL.md`.
+- AC13: The system shall not provide a bulk eval generator that rewrites hand-authored eval cases.
+- AC1: When the `verifySkills()` function is called, the system shall validate the skill eval files and append every eval violation to the returned errors before returning.
+- AC2: When `verifySkills()` returns, the system shall report the validated eval file count and skill count in its result.
+- AC3: When `scripts/validate_evals.cjs` validates an eval case, the system shall require the case prompt to contain at least one entry from that skill's `invocation_names`.
+- AC4: Where a skill dispatches subagents, the system shall require at least one eval assertion in that skill's eval file to name the resolved dispatch-envelope model or `current`.
+- AC5: The system shall require every second eval case to carry assertions that its own prompt and expected output can trigger.
+- AC6: The system shall require eval case ids to be unique integers that start at 1 and run consecutively.
+- AC7: When `score submit` receives a judge verdict file newer than the current judge dispatch, the system shall accept the verdict even when elapsed wall-clock time exceeds the judge timeout.
+- AC8: If the judge verdict file is missing or older than the current judge dispatch, then the system shall fail closed and record the timeout reason.
+- AC9: The system shall document the invocation-name rule, the consecutive-id rule, and the assertable-case rule in `skills/sdw-doctor/references/evals.md`.
+- AC1: When `sdw-config check` validates an `llmConfig` role whose model is neither `current` nor present in the resolved model catalog, the system shall exit non-zero and name the role, the offending model, and the catalog source.
+- AC2: The system shall accept `current` as a valid model for every `llmConfig` role without a catalog lookup.
+- AC3: When `sdw-config check` validates a legacy model-ID key (`scoring.judgeModel` or `codeReview.model`), the system shall apply the same canonical-name check that it applies to `llmConfig` roles.
+- AC4: Where `--models <path>` is passed to `sdw-config check`, the system shall read the catalog from that file instead of invoking the host command.
+- AC5: Where `.sdw/config.json` declares `availableModels`, the system shall use that array as the model catalog when `--models` is absent.
+- AC6: When no catalog is available, the system shall report a skipped catalog check as a warning and shall not change the command's exit code because of that skip.
+- AC7: The system shall document the catalog sources, the `--models` option, and the `current` default in `skills/sdw-config/SKILL.md`.
+- AC8: The system shall state in `skills/sdw-rules/SKILL.md` that an llmConfig or model change request validates canonical model names through `sdw-config` before applying, and that `current` is the valid default.
+- AC9: When `sdw-config init` writes `.sdw/config.json`, the system shall populate every property that declares a `default` in `.sdw/config.schema.json`, recursively.
+- AC10: When `sdw-config sync` executes, the system shall add every absent defaulted property and shall preserve every existing value.
+- AC11: When `sdw-config check` finds an absent property that declares a schema default, the system shall report it as a warning and shall not write the file.
+- AC12: The system shall derive configuration defaults from `.sdw/config.schema.json` at runtime instead of a hand-maintained default table in code.
+- AC1: The system shall accept `dsh` as a `harness.adapter` value in config schema validation (`sdw-config check` passes with `adapter: "dsh"`), and both schema copies (`.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`) shall list it in the enum.
+- AC2: When `harness.adapter` is `auto` and the environment carries `DSH_USER_AGENT_SUFFIX` starting with `dsh-profile/`, the system shall detect the active harness as `dsh`.
+- AC3: When `DSH_USER_AGENT_SUFFIX` is absent or lacks the `dsh-profile/` prefix, the system shall not detect `dsh`, regardless of any `~/.dsh` directory present on disk (no filesystem fallback).
+- AC4: When dispatch formats a task for the `dsh` adapter, the system shall emit a `cli` envelope whose command starts with `dsh headless ` and carries the shared prompt instruction text (prompt-file instruction when a prompt file exists, otherwise the provided prompt content).
+- AC5: The `dsh` dispatch envelope shall record the resolved model and effort, and shall not pass the resolved model as a CLI flag token in the command.
+- AC6: The system shall keep every existing adapter's detection behavior unchanged, including marker precedence for antigravity, claude-code, opencode and cursor, the `generic` fallthrough, and the warn-and-fall-back behavior for unrecognized adapter values.
+- AC7: The harness confirmation/prompt modality for `dsh` shall resolve to the same default as `generic`.
+- AC8: When `harness` is absent from `.sdw/config.json`, the system shall keep defaulting `adapter` to `auto` and `sdw-config check` shall pass the scaffolded default configuration.
+- AC9: The system shall enumerate `dsh`, with its `DSH_USER_AGENT_SUFFIX` detection marker and headless dispatch, in user-facing adapter listings (the `FEATURES.md` harness-adapters description and any config reference table that lists adapter values).
+- AC10: When dispatch formats an `opencode` or `antigravity` task, the system shall emit `opencode run` with `-m` omitted for `current`/absent model and `--variant` carrying a resolved valid effort, or `agy -p` with `--model` omitted for `current`/absent model and `--effort` carrying a resolved valid effort.
+- AC11: When dispatch formats a `claude-code` or `cursor` task, the system shall emit a `cli` envelope with `claude -p` or `agent -p --trust --force` respectively, omitting `--model` when the resolved model is `current` or absent.
+- AC12: When any `cli`-mode adapter dispatch carries a prompt file, the system shall embed the shared prompt instruction text (the `Read <promptFile>...` instruction) in the command instead of the bare prompt-file path, and shall shell-escape embedded double quotes in the prompt argument.
+- AC1: The system shall deliver requirements for remote work item #106: fix: ship convergence fails on older gh without `pr checks --json` support
+- AC1: The system shall classify every refined specification as low, standard, or complex complexity.
+- AC2: When the classifier runs, the system shall consume declared acceptance criteria plus Step 2 blueprint target files.
+- AC3: If the acceptance count is four or fewer, then the system shall assign low complexity.
+- AC4: If the acceptance count is between five and ten, then the system shall assign standard complexity.
+- AC5: If the acceptance count exceeds ten, then the system shall assign complex complexity.
+- AC6: If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.
+- AC7: When complexity is low, the system shall emit exactly one execution unit for subagent dispatch (one task, or one test-author plus one implementation task when test segregation is enabled).
+- AC8: When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).
+- AC9: When complexity is complex, the system shall emit between three and five execution units.
+- AC10: When complexity is complex, the system shall order acceptance criteria by declaration order with at most five per execution unit.
+- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.
+- AC12: The system shall assign every acceptance criterion to exactly one execution unit.
+- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.
+- AC14: When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.
+- AC15: When decomposition completes, the system shall compute file disjointness across task pairs.
+- AC16: The system shall record execMode with wave levels with parallelizable flags in the DAG plan.
+- AC17: While parallelizable tasks exist, the system shall keep one-task-at-a-time dispatch.
+- AC18: The system shall record complexity with task count with dependencies with execMode in run state.
+- AC19: The system shall provide a dag preview subcommand printing the plan without side effects.
+- AC20: When dag preview executes with json flag, the system shall emit task identifiers with dependencies with file lists.
+- AC21: When a task is dispatched, the system shall limit its prompt to assigned acceptance criteria.
+- AC22: When task finish receives out-of-scope acceptance evidence, the system shall reject the submission.
+- AC23: While tasks remain incomplete, the system shall report remaining queue depth in status.
+- AC24: The system shall document classifier thresholds with cap behavior in skill docs.
+- AC25: The system shall cover classifier with grouping with cap using tests.
+- AC1: When sandbox promote receives multiple run ids (repeated --run-id flags or one --run-ids list), the system shall promote each eligible sandbox sequentially in the order given.
+- AC2: If a promotion is refused, conflicts, or fails post-merge evaluation, then the system shall stop the sequence, leave earlier promotions in place, attempt no later promotion, and exit non-zero.
+- AC3: The system shall reuse the single-sandbox promotion eligibility checks and post-merge evaluation for every run in a multi-promote, without duplicating promotion logic.
+- AC4: When multi-promote runs with --dry-run, the system shall print the promotion plan for every given run and merge nothing.
+- AC5: When a multi-promote finishes or stops, the system shall report each run outcome with its feature branch and promotion status.
+- AC6: The system shall document the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote, then ship) in the sdw-run skill documentation.
+- AC7: The system shall cover multi-promote ordering, stop-on-failure, and dry-run behavior with tests.
+- AC1: The system shall deliver requirements for remote work item #131: Run state status stays failed after successful direct ship and merge
+- AC1: The system shall deliver requirements for remote work item #132: Review-fix fence rejects regression test files omitted from fixer envelope
+- AC1: The system shall deliver requirements for remote work item #133: Fixer brief omits verification.passed evidence schema required by fix-finish
+- AC1: The system shall deliver requirements for remote work item #134: Constitution area inference misassigns specs by incidental title keywords
+- Criterion 1: The system shall require an `Invariants & Edge Cases` section (or explicit `n/a` with reason) in imported specs, validated in authoring mode, covering producers, consumers, ordering keys, legacy data, and multi-attempt/failure-after-success sequences where applicable.
+- Criterion 2: The system shall embed a mandatory invariant-sweep requirement in implementation dispatch briefs, and evidence summaries shall list invariants considered and sibling writers checked.
+- Criterion 3: The system shall embed adversarial sequence requirements in test-author briefs for stateful specs (multi-attempt, failure-after-completion, read-only input, legacy records), with pinned exact fallback assertions.
+- Criterion 4: The system shall embed a post-fix producer/consumer re-audit requirement in fixer briefs, with regression tests per finding.
+- Criterion 5: The retro candidate contract shall carry optional invariant/consumer hints that `sdw-spec import` lifts into the enriched section.
+- Criterion 6: Documentation (`spec_standard.md`, `orchestrator_protocol.md`, affected `SKILL.md` files) shall describe the new section and brief requirements consistently; `FEATURES.md` updated when behavior changes.
+- AC1: The system shall require an `Invariants & Edge Cases` section (or explicit `n/a` with reason) in imported specs, validated in authoring mode, covering producers, consumers, ordering keys, legacy data, and multi-attempt/failure-after-success sequences where applicable.
+- AC2: The system shall embed a mandatory invariant-sweep requirement in implementation dispatch briefs, and evidence summaries shall list invariants considered and sibling writers checked.
+- AC3: The system shall embed adversarial sequence requirements in test-author briefs for stateful specs (multi-attempt, failure-after-completion, read-only input, legacy records), with pinned exact fallback assertions.
+- AC4: The system shall embed a post-fix producer/consumer re-audit requirement in fixer briefs, with regression tests per finding.
+- AC5: The retro candidate contract shall carry optional invariant/consumer hints that `sdw-spec import` lifts into the enriched section.
+- AC6: The system shall describe the new section and brief requirements consistently in `spec_standard.md`, `orchestrator_protocol.md`, and affected `SKILL.md` files, updating `FEATURES.md` when behavior changes.
+- AC1: The system shall default `scoreMin` to `9` in new and generated configurations, including sdw-config init/seed/sync defaults, schema defaults, and doctor defaults.
+- AC2: The system shall resolve absent `scoreMin` fallbacks to `9` in sdw-run settings and scoring, the sandbox threshold, and the sdw-ship-pr run-state gate.
+- AC3: The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.
+- AC3: The system shall keep `skills/sdw-config/references/config.schema.json` byte-identical to `.sdw/config.schema.json`, and both shall enumerate the full effort set in sync with `sdw_config.cjs` validation and `config_spec.md`.
+- AC5: The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.
+- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).
+- Criterion 1: The system shall prompt, on successful promote to `ship-ready`, whether to remove the promoted run's sandbox clone, with default `no`.
+- Criterion 2: On confirmation, the system shall delete the clone directory and retain sandbox metadata/report, equivalent to `sandbox clean --run-id <runId>`.
+- Criterion 3: In non-interactive/unattended contexts the system shall not block on a prompt; it shall keep the files and print the `sandbox clean` follow-up command.
+- Criterion 4: The system shall never offer removal after a refused, conflicted, or `pending-eval` promotion.
+- Criterion 5: Tests shall cover prompt-confirm removal, prompt-decline retention, non-interactive skip, and no prompt on failed promote; full suite (`npm test` on Node 22) passes.
+- AC1: The system shall prompt, on successful promote to `ship-ready`, whether to remove the promoted run's sandbox clone, with default `no`.
+- AC2: The system shall delete the clone directory and retain sandbox metadata/report on confirmation, equivalent to `sandbox clean --run-id <runId>`.
+- AC3: The system shall not block on a prompt in non-interactive/unattended contexts, shall keep the files, and shall print the `sandbox clean` follow-up command.
+- AC4: The system shall never offer removal after a refused, conflicted, or `pending-eval` promotion.
+- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests covering prompt-confirm removal, prompt-decline retention, non-interactive skip, and no prompt on failed promote.
+- Criterion 1: The system shall generate a dedicated constitution page from `.sdw/ and `.sdw/ sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.
+- Criterion 2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.
+- Criterion 3: Site tests shall assert the page exists, the main-page link resolves, and rendered content matches the constitution sources (freshness check in the same spirit as the skills-data island test), failing when sources change without regeneration.
+- Criterion 4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.
+- Criterion 5: No new runtime npm dependencies shall be added; full suite (`npm test` on Node 22) passes.
+- AC1: The system shall generate a dedicated constitution page from `.sdw/ and `.sdw/ sources during `node scripts/build-site.cjs`, with no hand-maintained copy of constitution content in `docs/`.
+- AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.
+- AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.
+- AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.
+- [ ] CLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).
+- [ ] `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.
+- [ ] Faults are applied only in isolation; a test proves the working tree is byte-identical after detected, undetected, and invalid runs, including with unrelated dirty files present.
+- [ ] A fault whose anchor is absent or ambiguous changes no file and exits `2`.
+- [ ] An undetected fault (seeded in a fixture where tests genuinely cannot catch it) exits `1` and names the requirement as unverified in the report/console.
+- [ ] At least 4 seeded faults in this repo's dogfood catalog are each proven `detected` by the existing test suite.
+- AC7: The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test`.
+- [ ] Any new config key is synced across `.sdw/config.json`, `.sdw/config.schema.json`, the owning skill protocol, and `.sdw/directory-structure.md` in the same change.
+- [ ] The implementing PR description explicitly lists what was **not** revived from spec 00018 (verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts) and why, so the lean scope decision is auditable.
+- AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).
+- AC2: The system shall `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.
+- AC3: The system shall faults are applied only in isolation; a test proves the working tree is byte-identical after detected, undetected, and invalid runs, including with unrelated dirty files present.
+- AC4: The system shall a fault whose anchor is absent or ambiguous changes no file and exits `2`.
+- AC5: The system shall an undetected fault (seeded in a fixture where tests genuinely cannot catch it) exits `1` and names the requirement as unverified in the report/console.
+- AC6: The system shall at least 4 seeded faults in this repo's dogfood catalog are each proven `detected` by the existing test suite.
+- AC7: The system shall `npm test` passes and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes.
+- AC8: The system shall any new config key is synced across `.sdw/config.json`, `.sdw/config.schema.json`, the owning skill protocol, and `.sdw/directory-structure.md` in the same change.
+- AC9: The system shall the implementing PR description explicitly lists what was **not** revived from spec 00018 (verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts) and why, so the lean scope decision is auditable.
+- Criterion 1: The system shall seed and schema-validate `autoCleanUpFeatureBranchesAfterMergedPR` defaulting to `false` in `sdw-config` defaults, `.sdw/config.json`, and `.sdw/config.schema.json`, with doctor/config sync checks passing.
+- Criterion 2: With the option `false` or absent, post-merge behavior shall be byte-identical to today (no branch deletion attempted).
+- Criterion 3: With the option `true`, after observed `MERGED` plus successful branch sync, the system shall delete the remote and local PR head feature branches and record the outcome.
+- Criterion 4: The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.
+- Criterion 5: Cleanup shall not run when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked; cleanup failure after merge shall warn without failing delivery.
+- Criterion 6: Dry-run shall delete nothing and report intended deletions; full suite (`npm test` on Node 22) passes.
+- AC1: The system shall seed and schema-validate `autoCleanUpFeatureBranchesAfterMergedPR` defaulting to `false` in `sdw-config` defaults, `.sdw/config.json`, and `.sdw/config.schema.json`, with doctor/config sync checks passing.
+- AC2: The system shall keep post-merge behavior byte-identical to today with no branch deletion attempted when the option is `false` or absent.
+- AC3: The system shall delete the remote and local PR head feature branches and record the outcome when the option is `true`, after observed `MERGED` plus successful branch sync.
+- AC4: The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.
+- AC5: The system shall not run cleanup when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked, and shall warn without failing delivery when cleanup after merge fails.
+- AC6: The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22).
+- Producers: name every known producer of each touched field, symbol, or state file (including other skills), or state `n/a because...` when none applies.
+- Consumers: name every known consumer of each touched field, symbol, or state file (including other skills), or state `n/a because...` when none applies.
+- Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state `n/a because...`.
+- Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state `n/a because...`.
+- Multi-attempt and failure-after-success sequences: `n/a because` detection and dispatch formatting are pure, read-only evaluations with no persisted state; an unrecognized adapter name still warns and falls back to `generic` exactly as today.
+- Criterion 1: The system shall embed the same-class sweep instruction in Step 7 fixer prompts, requiring a shapes-considered list in fix evidence summaries.
+- Criterion 2: The system shall embed the sweep instruction in `sdw-ship-pr` PR-thread fixer guidance (`ship_protocol.md`), with the same bounded scope.
+- Criterion 3: The system shall embed the defect-class/sibling-shapes instruction in reviewer prompt generation for Step 7 and the CI review prompt guidance shipped in `.github/agentic-code-reviewers-prompt.md` (or record why the CI prompt is runner-owned and out of scope here).
+- Criterion 4: Sweep fixes shall remain fence-bound: in-fence gaps get regression tests; out-of-fence suspicions are summary notes only; no new config keys, CLI surface, or scoring changes.
+- Criterion 5: Tests shall assert the sweep wording exists in generated fixer/reviewer prompts and protocol docs; full suite (`npm test` on Node 22) passes.
+- AC1: The system shall embed the same-class sweep instruction in Step 7 fixer prompts, requiring a shapes-considered list in fix evidence summaries.
+- AC2: The system shall embed the sweep instruction in `sdw-ship-pr` PR-thread fixer guidance (`ship_protocol.md`), with the same bounded scope.
+- AC3: The system shall embed the defect-class/sibling-shapes instruction in reviewer prompt generation for Step 7 and the CI review prompt guidance shipped in `.github/agentic-code-reviewers-prompt.md` (or record why the CI prompt is runner-owned and out of scope here).
+- AC4: The system shall keep sweep fixes fence-bound, with regression tests for in-fence gaps, summary notes only for out-of-fence suspicions, and no new config keys, CLI surface, or scoring changes.
+- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests asserting the sweep wording exists in generated fixer/reviewer prompts and protocol docs.
+- AC1: The system shall accept `effort` values `low`, `medium`, `high`, `xhigh`, `max`, and `default` for every `llmConfig` role and for `harness.subagent.defaultEffort` in `sdw-config check`, and shall reject any other value.
+- AC2: The system shall carry the configured effort verbatim into dispatch envelopes for judge, reviewer, fixer, implement, and test roles, with no clamping to `high` or silent translation, so `xhigh`/`max`/`default` reach the harness adapter unchanged.
+- AC4: The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.
+- Producers: `.sdw/config.json` `llmConfig` roles and `harness.subagent.defaultEffort` (consumer-authored); defaults seeded by `sdw_config.cjs` scaffolding.
+- Consumers: `resolveLlmConfig` role resolution, dispatch envelope builders in `sdw_run.cjs`/`score_evaluator.cjs`/`review_evaluator.cjs`, harness adapters (`harness_adapters.cjs`) mapping effort to harness variant flags.
+- Ordering keys: n/a because schema validation is order-independent.
+- Legacy data: existing configs with `low|medium|high` remain valid unchanged; no migration.
+- Multi-attempt and failure-after-success sequences: an invalid effort value fails `sdw-config check` fail-closed without writing config; a harness lacking a level surfaces its own spawn error (not silently downgraded by SDW).
+- AC1: When a task prompt is rendered for a task under a spec slug with a leading numeric segment, the system shall render the heading as `# Implementation Task Prompt: <specNumber>-<taskId> (<specSlug>)`, for example `00124-task-1-impl` for task `task-1-impl` under spec `00124-us-179-llmconfig-xhigh-max-default-effort`.
+- AC2: When a test-author or implementation task prompt is rendered under a numerically-prefixed spec slug, the system shall render the Task Context line as `- **Task ID:** <specNumber>-<taskId>`, for example `00124-task-1-test`.
+- AC3: If the spec slug has no leading numeric segment, then the system shall render the bare canonical task id in the heading and the Task ID field, with no malformed prefix and no error.
+- AC4: While any canonical identity surface is rendered or consumed, the system shall keep the bare task id unchanged in run state keys, `--task` CLI values, evidence `taskId` fields, `SDW_TASK_ID`, and prompt/evidence filenames.
+- AC5: When the Step 3 artifact renders a Context Prompt heading for a numerically-prefixed spec slug, the system shall use the same `<specNumber>-<taskId>` identifier as the dispatched prompt.
+- AC6: The system shall pin the rendering with regression tests covering a numeric-prefixed slug, a slug without a numeric prefix, and unchanged canonical identity surfaces.
+- Producers: `renderTaskPrompt` (`skills/sdw-run/scripts/implementation_runner.cjs`) for test-author, implementation, and refine/second-pass task prompts; `writeStep3Artifact` (`skills/sdw-run/scripts/artifact_writer.cjs`) for Step 3 artifact Context Prompt headings.
+- Consumers: workers and hosts reading prompt files (display only); run state `taskStates` keyed by canonical task id; `task finish --task <id>` CLI; evidence validator `taskId`; prompt/evidence filename builders; `SDW_TASK_ID` environment. All consumers keep the bare canonical id.
+- Ordering keys: n/a because the displayed identifier is a pure derivation from `specSlug` plus `task.id` at render time; no timestamps, mtimes, or sequence fields participate.
+- Legacy data: prompt files and artifacts already rendered on disk keep their current bare-id rendering; only newly rendered prompts and artifacts change. In-flight runs are unaffected because canonical ids do not change.
+- Multi-attempt and failure-after-success sequences: re-dispatch and refine second-pass renders derive the identical prefixed identifier deterministically from the same slug and task id; a failed render writes nothing, matching current behavior.
+- AC1: When an adapter name is given as a canonical id or a registered alias (`agy`, `antigravity`, `dsh`, `deepseek-harness`, `muse`, `meta-muse`, `grok`, `cursor`, `cursor-cli`, `cursor-sdk`, `cursor-sdk-engine`, `opencode`, `opencode2`, `claude`, `claude-code`, `unknown`, `generic`), the system shall resolve it to the documented canonical adapter.
+- AC2: When only the markers of one adapter are present, the system shall detect that adapter, with a per-adapter test setting only those markers.
+- AC3: When markers of more than one adapter match, the system shall resolve the winner by the documented precedence order and diagnostics shall name every matching adapter and marker.
+- AC4: When no adapter markers match, the system shall resolve to `generic` and diagnostics shall list the inspected markers.
+- AC5: When harness diagnostics are requested for a task context, the system shall name the resolved adapter, the matched marker (or none), and the emitted dispatch command.
+- AC6: The system shall drive `VALID_ADAPTERS` and the `harness.adapter` config schema enum from the one registry, so no adapter id or alias exists in one place but not another.
+- Producers: the adapter registry in `skills/sdw-run/scripts/harness_adapters.cjs` is the single producer of canonical ids, aliases, markers, and precedence; the `harness.adapter` enum in `skills/sdw-config/references/config.schema.json`, its mirror `.sdw/config.schema.json`, and `DEFAULT_SCHEMA` in `skills/sdw-config/scripts/sdw_config.cjs` derive from it. The protocol doc section 11 (`skills/sdw-run/references/orchestrator_protocol.md`) describes the same table.
+- Consumers: `detectHarness`, `formatDispatch`, and `formatConfirmation` in `harness_adapters.cjs`; `sdw-run` dispatch envelope emission; `sdw-config` validation of `harness.adapter`; `tests/sdw_harness_adapters.test.cjs`.
+- Ordering keys: the documented precedence list is a total order over canonical adapters, so collisions never tie; detection is a pure function of the passed env object and homedir, never of process state beyond defaults.
+- Invariants touched (retro hint): One registry drives `VALID_ADAPTERS`, detection, emission, schema enum, and diagnostics; canonical ids antigravity/claude-code/opencode/cursor/dsh/generic and their command shapes are preserved.
+- AC1: The system shall map the `gh pr checks --json` bucket values `pass`, `fail`, `pending`, `skipping`, and `cancel` explicitly in terminal-state detection.
+- AC2: If a check rollup projection is empty or malformed, then the wait shall fail with a clear error after a bounded number of retries instead of waiting indefinitely.
+- AC3: When a wait fails on an unparseable or empty rollup, the system shall attach the raw output without suppressing stderr.
+- AC4: While waiting in native-watch or bounded-poll mode, the system shall bound attempts and timeout and shall emit segmented progress logging.
+- AC5: When the regression test runs against an empty or bucket-missing rollup, the wait shall terminate with a clear error instead of looping.
+- Producers: `gh` (via `skills/sdw-spec/scripts/providers/github.cjs` check queries) produces name/state/bucket/link rows; documented manual wait recipes in skill docs produce the same projections by hand.
+- Consumers: `sdw-ship-pr` convergence and merge-settle waits, and any operator following the documented manual wait recipe.
+- Ordering keys: retry budget and poll interval bound the wait; check rows have no ordering significance, only terminal-state membership per bucket value.
+- Legacy data: `gh` versions lacking `pr checks --json` keep the existing fallback paths (spec 00128); their parsed output must still feed the same bounded terminal detection.
+- Multi-attempt and failure-after-success sequences: retries are bounded and progress-logged (00132 contract); a failure after an earlier successful poll is reported as an error state, never silently resumed as pending.
+- AC1: When `sdw-project bootstrap` or `update` folds an implemented specification, the system shall capture its requirements, acceptance criteria (including invariants and failure cases), config keys, interfaces, and named target files, and shall rewrite them as clean current-state detail with supersession applied.
+- AC2: When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.
+- AC3: The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).
+- AC4: The system shall include the reconstructive sections that apply (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in each constitution area and in the project-level architecture content, and `check` shall warn when a required section is missing or placeholder-only.
+- AC5: The system shall distinguish binding observable contracts from the current replaceable stack choice within architecture/stack content, so reconstruction on an equivalent different stack remains possible.
+- AC6: When `sdw-project check` runs without `--strict`, the system shall report missing reconstructive sections as warnings that do not fail the command; when `check` runs with `--strict`, the system shall fail the command on missing reconstructive sections.
+- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.
+- Producers: `sdw-project bootstrap`/`update` folding in `skills/sdw-project/scripts/sdw_project.cjs` (spec files via registry order, delivered code as concrete-surface evidence) writes `constitution.md` router plus area subfiles under `constitution.areasDir`; the `sdw-ship-pr` constitution hook invokes `update` at delivery when `constitution.enabled` is true.
+- Consumers: human readers rebuilding from the bundle alone; sibling spec 00135 (`reverse-specs`, bundle-only reader); `sdw-project check` completeness/drift reporting. `sdw-spec` scanning of `{specsDir}` must keep treating `constitution/` content as non-specification material.
+- Ordering keys: specs fold in registry order; supersession is incremental via the ledger `Area` column and per-area `synthesized-through` marker — newest folded truth wins and stale detail is rewritten, never accumulated historically.
+- Legacy data: pre-00134 constitutions (Summary-lead prose, capped fallback paragraphs) remain readable; missing reconstructive sections surface as `check` warnings (not failures) until the next `update` enriches the area. Split (`splitLines`) and inline modes both carry the new sections.
+- Multi-attempt and failure-after-success sequences: `bootstrap`/`update` reruns are idempotent for identical inputs (existing guarantees); a failed fold must not partially rewrite an area (atomic writes per AC7); `check` is read-only.
+- Invariants touched (retro hint): Constitution descriptive content stands alone (no copied passages, no reconstruction-needed references to original specs); code evidence concretes surfaces but never originates features (00089 AC8 narrowed, not dropped).
+
+## Features / behavior
+
+- Criterion 1: New/generated configs (sdw-config init/seed/sync defaults, schema defaults, doctor defaults) shall default `scoreMin` to `9`.
+- Criterion 2: Code fallbacks used when `scoreMin` is absent (sdw-run settings/scoring, sandbox threshold, sdw-ship-pr run-state gate) shall resolve to `9`.
+- Criterion 3: An explicitly configured `scoreMin` (including `8`, `4`, or `7`) shall be preserved and enforced as-is; validation remains integer 0–10; `sync` shall not overwrite an explicit non-default value. Existing consumer configs that explicitly set `8` are *not* force-migrated; they stay `8` until edited (document this in the spec Notes).
+- Criterion 4: This repository's `.sdw/config.json` shall set `"scoreMin": 9`.
+- Criterion 5: All default mentions in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs/protocols, docs/llms.txt, and docs/index.html (including regenerated skills-data island) shall state `9`/`9/10` consistently, with no remaining "default 8" claims outside historical spec records.
+- Criterion 6: Updated tests shall assert the new default; full suite (`npm test` on Node 22) passes.
+
 ## Delivered features
 
 | Prefix | Feature |
@@ -120,4 +514,5 @@ dispatch, and model configuration.
 | 00126 | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) |
 | 00133 | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix |
 | 00137 | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded |
+| 00134 | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution |
 <!-- /sdw-constitution:managed -->

@@ -31,6 +31,27 @@ secrets, credentials, and PII, run before delivery and review-fix commits when e
   recorded in run state.
 <!-- /sdw-constitution:agent-state -->
 
+## Acceptance criteria
+
+- AC1: The system shall provide a canonical security checks skill at `skills/sdw-security-checks/` following the three-tier progressive disclosure layout.
+- AC2: When the `sdw-security-checks` skill is loaded, the system shall output "sdw-security-checks loaded."
+- AC3: The system shall support an optional `securityChecksEnabled` boolean property in `.sdw/config.json` that defaults to `false`.
+- AC4: If `securityChecksEnabled` holds a non-boolean value, then the system shall fail configuration validation with a non-zero exit code.
+- AC5: While `securityChecksEnabled` is `false`, the system shall skip the pre-commit security gate without interrupting the workflow.
+- AC6: When the orchestrator reaches the delivery commit step while `securityChecksEnabled` is `true`, the system shall run the leak scan before staging or committing.
+- AC7: When the orchestrator creates a review-fix commit while `securityChecksEnabled` is `true`, the system shall run the leak scan before staging or committing.
+- AC8: If the leak scan reports HIGH severity findings, then the system shall block the commit and return a non-zero exit code.
+- AC9: If the leak scanner cannot execute, then the system shall block the commit instead of reporting a clean result.
+- AC10: When the leak scan reports MEDIUM severity findings, the system shall print them as warnings and allow the commit.
+- AC11: The system shall implement the scanner using Node.js 22 standard library modules only, excluding external binaries such as ripgrep.
+- AC12: Where `--skip-security` is supplied to the orchestrator, the system shall bypass the pre-commit security gate and record the bypass in the run state file.
+- AC13: The system shall report each finding with file path, line number, pattern type, and severity without printing raw secret values.
+- AC14: The system shall provide reference documentation cataloging secret patterns, sensitive file types, PII patterns, and the `allowlist secret` suppression pragma.
+- AC15: Where the scan runs in staged mode, the system shall restrict detection to content staged for commit.
+- AC16: The system shall register the `securityChecksEnabled` key in `.sdw/config.schema.json` and the configuration reference documentation.
+- AC17: Where `--json` is supplied to the scanner, the system shall emit a machine-readable report of findings and exit status.
+- AC18: Where the tracked repository omits recommended secret ignore patterns from `.gitignore`, the system shall emit advisory warnings without blocking.
+
 ## Delivered features
 
 | Prefix | Feature |

@@ -56,6 +56,96 @@ artifacts, and named transcripts.
   the current OpenCode session transcript is found instead of missed (00129).
 <!-- /sdw-constitution:agent-state -->
 
+## Requirements
+
+- `skills/sdw-orch/scripts/sdw_orch.cjs`: completion hook that runs the retrospective and records `state.retro`; the start guard in the `run` path.
+- `skills/sdw-retro/scripts/find_session_transcript.cjs` (new).
+- `skills/sdw-retro/references/retro_protocol.md`: transcript provenance in the input section.
+- `skills/sdw-config/references/config_spec.md`, `.sdw/config.json`, `.sdw/config.schema.json`: `retro.enabled` and `retro.transcripts`.
+- Tests: `tests/sdw_retro_discovery.test.cjs`.
+- DeepSeek Harness stores `%DSH_HOME%\sessions\--<project>--\session-<DSH_SESSION_ID>\session.v4.jsonl.zstd`, compressed.
+- Claude Code stores `~/.claude/projects/<slug>/<sessionId>.jsonl`.
+- Codex stores `~/.codex/sessions/<date>/rollout-*.jsonl`.
+- `skills/sdw-retro/SKILL.md`: the discovery procedure, the decompression rule, the fallback, and the provenance flag.
+- `skills/sdw-retro/references/session_discovery.md`: rewritten as the generic procedure.
+- `skills/sdw-retro/scripts/retro.cjs`: zstd frame decoding, `--transcript-mode <host|captured>` recorded in the report, non-text transcript produces `transcript_unreadable`.
+- The reported specification name kept a trailing backtick, so it matches no specification file.
+- `skills/sdw-retro/scripts/retro.cjs`: the invocation matcher, the spec normalization, and adjacent-duplicate collapsing.
+- `skills/sdw-retro/references/retro_protocol.md`: the matching rule, stated exactly as implemented.
+- `skills/sdw-retro/references/session_discovery.md` is a vendor catalogue: `DSH_*`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`. Adding a fourth tool means editing a shipped document, and it still never covers the operator's actual tool.
+- A host that ships no such variable gets the capture fallback even when its transcript is plainly on disk under a home or data directory it does export.
+- file-valued environment facts: any variable whose value is an existing file with a transcript-shaped extension;
+- session-identifier facts: any variable whose name carries a session or conversation identifier, used to match file names under candidate roots;
+- candidate roots: directories named by home, data, config, or profile environment variables that exist on disk.
+- `skills/sdw-retro/SKILL.md`, `skills/sdw-retro/references/retro_protocol.md`: vendor names removed, finder step added.
+
+## Acceptance criteria
+
+- AC1: When a run reaches `completed` and `retro.enabled` is `true`, the orchestrator shall execute `sdw-retro` for that run and record `state.retro` with the exit status, the report paths, and any error message.
+- AC2: If the automatic retrospective exits non-zero, then the orchestrator shall record the failure in `state.retro` and shall keep the run status `completed` and the process exit code `0`.
+- AC3: When `retro.enabled` is `false`, the orchestrator shall print the advisory retro command and shall not execute it.
+- AC4: When `run` targets a specification that already has a run whose status is neither `completed` nor `failed`, the orchestrator shall refuse to create a new run, name the existing run id, direct the operator to `resume --run-id`, and exit non-zero without writing state.
+- AC5: When the same specification has a sibling run that never reached a terminal status, the retrospective report shall include a `leftover_run` signal naming that run id, its status, and its age.
+- AC6: When `retro.transcripts` or `--transcript` names a transcript file, the retrospective shall read it, list it under report inputs, and include its line count.
+- AC7: When a transcript contains two `sdw-orch run` invocations for the same specification with no `resume` invocation between them, the report shall include a `repeated_run_invocation` signal citing the file and line numbers, without copying the transcript line bodies.
+- AC8: When a configured transcript path does not exist, the report shall include a `transcript_unreadable` signal and shall still exit `0`.
+- AC9: The system shall document `retro.enabled`, `retro.transcripts`, the automatic execution, the start guard, and the three signals in the `sdw-retro` skill, its protocol reference, and the config specification, without duplicating the rules in `AGENTS.md`.
+- AC1: The `sdw-retro` skill shall instruct the agent to locate the current session transcript from host facts, naming the DeepSeek Harness, Claude Code, and Codex layouts, and to pass the resolved path with `--transcript`.
+- AC2: When a named transcript begins with a zstd frame, the retrospective shall decode every concatenated frame with the Node.js standard library before scanning, and shall report the decoded line count.
+- AC3: When no supported transcript is found or it cannot be decoded, the skill shall require the agent to write the current session messages to `.sdw/state/retro-session-{runId}.md`, one role-prefixed line per message, and to pass that path with `--transcript`.
+- AC4: When `--transcript-mode` is supplied, the retrospective shall record that mode in the report inputs, and shall default it to `host` when omitted.
+- AC5: When a transcript file is neither decodable UTF-8 text nor a zstd frame, the retrospective shall report `transcript_unreadable` and exit `0`.
+- AC6: The report shall state the transcript mode next to every transcript input, so a reader can tell a host transcript from an agent-captured one.
+- AC7: The system shall document the discovery procedure, the fallback, and the mode field in the `sdw-retro` skill and its protocol reference.
+- AC1: The retrospective shall treat a line as an orchestrator invocation only when the orchestrator executable is followed by the command word `run` or `resume`, optionally separated by a closing quote.
+- AC2: When a line mentions the orchestrator executable and the word `run` without that command shape, the retrospective shall not report a `repeated_run_invocation` signal.
+- AC3: When the `--spec` value carries surrounding quotes, backticks, or trailing punctuation, the retrospective shall normalize it to the specification file stem before comparison.
+- AC4: When two matching lines are adjacent with identical normalized text, the retrospective shall count them as one invocation.
+- AC5: The system shall document the matching rule in the retro protocol reference as implemented, including the command shape and the normalization.
+- AC1: The `sdw-retro` skill, its references, and its scripts shall name no third-party agent, IDE, or harness.
+- AC2: When no transcript is configured, the skill shall instruct the agent to run `find_session_transcript.cjs` before any capture fallback.
+- AC3: The finder shall derive candidates only from environment facts and filesystem conventions: file-valued variables, session-identifier-valued variables, and existing directories named by home, data, config, or profile variables.
+- AC4: The finder shall bound its work with a maximum entry count, a maximum directory depth, and a wall-clock budget, and shall report the entries scanned and the elapsed time.
+- AC5: The finder shall exit `0` both when it returns a candidate and when it returns none, printing a machine-readable result either way.
+- AC6: When the finder returns a candidate path, the skill shall require passing it with `--transcript` and mode `host`; when it returns none, the skill shall require the captured-context fallback with mode `captured`.
+- AC7: The finder shall print no transcript content and shall not create, modify, or copy any file.
+- AC1: The system shall provide an autonomous candidate evaluation mode in `skills/sdw-retro/scripts/retro.cjs` triggered by `--generate-candidates` or configured via `retro.candidateMode` in `.sdw/config.json`.
+- AC2: While evaluating candidates, the system shall analyze run state, step artifacts, dispatch prompts, task evidence, review threads, and session transcripts across agent harnesses to identify execution friction.
+- AC3: The system shall validate that all autonomously generated candidates strictly comply with the candidate schema including `id`, `title`, `severity` (critical, high, medium, low), `category` (memory, harness-directive, reviewer-standard, automated-check, navigation-pointer, no-op-deletion), `targetScope` (upstream, consumer), `evidence`, and `proposedChange`.
+- AC4: Where a generated candidate belongs to the `memory` category, the system shall include an `sdw-memory` draft record formatted with `Scenario / Context`, `DO NOT`, and `INSTEAD DO` structured fields.
+- AC5: The system shall provide agent-agnostic skill instructions in `skills/sdw-retro/SKILL.md` directing the active agent harness to discover its own session transcript and logs from host facts and provide them via `--transcript <path>`.
+- AC6: When `skills/sdw-retro/scripts/find_session_transcript.cjs` searches candidate roots, the system shall evaluate generic environment facts with search depth up to 6 and session identifier matching across all supported agent harnesses.
+- AC7: While running in a consumer project workspace, the system shall classify framework-scoped defects as upstream issues and emit ready-to-file issue drafts for `github.com/jpolvora/spec-driven-workflow/issues` while preventing local modifications to vendored skills.
+- AC8: While running in the canonical upstream repository, the system shall suggest local specifications with type `bugfix` for approved candidates.
+- AC9: When `sdw-ship-pr` completes a pull request merge and updates the run state, the system shall update `state.status` to `completed` and execute the automatic retrospective when `retro.enabled` is `true`.
+- AC10: Where `retro.followUp` is configured as `queue` in `sdw-batch`, the system shall synthesize draft bugfix specifications with type `bugfix` for consumer-scoped `critical` and `high` candidates via `sdw-spec new`.
+- AC11: The system shall ensure `retro.enabled` defaults to `false` in `.sdw/config.schema.json` and in `sdw_config.cjs` `DEFAULT_CONFIG`.
+- AC12: When `sdw-config init` initializes a consumer workspace, the system shall write all configuration keys including `retro`, `branching`, `skillsRoot`, `prePrDiscovery`, and `harness` into `.sdw/config.json` and synchronize `DEFAULT_SCHEMA` with `.sdw/config.schema.json`.
+- AC13: If the autonomous candidate evaluation encounters an invalid or unparsable LLM response, then the system shall record an evaluation warning without corrupting the deterministic signals report.
+- AC14: The system shall maintain 100% test pass rate across unit and integration tests asserting candidate generation, agent-agnostic transcript discovery, upstream versus consumer issue partitioning, and configuration schema initialization.
+- AC1: The system shall deliver requirements for remote work item #147: Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge
+- AC1: The system shall deliver requirements for remote work item #148: Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change)
+- AC1: The system shall deliver requirements for remote work item #149: Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols
+- AC1: The system shall deliver requirements for remote work item #170: Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs
+- Producers: name every known producer of each touched field, symbol, or state file (including other skills), or state `n/a because...` when none applies.
+- Consumers: name every known consumer of each touched field, symbol, or state file (including other skills), or state `n/a because...` when none applies.
+- Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state `n/a because...`.
+- Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state `n/a because...`.
+- Multi-attempt and failure-after-success sequences: repeated finder invocations are idempotent and read-only; failure-after-success is `n/a because` the finder has no persistent state or success record to invalidate.
+- AC1: The system shall deliver requirements for remote work item #172: Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)
+- AC1: The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts
+- AC1: The system shall deliver requirements for remote work item #174: Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks
+- AC1: When the host is OpenCode, the system shall include the OpenCode data directory roots in transcript-finder search roots ahead of generic environment-variable roots.
+- AC2: When the current OpenCode session transcript exists under the searched roots, the system shall return found:true with its path, source, sessionId, and score, and shall print no transcript content.
+- AC3: When no transcript matches within the configured bounds, the system shall return found:false with roots, entriesScanned, and elapsedMs, and shall write no files.
+- Producers: host-fact and root discovery in `skills/sdw-retro/scripts/find_session_transcript.cjs` produces the ordered root list; the OpenCode data directory is a producer input added by this change.
+- Consumers: `sdw-retro` Step 2 transcript location and the `sdw-run` automatic retro after delivery consume `found`, `path`, `source`, and `score` only.
+- Ordering keys: root preference order (preferred platform roots first, then the rest, sliced to MAX_ROOTS) and candidate score decide ties; no timestamp or mtime selection is introduced.
+- Legacy data: existing captured-mode fallback files (`.sdw/state/retro-session-{runId}.md`) keep working unchanged; the finder stays read-only and writes nothing in either outcome.
+- Invariants touched (retro hint): Transcript discovery must never print transcript content, only paths and scores
+- Known consumers (retro hint): sdw-retro Step 2 transcript location
+- Known consumers (retro hint): sdw-run automatic retro after delivery when retro.enabled is true
+
 ## Delivered features
 
 | Prefix | Feature |

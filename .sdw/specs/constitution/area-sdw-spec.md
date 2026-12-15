@@ -35,6 +35,87 @@ synchronization, status transitions, import, archival, and drift repair.
   criteria under skill instructions, never deterministic script synthesis (00131).
 <!-- /sdw-constitution:agent-state -->
 
+## Requirements
+
+- `init`: Bootstraps `{specsDir}/index.specs.md` with standard tables and status definitions (`pending`, `completed`, `archived`).
+- `list`: Displays registered specifications with statuses and validation health.
+- `new`: Ingests free-text requirements and synthesizes well-formatted canonical specifications with autoincremented numerical prefixes (`001`, `002`,..., `00N`).
+- `import`: Imports remote tracker items from GitHub issues or Azure DevOps work items using a unified SCM provider contract and reformulates them into local canonical specifications.
+- `sync`: Reconciles `index.specs.md` against on-disk specification files and orchestrator run state files in `.sdw/state/`, updating statuses and discovering untracked specifications.
+- `validate`: Enforces authoring-mode validation against YAML frontmatter, section hierarchy, and EARS syntax rules.
+- `archive`: Transitions completed specifications to `archived` in `index.specs.md`.
+
+## Acceptance criteria
+
+- AC1: The system shall maintain a centralized specification index at `{specsDir}/index.specs.md` tracking specification metadata and statuses.
+- AC2: The system shall automatically assign an incremental 3-digit numerical prefix (`NNN`) to every newly created or imported specification based on the highest existing prefix in `{specsDir}`.
+- AC3: When the `init` subcommand is executed, the system shall bootstrap `{specsDir}/index.specs.md` with standard headers, status definitions, and detected existing specifications.
+- AC4: If `{specsDir}/index.specs.md` already exists on disk, then the system shall preserve existing records unless the `--force` flag is provided.
+- AC5: When the `list` subcommand is executed, the system shall display all specifications with their slug, title, status (`pending`, `completed`, `archived`), and validation health.
+- AC6: Where a status filter is passed to the `list` subcommand via `--status`, the system shall restrict the output to specifications matching the requested status.
+- AC7: When the `archive` subcommand is executed for a completed specification, the system shall update its status to `archived` in `index.specs.md` with an archival timestamp.
+- AC8: If the `archive` subcommand targets a specification not currently marked `completed`, then the system shall reject the operation unless the `--force` flag is provided.
+- AC9: When the `validate` subcommand is executed, the system shall verify YAML frontmatter, required section hierarchy, EARS pattern conformance for all acceptance criteria, and authoring closure tables.
+- AC10: If any acceptance criterion in a validated specification violates EARS syntax, then the system shall report the offending criterion identifier and exit with a non-zero code.
+- AC11: When the `new` subcommand is executed with free-text input, the system shall reformulate the input into a canonical specification conforming to all required sections and EARS patterns.
+- AC12: When a new specification is generated via the `new` subcommand, the system shall register the specification with status `pending` in `{specsDir}/index.specs.md`.
+- AC13: The system shall define a unified SCM provider contract enforcing identical fetch and query operations across GitHub and Azure DevOps integrations.
+- AC14: When the `import` subcommand is executed with a valid provider and item identifier, the system shall retrieve the remote work item using the SCM client contract.
+- AC15: When a remote work item is retrieved via the `import` subcommand, the system shall transform it into a canonical specification with the appropriate source attribute, autoincremented prefix, and EARS acceptance criteria.
+- AC16: If the requested remote work item cannot be retrieved by the SCM provider, then the system shall report an actionable error and halt without creating a partial specification.
+- AC17: If an imported work item already has an existing specification in `{specsDir}`, then the system shall reject overwriting the existing specification unless the `--force` flag is provided.
+- AC18: When the `sync` subcommand is executed, the system shall reconcile `{specsDir}/index.specs.md` against specification files on disk and orchestrator run state files.
+- AC19: When a specification has completed orchestrator execution state or delivery commit evidence, the `sync` subcommand shall update the specification status to `completed` in `index.specs.md`.
+- AC20: Where untracked specification files exist in `{specsDir}`, the `sync` subcommand shall register them in `index.specs.md` with status `pending`.
+- AC21: Where a dry-run flag is provided to the `sync` subcommand via `--dry-run`, the system shall preview all proposed status transitions without modifying `index.specs.md`.
+- AC22: If a specification listed in `index.specs.md` is not found on disk, then the `sync` subcommand shall flag the entry as missing without deleting historical audit rows.
+- AC23: When `sdw-orch` initiates execution for a specification, the system shall update or verify the specification status as `pending` in `index.specs.md`.
+- AC24: When `sdw-orch` completes pull request preparation and delivery, the system shall mark the specification status as `completed` in `index.specs.md`.
+- AC25: While a specification is marked `archived` in `index.specs.md`, the system shall prevent `sdw-orch` execution unless an override flag is explicitly provided.
+- AC1: The system shall provide the `sdw-spec update --slug <slug> [--from <commit>] [--apply] [--root <path>] [--json]` subcommand.
+- AC2: The system shall compare tracked working-tree and index changes against `--from` when supplied, otherwise against `HEAD`.
+- AC3: The system shall include untracked non-ignored files in the changed set.
+- AC4: The system shall exclude `.git/`, `.sdw/state/`, `.sdw/sandbox/`, and `.sdw/worktrees/` from drift detection.
+- AC5: The system shall treat a changed file as in scope only when its project-relative path appears in the target specification.
+- AC6: When `--apply` is omitted, the system shall print matched files, unmatched files, proposed insertion text, and one revision-history line without modifying files.
+- AC7: When `--apply` is supplied, the system shall insert only the reported text under `## Notes` and preserve all other specification bytes.
+- AC8: If `--from` does not resolve to a commit, then the system shall exit `1` naming the unresolved reference.
+- AC9: If the slug has no specification file, then the system shall exit `1` naming the slug.
+- AC10: If no changed file appears in the target specification, then the system shall exit `0` with `No specification drift found` and create no file.
+- AC11: The system shall leave the specification header, lifecycle status, and registry row unchanged during drift repair.
+- AC1: The system shall support an optional --type argument in sdw-spec new with allowed values bugfix, feature, and task, defaulting to feature when omitted.
+- AC2: The system shall record the resolved type in the YAML frontmatter of synthesized specifications.
+- AC3: The system shall allow frontmatter type to be omitted in legacy and default specifications without emitting validation errors.
+- AC4: If an unrecognized type value is provided, then the system shall reject the specification with an actionable error.
+- AC5: When sdw-router route evaluates a prompt asking to create a specification to fix a bug, the system shall classify the target as sdw-spec with type bugfix.
+- AC6: If a prompt requests specification authoring without mentioning a bug fix, then the system shall route to sdw-spec with default feature type.
+- AC7: When sdw-spec list is executed, the system shall display the specification type for registered specifications.
+- AC8: The system shall update specification and router documentation to document the bugfix type option and router intent mapping.
+- AC9: The system shall provide automated unit tests verifying type argument parsing, frontmatter output, router bugfix classification, and validation compatibility.
+- AC1: The system shall deliver requirements for remote work item #100: sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes)
+- AC1: When sdw-spec import or new prepares a specification, the system shall preserve each source checklist item verbatim in the Acceptance sketch section.
+- AC2: When a host agent executes the sdw-spec import or new skill step, the system shall dispatch acceptance-criteria authoring to the configured refine model.
+- AC3: When refine authoring completes for a prepared specification, the system shall pass authoring validation before the registry records a PASS validation status.
+- AC4: When refine authoring is unavailable, the system shall preserve the source checklist verbatim and leave fabricated acceptance criteria absent from the prepared specification.
+- Producers: deterministic preparation in `skills/sdw-spec/scripts/spec_creator.cjs` (fetch, template, frontmatter, index plumbing) and content authoring by the `llmConfig.refine` model dispatched under `sdw-spec` skill instructions. This spec changes the preparation output and the skill instructions; it adds no synthesis heuristics.
+- Consumers: `validate_spec.cjs` EARS patterns gate registration (`PASS` only after authoring validation); the existing grilling workflow is unchanged and still owns refining imported wording for meaning.
+- Ordering keys: acceptance criteria keep checklist order; no timestamp, mtime, or sequence-field selection changes.
+- Legacy data: previously imported specs (00127, 00129-00132) are unaffected; the preparation change is forward-only for new imports and new specifications.
+- Multi-attempt and failure-after-success sequences: re-preparation from identical source is deterministic; failure-after-success is n/a because preparation writes a new draft file and records no completion state.
+- Invariants touched (retro hint): Imported acceptance criteria are LLM-authored to the EARS standard and pass authoring validation before the registry records PASS; unvalidated drafts preserve the source checklist verbatim with no fabricated ACs.
+- Known consumers (retro hint): sdw_spec.cjs import and new synthesis paths
+- Known consumers (retro hint): validate_spec.cjs EARS patterns
+- AC1: When import prepares a specification from an issue whose body contains an acceptance criteria section, the prepared file shall contain that list in exactly one canonical location.
+- AC2: When a checklist item begins with an `-eed` base verb such as proceed or succeed, the system shall preserve the item verbatim in the Acceptance sketch and shall emit no ensure-wrapped criterion from it.
+- AC3: If a checklist response head is unlisted or unknown, then the system shall treat it as unknown scaffold content and shall not present absence from a verb lexicon as noun-phrase proof.
+- AC4: If a checklist item is a bare negation such as `Not applicable`, then the system shall never splice the item into a `shall` sentence.
+- AC5: When refine authoring completes for an imported specification, the file shall pass authoring validation without a human removing a duplicate acceptance block.
+- AC6: When the import regression tests run, the tests shall cover the duplicate body section, `-eed` base verbs, an unlisted response head, and bare negation.
+- Producers: `spec_creator.cjs` preparation (tracker fetch, template, sketch) and the refine authoring model (canonical EARS criteria) are the only writers of imported files.
+- Consumers: `validate_spec.cjs` authoring mode, `sdw-spec sync` registry PASS recording, and reviewers reading the draft.
+- Ordering keys: sketch items keep tracker-body source order (00131 contract); section recognition decides canonical placement before sketch extraction.
+- Legacy data: previously imported specs (for example 00131 and 00134) are unaffected; the de-duplication is forward-only for new preparations.
+
 ## Delivered features
 
 | Prefix | Feature |

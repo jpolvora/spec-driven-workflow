@@ -50,6 +50,100 @@ handoff.
   modes, instead of looping as pending (00137).
 <!-- /sdw-constitution:agent-state -->
 
+## Requirements
+
+- `sdw-ship-pr list-threads` prints one line per thread built from `comments[0].body.split('\n')[0].slice(0, 80)`, so the operator sees the first line of the first comment, cut at 80 characters. The GitHub page for the same thread shows the whole message, including the suggested correction and the analysis block.
+- The convergence loop builds the default fixer findings from `comments[0].body.slice(0, 500)`, so `sdw-fixer` receives one truncated paragraph of a thread whose later text names the defective line, the scenario, the missing protection, and the suggested fix.
+
+## Acceptance criteria
+
+- AC1: The system shall provide a standalone skill `sdw-ship-pr` under `skills/sdw-ship-pr/` conforming to the 3-Tier progressive disclosure standard.
+- AC2: The system shall implement `sdw-ship-pr` with zero external runtime npm dependencies using Node.js 22 standard library only.
+- AC3: The system shall expose CLI subcommands for `sdw-ship-pr` (`ship`, `list-threads`, `resolve-thread`, `check-status`) accepting `--run-id`, `--spec`, `--head`, `--base`, `--title`, `--body`, `--push`, `--poll-pr`, `--dry-run`, and `--json`.
+- AC4: While executing pre-PR verification, the system shall evaluate `prePrInstructions`, `prePrCommand`, `requiredBuild`, `runAllTests`, and `securityChecksEnabled` from `.sdw/config.json`.
+- AC5: If pre-PR verification gates fail after maximum automated fix attempts, then the system shall halt and return a non-zero exit code with actionable error details.
+- AC6: While `pushDelivery` is true or `--push` is passed, the system shall push the active branch to the remote origin before creating a pull request.
+- AC7: When `scmProvider` is set to `github` or `ado`, the system shall create or reuse an open pull request using the unified SCM provider contract.
+- AC8: While `scmProvider` is set to `none`, the system shall skip remote pull request creation and report local delivery readiness without error.
+- AC9: While `scmCodeReviewEnabled` is true or `--poll-pr` is passed, the system shall execute the post-PR review convergence loop, waiting for remote code reviews and CI checks to complete before evaluating active threads.
+- AC10: When active review threads or failing checks are detected during convergence, the system shall fetch all active threads, execute cooperative and proactive fixes across sibling files, verify tests, commit review fixes, and push updates before resolving any threads.
+- AC11: While `--dry-run` is passed, the system shall simulate pre-PR checks, branch pushing, PR creation, and review polling without executing remote mutations or git commits.
+- AC12: While `sdw-orch` Step 8 executes, the orchestrator shall delegate PR delivery and review convergence to `sdw-ship-pr` without carrying internal convergence or review instructions.
+- AC13: When `sdw-ship-pr` completes under `sdw-orch`, the orchestrator shall record PR metadata, delivery URL, and ship status into `.sdw/state/{runId}.state.json`.
+- AC14: The system shall update `sdw-router` to discover and route ship, delivery, and PR convergence intents to `sdw-ship-pr`.
+- AC15: The system shall provide automated test coverage validating standalone execution, orchestrator delegation, dry-run simulation, and config-driven skip conditions.
+- AC16: When resolving a review comment or thread during convergence, the system shall post a resolution reply comment referencing the commit SHA and defect class, and mark the thread resolved on the remote SCM provider only after pushing the fix commit.
+- AC17: The system shall implement `listReviewThreads` and `resolveReviewThread` in the SCM provider contract for both GitHub and Azure DevOps.
+- AC18: When analyzing review feedback, the system shall execute a cooperative and proactive defect class sweep across all files changed in the pull request to resolve identical patterns.
+- AC19: If an active review thread is addressed, then the system shall forbid resolving the thread without first pushing the fixing commit to the remote tracking branch.
+- AC20: If a thread resolution comment is posted, then the system shall reject empty, whitespace-only, or hash-only resolution comments.
+- AC21: Where a thread is resolved via `resolve-thread`, the system shall format the resolution comment with the standard prefix and commit reference.
+- AC22: When CI checks are superseded by a newer push during convergence, the system shall wait out the superseded checks, reset the convergence window up to the preemption budget, and continue polling instead of halting.
+- AC23: The system shall provide opt-in `merge` and `allow merge` invocation parameters that default to disabled.
+- AC24: When merge is enabled and the pull request converged, the system shall issue exactly one merge command through the configured SCM provider CLI.
+- AC25: If the merge command fails, then the system shall record the failure and keep the delivery outcome unchanged.
+- AC26: When merge is enabled but convergence, a pull request, or an SCM provider is unavailable, the system shall skip the merge and record the skip reason.
+- AC1: The system shall add `prePrDiscovery` to `.sdw/config.json` accepting the values `block`|`warn`|`off`, resolving to `block` when the key is absent.
+- AC2: When the discovery scan runs, the system shall collect every section whose heading matches `prepare`, `before push`, `before publish`, `before deliver`, `before delivery`, or `before merge` (case-insensitive) from the repo-root files `AGENTS.md`, `CONTRIBUTING.md`, `RELEASE.md`, and `PUBLISH.md` when present, treating the configured `prePrInstructions` text as one additional row.
+- AC3: When `prePrDiscovery` is `block` and at least one discovery row exists and no acknowledgement is supplied, the system shall print every discovered obligation and refuse both the branch push and the pull request creation with exit code `1`.
+- AC4: When `--ack-prepare "<note>"` is supplied, the system shall allow shipping despite discovery rows, recording the note with its UTC timestamp as `prepareAck` in the report.
+- AC5: When `prePrDiscovery` is `warn`, the system shall print the discovery rows, record them, and continue the ship.
+- AC6: When `prePrDiscovery` is `off`, the system shall skip the discovery scan and record `prepareDiscovery: "off"` in the report.
+- AC7: When `--run-id` is supplied, the system shall load `.sdw/state/{runId}.state.json` and shall refuse the push and pull request creation unless Step 4 and Step 6 are `completed`.
+- AC8: When `--run-id` is supplied and `scoreMin` is set, the system shall refuse the push and pull request creation when the run score is null or lower than `scoreMin`.
+- AC9: When `--run-id` is supplied and `scmCodeReviewEnabled` is `true`, the system shall refuse the push and pull request creation unless Step 7 is `completed`.
+- AC10: If the run state named by `--run-id` is missing or unreadable, then the system shall fail closed with exit code `1` before any push or pull request creation.
+- AC11: The system shall record a `prePrBoard` array in the JSON report with one row per evaluated check, each row carrying `check`, `status` (`pass`, `fail`, or `skipped`), and `evidence`.
+- AC12: When `--json` is not supplied, the system shall print the `prePrBoard` as a Markdown table before executing the push.
+- AC13: When `--dry-run` is supplied, the system shall evaluate and report every pre-PR check without pushing a branch, creating a pull request, or writing run state.
+- AC14: The system shall document `prePrDiscovery`, `--ack-prepare`, and the run-state gate in `references/ship_protocol.md` and `SKILL.md`.
+- AC15: The system shall cover the discovery modes, the acknowledgement, the run-state gate, and the board rows with tests.
+- AC1: When `list-threads` prints a thread, the system shall print every comment of that thread with its complete body, preserving the body's line breaks.
+- AC2: The system shall print each comment with its author and its creation timestamp.
+- AC3: When `--json` is supplied, the system shall emit every comment with its complete body, author, and timestamp for each thread.
+- AC4: The system shall not truncate a comment body and shall not reduce a thread to its first comment in either output mode.
+- AC5: When a thread carries no comments, the system shall print a placeholder line for that thread and shall still exit `0`.
+- AC6: The system shall separate consecutive comments and consecutive threads, so a thread with several long comments stays readable.
+- AC7: When the convergence loop builds the default fixer findings, the system shall carry the complete text of every comment in the thread as the finding's evidence, in chronological order, instead of the first comment cut to a fixed length.
+- AC8: The system shall print, for each thread, its resolution status, identifier, path, line, and comment count.
+- AC9: The system shall keep the `resolve-thread` command and the resolution reply it posts unchanged, so thread fidelity never alters the resolution contract.
+- AC10: The `sdw-ship-pr` skill definition and the ship protocol reference shall document the full-thread output and the fixer evidence rule within the Tier-1 line budget.
+- AC11: The test suite shall cover a thread with several comments printed in full, a body longer than 80 characters and several lines deep, a thread with no comments, the `--json` payload, and the fixer finding carrying every comment.
+- AC1: The system shall deliver requirements for remote work item #129: sdw-ship-pr convergence declares success before CI checks finish
+- AC1: The system shall deliver requirements for remote work item #146: Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics)
+- AC1: The system shall post `LLM model: <canonical-id>` verbatim when `resolve-thread --model <canonical-id>` is supplied, for any provider shape, and the string `sdw-ship-pr` shall never appear as a model value.
+- AC2: The system shall resolve the footer model for convergence and `cmdResolveThread` through the shared role resolution (`resolveLlmConfig`, ship/fixer roles) or the acting agent's dispatch envelope, introducing no hardcoded provider prefix or vendor-CLI probing in `sdw-ship-pr`.
+- AC3: When no detection source yields a concrete canonical id, the system shall render exactly `LLM model: unknown - maybe <id> (detected in config.json)` with `<id>` the config-detected role value, and shall never omit the footer.
+- AC4: The system shall pin the fix with regression tests: no `'sdw-ship-pr'` model sentinel remains in `sdw_ship_pr.cjs`, no hardcoded provider prefix appears in its resolution path, and existing provider rendering behavior (`LLM model: deepseek-chat` for caller-supplied models) still passes.
+- Producers: `sdw-ship-pr` convergence loop and `resolve-thread` CLI handler (both call `provider.resolveReviewThread` with a `model` option); host agents invoking `resolve-thread` in the cooperative fixing protocol.
+- Consumers: SCM providers `github.cjs`/`ado.cjs` rendering `LLM model: ${model}`; GitHub/Azure review-thread reply bodies (persisted, immutable once posted).
+- Ordering keys: n/a because attribution is resolved at posting time from current config/envelope state.
+- Legacy data: already-posted comments showing `LLM model: sdw-ship-pr` are historical and unchanged; only new resolutions are affected.
+- Multi-attempt and failure-after-success sequences: dry-run resolutions post nothing and resolve nothing; a failed provider call surfaces the existing error path unchanged. Repeated resolution of the same thread re-resolves attribution per attempt.
+- AC1: When the installed `gh` lacks `pr checks --json`, the system shall derive native-watch run ids from `checkPrStatus` rollup links and invoke `gh run watch --exit-status` for each associated Actions run.
+- AC2: When a native watch exceeds its timeout (`options.timeoutMs`, default 600000), the system shall stop that watch, record `ok: false` with a timed-out reason, and return the watched list instead of blocking indefinitely.
+- AC3: When no Actions run is associated with the PR checks yet, the system shall reject the watch with the descriptive no-associated-run error so the caller falls back to bounded polling.
+- AC4: The system shall keep Azure DevOps on the bounded poll fallback by reporting `supportsNativeWatch() === false` in the ado provider, with no provider-side blocking watch.
+- AC5: The system shall refuse unsupported SCM providers including `gitea` at the factory and config boundary, and shall document that refusal in `scm_contract.md` section 3.
+- AC6: The system shall document the `timeoutMs` option in `scm_contract.md` and the bounded GitHub watch, the Azure DevOps poll fallback, and the Gitea refusal in `ship_protocol.md`.
+- AC7: When the agentic code-review variant is resolved by CI, the workflow fallback, or the local dry-run helper, the system shall default it to `high` (repository variable `SDW_CODE_REVIEW_VARIANT=high` in CI).
+- AC8: The system shall pass regression coverage for rollup-link association, timeout bounding, poll fallback, and the high variant default, with the full `npm test` suite green on Node 22.
+- Producers: `GitHubProvider.watchPrChecks` in `skills/sdw-spec/scripts/providers/github.cjs` produces the watched-run list; `GitHubProvider.checkPrStatus` in the same file produces the check rollup (name/state/bucket/link) it consumes; `AzureDevOpsProvider` in `skills/sdw-spec/scripts/providers/ado.cjs` inherits `supportsNativeWatch() === false` and the throwing base `watchPrChecks` from `providers/base.cjs`.
+- Consumers: `sdw-ship-pr` convergence (`waitForNextRound`, confirmation settle, merge settle in `skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs`) consumes `watchPrChecks` results and falls back to `--poll-interval` polling on rejection; `tests/sdw_ship_pr.test.cjs` native-watch suites consume both paths with fake executors.
+- Ordering keys: no timestamp, mtime, or sequence selection changes; run-id derivation follows check-rollup order, deduplicated, exactly as the pre-fix link extraction did.
+- Legacy data: older `gh` releases that do support `pr checks --json` keep working because `checkPrStatus` tries that path first and only falls back to statusCheckRollup on the unknown-flag error; no persisted state format changes.
+- Multi-attempt and failure-after-success sequences: concurrent-push supersession handling (spec 00099 preemption windows) is untouched; a timed-out watch returns `ok: false` for that run and the caller re-reads PR state next round, so a late-finishing review run still converges on a later round; failure-after-success in run state is `n/a because` no run-state field or status transition changes.
+- AC1: When sdw-ship-pr waits in a native check watch or poll sleep beyond one poll interval, the system shall log periodic progress lines with elapsed time and the current check summary.
+- AC2: When the pre-PR test gate starts, the system shall log that the gate is running before execution, so long gate waits are distinguishable from hangs.
+- AC3: The system shall preserve all existing settle bounds (maximum rounds, confirmation settle, merge settle timeout) while adding progress logging.
+- Producers: gate-start logging and `waitForNextRound` progress lines in `skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs` produce the operator-visible wait evidence.
+- Consumers: the operator terminal and maintainer triage consume log lines only; the structured JSON ship report shape is unchanged for programmatic consumers.
+- Ordering keys: progress lines emit on the existing poll cadence inside each bounded wait; no round, settle, or timeout ordering changes.
+- Legacy data: log consumers and tests that assert existing substrings (waiting, converged, merge observed) keep matching because prior lines are preserved verbatim.
+- Multi-attempt and failure-after-success sequences: repeated convergence rounds each log their own waits; failure-after-success handling (supersession, preemption windows) is untouched because logging is append-only observation.
+- Invariants touched (retro hint): Ship convergence settle bounds unchanged: max rounds, confirmation settle, and merge settle timeouts
+- Known consumers (retro hint): sdw_ship_pr.cjs convergence loop waitForNextRound logging
+
 ## Delivered features
 
 | Prefix | Feature |

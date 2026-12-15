@@ -22,6 +22,21 @@ result entry per completed task, kept as inspectable project history.
   inserted.
 <!-- /sdw-constitution:agent-state -->
 
+## Acceptance criteria
+
+- AC1: The system shall provide an `sdw-changelog` skill whose `SKILL.md` references `sdw-rules`.
+- AC2: The system shall provide `scripts/append_changelog.cjs` accepting `--prompt`, `--done`, `--result`, and optional `--agent`, `--date`, `--root`, and `--json`.
+- AC3: While `changelogEnabled` is false, the system shall exit `0` with `skipped: disabled` without creating or changing files.
+- AC4: The system shall resolve the changelog path from `changelogFile` in `.sdw/config.json`.
+- AC5: Where `changelogFile` is absent, the system shall default to `{projectRoot}/CHANGELOG.md`.
+- AC6: When the resolved file or parent directory is missing, the system shall create it.
+- AC7: If the file already contains an identical Prompt/Done/Result block, then the system shall skip the append and exit `0`.
+- AC8: The system shall preserve every existing entry byte-identical when appending a new one.
+- AC9: If a required argument is missing, then the system shall exit `1` with a usage message naming the missing flag.
+- AC10: The system shall reject empty or whitespace-only required values.
+- AC11: If the resolved path is absolute or escapes the project root, then the system shall exit `1` without writing.
+- AC12: The system shall document `changelogEnabled` and `changelogFile` in `.sdw/config.schema.json`, `.sdw/config.json`, and `skills/sdw-config/references/config_spec.md`.
+
 ## Delivered features
 
 | Prefix | Feature |

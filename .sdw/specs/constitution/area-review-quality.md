@@ -30,6 +30,26 @@ uncommitted working-tree changes against an auto-detected base branch.
   remediates, and neither approves its own output.
 <!-- /sdw-constitution:agent-state -->
 
+## Acceptance criteria
+
+- AC1: The system shall provide a standalone skill sdw-code-review under skills/sdw-code-review/ adhering to the 3-Tier progressive disclosure standard.
+- AC2: The system shall implement sdw-code-review using Node.js 22 CommonJS with zero external runtime npm dependencies.
+- AC3: The system shall expose a CLI entrypoint for sdw-code-review supporting options for base reference, target root, report destination, automated fixes, and structured JSON output.
+- AC4: When resolving the base comparison target without an explicit base reference, the system shall auto-detect the base branch using configured settings, tracking remotes, or standard default branches.
+- AC5: The system shall inspect both uncommitted working directory changes and committed branch diffs against the resolved base reference.
+- AC6: While analyzing diffs, the system shall evaluate code simplicity and anti-patterns derived from Karpathy Guidelines and sdw-rules.
+- AC7: While inspecting source files, the system shall detect syntax hygiene defects including active debugger statements, unresolved TODO comments, and sensitive credentials.
+- AC8: When code review findings are discovered, the system shall assign each finding a stable identifier, severity classification, precise file location, rule citation, and actionable fix prescription.
+- AC9: The system shall format the review output into a structured report artifact usable as an executable plan for resolving identified issues.
+- AC10: When invoked with the automated fix option, the system shall execute surgical fixes for fixable findings up to the configured iteration ceiling.
+- AC11: While dry-run mode is active, the system shall simulate code review analysis and report planned fixes without modifying files on disk.
+- AC12: While sdw-orch Step 7 executes, the orchestrator shall delegate code review by dispatching a subagent invoking sdw-code-review.
+- AC13: When sdw-code-review finishes under sdw-orch, the orchestrator shall evaluate the generated report output to determine whether to advance, iterate on fixes, or pause.
+- AC14: The orchestrator shall eliminate duplicated internal review instructions by referencing sdw-code-review as the sole code review authority.
+- AC15: The system shall register sdw-code-review in sdw-router to dispatch code review user intents and slash commands.
+- AC16: If critical or warning findings remain unresolved after maximum fix iterations, then the system shall return a non-zero exit code with the unresolved report.
+- AC17: The system shall provide automated test coverage validating standalone execution, base branch auto-detection, report generation, and orchestrator delegation.
+
 ## Delivered features
 
 | Prefix | Feature |
