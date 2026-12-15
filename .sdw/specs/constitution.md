@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-15 · Specs folded: 116 · Areas: 15
+- Updated: 2026-12-15 · Specs folded: 117 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 116 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 117 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 116 implemented specification(s) across 15
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 5 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 8 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 39 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 40 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 2 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -151,6 +151,7 @@ The product is currently delivered by 116 implemented specification(s) across 15
 | 114 | 00141 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | sdw-spec |
 | 115 | 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | sdw-batch |
 | 116 | 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) | general |
+| 117 | 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | general |
 
 ## Delivered features
 
@@ -272,4 +273,5 @@ The product is currently delivered by 116 implemented specification(s) across 15
 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | 00141 | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec |
 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | 00146 | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) |
 | 00152-affected-file-test-selection-foundation- | 00152 | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) |
+| 00153-affected-file-test-selection-completion- | 00153 | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) |
 <!-- /sdw-constitution:managed -->
