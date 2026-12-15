@@ -1362,3 +1362,128 @@ test('00146 AC15: the header state sentence derives paused, in-progress, halted,
     assert.equal(header, expected, `expected the exact ${name} header sentence`);
   }
 });
+
+// 00146-v01 Task 4 (AC16-AC17): default table formatting unit coverage per
+// manifest state, plus docs sync assertions. AC17 is TDD-red by design: the
+// two docs targets do not yet describe the queue table, the no-batch exit-0
+// behavior, or --json as the machine path (docs edits are outside this
+// tests-only task fence).
+
+test('00146 AC16: formatStatus renders the default table for none, paused, in_progress, and halted-failed manifests', () => {
+  // none: pin the exact fallback value, not a notEqual check against another message.
+  assert.equal(
+    queue.formatStatus(null),
+    'No batch running\nStart one with: sdw-batch run <specPath...>',
+    'a none manifest renders the exact no-batch fallback'
+  );
+  assert.equal(
+    queue.formatStatus(undefined),
+    'No batch running\nStart one with: sdw-batch run <specPath...>',
+    'an undefined manifest renders the exact no-batch fallback'
+  );
+
+  const item = (index, slug, status, extra = {}) => ({
+    index, slug, spec: `${slug}.md`, status, error: null, runId: `run-${index + 1}`,
+    modeDecision: { mode: 'full', basis: 'config-auto' }, durationMs: 1500, ...extra
+  });
+  const cases = [
+    {
+      name: 'paused',
+      manifest: { batchId: 'batch-ac16', status: 'paused', total: 2, currentIndex: 0, queue: [item(0, '00001-alpha', 'awaiting_implementation'), item(1, '00002-beta', 'pending')] },
+      header: 'paused at item 1/2 (00001-alpha: awaiting_implementation); resume with: sdw-batch resume batch-ac16'
+    },
+    {
+      name: 'in_progress',
+      manifest: { batchId: 'batch-ac16', status: 'in_progress', total: 2, currentIndex: 0, queue: [item(0, '00001-alpha', 'completed'), item(1, '00002-beta', 'in_progress', { durationMs: null })] },
+      header: 'in progress: item 2/2'
+    },
+    {
+      name: 'halted-failed',
+      manifest: { batchId: 'batch-ac16', status: 'halted', total: 2, currentIndex: 1, queue: [item(0, '00001-alpha', 'completed'), { ...item(1, '00002-beta', 'failed'), error: 'boom' }] },
+      header: 'halted: item 2 failed: boom'
+    }
+  ];
+  for (const { name, manifest, header } of cases) {
+    const before = JSON.parse(JSON.stringify(manifest));
+    const output = queue.formatStatus(manifest);
+    assert.deepEqual(manifest, before, `rendering the ${name} manifest adds no new persisted fields`);
+    assert.match(output, NEW_QUEUE_HEADER_RE, `expected the aligned default table for ${name}`);
+    assert.equal(output.split('\n').at(-1), header, `expected the exact ${name} header sentence`);
+  }
+  // Aligned columns: every data-row pipe must sit under the header pipe.
+  const aligned = queue.formatStatus(cases[0].manifest).split('\n');
+  const headerIdx = aligned.findIndex(line => NEW_QUEUE_HEADER_RE.test(line));
+  const pipes = line => line.split('').map((ch, i) => (ch === '|' ? i : -1)).filter(i => i >= 0);
+  const expected = pipes(aligned[headerIdx]);
+  for (const row of aligned.slice(headerIdx + 2, -1)) {
+    assert.deepEqual(pipes(row), expected, `columns must align:\n${aligned[headerIdx]}\n${row}`);
+  }
+});
+
+test('00146 AC16: formatStatus renders the default table for an awaiting_merge item, completed, and completed_with_errors manifests', () => {
+  const item = (index, slug, status, extra = {}) => ({
+    index, slug, spec: `${slug}.md`, status, error: null, runId: `run-${index + 1}`,
+    modeDecision: { mode: 'full', basis: 'config-auto' }, durationMs: 1500, ...extra
+  });
+  const cases = [
+    {
+      name: 'awaiting_merge item',
+      manifest: {
+        batchId: 'batch-ac16', status: 'paused', total: 2, currentIndex: 0,
+        queue: [
+          { ...item(0, '00001-alpha', 'awaiting_merge'), pullRequest: { number: 7, state: 'OPEN' } },
+          item(1, '00002-beta', 'pending', { modeDecision: null, durationMs: null })
+        ]
+      },
+      header: 'paused at item 1/2 (00001-alpha: awaiting_merge); resume with: sdw-batch resume batch-ac16',
+      row: /00001-alpha[^\n]*awaiting_merge[^\n]*#7 OPEN/
+    },
+    {
+      name: 'completed',
+      manifest: { batchId: 'batch-ac16', status: 'completed', total: 2, currentIndex: 1, queue: [item(0, '00001-alpha', 'completed'), item(1, '00002-beta', 'completed')] },
+      header: 'completed 2/2',
+      row: /00002-beta[^\n]*completed/
+    },
+    {
+      name: 'completed_with_errors',
+      manifest: { batchId: 'batch-ac16', status: 'completed_with_errors', total: 2, currentIndex: 1, queue: [item(0, '00001-alpha', 'completed'), { ...item(1, '00002-beta', 'failed'), error: 'boom' }] },
+      header: 'completed with errors 1/2',
+      row: /00002-beta[^\n]*failed/
+    }
+  ];
+  for (const { name, manifest, header, row } of cases) {
+    const before = JSON.parse(JSON.stringify(manifest));
+    const output = queue.formatStatus(manifest);
+    assert.deepEqual(manifest, before, `rendering the ${name} manifest adds no new persisted fields`);
+    assert.match(output, NEW_QUEUE_HEADER_RE, `expected the aligned default table for ${name}`);
+    assert.equal(output.split('\n').at(-1), header, `expected the exact ${name} header sentence`);
+    assert.match(output, row, `expected the ${name} row in the rendered table`);
+  }
+  // Missing modeDecision/durationMs pin the exact "-" fallback cell.
+  const pendingRow = rowFor(queue.formatStatus(cases[0].manifest), '00002-beta').split('|').map(cell => cell.trim());
+  assert.equal(pendingRow[3], '-', 'missing modeDecision renders exactly "-"');
+  assert.equal(pendingRow[5], '-', 'missing durationMs renders exactly "-"');
+});
+
+test('00146 AC17: sdw-batch SKILL.md documents the queue table, the no-batch exit-0 behavior, and --json as the machine path', () => {
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-batch', 'SKILL.md'), 'utf8');
+  for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Duration']) {
+    assert.ok(doc.includes(col), `expected SKILL.md to name the queue table column ${col}`);
+  }
+  assert.ok(doc.includes('No batch running'), 'expected SKILL.md to document the no-batch guidance');
+  assert.ok(doc.includes('sdw-batch run <specPath...>'), 'expected SKILL.md to document how to start a batch');
+  assert.match(doc, /exit 0/, 'expected SKILL.md to document the no-batch exit-0 behavior');
+  assert.ok(doc.includes('--json'), 'expected SKILL.md to document --json as the machine path');
+  assert.match(doc, /machine/, 'expected SKILL.md to name --json as the machine path');
+});
+
+test('00146 AC17: batch_protocol.md documents the queue table, the no-batch exit-0 behavior, and --json as the machine path', () => {
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-batch', 'references', 'batch_protocol.md'), 'utf8');
+  for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Duration']) {
+    assert.ok(doc.includes(col), `expected batch_protocol.md to name the queue table column ${col}`);
+  }
+  assert.ok(doc.includes('No batch running'), 'expected batch_protocol.md to document the no-batch guidance');
+  assert.match(doc, /exit 0/, 'expected batch_protocol.md to document the no-batch exit-0 behavior');
+  assert.ok(doc.includes('--json'), 'expected batch_protocol.md to document --json as the machine path');
+  assert.match(doc, /machine/, 'expected batch_protocol.md to name --json as the machine path');
+});
