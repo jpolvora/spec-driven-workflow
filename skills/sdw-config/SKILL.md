@@ -8,6 +8,7 @@ invocation_names:
   - sdw-config check
   - sdw-config parse
   - sdw-config autoload-plan
+  - sdw-config autoload-apply
 ---
 # sdw-config
 
@@ -25,6 +26,7 @@ Manages `.sdw/` workspace configuration and directory structure for consumer pro
 - `check`: Verifies `.sdw/` existence, JSON validity, required keys, directory conformance, and canonical model names.
 - `parse`: Resolves path tokens (such as `{projectRoot}`) in `config.json` and outputs effective configuration.
 - `autoload-plan`: Read-only scan of candidate harness instruction files; reports the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state. Writes nothing.
+- `autoload-apply`: Gated writer for a confirmed clean file; inserts the marker block after the first H1 (or at top), creates a missing file minimally, or replaces only the marker block body on rerun, and prints file, action (`created` | `inserted` | `updated`), and snippet paths used.
 
 The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_ROOT`, then `config.json` `skillsRoot`, then auto-detection (canonical, consumer, global `$HOME/.agents/skills`), and reported as `skillsRoot` + `skillsMode` in `check`/`parse` JSON output.
 
@@ -47,6 +49,8 @@ The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_R
 - If any candidate reports `marker` or `semantic`, report that file as already configured in `<path>` and propose no second block; when duplicates span files, name one primary file and note the others as manual mirrors.
 - Otherwise present ranked placement options with evidence-based reasons (an existing file beats a to-be-created one, root beats nested, current-harness evidence such as `.claude/` config or a `.cursor/` rules directory beats generic candidates), state one recommendation with its reasons, and offer `apply-here`, `apply-elsewhere`, or `skip`.
 - Write nothing before explicit user confirmation of the exact file and position; confirmation covers that file and position only, and a changed mind re-runs placement. Recommended position for a clean file is after the first H1/intro, not appended at EOF.
+- After confirmation of a clean file only, run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file <projectRelativePath> --root <path>`; a rerun replaces only the marker block body and stays byte-identical.
+- On skip or decline, exit without writes and name the manual fallback in one line: `consumer_agents_setup.md`.
 - Case notes: conflicting root instruction files recommend the current-harness match and note the other as a manual mirror; with no candidate present, suggest the root instructions file (or the user-named harness file); `--root` governs monorepo targets.
 - After an approved apply, verify by re-running `autoload-plan`, running `sdw-router doctor`, and one `route` probe; print all three results and report incomplete results as unverified, not success.
 
@@ -63,6 +67,7 @@ The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_R
    - To audit or validate configuration integrity: select `check`.
    - To read effective resolved paths: select `parse`.
    - To plan optional session-start autoload placement without writing: select `autoload-plan`.
+   - To apply a confirmed autoload placement to one clean file: select `autoload-apply`.
    - Done when: Target project root and subcommand are established.
 
 2. **Execute Deterministic Tool Helper**
@@ -87,6 +92,10 @@ The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_R
      ```bash
      node skills/sdw-config/scripts/sdw_config.cjs autoload-plan [--root <path>] [--json]
      ```
+   - For `autoload-apply`:
+     ```bash
+     node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file <projectRelativePath> [--root <path>] [--json]
+     ```
    - Done when: Helper exits with code 0 on success, or non-zero on failure with reported diagnostics.
 
 3. **Handle Results and Remediation**
@@ -95,6 +104,7 @@ The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_R
    - On `check` failure (exit 1): Present failed checks and report remediation (e.g., execute `init` if `.sdw/` is missing, or fix syntax error in `.sdw/config.json`).
    - On `parse`: Provide resolved paths to caller or downstream skills.
    - On `autoload-plan`: Run the Autoload Placement conversation above (already configured, or ranked options with one recommendation), write nothing before explicit confirmation of file and position, and after any approved apply print the three verification results with partial results reported as unverified.
+   - On `autoload-apply`: Report the file, action, and snippet paths printed by the helper, then run the three post-apply verification results above.
    - Done when: Results are displayed and any required remediation step is communicated.
 
 ## Reference

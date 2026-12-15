@@ -97,6 +97,94 @@ function isPathInside(childPath, parentPath) {
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
+// Spec 00157 fix CR-003: lexical isPathInside misses symlinked parents and
+// symlinked targets. Resolve the nearest existing ancestor (lstat-based, so a
+// dangling symlink itself counts as existing) then follow readlink chains
+// relative to the link directory (bounded); a dangling final target is
+// anchored to its nearest existing ancestor. Refuses when the resolved
+// location escapes root; an inside-root dangling link stays allowed.
+function isRealPathInside(childPath, parentPath) {
+  try {
+    const parentReal = fs.realpathSync(path.resolve(parentPath));
+    const childAbs = path.resolve(childPath);
+    const existsNoFollow = (p) => { try { fs.lstatSync(p); return true; } catch (_) { return false; } };
+    let probe = childAbs;
+    while (!existsNoFollow(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
+    let probeReal = null;
+    let cur = probe;
+    for (let i = 0; i < 20; i++) {
+      let st;
+      try { st = fs.lstatSync(cur); } catch (_) { return false; }
+      if (!st.isSymbolicLink()) { probeReal = fs.realpathSync(cur); break; }
+      const linkDir = path.dirname(cur);
+      let linkDirReal = linkDir;
+      try { linkDirReal = fs.realpathSync(linkDir); } catch (_) { /* keep lexical when parent is missing */ }
+      cur = path.resolve(linkDirReal, fs.readlinkSync(cur));
+      if (existsNoFollow(cur)) {
+        if (i === 19) return false;
+        continue;
+      }
+      let anchor = cur;
+      while (!existsNoFollow(anchor) && path.dirname(anchor) !== anchor) anchor = path.dirname(anchor);
+      probeReal = path.join(fs.realpathSync(anchor), path.relative(anchor, cur));
+      break;
+    }
+    if (probeReal === null) return false;
+    const resolved = path.resolve(probeReal, path.relative(probe, childAbs));
+    const rel = path.relative(parentReal, resolved);
+    return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+  } catch (_) {
+    return false;
+  }
+}
+
+// Spec 00157 fix CR-002 round-3: resolve symlinked parent segments during
+// creation. A dangling symlink counts as existing for the deepest-prefix
+// search, and fs.realpathSync resolves every intermediate parent (not just
+// the leaf), so a dangling linkdir -> docs (docs absent) maps to
+// <root>/docs/<rest>. Repeats to a fixpoint (bounded); returns the
+// inside-root absolute write target, or null when it escapes (refuse).
+function resolveDanglingInsideTarget(targetAbs, targetRoot) {
+  try {
+    const rootReal = fs.realpathSync(path.resolve(targetRoot));
+    const existsNoFollow = (p) => { try { fs.lstatSync(p); return true; } catch (_) { return false; } };
+    let cur = path.resolve(targetAbs);
+    for (let outer = 0; outer < 20; outer++) {
+      let probe = cur;
+      while (!existsNoFollow(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
+      let probeReal;
+      try {
+        probeReal = fs.realpathSync(probe);
+      } catch (_) {
+        let c = probe;
+        for (let i = 0; i < 20; i++) {
+          let st;
+          try { st = fs.lstatSync(c); } catch (_) { break; }
+          if (!st.isSymbolicLink()) break;
+          const linkDir = path.dirname(c);
+          let linkDirReal = linkDir;
+          try { linkDirReal = fs.realpathSync(linkDir); } catch (_) { /* keep lexical when parent is missing */ }
+          c = path.resolve(linkDirReal, fs.readlinkSync(c));
+        }
+        let anchor = c;
+        while (!existsNoFollow(anchor) && path.dirname(anchor) !== anchor) anchor = path.dirname(anchor);
+        probeReal = path.join(fs.realpathSync(anchor), path.relative(anchor, c));
+      }
+      const next = path.resolve(probeReal, path.relative(probe, cur));
+      if (next === cur) {
+        cur = next;
+        break;
+      }
+      cur = next;
+    }
+    const rel = path.relative(rootReal, cur);
+    if (rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel)) return cur;
+    return null;
+  } catch (_) {
+    return null;
+  }
+}
+
 // Resolves sandboxDir with {projectRoot}, {skillsRoot}, and {temp} tokens and
 // enforces the placement rule: the default location lives inside the project,
 // every custom location must live outside it.
@@ -264,7 +352,8 @@ function parseArgs(args) {
     force: false,
     json: false,
     key: null,
-    executor: null
+    executor: null,
+    file: null
   };
 
   const positional = [];
@@ -284,6 +373,8 @@ function parseArgs(args) {
       result.key = args[++i];
     } else if (arg === '--executor') {
       result.executor = args[++i];
+    } else if (arg === '--file') {
+      result.file = args[++i];
     } else if (arg.startsWith('--root=')) {
       result.root = arg.slice(7);
     } else if (arg.startsWith('--skills-root=')) {
@@ -294,6 +385,8 @@ function parseArgs(args) {
       result.key = arg.slice(6);
     } else if (arg.startsWith('--executor=')) {
       result.executor = arg.slice(11);
+    } else if (arg.startsWith('--file=')) {
+      result.file = arg.slice(7);
     } else if (!arg.startsWith('-')) {
       positional.push(arg);
     }
@@ -1960,6 +2053,143 @@ function cmdAutoloadPlan(options) {
   return 0;
 }
 
+// Spec 00157 fix CR-001: markdown-aware first-H1 scan. Skips fenced code
+// blocks and YAML frontmatter so '# comment' lines there never count as the
+// insertion anchor; recognizes up-to-3-space indented ATX H1 (CommonMark).
+// Fence close requires same char, length >= opener, and trailing spaces only;
+// a leading BOM is stripped before the frontmatter check, and frontmatter
+// mode is entered only when a closing ---/... delimiter exists later.
+function findFirstH1Line(lines) {
+  let inFence = false;
+  let fenceChar = null;
+  let fenceLen = 0;
+  const stripCR = (s) => s.replace(/\r$/, '');
+  const firstStripped = lines.length > 0 ? stripCR(lines[0].replace(/^\uFEFF/, '')) : '';
+  let inFrontmatter = false;
+  if (firstStripped === '---') {
+    for (let j = 1; j < lines.length; j++) {
+      const t = stripCR(lines[j]);
+      if (t === '---' || t === '...') { inFrontmatter = true; break; }
+    }
+  }
+  for (let i = 0; i < lines.length; i++) {
+    // Spec 00157 fix CR-001 round-3: a leading BOM is an encoding marker, not
+    // content. Normalize only this detection copy so a BOM-prefixed H1 on
+    // line 0 still anchors; the original line keeps its BOM bytes on splice.
+    const line = (i === 0 ? lines[i].replace(/^\uFEFF/, '') : lines[i]).replace(/\r$/, '');
+    if (inFrontmatter) {
+      if (i > 0 && (line === '---' || line === '...')) inFrontmatter = false;
+      continue;
+    }
+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (fence) {
+      const run = fence[1];
+      if (!inFence) { inFence = true; fenceChar = run[0]; fenceLen = run.length; }
+      else if (run[0] === fenceChar && run.length >= fenceLen && /^[ \t]*$/.test(line.slice(fence[0].length))) inFence = false;
+      continue;
+    }
+    if (inFence) continue;
+    if (/^ {0,3}#(?:[ \t]+\S|[ \t]*$)/.test(line)) return i;
+  }
+  return -1;
+}
+
+// Spec 00157 (00154-b): gated apply writer for a confirmed clean file only.
+// Reuses the 00156 snippet store/rendering and `isPathInside` against
+// `--root`. Clean existing file: insert after the first H1 (or at top).
+// Existing marker block: replace only that block span. Absent target:
+// create minimally (`# Project` plus block) with parents under root.
+function cmdAutoloadApply(options) {
+  const opts = typeof options === 'string' ? { file: options } : (options || {});
+  const fileArg = opts.file || opts.path || opts.target || null;
+  if (!fileArg || typeof fileArg !== 'string' || !fileArg.trim()) {
+    console.error('[sdw-config autoload-apply] --file <projectRelativePath> is required');
+    return 1;
+  }
+  const targetRoot = opts.root ? path.resolve(opts.root) : findProjectRoot(process.cwd());
+  const relPosix = normalizePath(fileArg.trim());
+  const targetAbs = path.resolve(targetRoot, fileArg.trim());
+  if (!isPathInside(targetAbs, targetRoot) || !isRealPathInside(targetAbs, targetRoot)) {
+    console.error(`[sdw-config autoload-apply] refused: ${relPosix} is outside root ${normalizePath(targetRoot)}`);
+    return 1;
+  }
+  let snippet;
+  let skillsRoot;
+  let skillsMode;
+  try {
+    const skillsInfo = resolveSkillsRoot({ root: targetRoot, skillsRoot: opts.skillsRoot });
+    skillsRoot = skillsInfo ? skillsInfo.skillsRoot : normalizePath(path.join(targetRoot, '.agents', 'skills'));
+    skillsMode = skillsInfo ? skillsInfo.mode : 'local';
+    snippet = renderAutoloadSnippet(skillsRoot, skillsMode);
+  } catch (err) {
+    console.error(`[sdw-config autoload-apply] ${err.message}`);
+    return 1;
+  }
+  const snippetLines = snippet.split('\n');
+  const snippetStore = normalizePath(path.join(__dirname, '..', 'templates', 'autoload-block.md'));
+  const renderedRef = `${skillsMode === 'global' ? '~/.agents/skills' : normalizePath(skillsRoot)}/sdw-router/SKILL.md`;
+  let action;
+  try {
+    if (!fs.existsSync(targetAbs)) {
+      // Spec 00157 fix CR-002 round-3: resolve symlinked parent segments
+      // (including dangling parents) to the inside-root write target; the
+      // guard above already refused outside escapes and null refuses again.
+      const resolvedTarget = resolveDanglingInsideTarget(targetAbs, targetRoot);
+      if (!resolvedTarget) {
+        console.error(`[sdw-config autoload-apply] refused: ${relPosix} is outside root ${normalizePath(targetRoot)}`);
+        return 1;
+      }
+      fs.mkdirSync(path.dirname(resolvedTarget), { recursive: true });
+      fs.writeFileSync(resolvedTarget, `# Project\n\n${snippet}\n`, 'utf8');
+      action = 'created';
+    } else {
+      const content = fs.readFileSync(targetAbs, 'utf8');
+      const lines = content.split('\n');
+      // Spec 00157 fix CR-002: keep the file's CRLF convention for inserted
+      // or replaced block lines so a CRLF file never drifts to mixed EOL.
+      const snippetOut = content.includes('\r\n')
+        ? snippetLines.map((line) => `${line}\r`)
+        : snippetLines;
+      let startIdx = -1;
+      let endIdx = -1;
+      lines.forEach((line, idx) => {
+        const m = line.replace(/\r$/, '').match(/^\s*<!--\s*sdw-autoload:(start|end)\s*-->\s*$/);
+        if (!m) return;
+        if (m[1] === 'start' && startIdx === -1) startIdx = idx;
+        else if (m[1] === 'end' && startIdx !== -1 && endIdx === -1 && idx > startIdx) endIdx = idx;
+      });
+      if (startIdx !== -1 && endIdx !== -1) {
+        lines.splice(startIdx, endIdx - startIdx + 1, ...snippetOut);
+        action = 'updated';
+      } else {
+        const h1Idx = findFirstH1Line(lines);
+        const insertIdx = h1Idx === -1 ? 0 : h1Idx + 1;
+        lines.splice(insertIdx, 0, ...snippetOut);
+        action = 'inserted';
+      }
+      fs.writeFileSync(targetAbs, lines.join('\n'), 'utf8');
+    }
+  } catch (err) {
+    console.error(`[sdw-config autoload-apply] ${err.message}`);
+    return 1;
+  }
+  if (opts.json) {
+    console.log(JSON.stringify({
+      success: true,
+      file: relPosix,
+      action,
+      snippet: snippetStore,
+      snippetPath: snippetStore,
+      renderedPath: renderedRef,
+      skillsRoot,
+      skillsMode
+    }, null, 2));
+  } else {
+    console.log(`[sdw-config autoload-apply] ${relPosix}: ${action} (snippet: ${snippetStore} -> ${renderedRef})`);
+  }
+  return 0;
+}
+
 function cmdInit(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   const sdwDir = path.join(targetRoot, '.sdw');
@@ -2706,6 +2936,7 @@ Subcommands:
   check          Verify .sdw directory structure, config syntax, and paths
   parse          Parse and resolve .sdw/config.json with {projectRoot} and {skillsRoot} tokens
   autoload-plan  Read-only scan of harness instruction files for sdw-router autoload state
+  autoload-apply Insert or update the sdw-router autoload block in a confirmed file (--file <path>)
 
 Options:
   --root <path>        Explicit project root directory (default: auto-detected)
@@ -2744,8 +2975,11 @@ function main() {
     case 'autoload-plan':
       exitCode = cmdAutoloadPlan(options);
       break;
+    case 'autoload-apply':
+      exitCode = cmdAutoloadApply(options);
+      break;
     default:
-      console.error(`Unknown subcommand: "${options.subcommand}". Available: init, sync, check, parse, autoload-plan`);
+      console.error(`Unknown subcommand: "${options.subcommand}". Available: init, sync, check, parse, autoload-plan, autoload-apply`);
       showHelp();
       exitCode = 1;
       break;
@@ -2764,6 +2998,7 @@ module.exports = {
   cmdCheck,
   cmdParse,
   cmdAutoloadPlan,
+  cmdAutoloadApply,
   rankAutoloadCandidates,
   loadConfig,
   validateConfigSchema,

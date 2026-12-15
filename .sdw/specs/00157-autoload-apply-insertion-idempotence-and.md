@@ -4,10 +4,9 @@ slug: 00157-autoload-apply-insertion-idempotence-and
 title: "autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215)"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215)
 
 ## Part 1 — For humans

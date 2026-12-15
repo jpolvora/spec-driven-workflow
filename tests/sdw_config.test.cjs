@@ -1115,3 +1115,702 @@ test('00156 fix CR-002: genuine indented marker block still reports marker with 
   }
 });
 
+// ---------------------------------------------------------------------------
+// 00157-autoload-apply-insertion-idempotence-and (split-b of parent 00154):
+// confirmed-write + skip half. TDD-red: the autoload-apply writer, the skip
+// fallback line, and insertion/idempotence do not exist yet, so every test
+// below must fail until the implementation lands. Contract pinned for the
+// implementer:
+//   CLI: node skills/sdw-config/scripts/sdw_config.cjs autoload-apply
+//        --file <projectRelativePath> --root <dir>
+//   Output names file, action (created|inserted|updated), snippet paths used.
+//   Handler exported for tests (e.g. cmdAutoloadApply), project-relative
+//   targets under --root only, marker replacement on rerun.
+// Named consumer/producer outside the spec's own files: the consumer
+// harness loading the instruction file at session start, and this repo's own
+// AGENTS.md sections 5-6 shape (semantic, non-marker router + rules refs)
+// reused as the legacy semantic fixture below.
+// ---------------------------------------------------------------------------
+
+const { spawnSync: spawnSync00157 } = require('node:child_process');
+
+const SDW_CONFIG_CLI_00157 = path.join(__dirname, '..', 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+const SKIP_FALLBACK_00157 = 'consumer_agents_setup.md';
+
+function runCli00157(args, extraEnv) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  if (extraEnv) Object.assign(env, extraEnv);
+  const res = spawnSync00157(process.execPath, [SDW_CONFIG_CLI_00157, ...args], { encoding: 'utf8', env });
+  assert.equal(res.error || null, null, `apply subprocess spawned cleanly: ${res.error}`);
+  return { code: res.status, stdout: res.stdout || '', stderr: res.stderr || '' };
+}
+
+// Drives the not-yet-implemented apply through the CLI contract above.
+// Red now: the subcommand is unknown so this exits 1.
+function runApply00157(root, file, extraArgs) {
+  const res = runCli00157(['autoload-apply', '--file', file, '--root', root, ...(extraArgs || [])]);
+  assert.equal(res.code, 0, `autoload-apply --file ${file} exits 0; stderr: ${res.stderr}`);
+  return res.stdout;
+}
+
+function blockSpan00157(lines) {
+  const starts = [];
+  const ends = [];
+  lines.forEach((line, idx) => {
+    if (/^\s*<!--\s*sdw-autoload:start\s*-->\s*$/.test(line)) starts.push(idx);
+    if (/^\s*<!--\s*sdw-autoload:end\s*-->\s*$/.test(line)) ends.push(idx);
+  });
+  return { starts, ends };
+}
+
+function assertSingleBlock00157(content, label) {
+  const lines = content.split('\n');
+  const { starts, ends } = blockSpan00157(lines);
+  assert.equal(starts.length, 1, `${label}: exactly one start marker; got ${starts.length}`);
+  assert.equal(ends.length, 1, `${label}: exactly one end marker; got ${ends.length}`);
+  assert.ok(ends[0] > starts[0], `${label}: end marker follows the start marker`);
+  const block = lines.slice(starts[0], ends[0] + 1).join('\n');
+  assert.ok(block.includes('sdw-router/SKILL.md'),
+    `${label}: block renders the router path; got:\n${block}`);
+  return { lines, start: starts[0], end: ends[0], block };
+}
+
+function nonEmpty00157(lines) {
+  return lines.filter((l) => l.trim() !== '');
+}
+
+test('00157 AC1: skill placement flow binds confirmation and names the one-line manual fallback with zero writes on skip', () => {
+  const skillPath = path.join(__dirname, '..', 'skills', 'sdw-config', 'SKILL.md');
+  const text = fs.readFileSync(skillPath, 'utf8');
+  const lines = text.split('\n');
+  const skipLines = lines.filter((l) => /skip|decline/i.test(l));
+  assert.ok(skipLines.length > 0, 'skill documents the skip/decline outcome');
+  const fallbackLines = skipLines.filter((l) => l.includes(SKIP_FALLBACK_00157));
+  assert.equal(fallbackLines.length, 1,
+    `exactly one skip/decline line names ${SKIP_FALLBACK_00157}; got ${JSON.stringify(skipLines)}`);
+  assert.ok(/without writ|writes nothing|no file|zero-write|does not write|never writes/i.test(fallbackLines[0]),
+    'the fallback line also states zero writes on that path');
+  assert.ok(/confirm/i.test(text) && text.includes('file') && text.includes('position'),
+    'skill still binds confirmation to the exact file and position');
+});
+
+test('00157 AC1 negative: decline names the exact consumer_agents_setup.md fallback, not a vague manual-docs pointer', () => {
+  const skillPath = path.join(__dirname, '..', 'skills', 'sdw-config', 'SKILL.md');
+  const text = fs.readFileSync(skillPath, 'utf8');
+  assert.ok(text.includes('consumer_agents_setup.md'),
+    `fallback names exactly consumer_agents_setup.md, not a vague manual-docs pointer`);
+  assert.ok(!/consumer-agents-setup\.md/.test(text),
+    'no hyphenated variant is named as the fallback');
+  const line = text.split('\n').find((l) => l.includes('consumer_agents_setup.md'));
+  assert.ok(line && /skip|decline|fallback|manual/i.test(line),
+    `the exact fallback sits on one skip/decline/fallback line; got: ${JSON.stringify(line)}`);
+});
+
+test('00157 AC1: skip/decline leaves every byte and mtime untouched (snapshot)', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-skip-zero-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, '# Project\n\nHand-written rules.\n', 'utf8');
+    const before = snapshotTree00156(tmpDir);
+    // The skip path is a conversation outcome: no apply invocation happens.
+    // The contract (asserted in the skill-text tests) is zero writes plus
+    // the one-line fallback naming consumer_agents_setup.md.
+    const skillText = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-config', 'SKILL.md'), 'utf8');
+    assert.ok(skillText.includes(SKIP_FALLBACK_00157), 'skip fallback is documented in the skill');
+    assert.deepEqual(snapshotTree00156(tmpDir), before,
+      'skip writes nothing: contents and mtimes unchanged');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00157 AC2/AC3: sdw_config.cjs exports an autoload-apply handler for tests', () => {
+  const entry = Object.entries(sdwConfig).find(([name]) => /autoload.?apply/i.test(name));
+  assert.ok(entry, 'sdw_config.cjs exports an autoload-apply handler for tests (e.g. cmdAutoloadApply)');
+  assert.equal(typeof entry[1], 'function', 'the exported apply handler is callable');
+});
+
+test('00157 AC2: autoload-apply inserts the marker block after the first H1 preserving all other content', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-h1-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const original = '# Project Guide\n\nIntro paragraph kept verbatim.\n\n## Usage\n\nHand-written rules kept verbatim.\n';
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), original, 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'clean insert with H1');
+    assert.equal(lines[0], '# Project Guide', 'the H1 stays the first line');
+    assert.ok(start > 0, 'the block sits after the first H1, not at the very top');
+    assert.deepEqual(nonEmpty00157([...lines.slice(0, start), ...lines.slice(blockSpan00157(lines).ends[0] + 1)]),
+      nonEmpty00157(original.split('\n')),
+      'every original non-empty line survives outside the block, in order');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00157 AC2: autoload-apply inserts the marker block at top when the clean file has no H1', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-noh1-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const original = 'Intro without heading.\n\n## Usage\n\nMore rules.\n';
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), original, 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start, end } = assertSingleBlock00157(content, 'clean insert without H1');
+    assert.equal(nonEmpty00157(lines.slice(0, start)).length, 0,
+      'with no H1 the block sits at the top before any content');
+    assert.deepEqual(nonEmpty00157([...lines.slice(0, start), ...lines.slice(end + 1)]),
+      nonEmpty00157(original.split('\n')),
+      'every original non-empty line survives outside the block, in order');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00157 AC2: autoload-apply creates a missing nested target minimally with parents under root only', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-create-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const before = new Set(snapshotTree00156(tmpDir).map((e) => e.rel));
+    const target = path.join('.cursor', 'rules', 'x.mdc');
+    assert.ok(!fs.existsSync(path.join(tmpDir, target)), 'target is absent before apply');
+    runApply00157(tmpDir, target);
+    const abs = path.join(tmpDir, target);
+    assert.ok(fs.existsSync(abs), 'missing nested target is created');
+    const content = fs.readFileSync(abs, 'utf8');
+    assert.ok(/^# .+/m.test(content.split('\n')[0]),
+      `created file opens with a minimal '# <Project>' heading; got: ${JSON.stringify(content.split('\n')[0])}`);
+    assertSingleBlock00157(content, 'minimal creation');
+    const after = snapshotTree00156(tmpDir);
+    for (const entry of after) {
+      if (!before.has(entry.rel)) {
+        const entryAbs = path.resolve(tmpDir, entry.rel);
+        assert.ok(entryAbs === tmpDir || entryAbs.startsWith(tmpDir + path.sep),
+          `new parent stays under root only; got ${entry.rel}`);
+      }
+    }
+    assert.ok(after.some((e) => e.rel.replace(/\\/g, '/') === '.cursor/rules/x.mdc'),
+      'the nested target itself is created');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00157 AC2: autoload-apply on a marker file replaces only the block body', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-update-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const stale = '# Guide\n\n<!-- sdw-autoload:start -->\n@stale/location/SKILL.md\n<!-- sdw-autoload:end -->\n\nTail rules kept.\n';
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), stale, 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start, end, block } = assertSingleBlock00157(content, 'marker update');
+    assert.ok(!block.includes('@stale/location/SKILL.md'),
+      'the stale block body is replaced, not kept');
+    assert.deepEqual(nonEmpty00157([...lines.slice(0, start), ...lines.slice(end + 1)]),
+      ['# Guide', 'Tail rules kept.'],
+      'everything outside the block stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00157 AC3: a second identical autoload-apply run is byte-identical through marker replacement', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-idem-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# Project\n\nBody kept.\n', 'utf8');
+    const firstOut = runApply00157(tmpDir, 'AGENTS.md');
+    assert.ok(/inserted|created/.test(firstOut), `first run reports inserted; got:\n${firstOut}`);
+    const first = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    assertSingleBlock00157(first, 'first run');
+    const secondOut = runApply00157(tmpDir, 'AGENTS.md');
+    const second = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    assert.equal(second, first, 'second run leaves the file byte-identical (no accumulated block)');
+    assertSingleBlock00157(second, 'second run');
+    assert.ok(/updated/.test(secondOut), `second run reports updated; got:\n${secondOut}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00157 AC2 output: apply names the file, the action, and the snippet paths used', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-out-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# Project\n\nBody.\n', 'utf8');
+    const out = runApply00157(tmpDir, 'AGENTS.md');
+    assert.ok(out.includes('AGENTS.md'), `output names the file; got:\n${out}`);
+    assert.ok(/created|inserted|updated/.test(out),
+      `output names the exact action (created|inserted|updated); got:\n${out}`);
+    assert.ok(out.includes('sdw-router/SKILL.md'),
+      `output names the rendered snippet path; got:\n${out}`);
+    assert.ok(/autoload-block|snippet/i.test(out),
+      `output names the snippet store used; got:\n${out}`);
+    const created = runApply00157(tmpDir, path.join('.cursor', 'rules', 'x.mdc'));
+    assert.ok(/created/.test(created), `missing-target run reports exactly created; got:\n${created}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00157 sequence: repeated attempts, legacy record, read-only input, and changed-mind rerun stay safe', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-seq-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, '# Project\n\nClean body.\n', 'utf8');
+    // Legacy record predating any marker: manual consumer_agents_setup.md-era
+    // block with a router path and routing summary, no marker comments.
+    const legacy = '# Project instructions\n\nLoad @.agents/skills/sdw-router/SKILL.md at session start.\n\nRouting protocol: apply sdw-rules before dispatching anything.\n';
+    const claudePath = path.join(tmpDir, 'CLAUDE.md');
+    fs.writeFileSync(claudePath, legacy, 'utf8');
+    // Read-only input that is never the apply target.
+    const geminiPath = path.join(tmpDir, 'GEMINI.md');
+    fs.writeFileSync(geminiPath, '# Gemini notes\n\nUntouched.\n', 'utf8');
+    fs.chmodSync(geminiPath, 0o444);
+    const legacyState = { content: fs.readFileSync(claudePath, 'utf8'), mtimeMs: fs.statSync(claudePath).mtimeMs };
+    const roState = { content: fs.readFileSync(geminiPath, 'utf8'), mtimeMs: fs.statSync(geminiPath).mtimeMs };
+    // Attempt 1: clean insert succeeds.
+    runApply00157(tmpDir, 'AGENTS.md');
+    const afterFirst = fs.readFileSync(agentsPath, 'utf8');
+    // Failure-after-success: a second identical run leaves bytes identical.
+    runApply00157(tmpDir, 'AGENTS.md');
+    assert.equal(fs.readFileSync(agentsPath, 'utf8'), afterFirst,
+      'failure-after-success: rerun after a successful write changes nothing');
+    // Legacy semantic record and read-only input are untouched throughout.
+    assert.equal(fs.readFileSync(claudePath, 'utf8'), legacyState.content, 'legacy semantic content unchanged');
+    assert.equal(fs.statSync(claudePath).mtimeMs, legacyState.mtimeMs, 'legacy semantic mtime unchanged');
+    assert.equal(fs.readFileSync(geminiPath, 'utf8'), roState.content, 'read-only input content unchanged');
+    assert.equal(fs.statSync(geminiPath).mtimeMs, roState.mtimeMs, 'read-only input mtime unchanged');
+    // Changed mind re-runs placement elsewhere: applying to another file
+    // never transfers confirmation to the first file.
+    fs.writeFileSync(path.join(tmpDir, '.cursorrules'), 'rules\n', 'utf8');
+    runApply00157(tmpDir, '.cursorrules');
+    assert.equal(fs.readFileSync(agentsPath, 'utf8'), afterFirst,
+      'apply elsewhere leaves the first file byte-identical');
+    assert.equal(fs.readFileSync(claudePath, 'utf8'), legacy, 'legacy record still byte-identical at the end');
+  } finally {
+    try { fs.chmodSync(path.join(tmpDir, 'GEMINI.md'), 0o644); } catch (err) { /* already cleaned */ }
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00157 named-consumer: applied block resolves to a real router skill the session-start harness can load', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-consume-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const original = '# Project\n\nHand-written preamble kept.\n\n## Rules\n\nHand-written rules kept.\n';
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), original, 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start, end } = assertSingleBlock00157(content, 'harness-readable insert');
+    const refLine = lines.slice(start, end + 1).find((l) => l.includes('sdw-router/SKILL.md'));
+    assert.ok(refLine, 'block carries the router reference line');
+    const refMatch = refLine.trim().match(/^@(.+)$/);
+    assert.ok(refMatch, `router reference is a loadable @path line; got: ${JSON.stringify(refLine)}`);
+    assert.ok(fs.existsSync(refMatch[1]),
+      `harness load path resolves to a real file: ${refMatch[1]}`);
+    assert.ok(refMatch[1].replace(/\\/g, '/').endsWith('sdw-router/SKILL.md'),
+      'the load path names exactly the router skill');
+    assert.deepEqual(nonEmpty00157([...lines.slice(0, start), ...lines.slice(end + 1)]),
+      nonEmpty00157(original.split('\n')),
+      'hand-written preamble and rules stay byte-identical for the harness');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-001: H1 detection is markdown-aware (fenced code blocks skipped).
+test('00157 CR-001: fenced code # comment is not treated as the H1 anchor', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-cr001-fence-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '```sh\n# comment\n```\n\n# Real Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'fence-aware insert');
+    const realH1 = lines.findIndex((l) => l === '# Real Title');
+    assert.ok(realH1 !== -1, 'the real H1 survives');
+    assert.ok(start > realH1, 'the block sits after the real H1, not inside the fenced block');
+    assert.ok(lines.slice(0, 3).join('\n') === '```sh\n# comment\n```', 'fenced block stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-001: H1 detection is markdown-aware (YAML frontmatter skipped).
+test('00157 CR-001: YAML frontmatter # comment is not treated as the H1 anchor', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-cr001-front-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '---\n# config comment\ntitle: x\n---\n# Real Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'frontmatter-aware insert');
+    const realH1 = lines.findIndex((l) => l === '# Real Title');
+    assert.ok(realH1 !== -1, 'the real H1 survives');
+    assert.ok(start > realH1, 'the block sits after the real H1, not inside the frontmatter');
+    assert.deepEqual(lines.slice(0, 4), ['---', '# config comment', 'title: x', '---'],
+      'frontmatter stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-001: up-to-3-space indented ATX H1 is a valid anchor.
+test('00157 CR-001: indented ATX H1 is recognized as the insertion anchor', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-cr001-indent-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '  # Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'indented-H1 insert');
+    assert.equal(lines[0], '  # Title', 'the indented H1 stays the first line');
+    assert.equal(start, 1, 'the block sits directly after the indented H1');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-002: CRLF files keep CRLF for inserted block lines (no mixed EOL).
+test('00157 CR-002: CRLF clean file gets a CRLF-only inserted block', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-cr002-crlf-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# Title\r\n\r\nIntro\r\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    assertSingleBlock00157(content, 'crlf insert');
+    const rawLines = content.split('\n');
+    for (const line of rawLines.slice(0, -1)) {
+      assert.ok(line.endsWith('\r'), `every line keeps CRLF; got: ${JSON.stringify(line)}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-002: CRLF marker files keep CRLF on block replacement.
+test('00157 CR-002: CRLF marker file replacement keeps CRLF block lines', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-cr002-marker-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'),
+      '# Title\r\n\r\n<!-- sdw-autoload:start -->\r\n@old/x\r\n<!-- sdw-autoload:end -->\r\n\r\nTail\r\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { block } = assertSingleBlock00157(content, 'crlf marker update');
+    assert.ok(!block.includes('@old/x'), 'the stale block body is replaced');
+    const rawLines = content.split('\n');
+    for (const line of rawLines.slice(0, -1)) {
+      assert.ok(line.endsWith('\r'), `every line keeps CRLF; got: ${JSON.stringify(line)}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// CR-003: symlinked parent directory escapes --root (refuse, no write).
+test('00157 CR-003: symlinked parent dir outside root is refused with no write', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-cr003-linkdir-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-cr003-out-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(outside, path.join(tmpDir, 'linkdir'));
+    const res = runCli00157(['autoload-apply', '--file', 'linkdir/AGENTS.md', '--root', tmpDir]);
+    assert.notEqual(res.code, 0, `symlinked-parent escape exits non-zero; stderr: ${res.stderr}`);
+    assert.ok(/outside root/i.test(res.stderr), `refusal names the reason; got: ${res.stderr}`);
+    assert.ok(!fs.existsSync(path.join(outside, 'AGENTS.md')), 'nothing is written outside the root');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+// CR-003: symlinked target file escapes --root (refuse, no write).
+test('00157 CR-003: symlinked target file outside root is refused with no write', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-cr003-linkfile-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-cr003-out2-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const realPath = path.join(outside, 'real.md');
+    fs.writeFileSync(realPath, '# Real\n', 'utf8');
+    fs.symlinkSync(realPath, path.join(tmpDir, 'AGENTS.md'));
+    const res = runCli00157(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir]);
+    assert.notEqual(res.code, 0, `symlinked-target escape exits non-zero; stderr: ${res.stderr}`);
+    assert.ok(/outside root/i.test(res.stderr), `refusal names the reason; got: ${res.stderr}`);
+    assert.equal(fs.readFileSync(realPath, 'utf8'), '# Real\n', 'the outside file is untouched');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-001: a shorter fence run must not close a longer opener
+// (CommonMark: closing run length >= opening run).
+test('00157 round-2 CR-001: shorter backtick run does not close a longer fence', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-fencelen-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '````md\n```\n# not heading\n````\n\n# Real Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'fence-length insert');
+    const realH1 = lines.findIndex((l) => l === '# Real Title');
+    assert.ok(realH1 !== -1, 'the real H1 survives');
+    assert.ok(start > realH1, 'the block sits after the real H1, not inside the fenced block');
+    assert.deepEqual(lines.slice(0, 4), ['````md', '```', '# not heading', '````'],
+      'the fenced block stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-001: a BOM-prefixed frontmatter opener is still frontmatter.
+test('00157 round-2 CR-001: BOM-prefixed frontmatter comment is not the H1 anchor', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-bomfront-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '\uFEFF---\n# config comment\ntitle: x\n---\n# Real Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'BOM-frontmatter insert');
+    const realH1 = lines.findIndex((l) => l === '# Real Title');
+    assert.ok(realH1 !== -1, 'the real H1 survives');
+    assert.ok(start > realH1, 'the block sits after the real H1, not inside the frontmatter');
+    assert.deepEqual(lines.slice(0, 4), ['\uFEFF---', '# config comment', 'title: x', '---'],
+      'frontmatter stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-001: an unclosed leading --- is a thematic break, not frontmatter.
+test('00157 round-2 CR-001: unclosed leading --- does not swallow the file as frontmatter', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-tbreak-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '---\n\n# Real Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'thematic-break insert');
+    const realH1 = lines.findIndex((l) => l === '# Real Title');
+    assert.ok(realH1 !== -1, 'the real H1 survives');
+    assert.ok(start > realH1, 'the block sits after the real H1, not at the top');
+    assert.equal(lines[0], '---', 'the thematic break stays the first line');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-001 sweep: tilde length rule, longer closers, and info-string
+// closers (a closing fence carries trailing spaces only).
+test('00157 round-2 CR-001 sweep: tilde length, longer close, info close', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-fencesweep-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    // Longer tilde run closes: H1 after it is the anchor.
+    fs.writeFileSync(agentsPath, '~~~\n# not h1\n~~~~~\n# Real\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    let content = fs.readFileSync(agentsPath, 'utf8');
+    let parsed = assertSingleBlock00157(content, 'longer tilde close');
+    assert.ok(parsed.start > parsed.lines.findIndex((l) => l === '# Real'),
+      'a longer closing run closes the fence');
+    // Shorter tilde run does not close: fence stays open, block goes on top.
+    fs.writeFileSync(agentsPath, '~~~~\n# not h1\n~~~\n# Real\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    content = fs.readFileSync(agentsPath, 'utf8');
+    parsed = assertSingleBlock00157(content, 'shorter tilde no-close');
+    assert.equal(parsed.start, 0, 'an unclosed fence leaves no H1 anchor so the block goes on top');
+    // Closing run with an info string does not close: fence stays open.
+    fs.writeFileSync(agentsPath, '```\n# not h1\n``` js\n# Real\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    content = fs.readFileSync(agentsPath, 'utf8');
+    parsed = assertSingleBlock00157(content, 'info-string no-close');
+    assert.equal(parsed.start, 0, 'a fence run with trailing info does not close the block');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-002: a dangling symlink target outside --root is refused.
+test('00157 round-2 CR-002: dangling symlink target outside root is refused with no write', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-dangle-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-dangle-out-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const outsideFile = path.join(outside, 'new.md');
+    assert.ok(!fs.existsSync(outsideFile), 'outside target is absent before apply');
+    fs.symlinkSync(outsideFile, path.join(tmpDir, 'AGENTS.md'));
+    const res = runCli00157(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir]);
+    assert.notEqual(res.code, 0, `dangling-target escape exits non-zero; stderr: ${res.stderr}`);
+    assert.ok(/outside root/i.test(res.stderr), `refusal names the reason; got: ${res.stderr}`);
+    assert.ok(!fs.existsSync(outsideFile), 'nothing is written outside the root');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-002: a dangling symlink to an inside target still works.
+test('00157 round-2 CR-002: dangling symlink to an inside target is created', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-dangle-in-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(path.join(tmpDir, 'docs', 'new.md'), path.join(tmpDir, 'AGENTS.md'));
+    const res = runCli00157(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir]);
+    assert.equal(res.code, 0, `inside dangling link succeeds; stderr: ${res.stderr}`);
+    const content = fs.readFileSync(path.join(tmpDir, 'docs', 'new.md'), 'utf8');
+    assertSingleBlock00157(content, 'inside dangling link creation');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-2 CR-002 sweep: chained dangling links escaping root are refused.
+test('00157 round-2 CR-002 sweep: chained dangling links outside root are refused', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-chain-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r2-chain-out-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(path.join(outside, 'gone.md'), path.join(tmpDir, 'l2'));
+    fs.symlinkSync(path.join(tmpDir, 'l2'), path.join(tmpDir, 'l1'));
+    const res = runCli00157(['autoload-apply', '--file', 'l1', '--root', tmpDir]);
+    assert.notEqual(res.code, 0, `chained dangling escape exits non-zero; stderr: ${res.stderr}`);
+    assert.ok(/outside root/i.test(res.stderr), `refusal names the reason; got: ${res.stderr}`);
+    assert.ok(!fs.existsSync(path.join(outside, 'gone.md')), 'nothing is written outside the root');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+// Round-3 CR-001: a BOM-prefixed H1 on line 1 anchors the block after it
+// (BOM is an encoding marker; the original bytes stay on line 0).
+test('00157 round-3 CR-001: BOM-prefixed H1 anchors insertion after it', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r3-bomh1-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '\uFEFF# Real Title\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'BOM-H1 insert');
+    assert.equal(lines[0], '\uFEFF# Real Title', 'the BOM-bearing H1 stays the first line byte-for-byte');
+    assert.equal(start, 1, 'the block sits directly after the BOM-prefixed H1');
+    assert.ok(lines.indexOf('Body') > start, 'the body survives after the block');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-3 CR-001 sweep: BOM + frontmatter still skips to the real H1.
+test('00157 round-3 CR-001 sweep: BOM frontmatter plus later H1 anchors after the H1', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r3-bomfront2-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '\uFEFF---\ntitle: x\n---\n# Real\nBody\n', 'utf8');
+    runApply00157(tmpDir, 'AGENTS.md');
+    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    const { lines, start } = assertSingleBlock00157(content, 'BOM-frontmatter insert');
+    const realH1 = lines.findIndex((l) => l === '# Real');
+    assert.ok(realH1 !== -1, 'the real H1 survives');
+    assert.ok(start > realH1, 'the block sits after the real H1');
+    assert.equal(lines[0], '\uFEFF---', 'the BOM-bearing frontmatter opener stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-3 CR-002: a dangling symlinked parent dir inside root materializes
+// the resolved target (linkdir -> docs with docs absent creates docs/new.md).
+test('00157 round-3 CR-002: dangling symlinked parent inside root creates at the resolved target', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r3-dangleparent-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(path.join(tmpDir, 'docs'), path.join(tmpDir, 'linkdir'));
+    const res = runCli00157(['autoload-apply', '--file', path.join('linkdir', 'new.md'), '--root', tmpDir]);
+    assert.equal(res.code, 0, `dangling-parent creation succeeds; stderr: ${res.stderr}`);
+    const content = fs.readFileSync(path.join(tmpDir, 'docs', 'new.md'), 'utf8');
+    assertSingleBlock00157(content, 'dangling-parent creation');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// Round-4 CR-001: relative link target under a symlinked parent resolves
+// against the physical parent directory. root/a -> outside/deep and
+// outside/deep/l -> ../docs (outside/docs, absent) must refuse instead of
+// lexically collapsing root/a/.. to root/docs and overwriting root/docs/new.md.
+test('00157 round-4 CR-001: relative link under symlinked parent escaping root is refused with no write', () => {
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r4-symrel-'));
+  const tmpDir = path.join(tmpBase, 'root');
+  const outside = path.join(tmpBase, 'outside');
+  try {
+    fs.mkdirSync(path.join(tmpDir, 'docs'), { recursive: true });
+    fs.mkdirSync(path.join(outside, 'deep'), { recursive: true });
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'docs', 'new.md'), 'KEEP\n', 'utf8');
+    fs.symlinkSync(path.join(outside, 'deep'), path.join(tmpDir, 'a'));
+    fs.symlinkSync('../docs', path.join(outside, 'deep', 'l'));
+    const res = runCli00157(['autoload-apply', '--file', path.join('a', 'l', 'new.md'), '--root', tmpDir]);
+    assert.notEqual(res.code, 0, `relative-link escape exits non-zero; stderr: ${res.stderr}`);
+    assert.ok(/outside root/i.test(res.stderr), `refusal names the reason; got: ${res.stderr}`);
+    assert.equal(fs.readFileSync(path.join(tmpDir, 'docs', 'new.md'), 'utf8'), 'KEEP\n',
+      'the unrelated inside-root file is untouched');
+    assert.ok(!fs.existsSync(path.join(outside, 'docs', 'new.md')), 'nothing is written outside the root');
+  } finally {
+    fs.rmSync(tmpBase, { recursive: true, force: true });
+  }
+});
+
+// Round-4 CR-001 sweep: an inside-root relative link under a symlinked
+// parent still succeeds at the physical location (no over-refusal).
+test('00157 round-4 CR-001 sweep: inside-root relative link under symlinked parent creates at the physical target', () => {
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r4-symrel-in-'));
+  const tmpDir = path.join(tmpBase, 'root');
+  try {
+    fs.mkdirSync(path.join(tmpDir, 'real', 'sub'), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, 'real', 'sib'), { recursive: true });
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(path.join(tmpDir, 'real'), path.join(tmpDir, 'a'));
+    fs.symlinkSync('../sib', path.join(tmpDir, 'real', 'sub', 'l'));
+    const res = runCli00157(['autoload-apply', '--file', path.join('a', 'sub', 'l', 'new.md'), '--root', tmpDir]);
+    assert.equal(res.code, 0, `inside relative link succeeds; stderr: ${res.stderr}`);
+    const content = fs.readFileSync(path.join(tmpDir, 'real', 'sib', 'new.md'), 'utf8');
+    assertSingleBlock00157(content, 'physical-target creation');
+  } finally {
+    fs.rmSync(tmpBase, { recursive: true, force: true });
+  }
+});
+
+
+// Round-3 CR-002 sweep: chained dangling parents and deep nesting resolve;
+// outside escapes and loops still refuse with no write.
+test('00157 round-3 CR-002 sweep: chained and nested dangling parents resolve, escapes refuse', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r3-chainnest-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r3-chainnest-out-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(path.join(tmpDir, 'docs'), path.join(tmpDir, 'l1'));
+    fs.symlinkSync(path.join(tmpDir, 'l1'), path.join(tmpDir, 'l2'));
+    const ok = runCli00157(['autoload-apply', '--file', path.join('l2', 'deep', 'sub', 'n.md'), '--root', tmpDir]);
+    assert.equal(ok.code, 0, `chained dangling parents succeed; stderr: ${ok.stderr}`);
+    assertSingleBlock00157(fs.readFileSync(path.join(tmpDir, 'docs', 'deep', 'sub', 'n.md'), 'utf8'), 'chained-parent creation');
+    fs.symlinkSync(outside, path.join(tmpDir, 'evil'));
+    const bad = runCli00157(['autoload-apply', '--file', path.join('evil', 'x.md'), '--root', tmpDir]);
+    assert.notEqual(bad.code, 0, `escaping parent refuses; stderr: ${bad.stderr}`);
+    assert.ok(!fs.existsSync(path.join(outside, 'x.md')), 'nothing is written outside the root');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+
+
