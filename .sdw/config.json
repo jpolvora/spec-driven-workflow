@@ -119,7 +119,7 @@
       "effort": "default"
     },
     "retro": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "opencode-go/beam-contributor",
       "effort": "default"
     }
   },
