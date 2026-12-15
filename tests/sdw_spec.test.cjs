@@ -1077,10 +1077,10 @@ test('00141 AC1/AC2 consumer: spec 00141 keeps its final section and passes auth
 // constitution hook beside it.)
 function fixedByThisSpecSlugs(text) {
   const body = memoryReconciliationBody(text);
-  const start = body.search(/^Fixed by this spec\s*$/m);
+  const start = body.search(/^-\s*Fixed by this spec:/m);
   assert.ok(start >= 0, 'expected a "Fixed by this spec" part');
   const rest = body.slice(start);
-  const end = rest.search(/^Not fixed\s*$/m);
+  const end = rest.search(/^-\s*Not fixed:/m);
   const section = end >= 0 ? rest.slice(0, end) : rest;
   return [...section.matchAll(/-\s*([a-z0-9][a-z0-9-]*)/g)].map((m) => m[1]);
 }

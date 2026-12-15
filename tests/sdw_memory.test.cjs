@@ -633,3 +633,98 @@ test('00141 AC4 CLI: forget exits 0 with skipped recorded when backends are disa
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// Spec 00141 AC7: forgetting requires passing criterion or test evidence from
+// the delivering run — no trap is forgotten on topic similarity alone.
+// reconcileStep8Memory only forgets fixed entries carrying non-empty string
+// evidence; a topically similar trap that is not listed with evidence stays
+// active and keeps appearing in later queries.
+test('00141 AC7: a topic-similar trap not listed in fixed stays active after reconciliation', () => {
+  const root = setupRoot();
+  try {
+    const recA = memory.recordMemory(root,
+      { kind: 'trap', title: 'AC7 similar topic listed trap', avoid: 'A', action: 'B' },
+      { backend: 'traps' });
+    const recB = memory.recordMemory(root,
+      { kind: 'trap', title: 'AC7 similar topic unlisted trap', avoid: 'A', action: 'B' },
+      { backend: 'traps' });
+    assert.strictEqual(recA.exit, 0);
+    assert.strictEqual(recB.exit, 0);
+    const listed = recA.report.slug;
+    const similar = recB.report.slug;
+
+    const r = reconcileOrThrow(root, {
+      fixed: [{ slug: listed, evidence: 'AC7 verified by tests/sdw_memory.test.cjs' }],
+      backend: 'traps'
+    });
+    assert.strictEqual(r.exit, 0, 'reconciliation exits 0');
+    assert.deepStrictEqual(r.memoryReconciliation.forgotten, [{ backend: 'traps', slug: listed }],
+      'only the evidenced listed trap is forgotten');
+    assert.strictEqual(trapsHasSlug(root, listed), false, 'the listed trap is gone');
+    assert.strictEqual(trapsHasSlug(root, similar), true, 'the similar but unlisted trap stays active');
+
+    // Named consumer surface: the unlisted trap keeps appearing in later queries.
+    const q = memory.queryMemory(root, 'AC7 similar topic', { backend: 'traps' });
+    assert.ok(q.hints.some((h) => h.slug === similar), 'queryMemory still returns the similar unlisted trap');
+    assert.strictEqual(memory.queryTraps({ root, slug: 'AC7 similar topic' })
+      .filter((h) => h.slug === similar).length, 1, 'queryTraps still returns the similar unlisted trap');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC7: similarity-shaped entries without run evidence forget nothing (exact fallback)', () => {
+  const root = setupRoot();
+  try {
+    const rec = memory.recordMemory(root,
+      { kind: 'trap', title: 'AC7 similarity only trap', avoid: 'A', action: 'B' },
+      { backend: 'traps' });
+    assert.strictEqual(rec.exit, 0);
+    const slug = rec.report.slug;
+    const trapsFile = path.join(root, '.sdw', 'memory', 'traps.md');
+    const snapshot = fs.readFileSync(trapsFile, 'utf8');
+
+    // Multi-attempt with distinct evidence defects: missing, empty, blank,
+    // non-string, and a bare topic string carrying no evidence at all.
+    const r = reconcileOrThrow(root, {
+      fixed: [
+        { slug },
+        { slug, evidence: '' },
+        { slug, evidence: '   ' },
+        { slug, evidence: 42 },
+        slug
+      ],
+      backend: 'traps'
+    });
+    assert.strictEqual(r.exit, 0, 'evidence-free listings still exit 0');
+    assert.deepStrictEqual(r.memoryReconciliation.forgotten, [], 'the exact fallback forgets nothing without evidence');
+    assert.deepStrictEqual(r.memoryReconciliation.failed, [], 'nothing fails on the similarity-only path');
+    assert.strictEqual(r.memoryReconciliation.skipped.length, 5, 'every evidence-free listing is recorded as skipped');
+    for (const skipped of r.memoryReconciliation.skipped) {
+      assert.match(skipped.reason, /evidence/i, 'each skip reason names the missing evidence');
+    }
+    assert.strictEqual(fs.readFileSync(trapsFile, 'utf8'), snapshot, 'the traps store is unchanged without evidence');
+    assert.strictEqual(trapsHasSlug(root, slug), true, 'the trap stays active on similarity alone');
+    assert.strictEqual(memory.queryTraps({ root, slug: 'AC7 similarity only' })
+      .filter((h) => h.slug === slug).length, 1, 'queryTraps still returns the unevidenced trap');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC7 legacy: a hand-written similar-topic row survives an empty fixed list', () => {
+  const root = setupRoot();
+  try {
+    fs.mkdirSync(path.join(root, '.sdw', 'memory'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.sdw', 'memory', 'traps.md'),
+      '# Anti-Regression Traps Log\n\n| Slug | Title | Layer | Avoid | Action | Date |\n|---|---|---|---|---|---|\n| legacy-similar-row | Legacy similar topic | general | Old habit | New habit | 2025-01-01 |\n', 'utf8');
+    const r = reconcileOrThrow(root, { fixed: [], backend: 'traps' });
+    assert.strictEqual(r.exit, 0, 'an empty fixed list exits 0');
+    assert.deepStrictEqual(r.memoryReconciliation.forgotten, [], 'the exact fallback forgets nothing');
+    assert.deepStrictEqual(r.memoryReconciliation.skipped, [], 'nothing is skipped when nothing is listed');
+    assert.deepStrictEqual(r.memoryReconciliation.failed, [], 'nothing fails when nothing is listed');
+    assert.strictEqual(trapsHasSlug(root, 'legacy-similar-row'), true, 'the legacy row stays active');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
