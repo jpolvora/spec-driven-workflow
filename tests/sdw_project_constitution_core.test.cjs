@@ -1111,6 +1111,150 @@ test('00148 AC3: guided protocol asks one decision at a time with a recommended 
   assert.match(skill, /sdw-spec/i, 'the protocol follows sdw-spec grilling discipline');
 });
 
+// ---------- Spec 00148 AC4-AC6: init purity, PRD draft, review-gated breakdown ----------
+// Tests drive skills/sdw-project/scripts/sdw_project.cjs `init` as a black box
+// against empty temporary directories, plus static purity assertions over the
+// script source and protocol assertions over skills/sdw-project/SKILL.md.
+// Producer/consumer anchors outside this spec's own files: the sdw-config CLI
+// (sole config writer the script must shell out to) and sdw-spec authoring
+// validation (the consumer that first-spec breakdowns must pass).
+
+const INIT_SKILL_SECTION = (() => {
+  const skill = fs.readFileSync(PROJECT_SKILL, 'utf8');
+  const start = skill.indexOf('5. **Start a new project');
+  const end = skill.indexOf('## Agent synthesis');
+  assert.ok(start >= 0 && end > start, 'SKILL.md carries the guided-init step before Agent synthesis');
+  return skill.slice(start, end);
+})();
+
+function readInitPrd(root) {
+  return fs.readFileSync(path.join(root, 'PROJECT.PRD.md'), 'utf8');
+}
+
+test('00148 AC4: init script requires only Node.js builtins and reuses sdw-config through its CLI', () => {
+  const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  const required = [...scriptSource.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
+  assert.deepEqual(
+    [...new Set(required)].sort(),
+    ['child_process', 'crypto', 'fs', 'path'],
+    `sdw_project.cjs requires exactly the Node.js builtins it uses today: ${required.join(', ')}`
+  );
+  assert.ok(scriptSource.includes('spawnSync'), 'sibling reuse goes through child_process spawn, never a literal require');
+  assert.ok(
+    scriptSource.includes('sdw_config') && scriptSource.includes('sdw_config.cjs'),
+    'config scaffolding is delegated to the sdw-config CLI anchor (sole owner of config defaults)'
+  );
+});
+
+test('00148 AC4: init script carries zero network or LLM surface', () => {
+  const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  assert.equal(/fetch\s*\(/.test(scriptSource), false, 'no fetch() calls (exact fallback false)');
+  assert.equal(/https?:\/\//.test(scriptSource), false, 'no http(s) URL (exact fallback false)');
+  assert.equal(/require\(\s*['"]https?['"]\s*\)/.test(scriptSource), false, 'no http/https module require (exact fallback false)');
+  assert.equal(/require\(\s*['"](net|tls|dgram|dns|http2|ws|websocket)['"]\s*\)/.test(scriptSource), false, 'no socket/dns module require (exact fallback false)');
+  assert.equal(/openai|anthropic|claude|gpt-|llm[_-]?api|api[_-]?key|bearer/i.test(scriptSource), false, 'no LLM/API surface (exact fallback false)');
+});
+
+test('00148 AC4: guided questions and prose belong to the host agent, never the script', () => {
+  assert.match(INIT_SKILL_SECTION, /host agent \(not the script\)/i, 'the init step assigns the guided flow to the host agent');
+  assert.match(INIT_SKILL_SECTION, /script makes no questions and writes no prose/i, 'the script owns scaffolding only, never questions or prose');
+  assert.match(INIT_SKILL_SECTION, /draft stub/i, 'the script writes a PROJECT.PRD.md draft stub, not finished prose');
+});
+
+test('00148 AC5: PROJECT.PRD.md draft contains every mandated part with the stack choice split', (t) => {
+  const root = makeRoot(t, '148-ac5');
+  readInitJson(runInit(root, ['--json']));
+  const prd = readInitPrd(root);
+  for (const heading of [
+    '## Goal',
+    '## Primary users',
+    '## Scope in/out',
+    '## Candidate capability areas',
+    '## Stack',
+    '## Constraints',
+    '## Open questions'
+  ]) {
+    assert.ok(prd.includes(heading), `the PRD draft carries ${heading}`);
+  }
+  assert.ok(prd.includes('### Replaceable choices'), 'the Stack section splits out replaceable choices');
+  assert.ok(prd.includes('### Binding contracts'), 'the Stack section splits out binding contracts');
+  const goalBody = prd.split('## Primary users')[0];
+  assert.ok(goalBody.includes(INIT_IDEA), 'the Goal section records the grilled idea verbatim');
+});
+
+test('00148 AC5: ungrilled PRD parts are exactly TBD placeholders the host agent fills', (t) => {
+  const root = makeRoot(t, '148-ac5-tbd');
+  readInitJson(runInit(root, ['--json']));
+  const prd = readInitPrd(root);
+  const sectionBody = (heading, next) => prd.split(heading)[1].split(next)[0].trim();
+  assert.equal(sectionBody('## Primary users', '## Scope'), 'TBD', 'users stay exactly TBD until the host agent grills them');
+  assert.equal(sectionBody('## Candidate capability areas', '## Stack'), 'TBD', 'capability areas stay exactly TBD until the host agent drafts them');
+  assert.equal(sectionBody('### Replaceable choices', '### Binding'), 'TBD', 'replaceable choices stay exactly TBD');
+  assert.equal(sectionBody('### Binding contracts', '## Constraints'), 'TBD', 'binding contracts stay exactly TBD');
+  assert.equal(sectionBody('## Open questions', '## Success'), 'TBD', 'open questions stay exactly TBD');
+});
+
+test('00148 AC5: PRD breakdown consumer anchor — sdw-spec authoring validation owns first-spec readiness', () => {
+  const validator = path.join(REPO_ROOT, 'skills', 'sdw-spec', 'scripts', 'validate_spec.cjs');
+  assert.equal(fs.existsSync(validator), true, 'the sdw-spec authoring validator exists as the breakdown readiness gate (exact fallback true)');
+  assert.match(INIT_SKILL_SECTION, /sdw-spec/i, 'the init step routes grilling and breakdown discipline through sdw-spec');
+});
+
+test('00148 AC6: the PRD stub presents itself for user review before any spec breakdown', (t) => {
+  const root = makeRoot(t, '148-ac6-stub');
+  readInitJson(runInit(root, ['--json']));
+  const prd = readInitPrd(root);
+  assert.match(prd, /presents? this draft for review before any breakdown into specifications/i, 'the stub declares the review-before-breakdown gate');
+});
+
+test('00148 AC6: SKILL.md gates the breakdown on PRD approval and leaves implementation to an explicit sdw-run order', () => {
+  assert.match(INIT_SKILL_SECTION, /present/i, 'the init step presents the PRD draft for user review');
+  assert.match(INIT_SKILL_SECTION, /review/i, 'the init step names the user review gate');
+  assert.match(INIT_SKILL_SECTION, /approv/i, 'the init step breaks down only approved PRD content');
+  assert.match(INIT_SKILL_SECTION, /sdw-run/i, 'the init step leaves implementation to a separate explicit sdw-run order');
+});
+
+test('00148 AC6: init writes zero specification files and no application code', (t) => {
+  const root = makeRoot(t, '148-ac6-nospecs');
+  readInitJson(runInit(root, ['--json']));
+  const config = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  const specsDirAbs = path.resolve(root, config.specsDir.replace('{projectRoot}/', '').replace('{projectRoot}', ''));
+  const specFiles = fs.existsSync(specsDirAbs)
+    ? fs.readdirSync(specsDirAbs).filter((name) => name.endsWith('.md') && name !== 'index.specs.md')
+    : [];
+  assert.deepEqual(specFiles, [], 'init drafts no specification files — first specs come only from the approved PRD (exact fallback [])');
+  assert.equal(fs.existsSync(path.join(root, 'src')), false, 'init writes no application code (exact fallback false)');
+});
+
+test('00148 AC6: legacy and approved PRD prose survives re-runs without --force, even under a new idea', (t) => {
+  const root = makeRoot(t, '148-ac6-rerun');
+  const legacyPrd = '# PROJECT.PRD — Approved\n\n## Goal\n\nLegacy goal the user already approved.\n';
+  fs.writeFileSync(path.join(root, 'PROJECT.PRD.md'), legacyPrd, 'utf8');
+  readInitJson(runInit(root, ['--json']));
+  assert.equal(readInitPrd(root), legacyPrd, 'a legacy PRD predating the stub marker is never overwritten without --force');
+
+  const approved = `${legacyPrd}\n## Open questions\n\n- None: approved by the user.\n`;
+  fs.writeFileSync(path.join(root, 'PROJECT.PRD.md'), approved, 'utf8');
+  const otherIdea = 'I want a dashboard to track warehouse pallets';
+  const rerun = spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', otherIdea, '--root', root, '--json'], {
+    cwd: root,
+    encoding: 'utf8'
+  });
+  assert.equal(rerun.status, 0, `re-run without --force exits 0: ${output(rerun)}`);
+  assert.equal(readInitPrd(root), approved, 'read-only inputs (the new idea) never overwrite approved PRD prose without --force');
+});
+
+test('00148 AC6: init without an idea is rejected with usage and writes nothing', (t) => {
+  const root = makeRoot(t, '148-ac6-noidea');
+  const proc = spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', '--root', root], {
+    cwd: root,
+    encoding: 'utf8'
+  });
+  assert.notEqual(proc.status, 0, 'a missing idea argument is rejected non-zero');
+  assert.match(output(proc), /Usage:.*init "<idea>"/, 'the rejection prints the init usage message');
+  assert.deepEqual(fs.readdirSync(root), [], 'nothing is written when the idea is missing (exact fallback [])');
+});
+
 test('00148 AC3: init script makes no LLM or network calls and AGENTS.md follows the consumer setup template', (t) => {
   // Negative pins the exact fallback: no network surface at all (exact false).
   const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
