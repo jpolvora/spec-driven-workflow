@@ -10,7 +10,10 @@
  *   - backends/traps.cjs   — local `.sdw/traps.md` table (read + write)
  *   - backends/files.cjs   — MEMORY.md / memory/*.md (read-only)
  *   - backends/wsmemo.cjs  — ws-memo vault via memo CLI (read + write)
- * This file only routes between backends; it never reads stores directly.
+ *   - constitution         — Product Constitution router/area files (read-only,
+ *                            parsed inline below; owned/written by sdw-project)
+ * This file only routes between backends; the constitution source is the one
+ * read-only exception and never writes.
  */
 
 const fs = require('fs');
@@ -104,13 +107,249 @@ function backendsEnabled(root, requested) {
   const enabled = {
     'ws-memo': cfgFlag('wsMemo') && cfgFlag('ws-memo'),
     traps: cfgFlag('traps'),
-    files: cfgFlag('files')
+    files: cfgFlag('files'),
+    constitution: cfgFlag('constitution')
   };
   const want = requested === undefined ? 'auto' : String(requested).toLowerCase();
-  if (!['auto', 'ws-memo', 'traps', 'files', 'all'].includes(want)) {
-    return { error: `unknown backend "${requested}" (expected auto|ws-memo|traps|files|all)` };
+  if (!['auto', 'ws-memo', 'traps', 'files', 'constitution', 'all'].includes(want)) {
+    return { error: `unknown backend "${requested}" (expected auto|ws-memo|traps|files|constitution|all)` };
   }
   return { enabled, want };
+}
+
+/* ---------------- constitution backend (read-only) ----------------
+   The Product Constitution owned by sdw-project is a first-class read
+   source: router (`constitution.file`) plus area subfiles under
+   `constitution.areasDir`, or legacy inline router sections. Resolution
+   is delegated to sdw-project when available (the writer's own resolver,
+   as in sdw-ship-pr), with a small token-expansion fallback. Disabled,
+   missing, or unreadable constitutions degrade to a skipped consult,
+   never an error, so no caller blocks on the constitution. */
+
+const CONSTITUTION_SNIPPET_LEN = 320;
+
+function loadFullConfig(root) {
+  try {
+    const p = path.join(path.resolve(root), '.sdw', 'config.json');
+    if (!fs.existsSync(p)) return {};
+    const cfg = JSON.parse(fs.readFileSync(p, 'utf8'));
+    return (cfg && typeof cfg === 'object' && !Array.isArray(cfg)) ? cfg : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function resolveConstitutionPaths(root) {
+  const rootAbs = path.resolve(root);
+  const raw = loadFullConfig(rootAbs);
+  const constitution = (raw.constitution && typeof raw.constitution === 'object' && !Array.isArray(raw.constitution)) ? raw.constitution : {};
+  const enabled = constitution.enabled === true;
+  try {
+    const proj = require('../../sdw-project/scripts/sdw_project.cjs');
+    if (proj && typeof proj.resolveConstitutionConfig === 'function') {
+      const resolved = proj.resolveConstitutionConfig(rootAbs, raw);
+      if (resolved && Array.isArray(resolved.errors) && resolved.errors.length > 0) return { enabled: false };
+      if (resolved && resolved.file && resolved.areasDir) {
+        return { enabled, file: resolved.file, areasDir: resolved.areasDir };
+      }
+    }
+  } catch (e) { /* fall through to the local token mirror below */ }
+  const expand = (value, specsDirAbs, fileDirAbs) => {
+    let expanded = String(value).trim().replace(/\\/g, '/');
+    if (fileDirAbs) expanded = expanded.replace(/\{fileDir\}/g, norm(fileDirAbs));
+    if (specsDirAbs) expanded = expanded.replace(/\{specsDir\}/g, norm(specsDirAbs));
+    expanded = expanded.replace(/\{projectRoot\}/g, norm(rootAbs));
+    expanded = expanded.replace(/\{skillsRoot\}/g, norm(path.join(rootAbs, 'skills')));
+    return expanded;
+  };
+  const resolveAbs = (value) => path.isAbsolute(value) ? path.normalize(value) : path.resolve(rootAbs, value);
+  const specsRaw = typeof raw.specsDir === 'string' && raw.specsDir.trim() ? raw.specsDir : '{projectRoot}/.sdw/specs';
+  const specsAbs = resolveAbs(expand(specsRaw, null, null));
+  const fileRaw = typeof constitution.file === 'string' && constitution.file.trim() ? constitution.file : '{specsDir}/constitution.md';
+  const fileAbs = resolveAbs(expand(fileRaw, specsAbs, specsAbs));
+  const areasRaw = typeof constitution.areasDir === 'string' && constitution.areasDir.trim() ? constitution.areasDir : '{fileDir}/constitution';
+  const areasAbs = resolveAbs(expand(areasRaw, specsAbs, path.dirname(fileAbs)));
+  const inside = (abs) => { const rel = path.relative(rootAbs, abs); return rel === '' || (!rel.startsWith('..' + path.sep) && rel !== '..'); };
+  if (!inside(fileAbs) || !inside(areasAbs)) return { enabled: false };
+  return { enabled, file: fileAbs, areasDir: areasAbs };
+}
+
+function readTextFileIfFile(abs) {
+  try {
+    if (!abs || !fs.statSync(abs).isFile()) return null;
+    return fs.readFileSync(abs, 'utf8');
+  } catch (e) {
+    return null;
+  }
+}
+
+function cleanConstitutionText(raw) {
+  return String(raw || '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*#{1,6}\s*/gm, ' ')
+    .replace(/^\s*[-*]\s+/gm, ' ')
+    .replace(/\|/g, ' ')
+    .replace(/[`*_]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function constitutionSections(raw) {
+  const sections = [];
+  for (const part of String(raw || '').split(/^##\s+/m).slice(1)) {
+    const nl = part.indexOf('\n');
+    const title = (nl >= 0 ? part.slice(0, nl) : part).trim().toLowerCase();
+    sections.push({ title, body: nl >= 0 ? part.slice(nl + 1) : '' });
+  }
+  return sections;
+}
+
+function parseConstitutionRouter(routerText, routerAbs, areasDirAbs) {
+  const areas = new Map();
+  const implemented = new Map();
+  const ensure = (slug) => {
+    const key = String(slug || '').trim().toLowerCase();
+    if (!key) return null;
+    if (!areas.has(key)) areas.set(key, { area: key, summary: '', linkAbs: null, inlineRaw: '' });
+    return areas.get(key);
+  };
+  let heading2 = '';
+  let inlineArea = null;
+  let inlineLines = [];
+  const flushInline = () => {
+    if (inlineArea && inlineLines.length > 0) inlineArea.inlineRaw = inlineLines.join('\n');
+    inlineArea = null;
+    inlineLines = [];
+  };
+  for (const rawLine of String(routerText || '').split(/\r?\n/)) {
+    const h2 = rawLine.match(/^##\s+(.+?)\s*$/);
+    if (h2) { flushInline(); heading2 = h2[1].trim().toLowerCase(); continue; }
+    const h3 = rawLine.match(/^###\s+(.+?)\s*$/);
+    if (h3) {
+      flushInline();
+      inlineArea = ensure(h3[1]);
+      continue;
+    }
+    if (inlineArea) inlineLines.push(rawLine);
+    const line = rawLine.trim();
+    if (!line.startsWith('|')) continue;
+    const cells = line.split('|').map(c => c.trim());
+    if (cells.length < 5) continue;
+    if (!cells[1] || /^area$/i.test(cells[1]) || /^-+$/.test(cells[1])) continue;
+    if (heading2.includes('implemented')) {
+      const areaEntry = ensure(cells[5] || '');
+      if (areaEntry) {
+        if (!implemented.has(areaEntry.area)) implemented.set(areaEntry.area, []);
+        implemented.get(areaEntry.area).push({ specSlug: cells[3] || '', title: cells[4] || '', prefix: cells[2] || '' });
+      }
+      continue;
+    }
+    // Areas table row: | Area | Summary | Specs | Details |
+    const entry = ensure(cells[1]);
+    if (!entry) continue;
+    if (cells[2] && !/^-+$/.test(cells[2])) entry.summary = cells[2];
+    const link = String(cells[4] || '').match(/\(([^)]+)\)/);
+    if (link) {
+      const target = link[1].split('#')[0].trim();
+      if (target && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
+        const linkAbs = path.resolve(path.dirname(routerAbs), target.replace(/\\/g, '/'));
+        const relToAreas = path.relative(areasDirAbs, linkAbs);
+        const insideAreas = relToAreas && relToAreas !== '..' && !relToAreas.startsWith('..' + path.sep);
+        if (insideAreas) entry.linkAbs = linkAbs;
+      }
+    }
+  }
+  flushInline();
+  // Discover area subfiles not linked from the router table.
+  try {
+    if (areasDirAbs && fs.statSync(areasDirAbs).isDirectory()) {
+      for (const name of fs.readdirSync(areasDirAbs).sort()) {
+        const m = name.match(/^area-([a-z0-9-]+)\.md$/i);
+        if (!m) continue;
+        const entry = ensure(m[1]);
+        if (entry && !entry.linkAbs) entry.linkAbs = path.join(areasDirAbs, name);
+      }
+    }
+  } catch (e) { /* areasDir absent or unreadable: router content still serves */ }
+  return { areas, implemented };
+}
+
+function queryConstitution(root, text, options = {}) {
+  const limit = Math.max(parseInt(options.limit, 10) || QUERY_LIMIT_DEFAULT, 1);
+  const rootAbs = path.resolve(root);
+  const skipped = { hints: [], skipped: true };
+  const resolved = resolveConstitutionPaths(rootAbs);
+  if (!resolved.enabled || !resolved.file) return skipped;
+  const routerText = readTextFileIfFile(resolved.file);
+  if (routerText === null) return skipped;
+  const relOf = (abs) => norm(path.relative(rootAbs, abs));
+  const { areas, implemented } = parseConstitutionRouter(routerText, resolved.file, resolved.areasDir);
+  if (areas.size === 0) return { hints: [], skipped: false };
+  const qLower = String(text || '').trim().toLowerCase();
+  const keywords = [...new Set(keywordsOf(text))];
+  const matches = (lower) => Boolean(lower) && ((qLower.length > 0 && lower.includes(qLower)) || keywords.some(k => lower.includes(k)));
+  const scored = [];
+  for (const entry of areas.values()) {
+    let areaText = null;
+    let areaAbs = null;
+    const candidates = [entry.linkAbs, path.join(resolved.areasDir, `area-${entry.area}.md`)];
+    for (const cand of candidates) {
+      if (!cand) continue;
+      const content = readTextFileIfFile(cand);
+      if (content !== null) { areaText = content; areaAbs = cand; break; }
+    }
+    const sections = areaText !== null ? constitutionSections(areaText) : [];
+    const sectionBody = (title) => { const s = sections.find(x => x.title === title); return s ? s.body : ''; };
+    const agentState = areaText !== null ? areaText.match(/<!-- sdw-constitution:agent-state area:[^>]*-->([\s\S]*?)<!-- \/sdw-constitution:agent-state -->/) : null;
+    let primaryRaw = '';
+    let primaryAbs = resolved.file;
+    if (agentState) { primaryRaw = agentState[1]; primaryAbs = areaAbs; }
+    else if (sectionBody('current state')) { primaryRaw = sectionBody('current state'); primaryAbs = areaAbs; }
+    else if (entry.inlineRaw) { primaryRaw = entry.inlineRaw; primaryAbs = resolved.file; }
+    else if (areaText !== null) { primaryRaw = areaText; primaryAbs = areaAbs; }
+    else { primaryRaw = entry.summary; primaryAbs = resolved.file; }
+    const specs = implemented.get(entry.area) || [];
+    const historyRaw = [sectionBody('delivered features'), ...specs.map(s => `${s.specSlug} ${s.title}`)].filter(Boolean).join('\n');
+    const targetRaw = sectionBody('target files');
+    const aggregate = cleanConstitutionText([entry.area, entry.summary, entry.inlineRaw, areaText || '', specs.map(s => `${s.specSlug} ${s.title}`).join(' ')]).toLowerCase();
+    let score = 0;
+    if (qLower.length > 0 && aggregate.includes(qLower)) score += 100;
+    if (qLower === entry.area) score += 50;
+    for (const k of keywords) if (aggregate.includes(k)) score += 10;
+    if (score === 0) continue;
+    const specSlug = (specs.find(s => matches(`${s.specSlug} ${s.title}`.toLowerCase())) || specs[0] || {}).specSlug || undefined;
+    const mkHint = (abs, raw) => {
+      const hint = {
+        source: 'constitution',
+        area: entry.area,
+        path: relOf(abs),
+        file: relOf(abs),
+        provenance: relOf(abs),
+        title: `Product Constitution - ${entry.area}`,
+        snippet: cleanConstitutionText(raw).slice(0, CONSTITUTION_SNIPPET_LEN)
+      };
+      if (specSlug) hint.specSlug = specSlug;
+      return hint;
+    };
+    const hints = [mkHint(primaryAbs, primaryRaw)];
+    if (historyRaw && cleanConstitutionText(historyRaw) !== cleanConstitutionText(primaryRaw) && matches(cleanConstitutionText(historyRaw).toLowerCase())) {
+      hints.push(mkHint(areaText !== null ? areaAbs : resolved.file, historyRaw));
+    }
+    if (targetRaw && matches(cleanConstitutionText(targetRaw).toLowerCase())) {
+      hints.push(mkHint(areaAbs || resolved.file, targetRaw));
+    }
+    scored.push({ area: entry.area, score, hints });
+  }
+  scored.sort((a, b) => (b.score - a.score) || a.area.localeCompare(b.area));
+  const hints = [];
+  for (const s of scored) {
+    for (const h of s.hints) {
+      if (hints.length >= limit) break;
+      hints.push(h);
+    }
+    if (hints.length >= limit) break;
+  }
+  return { hints, skipped: false };
 }
 
 /* Canonical per-backend consultation. Each section reports { hints, skipped }
@@ -122,11 +361,12 @@ function consultMemory(root, text, options = {}) {
   const kind = kindOf(options);
   const only = Array.isArray(options.backends) ? options.backends.map(s => String(s).toLowerCase()) : null;
   const cfg = backendsEnabled(root, undefined);
-  const cfgEnabled = cfg.error ? { 'ws-memo': true, traps: true, files: true } : cfg.enabled;
+  const cfgEnabled = cfg.error ? { 'ws-memo': true, traps: true, files: true, constitution: true } : cfg.enabled;
   const out = {
     traps: { hints: [], skipped: true },
     files: { hints: [], skipped: true },
-    vault: { hints: [], skipped: true }
+    vault: { hints: [], skipped: true },
+    constitution: { hints: [], skipped: true }
   };
   const wants = (...names) => !only || names.some(n => only.includes(n));
   const vaultUp = !memoDisabled() && memoAvailable();
@@ -157,6 +397,13 @@ function consultMemory(root, text, options = {}) {
       out.vault = { hints: [], skipped: true };
     }
   }
+  if (wants('constitution') && cfgEnabled.constitution) {
+    try {
+      out.constitution = queryConstitution(root, text, { limit });
+    } catch (e) {
+      out.constitution = { hints: [], skipped: true };
+    }
+  }
   void kind;
   return out;
 }
@@ -164,18 +411,19 @@ function consultMemory(root, text, options = {}) {
 function queryMemory(root, text, options = {}) {
   const limit = capLimit(options.limit);
   const backendOpt = options.backend === undefined ? 'auto' : String(options.backend).toLowerCase();
-  if (!['auto', 'ws-memo', 'traps', 'files', 'all'].includes(backendOpt)) {
-    return { error: `unknown backend "${options.backend}" (expected auto|ws-memo|traps|files|all)` };
+  if (!['auto', 'ws-memo', 'traps', 'files', 'constitution', 'all'].includes(backendOpt)) {
+    return { error: `unknown backend "${options.backend}" (expected auto|ws-memo|traps|files|constitution|all)` };
   }
   const cfg = backendsEnabled(root, backendOpt);
   if (cfg.error) return { error: cfg.error };
   const only = backendOpt === 'auto' || backendOpt === 'all' ? undefined : [backendOpt];
   const c = consultMemory(root, text, { kind: kindOf(options), limit, backends: only });
-  const hints = [...c.traps.hints, ...c.files.hints, ...c.vault.hints].slice(0, limit);
+  const hints = [...c.traps.hints, ...c.files.hints, ...c.vault.hints, ...((c.constitution && c.constitution.hints) || [])].slice(0, limit);
   const sources = [
     c.traps.hints.length > 0 ? `memory-traps:${c.traps.hints.length} hints` : 'memory-traps:consult-skipped',
     c.files.hints.length > 0 ? `memory-files:${c.files.hints.length} hints` : 'memory-files:consult-skipped',
-    c.vault.skipped ? 'spec-memo:consult-skipped' : `spec-memo:${c.vault.hints.length} hints`
+    c.vault.skipped ? 'spec-memo:consult-skipped' : `spec-memo:${c.vault.hints.length} hints`,
+    !c.constitution || c.constitution.skipped ? 'constitution:consult-skipped' : `constitution:${c.constitution.hints.length} hints`
   ];
   return { hints, sources };
 }
@@ -400,7 +648,7 @@ function main() {
     console.log(`sdw-memory — central product knowledge wrapper (trap|gap|pattern|error)
 Backends live in scripts/backends/ (contract: backends/base.cjs). Default backend auto prefers the ws-memo vault, falling back to the local traps file.
 Usage:
-  node sdw_memory.cjs query "<text>" [--kind <kind>] [--backend auto|ws-memo|traps|files|all] [--limit N] [--json]
+  node sdw_memory.cjs query "<text>" [--kind <kind>] [--backend auto|ws-memo|traps|files|constitution|all] [--limit N] [--json]
   node sdw_memory.cjs record --kind <kind> --title "..." --avoid "..." --action "..." [--slug S] [--tags a,b] [--paths f] [--layer L] [--severity S] [--backend ...] [--json]
   node sdw_memory.cjs consolidate [--backend traps] [--dry-run] [--json]
   node sdw_memory.cjs classify "<text>" [--json]
@@ -460,7 +708,7 @@ Usage:
 module.exports = {
   findProjectRoot, keywordsOf, slugOf, memoAvailable, memoDisabled,
   resolveSkillDir, wsMemoStatus, trapsPathFor: require('./backends/traps.cjs').trapsPathFor,
-  consultMemory, queryMemory, queryTraps, recordMemory, recordTrap, loadMemoryConfig, backendsEnabled,
+  consultMemory, queryMemory, queryTraps, queryConstitution, recordMemory, recordTrap, loadMemoryConfig, backendsEnabled,
   classifyMemory, consolidateMemory, cmdDoctor
 };
 
