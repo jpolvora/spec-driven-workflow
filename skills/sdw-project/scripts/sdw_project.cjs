@@ -36,6 +36,40 @@ function escapeCell(value) {
   return String(value || '').replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
 }
 
+// Symlink-resolved form of a path that may not exist yet: walk up to the
+// nearest existing ancestor, resolve it (following a dangling symlink
+// component by its link target when present), then re-append the missing
+// remainder. Matches the resolveThroughSymlinks pattern in
+// sdw-run/scripts/evidence_validator.cjs, extended so a dangling symlink
+// escape (link target not yet created) cannot smuggle a write outside.
+function resolveThroughSymlinks(target, depth = 0) {
+  const absolute = path.resolve(target);
+  if (depth > 40) return absolute;
+  let current = absolute;
+  const remainder = [];
+  while (true) {
+    let stat = null;
+    try { stat = fs.lstatSync(current); } catch { stat = null; }
+    if (stat) {
+      if (stat.isSymbolicLink()) {
+        let linkTarget;
+        try { linkTarget = fs.readlinkSync(current); } catch { return absolute; }
+        const resolvedTarget = path.isAbsolute(linkTarget)
+          ? linkTarget
+          : path.resolve(path.dirname(current), linkTarget);
+        return resolveThroughSymlinks(path.join(resolvedTarget, ...remainder), depth + 1);
+      }
+      let realCurrent = current;
+      try { realCurrent = fs.realpathSync(current); } catch { /* lexical fallback */ }
+      return remainder.length > 0 ? path.join(realCurrent, ...remainder) : realCurrent;
+    }
+    const parent = path.dirname(current);
+    if (parent === current) return absolute;
+    remainder.unshift(path.basename(current));
+    current = parent;
+  }
+}
+
 function isInsideRoot(rootDir, childPath) {
   const root = path.resolve(rootDir);
   const childNormalized = String(childPath).replace(/\\/g, '/');
@@ -43,7 +77,12 @@ function isInsideRoot(rootDir, childPath) {
   const drive = childNormalized.match(/^[A-Za-z]:/);
   if (drive && !rootNormalized.toLowerCase().startsWith(drive[0].toLowerCase())) return false;
   const relative = path.relative(root, path.resolve(childPath));
-  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+  const lexicalInside = relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+  if (!lexicalInside) return false;
+  // Lexical containment is not enough: a symlink component inside the root
+  // can point outside it, so the resolved real path must stay inside too.
+  const realRelative = path.relative(resolveThroughSymlinks(root), resolveThroughSymlinks(childPath));
+  return realRelative === '' || (realRelative !== '..' && !realRelative.startsWith(`..${path.sep}`) && !path.isAbsolute(realRelative));
 }
 
 function findProjectRoot(startDir) {
