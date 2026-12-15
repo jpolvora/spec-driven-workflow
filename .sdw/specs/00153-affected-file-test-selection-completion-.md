@@ -4,10 +4,9 @@ slug: 00153-affected-file-test-selection-completion-
 title: "affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235)"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235)
 
 ## Part 1 — For humans
