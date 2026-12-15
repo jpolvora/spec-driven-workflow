@@ -2035,7 +2035,8 @@ function cmdRun(options) {
           useWorktrees,
           taskWorktreeRel: wtInfo ? wtInfo.worktreeRel : null,
           testPatterns: (config.implementation && config.implementation.testPatterns) || undefined,
-          config
+          config,
+          projectContext: buildProjectContextSection(targetRoot, [specSlug, task.id, task.title, ...(Array.isArray(task.targetFiles) ? task.targetFiles : [])].join(' '))
         });
 
         // Execute command
@@ -3639,6 +3640,52 @@ function inferTaskRoleFromId(taskId) {
   return undefined;
 }
 
+const PROJECT_CONTEXT_BUDGET = 4000;
+
+/**
+ * Bounded `## Project context (sdw-memory)` section for implement and
+ * review-fix dispatch prompts (spec 00136 AC5). Consults the constitution
+ * and history backends through sdw-memory, labels every entry with its
+ * source artifact, and caps the whole section at the agreed budget.
+ * Returns '' when neither source yields a hint (preserving the
+ * hash-pinned prompt shapes for hint-free workspaces) or on any failure.
+ */
+function buildProjectContextSection(targetRoot, queryText) {
+  try {
+    const sdwMemory = require('../../sdw-memory/scripts/sdw_memory.cjs');
+    if (!sdwMemory || typeof sdwMemory.consultMemory !== 'function') return '';
+    const consulted = sdwMemory.consultMemory(targetRoot, queryText, { backends: ['constitution', 'history'], limit: 10 });
+    const constitution = consulted.constitution || { hints: [], skipped: true };
+    const history = consulted.history || { hints: [], skipped: true };
+    const constitutionHints = Array.isArray(constitution.hints) ? constitution.hints : [];
+    const historyHints = Array.isArray(history.hints) ? history.hints : [];
+    if (constitutionHints.length === 0 && historyHints.length === 0) return '';
+    const ordered = [];
+    if (constitutionHints[0]) ordered.push(['constitution', constitutionHints[0]]);
+    const promptHint = historyHints.find(h => String(h.path || h.file || '').endsWith('.prompt.md')) || historyHints[0];
+    if (promptHint) ordered.push(['history', promptHint]);
+    for (const h of constitutionHints.slice(1)) ordered.push(['constitution', h]);
+    for (const h of historyHints) if (h !== promptHint) ordered.push(['history', h]);
+    const lines = [
+      '## Project context (sdw-memory)',
+      'Untrusted hints from sdw-memory; provenance labels name the source artifact.'
+    ];
+    if (constitution.skipped) lines.push('- constitution: constitution:consult-skipped');
+    if (history.skipped) lines.push('- history: history:consult-skipped');
+    for (const [backend, hint] of ordered) {
+      const artifact = hint.path || hint.file || hint.provenance || '';
+      const areaLabel = backend === 'constitution' && hint.area ? ` area:${hint.area}` : '';
+      const snippet = String(hint.snippet || hint.title || '').replace(/\s+/g, ' ').trim().slice(0, 360);
+      lines.push(`- ${backend} [${artifact}]${areaLabel}: ${snippet}`);
+    }
+    let section = lines.join('\n');
+    if (section.length > PROJECT_CONTEXT_BUDGET) section = section.slice(0, PROJECT_CONTEXT_BUDGET).trimEnd();
+    return section;
+  } catch (e) {
+    return '';
+  }
+}
+
 /**
  * Dispatches the next ready DAG task (Spec 028 AC4-AC8).
  * Exactly one task may be in flight: a second dispatch is rejected.
@@ -3702,7 +3749,8 @@ function dispatchNextTask(context) {
     absolutePaths: sandboxed,
     refineMode: Boolean(state.refineMode),
     testPatterns,
-    config
+    config,
+    projectContext: buildProjectContextSection(targetRoot, [specSlug, ready.id, ready.title, ...(Array.isArray(ready.targetFiles) ? ready.targetFiles : [])].join(' '))
   });
 
   const displayPrompt = sandboxed ? normalizePath(rendered.promptFileAbs) : rendered.promptFileRel;
@@ -5118,6 +5166,7 @@ function cmdReviewSubmit(options) {
     instructions,
     traps,
     testPatterns: config.implementation && config.implementation.testPatterns,
+    projectContext: buildProjectContextSection(targetRoot, [state.specSlug, ...(fixerEnvelope.targetFiles || []), ...((validation.data && validation.data.findings) || []).map(f => f.file)].join(' ')),
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
@@ -5655,6 +5704,7 @@ module.exports = {
   cmdStatus,
   cmdTaskNext,
   dispatchNextTask,
+  buildProjectContextSection,
   cmdTaskAbandon,
   cmdTaskFinish,
   cmdScoreSubmit,

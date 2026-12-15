@@ -12,6 +12,8 @@
  *   - backends/wsmemo.cjs  — ws-memo vault via memo CLI (read + write)
  *   - constitution         — Product Constitution router/area files (read-only,
  *                            parsed inline below; owned/written by sdw-project)
+ *   - history              — execution-history artifacts under `.sdw/state`
+ *                            (read-only, parsed inline below; written by sdw-run)
  * This file only routes between backends; the constitution source is the one
  * read-only exception and never writes.
  */
@@ -19,12 +21,13 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { createBackend } = require('./backends/base.cjs');
 const { memoDisabled, memoAvailable, resolveSkillDir, wsMemoStatus } = require('./backends/wsmemo.cjs');
 
 const KINDS = new Set(['trap', 'gap', 'pattern', 'error']);
-const CORE_MODULES = new Set(['fs', 'path', 'os', 'child_process', 'util']);
+const CORE_MODULES = new Set(['fs', 'path', 'os', 'child_process', 'util', 'crypto']);
 const QUERY_LIMIT_DEFAULT = 5;
 const QUERY_LIMIT_MAX = 20;
 
@@ -108,11 +111,12 @@ function backendsEnabled(root, requested) {
     'ws-memo': cfgFlag('wsMemo') && cfgFlag('ws-memo'),
     traps: cfgFlag('traps'),
     files: cfgFlag('files'),
-    constitution: cfgFlag('constitution')
+    constitution: cfgFlag('constitution'),
+    history: cfgFlag('history')
   };
   const want = requested === undefined ? 'auto' : String(requested).toLowerCase();
-  if (!['auto', 'ws-memo', 'traps', 'files', 'constitution', 'all'].includes(want)) {
-    return { error: `unknown backend "${requested}" (expected auto|ws-memo|traps|files|constitution|all)` };
+  if (!['auto', 'ws-memo', 'traps', 'files', 'constitution', 'history', 'all'].includes(want)) {
+    return { error: `unknown backend "${requested}" (expected auto|ws-memo|traps|files|constitution|history|all)` };
   }
   return { enabled, want };
 }
@@ -352,6 +356,182 @@ function queryConstitution(root, text, options = {}) {
   return { hints, skipped: false };
 }
 
+/* ---------------- execution-history backend (read-only) ----------------
+   Completed runs and fix rounds leave artifacts under `.sdw/state`:
+   dispatch prompts and evidence (`task-<id>.prompt.md` /
+   `task-<id>.evidence.json`), review-fix rounds
+   (`step-7-fix-round-<n>.prompt.md` / `.evidence.json`), run state
+   (`<runId>.state.json`), and legacy plain-text notes predating those
+   markers. Querying that surface by spec slug, task id, and touched
+   file returns what was asked (prompt) and decided (evidence) with
+   specSlug/taskId/path provenance, secrets redacted, excerpts bounded,
+   and identical content indexed once even under a second path.
+   A missing state directory degrades to a skipped consult, never an
+   error, so no caller blocks on history. */
+
+const HISTORY_SNIPPET_LEN = 1000;
+const HISTORY_MAX_FILE_BYTES = 256 * 1024;
+const HISTORY_MAX_FILES = 600;
+
+function redactHistorySecrets(text) {
+  let out = String(text || '');
+  out = out.replace(/("(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)"\s*:\s*")[^"]*(")/gi, '$1[redacted]$2');
+  out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
+  out = out.replace(/\bAuthorization\s*[:=]\s*[^\s,;"]+/gi, 'Authorization: [redacted]');
+  out = out.replace(/\b(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)\b(\s*[:=]\s*)([^\s,;"`\]]+)/gi, '$1$2[redacted]');
+  out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
+  out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+/g, '[redacted]');
+  return out;
+}
+
+function historyFileList(stateDir, qLower, keywords) {
+  const files = [];
+  const walk = (dir) => {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const entry of entries) {
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs);
+      else if (entry.isFile() && /\.(md|json|txt)$/i.test(entry.name)) files.push(abs);
+    }
+  };
+  walk(stateDir);
+  files.sort();
+  if (files.length <= HISTORY_MAX_FILES) return files;
+  const rootAbs = path.resolve(stateDir, '..', '..');
+  const ranked = files.map((abs) => {
+    const rel = norm(path.relative(rootAbs, abs)).toLowerCase();
+    const exact = qLower.length > 0 && rel.includes(qLower) ? 1 : 0;
+    const hits = keywords.reduce((n, k) => n + (rel.includes(k) ? 1 : 0), 0);
+    return { abs, exact, hits };
+  }).sort((a, b) => (b.exact - a.exact) || (b.hits - a.hits) || (a.abs < b.abs ? -1 : a.abs > b.abs ? 1 : 0));
+  return ranked.slice(0, HISTORY_MAX_FILES).map(r => r.abs).sort();
+}
+
+function parseHistoryRecord(rootAbs, abs, raw) {
+  const rel = norm(path.relative(rootAbs, abs));
+  const name = path.basename(abs);
+  const redacted = redactHistorySecrets(raw);
+  let data = null;
+  if (/\.json$/i.test(name)) {
+    try { const parsed = JSON.parse(raw); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed; } catch (e) { data = null; }
+  }
+  const parts = rel.split('/');
+  const underSlugRun = parts[0] === '.sdw' && parts[1] === 'state' && parts.length > 3;
+  const headerSlug = raw.match(/\*\*Specification Slug:\*\*\s*([^\s]+)/);
+  const specSlug = (underSlugRun ? parts[2] : '') || (data && typeof data.specSlug === 'string' ? data.specSlug : '')
+    || (headerSlug ? headerSlug[1] : '') || undefined;
+  const fileTask = name.match(/^task-(.+)\.(?:prompt\.md|evidence\.json)$/);
+  const headerTask = raw.match(/\*\*Task ID:\*\*\s*([^\s]+)/);
+  const taskId = (data && typeof data.taskId === 'string' ? data.taskId : '')
+    || (fileTask ? fileTask[1] : '') || (headerTask ? headerTask[1] : '') || undefined;
+  const stateFile = name.match(/^(.+)\.state\.json$/);
+  const runId = (data && typeof data.runId === 'string' ? data.runId : '')
+    || (underSlugRun ? parts[3] : '') || (stateFile ? stateFile[1] : '') || undefined;
+  let filesChanged = [];
+  if (data) {
+    const lists = [data.filesChanged, data.modifiedFiles];
+    if (data.steps && typeof data.steps === 'object') {
+      for (const step of Object.values(data.steps)) {
+        const tasks = step && step.tasks && typeof step.tasks === 'object' ? Object.values(step.tasks) : [];
+        for (const t of tasks) lists.push(t && t.filesChanged);
+      }
+    }
+    for (const list of lists) {
+      if (Array.isArray(list)) for (const f of list) if (typeof f === 'string' && f.trim()) filesChanged.push(norm(f.trim()));
+    }
+    filesChanged = [...new Set(filesChanged)];
+  }
+  const firstLine = redacted.split(/\r?\n/).map(l => l.trim()).find(Boolean) || name;
+  const structured = /^(task-.+\.(prompt\.md|evidence\.json)|step-7-fix-round-\d+\.(prompt\.md|evidence\.json)|.+\.state\.json)$/.test(name)
+    || Boolean(data && (data.taskId || data.runId));
+  return {
+    rel, name, redacted, specSlug, taskId, runId, filesChanged, structured,
+    title: firstLine.slice(0, 160),
+    hash: crypto.createHash('sha256').update(raw).digest('hex')
+  };
+}
+
+function historySnippet(redacted, qLower, keywords) {
+  const lower = redacted.toLowerCase();
+  let idx = qLower.length > 0 ? lower.indexOf(qLower) : -1;
+  if (idx < 0) {
+    for (const k of keywords) { idx = lower.indexOf(k); if (idx >= 0) break; }
+  }
+  if (idx < 0) idx = 0;
+  const start = Math.max(0, idx - 160);
+  return redacted.slice(start, start + HISTORY_SNIPPET_LEN).trim().slice(0, HISTORY_SNIPPET_LEN);
+}
+
+function queryHistory(root, text, options = {}) {
+  const limit = Math.max(parseInt(options.limit, 10) || QUERY_LIMIT_DEFAULT, 1);
+  const rootAbs = path.resolve(root);
+  const skipped = { hints: [], skipped: true };
+  const stateDir = path.join(rootAbs, '.sdw', 'state');
+  try {
+    if (!fs.statSync(stateDir).isDirectory()) return skipped;
+  } catch (e) { return skipped; }
+  const qLower = String(text || '').trim().toLowerCase();
+  const keywords = [...new Set(keywordsOf(text))];
+  const files = historyFileList(stateDir, qLower, keywords);
+  if (files.length === 0) return skipped;
+  const records = [];
+  for (const abs of files) {
+    let raw;
+    try {
+      if (fs.statSync(abs).size > HISTORY_MAX_FILE_BYTES) continue;
+      raw = fs.readFileSync(abs, 'utf8');
+    } catch (e) { continue; }
+    if (raw.indexOf('\0') !== -1) continue;
+    records.push(parseHistoryRecord(rootAbs, abs, raw));
+  }
+  if (records.length === 0) return skipped;
+  // Identical content re-indexed under a second path stays one record:
+  // prefer the structured artifact (prompt/evidence/state) over a copy,
+  // then the lexicographically first path, deterministically.
+  const byHash = new Map();
+  const winners = [...records].sort((a, b) =>
+    ((b.structured ? 1 : 0) - (a.structured ? 1 : 0)) || (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+  for (const rec of winners) if (!byHash.has(rec.hash)) byHash.set(rec.hash, rec);
+  const scored = [];
+  for (const rec of byHash.values()) {
+    const lowerContent = rec.redacted.toLowerCase();
+    const lowerRel = rec.rel.toLowerCase();
+    const slugLower = String(rec.specSlug || '').toLowerCase();
+    const taskLower = String(rec.taskId || '').toLowerCase();
+    const filesLower = rec.filesChanged.join(' ').toLowerCase();
+    let score = 0;
+    if (qLower.length > 0 && lowerContent.includes(qLower)) score += 100;
+    if (qLower.length > 0 && lowerRel.includes(qLower)) score += 80;
+    if (qLower.length > 0 && (slugLower === qLower || taskLower === qLower)) score += 60;
+    for (const k of keywords) {
+      if (lowerContent.includes(k)) score += 10;
+      if (lowerRel.includes(k) || slugLower.includes(k) || taskLower.includes(k) || filesLower.includes(k)) score += 5;
+    }
+    if (score === 0) continue;
+    if (rec.structured) score += 15;
+    scored.push({ rec, score });
+  }
+  scored.sort((a, b) => (b.score - a.score) || (a.rec.rel < b.rec.rel ? -1 : a.rec.rel > b.rec.rel ? 1 : 0));
+  const hints = scored.slice(0, limit).map(({ rec }) => {
+    const hint = {
+      source: 'history',
+      path: rec.rel,
+      file: rec.rel,
+      provenance: rec.rel,
+      title: rec.title,
+      snippet: historySnippet(rec.redacted, qLower, keywords)
+    };
+    if (rec.specSlug) hint.specSlug = rec.specSlug;
+    if (rec.taskId) hint.taskId = rec.taskId;
+    if (rec.runId) hint.runId = rec.runId;
+    if (rec.filesChanged.length > 0) hint.filesChanged = rec.filesChanged;
+    return hint;
+  });
+  return { hints, skipped: false };
+}
+
 /* Canonical per-backend consultation. Each section reports { hints, skipped }
    independently. `options.backends` accepts a subset like ['traps', 'files']
    to skip the vault. This is the single entry every skill must use instead
@@ -361,12 +541,13 @@ function consultMemory(root, text, options = {}) {
   const kind = kindOf(options);
   const only = Array.isArray(options.backends) ? options.backends.map(s => String(s).toLowerCase()) : null;
   const cfg = backendsEnabled(root, undefined);
-  const cfgEnabled = cfg.error ? { 'ws-memo': true, traps: true, files: true, constitution: true } : cfg.enabled;
+  const cfgEnabled = cfg.error ? { 'ws-memo': true, traps: true, files: true, constitution: true, history: true } : cfg.enabled;
   const out = {
     traps: { hints: [], skipped: true },
     files: { hints: [], skipped: true },
     vault: { hints: [], skipped: true },
-    constitution: { hints: [], skipped: true }
+    constitution: { hints: [], skipped: true },
+    history: { hints: [], skipped: true }
   };
   const wants = (...names) => !only || names.some(n => only.includes(n));
   const vaultUp = !memoDisabled() && memoAvailable();
@@ -404,6 +585,13 @@ function consultMemory(root, text, options = {}) {
       out.constitution = { hints: [], skipped: true };
     }
   }
+  if (wants('history') && cfgEnabled.history) {
+    try {
+      out.history = queryHistory(root, text, { limit });
+    } catch (e) {
+      out.history = { hints: [], skipped: true };
+    }
+  }
   void kind;
   return out;
 }
@@ -411,19 +599,20 @@ function consultMemory(root, text, options = {}) {
 function queryMemory(root, text, options = {}) {
   const limit = capLimit(options.limit);
   const backendOpt = options.backend === undefined ? 'auto' : String(options.backend).toLowerCase();
-  if (!['auto', 'ws-memo', 'traps', 'files', 'constitution', 'all'].includes(backendOpt)) {
-    return { error: `unknown backend "${options.backend}" (expected auto|ws-memo|traps|files|constitution|all)` };
+  if (!['auto', 'ws-memo', 'traps', 'files', 'constitution', 'history', 'all'].includes(backendOpt)) {
+    return { error: `unknown backend "${options.backend}" (expected auto|ws-memo|traps|files|constitution|history|all)` };
   }
   const cfg = backendsEnabled(root, backendOpt);
   if (cfg.error) return { error: cfg.error };
   const only = backendOpt === 'auto' || backendOpt === 'all' ? undefined : [backendOpt];
   const c = consultMemory(root, text, { kind: kindOf(options), limit, backends: only });
-  const hints = [...c.traps.hints, ...c.files.hints, ...c.vault.hints, ...((c.constitution && c.constitution.hints) || [])].slice(0, limit);
+  const hints = [...c.traps.hints, ...c.files.hints, ...c.vault.hints, ...((c.constitution && c.constitution.hints) || []), ...((c.history && c.history.hints) || [])].slice(0, limit);
   const sources = [
     c.traps.hints.length > 0 ? `memory-traps:${c.traps.hints.length} hints` : 'memory-traps:consult-skipped',
     c.files.hints.length > 0 ? `memory-files:${c.files.hints.length} hints` : 'memory-files:consult-skipped',
     c.vault.skipped ? 'spec-memo:consult-skipped' : `spec-memo:${c.vault.hints.length} hints`,
-    !c.constitution || c.constitution.skipped ? 'constitution:consult-skipped' : `constitution:${c.constitution.hints.length} hints`
+    !c.constitution || c.constitution.skipped ? 'constitution:consult-skipped' : `constitution:${c.constitution.hints.length} hints`,
+    !c.history || c.history.skipped ? 'history:consult-skipped' : `history:${c.history.hints.length} hints`
   ];
   return { hints, sources };
 }
@@ -441,10 +630,10 @@ function queryTraps(rootOrOptions = {}, maybeSlug = '') {
     if (rootOrOptions.limit) limit = rootOrOptions.limit;
   }
   const queryText = slug || '';
-  const c = consultMemory(root, queryText, { kind: 'trap', limit });
+  const c = consultMemory(root, queryText, { kind: 'trap', limit, backends: ['traps', 'files', 'vault'] });
   let hints = [...(c.traps.hints || []), ...(c.files.hints || []), ...(c.vault.hints || [])];
   if (hints.length === 0 && queryText) {
-    const fallback = consultMemory(root, '', { kind: 'trap', limit });
+    const fallback = consultMemory(root, '', { kind: 'trap', limit, backends: ['traps', 'files', 'vault'] });
     hints = [...(fallback.traps.hints || []), ...(fallback.files.hints || []), ...(fallback.vault.hints || [])];
   }
   return hints.slice(0, limit).map(h => ({
@@ -648,7 +837,7 @@ function main() {
     console.log(`sdw-memory — central product knowledge wrapper (trap|gap|pattern|error)
 Backends live in scripts/backends/ (contract: backends/base.cjs). Default backend auto prefers the ws-memo vault, falling back to the local traps file.
 Usage:
-  node sdw_memory.cjs query "<text>" [--kind <kind>] [--backend auto|ws-memo|traps|files|constitution|all] [--limit N] [--json]
+  node sdw_memory.cjs query "<text>" [--kind <kind>] [--backend auto|ws-memo|traps|files|constitution|history|all] [--limit N] [--json]
   node sdw_memory.cjs record --kind <kind> --title "..." --avoid "..." --action "..." [--slug S] [--tags a,b] [--paths f] [--layer L] [--severity S] [--backend ...] [--json]
   node sdw_memory.cjs consolidate [--backend traps] [--dry-run] [--json]
   node sdw_memory.cjs classify "<text>" [--json]
@@ -708,7 +897,7 @@ Usage:
 module.exports = {
   findProjectRoot, keywordsOf, slugOf, memoAvailable, memoDisabled,
   resolveSkillDir, wsMemoStatus, trapsPathFor: require('./backends/traps.cjs').trapsPathFor,
-  consultMemory, queryMemory, queryTraps, queryConstitution, recordMemory, recordTrap, loadMemoryConfig, backendsEnabled,
+  consultMemory, queryMemory, queryTraps, queryConstitution, queryHistory, redactHistorySecrets, recordMemory, recordTrap, loadMemoryConfig, backendsEnabled,
   classifyMemory, consolidateMemory, cmdDoctor
 };
 

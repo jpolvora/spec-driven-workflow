@@ -520,6 +520,11 @@ function buildFixerPrompt(options = {}) {
 
   pushTraps(lines, traps, '## Project Memory Traps (sdw-memory)');
 
+  if (options.projectContext) {
+    lines.push(String(options.projectContext).trim());
+    lines.push('');
+  }
+
   lines.push('## Findings to Remediate');
   findings.forEach(f => {
     lines.push(`### [${f.id}] ${f.defectClass} (Severity: ${f.severity})`);
