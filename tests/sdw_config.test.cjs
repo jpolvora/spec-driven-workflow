@@ -544,6 +544,440 @@ test('00106 AC1/AC3: sync adds absent scoreMin as exactly 9 and never overwrites
   }
 });
 
+// ---------------------------------------------------------------------------
+// 00156-sdw-config-init-optional-autoload-hint-p (split-a of parent 00154):
+// read-only discovery + consent half. TDD-red: autoload-plan, the init hint,
+// and the skill placement flow do not exist yet, so every test below must
+// fail until the implementation lands. Contract pinned for the implementer:
+//   CLI: node skills/sdw-config/scripts/sdw_config.cjs autoload-plan
+//        --root <dir> [--json] [--skills-root <dir>]
+//   JSON shape: { success, root, skillsRoot, skillsMode, snippet,
+//                 candidates: [{ path, exists, alreadyConfigured, lineNumbers }],
+//                 duplicateWarning, recommendation }
+//   alreadyConfigured is exactly one of 'marker' | 'semantic' | 'none'.
+//   Snippet renders <!-- sdw-autoload:start -->...<!-- sdw-autoload:end -->
+//   with @<skillsRoot>/sdw-router/SKILL.md for the resolved topology.
+//   Plan handler exported for tests (e.g. cmdAutoloadPlan).
+// Named consumer/producer outside the spec's own files: the consumer
+// harness loading the instruction file at session start, and this repo's own
+// AGENTS.md sections 5-6 shape (semantic, non-marker router + rules refs)
+// used as the legacy semantic fixture below.
+// ---------------------------------------------------------------------------
+
+const { spawnSync: spawnSync00156 } = require('node:child_process');
+
+const SDW_CONFIG_CLI_00156 = path.join(__dirname, '..', 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+const AUTOLOAD_HINT_00156 = 'Optional: run autoload-plan to route skills at session start (skippable).';
+const INSTRUCTION_CANDIDATES_00156 = [
+  'AGENTS.md',
+  path.join('.agents', 'AGENTS.md'),
+  'CLAUDE.md',
+  '.cursorrules',
+  '.windsurfrules',
+  'GEMINI.md',
+  path.join('.github', 'muse-instructions.md')
+];
+
+function runCli00156(args, extraEnv) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  if (extraEnv) Object.assign(env, extraEnv);
+  const res = spawnSync00156(process.execPath, [SDW_CONFIG_CLI_00156, ...args], { encoding: 'utf8', env });
+  assert.equal(res.error || null, null, `plan subprocess spawned cleanly: ${res.error}`);
+  return { code: res.status, stdout: res.stdout || '', stderr: res.stderr || '' };
+}
+
+// Drives the not-yet-implemented plan through the CLI contract above.
+// Red now: the subcommand is unknown so this exits 1 with no JSON.
+function runPlan00156(root, extraEnv, extraArgs) {
+  const res = runCli00156(['autoload-plan', '--root', root, '--json', ...(extraArgs || [])], extraEnv);
+  assert.equal(res.code, 0, `autoload-plan exits 0; stderr: ${res.stderr}`);
+  return JSON.parse(res.stdout);
+}
+
+function captureConsole00156(fn) {
+  const lines = [];
+  const origLog = console.log;
+  const origErr = console.error;
+  console.log = (...a) => { lines.push(a.join(' ')); };
+  console.error = (...a) => { lines.push(a.join(' ')); };
+  try {
+    const code = fn();
+    return { code, output: lines.join('\n') };
+  } finally {
+    console.log = origLog;
+    console.error = origErr;
+  }
+}
+
+function snapshotTree00156(root) {
+  const entries = [];
+  const walk = (dir) => {
+    for (const name of fs.readdirSync(dir)) {
+      const full = path.join(dir, name);
+      const st = fs.statSync(full);
+      if (st.isDirectory()) { walk(full); continue; }
+      entries.push({
+        rel: path.relative(root, full),
+        content: fs.readFileSync(full, 'utf8'),
+        mtimeMs: st.mtimeMs
+      });
+    }
+  };
+  walk(root);
+  entries.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+  return entries;
+}
+
+function listFiles00156(root) {
+  return snapshotTree00156(root).map((e) => e.rel);
+}
+
+// Minimal valid skills fixture so resolveSkillsRoot reports a deterministic
+// local mode for the consumer root under test.
+function makeLocalSkills00156(root) {
+  for (const skill of ['sdw-router', 'sdw-rules']) {
+    const dir = path.join(root, '.agents', 'skills', skill);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'SKILL.md'), `# ${skill}\n`, 'utf8');
+  }
+  return path.join(root, '.agents', 'skills');
+}
+
+// Legacy semantic shape mirroring this repo's AGENTS.md sections 5-6: a
+// human-written, non-marker reference to the rules + router references.
+// Must be detected as already configured, never rewritten.
+const SEMANTIC_FIXTURE_00156 = `# Fixture harness instructions
+
+## 5. Rules
+
+Load \`skills/sdw-rules/SKILL.md\` plus \`interaction_modes.md\` before changing anything.
+
+## 6. Router
+
+Inspect and apply \`skills/sdw-router/SKILL.md\` for dispatch.
+`;
+
+const MARKER_FIXTURE_00156 = `# Fixture harness instructions
+
+<!-- sdw-autoload:start -->
+@.agents/skills/sdw-router/SKILL.md
+<!-- sdw-autoload:end -->
+`;
+
+test('00156 AC1: init in an empty directory prints the optional autoload hint and creates no instruction file', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-init-hint-'));
+  try {
+    const { code, output } = captureConsole00156(() => sdwConfig.cmdInit({ root: tmpDir }));
+    assert.equal(code, 0, 'cmdInit succeeds');
+    assert.ok(output.includes(AUTOLOAD_HINT_00156),
+      `init prints exactly "${AUTOLOAD_HINT_00156}" when no candidate references sdw-router;\n got:\n${output}`);
+    assert.equal(output.split(AUTOLOAD_HINT_00156).length - 1, 1, 'hint is printed exactly once');
+    for (const candidate of INSTRUCTION_CANDIDATES_00156) {
+      assert.ok(!fs.existsSync(path.join(tmpDir, candidate)), `init creates no ${candidate}`);
+    }
+    const rulesHits = [];
+    const walk = (dir) => {
+      for (const name of fs.readdirSync(dir)) {
+        const full = path.join(dir, name);
+        if (fs.statSync(full).isDirectory()) { walk(full); continue; }
+        if (name.endsWith('.mdc')) rulesHits.push(full);
+      }
+    };
+    walk(tmpDir);
+    assert.deepEqual(rulesHits, [], 'init creates no .cursor/rules/*.mdc file');
+    assert.ok(fs.existsSync(path.join(tmpDir, '.sdw', 'config.json')), 'init still scaffolds .sdw/config.json');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 AC1: init in a project whose candidate already references sdw-router omits the hint and touches nothing', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-init-silent-'));
+  try {
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, `${SEMANTIC_FIXTURE_00156}\n`, 'utf8');
+    const before = { content: fs.readFileSync(agentsPath, 'utf8'), mtimeMs: fs.statSync(agentsPath).mtimeMs };
+    const { code, output } = captureConsole00156(() => sdwConfig.cmdInit({ root: tmpDir }));
+    assert.equal(code, 0, 'cmdInit succeeds');
+    assert.ok(!output.includes(AUTOLOAD_HINT_00156),
+      `init omits the optional hint when a candidate references sdw-router;\n got:\n${output}`);
+    assert.equal(fs.readFileSync(agentsPath, 'utf8'), before.content, 'init does not modify the referencing candidate');
+    assert.equal(fs.statSync(agentsPath).mtimeMs, before.mtimeMs, 'init does not touch the referencing candidate mtime');
+    for (const candidate of INSTRUCTION_CANDIDATES_00156.filter((c) => c !== 'AGENTS.md')) {
+      assert.ok(!fs.existsSync(path.join(tmpDir, candidate)), `init creates no ${candidate}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 AC2: autoload-plan with no candidates reports all none with a local rendered snippet and writes nothing', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-plan-none-'));
+  try {
+    const skillsRoot = makeLocalSkills00156(tmpDir);
+    const before = snapshotTree00156(tmpDir);
+    const plan = runPlan00156(tmpDir);
+    assert.equal(plan.skillsRoot, skillsRoot.replace(/\\/g, '/'), 'plan reports the resolved skills root');
+    assert.equal(plan.skillsMode, 'local', 'plan reports the exact local mode fallback');
+    assert.ok(plan.snippet.includes('<!-- sdw-autoload:start -->'), 'snippet opens with the marker');
+    assert.ok(plan.snippet.includes('<!-- sdw-autoload:end -->'), 'snippet closes with the marker');
+    assert.ok(plan.snippet.includes(`@${plan.skillsRoot}/sdw-router/SKILL.md`),
+      `snippet renders the router path for the resolved root; got:\n${plan.snippet}`);
+    assert.ok(Array.isArray(plan.candidates) && plan.candidates.length > 0, 'plan lists candidates');
+    const byPath = Object.fromEntries(plan.candidates.map((c) => [c.path, c]));
+    assert.ok(byPath['AGENTS.md'], 'plan lists root AGENTS.md');
+    assert.ok(byPath['CLAUDE.md'], 'plan lists CLAUDE.md');
+    for (const candidate of plan.candidates) {
+      assert.equal(candidate.exists, false, `${candidate.path} does not exist`);
+      assert.equal(candidate.alreadyConfigured, 'none',
+        `${candidate.path} reports exactly 'none', not a vague non-match`);
+      assert.deepEqual(candidate.lineNumbers, [], `${candidate.path} has no matching lines`);
+    }
+    assert.equal(plan.duplicateWarning, false, 'no duplicate warning with zero references');
+    const recFile = plan.recommendation && (plan.recommendation.file || plan.recommendation.path);
+    assert.ok(recFile && /AGENTS\.md$/.test(recFile),
+      `plan recommends root AGENTS.md when no candidate exists; got ${JSON.stringify(plan.recommendation)}`);
+    assert.deepEqual(snapshotTree00156(tmpDir), before, 'plan writes no file (contents and mtimes unchanged)');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 AC2: autoload-plan reports a stable shape across repeated runs', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-plan-stable-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const first = runPlan00156(tmpDir);
+    const second = runPlan00156(tmpDir);
+    assert.deepEqual(second, first, 'plan output is byte-stable across runs (deterministic skill input)');
+    assert.ok('skillsRoot' in first, 'shape carries skillsRoot');
+    assert.ok('skillsMode' in first, 'shape carries skillsMode');
+    assert.ok('snippet' in first, 'shape carries snippet');
+    assert.ok('candidates' in first, 'shape carries candidates');
+    for (const candidate of first.candidates) {
+      assert.ok('path' in candidate && 'exists' in candidate && 'alreadyConfigured' in candidate && 'lineNumbers' in candidate,
+        `candidate keeps the stable per-candidate fields; got ${JSON.stringify(candidate)}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 AC3: autoload-plan reports a marker block as marker and proposes no second block', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-plan-marker-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), MARKER_FIXTURE_00156, 'utf8');
+    const before = snapshotTree00156(tmpDir);
+    const plan = runPlan00156(tmpDir);
+    const agents = plan.candidates.find((c) => c.path === 'AGENTS.md');
+    assert.ok(agents, 'plan lists AGENTS.md');
+    assert.equal(agents.exists, true, 'AGENTS.md exists');
+    assert.equal(agents.alreadyConfigured, 'marker', 'marker block reports exactly marker');
+    assert.ok(agents.lineNumbers.length > 0, 'marker reports matching line numbers');
+    assert.equal(plan.recommendation, null, 'no placement recommendation when already configured');
+    for (const candidate of plan.candidates) {
+      assert.ok(!candidate.proposeWrite && !candidate.write,
+        `${candidate.path} carries no write proposal flag`);
+    }
+    assert.deepEqual(snapshotTree00156(tmpDir), before, 'plan leaves the marker file alone');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 AC3: autoload-plan reports semantic-only references as semantic with line numbers and never edits them', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-plan-semantic-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, SEMANTIC_FIXTURE_00156, 'utf8');
+    const lines = SEMANTIC_FIXTURE_00156.split('\n');
+    const before = snapshotTree00156(tmpDir);
+    const plan = runPlan00156(tmpDir);
+    const agents = plan.candidates.find((c) => c.path === 'AGENTS.md');
+    assert.ok(agents, 'plan lists AGENTS.md');
+    assert.equal(agents.alreadyConfigured, 'semantic',
+      'repo AGENTS.md sections 5-6 shape reports exactly semantic, never none');
+    assert.ok(agents.lineNumbers.length > 0, 'semantic reports matching line numbers');
+    for (const lineNo of agents.lineNumbers) {
+      const reported = lines[lineNo - 1];
+      assert.ok(reported !== undefined && /sdw-(router|rules)\/SKILL\.md/.test(reported),
+        `line number ${lineNo} is 1-based and lands on a router/rules reference`);
+    }
+    assert.equal(plan.recommendation, null, 'no second block proposed for a semantic file');
+    assert.deepEqual(snapshotTree00156(tmpDir), before,
+      'plan changes neither fixture contents nor mtimes');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 AC2: autoload-plan in hybrid mode renders the ~/.agents/skills snippet path', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-plan-hybrid-'));
+  const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fakehome-'));
+  try {
+    const globalSkills = path.join(fakeHome, '.agents', 'skills');
+    for (const skill of ['sdw-router', 'sdw-rules']) {
+      const dir = path.join(globalSkills, skill);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'SKILL.md'), `# ${skill}\n`, 'utf8');
+    }
+    const plan = runPlan00156(tmpDir, { HOME: fakeHome, SDW_SKILLS_ROOT: globalSkills });
+    assert.equal(plan.skillsMode, 'global', 'plan reports the exact global mode fallback');
+    assert.ok(plan.snippet.includes('~/.agents/skills/'),
+      `hybrid snippet uses the ~/.agents/skills path; got:\n${plan.snippet}`);
+    assert.ok(plan.snippet.includes('sdw-router/SKILL.md'),
+      `hybrid snippet names the router skill; got:\n${plan.snippet}`);
+    for (const candidate of plan.candidates) {
+      assert.equal(candidate.alreadyConfigured, 'none', `${candidate.path} is none in the empty project`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(fakeHome, { recursive: true, force: true });
+  }
+});
+
+test('00156 AC2/AC3: autoload-plan warns on duplicate references across files with a single recommendation', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-plan-dupe-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), MARKER_FIXTURE_00156, 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'CLAUDE.md'), `${SEMANTIC_FIXTURE_00156}\n`, 'utf8');
+    const before = snapshotTree00156(tmpDir);
+    const plan = runPlan00156(tmpDir);
+    const agents = plan.candidates.find((c) => c.path === 'AGENTS.md');
+    const claude = plan.candidates.find((c) => c.path === 'CLAUDE.md');
+    assert.equal(agents && agents.alreadyConfigured, 'marker', 'AGENTS.md reports exactly marker');
+    assert.equal(claude && claude.alreadyConfigured, 'semantic', 'CLAUDE.md reports exactly semantic');
+    assert.equal(plan.duplicateWarning, true, 'duplicate-across-files warning is exactly true');
+    const recFile = plan.recommendation && (plan.recommendation.file || plan.recommendation.path);
+    assert.ok(typeof recFile === 'string' && recFile.length > 0,
+      `exactly one primary file is recommended; got ${JSON.stringify(plan.recommendation)}`);
+    assert.deepEqual(snapshotTree00156(tmpDir), before, 'duplicate scan writes nothing');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 AC4: sdw-config skill text runs the ranked placement conversation and gates writes on explicit confirmation', () => {
+  const skillPath = path.join(__dirname, '..', 'skills', 'sdw-config', 'SKILL.md');
+  const text = fs.readFileSync(skillPath, 'utf8');
+  assert.ok(text.includes('autoload-plan'), 'skill documents the autoload-plan subcommand');
+  assert.ok(text.includes('already configured'), 'skill reports the already-configured state with its path');
+  assert.ok(/rank/i.test(text), 'skill ranks placement options instead of picking silently');
+  assert.ok(/recommend/i.test(text), 'skill states one recommendation with evidence-based reasons');
+  assert.ok(/confirm/i.test(text), 'skill requires explicit user confirmation');
+  assert.ok(text.includes('file') && text.includes('position'),
+    'skill binds confirmation to the exact file and position');
+  assert.ok(/apply-here|apply-elsewhere|skip/i.test(text),
+    'skill offers apply-here, apply-elsewhere, or skip before any write');
+  assert.ok(text.includes('sdw-router doctor'), 'skill names the post-apply sdw-router doctor verification');
+  assert.ok(/unverified/i.test(text), 'skill reports partial verification results as unverified, not success');
+});
+
+test('00156 AC2 negative: autoload-plan fails closed when the snippet store cannot be read', () => {
+  const entry = Object.entries(sdwConfig).find(([name]) => /autoload.?plan/i.test(name));
+  assert.ok(entry, 'sdw_config.cjs exports an autoload-plan handler for tests (e.g. cmdAutoloadPlan)');
+  const handler = entry[1];
+  assert.equal(typeof handler, 'function', 'the exported plan handler is callable');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-plan-failclosed-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const origRead = fs.readFileSync;
+    const origExists = fs.existsSync;
+    const isSnippetStore = (p) => typeof p === 'string' && /autoload|snippet/i.test(p);
+    fs.readFileSync = function (p, ...rest) {
+      if (isSnippetStore(p)) {
+        const err = new Error(`ENOENT: no such file or directory, open '${p}'`);
+        err.code = 'ENOENT';
+        throw err;
+      }
+      return origRead.call(this, p, ...rest);
+    };
+    fs.existsSync = function (p) {
+      if (isSnippetStore(p)) return false;
+      return origExists.call(this, p);
+    };
+    const origExit = process.exit;
+    let exitCode = null;
+    process.exit = (code) => { exitCode = code; throw new Error(`__exit__${code}`); };
+    let captured = '';
+    const origLog = console.log;
+    const origErr = console.error;
+    console.log = (...a) => { captured += `${a.join(' ')}\n`; };
+    console.error = (...a) => { captured += `${a.join(' ')}\n`; };
+    let threw = null;
+    let result;
+    try {
+      result = handler({ root: tmpDir, json: true });
+      if (result && typeof result.then === 'function') {
+        assert.fail('async plan handler must be awaited by the test harness; handler returned a promise');
+      }
+    } catch (err) {
+      threw = err;
+    } finally {
+      fs.readFileSync = origRead;
+      fs.existsSync = origExists;
+      process.exit = origExit;
+      console.log = origLog;
+      console.error = origErr;
+    }
+    const failedClosed = threw !== null
+      || exitCode !== null && exitCode !== 0
+      || (typeof result === 'number' && result !== 0)
+      || (result && typeof result === 'object' && result.success === false);
+    assert.ok(failedClosed, 'missing snippet store fails closed (throw, non-zero exit, or success:false)');
+    if (threw && !/^__exit__/.test(threw.message)) {
+      assert.ok(/autoload|snippet|template|missing|fail.?closed|ENOENT/i.test(threw.message),
+        `failure names the snippet store, not a generic crash; got: ${threw.message}`);
+    }
+    assert.ok(!captured.includes('<!-- sdw-autoload:start -->'),
+      'fail-closed renders no partial or empty block');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 AC1-AC3 sequence: repeated plan/init attempts, legacy record, and read-only input stay zero-write', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-plan-seq-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const skillsAndDirs = snapshotTree00156(tmpDir);
+    // Attempt 1: empty project plans all none and writes nothing.
+    const first = runPlan00156(tmpDir);
+    assert.ok(first.candidates.every((c) => c.alreadyConfigured === 'none'),
+      'first attempt on the empty project is all none');
+    assert.deepEqual(snapshotTree00156(tmpDir), skillsAndDirs, 'first plan writes nothing');
+    // Legacy record predating any marker: manual consumer_agents_setup.md-era
+    // block with a router path and routing summary, no marker comments.
+    const legacy = '# Project instructions\n\nLoad @.agents/skills/sdw-router/SKILL.md at session start.\n\nRouting protocol: apply sdw-rules before dispatching anything.\n';
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, legacy, 'utf8');
+    fs.chmodSync(agentsPath, 0o444);
+    const legacyState = { content: fs.readFileSync(agentsPath, 'utf8'), mtimeMs: fs.statSync(agentsPath).mtimeMs };
+    // Attempt 2 (distinct input): legacy semantic detected on a read-only file.
+    const second = runPlan00156(tmpDir);
+    const agents = second.candidates.find((c) => c.path === 'AGENTS.md');
+    assert.equal(agents && agents.alreadyConfigured, 'semantic', 'legacy manual block reports exactly semantic');
+    assert.equal(fs.readFileSync(agentsPath, 'utf8'), legacyState.content, 'read-only legacy file content unchanged');
+    assert.equal(fs.statSync(agentsPath).mtimeMs, legacyState.mtimeMs, 'read-only legacy file mtime unchanged');
+    // Failure-after-completion: init after a successful plan still omits the
+    // hint (candidate references the router) and never edits the candidate.
+    const { code, output } = captureConsole00156(() => sdwConfig.cmdInit({ root: tmpDir }));
+    assert.equal(code, 0, 'init succeeds after plans');
+    assert.ok(!output.includes(AUTOLOAD_HINT_00156), 'init omits the hint once the router is referenced');
+    assert.equal(fs.readFileSync(agentsPath, 'utf8'), legacy, 'init leaves the legacy candidate byte-identical');
+    // Attempt 3: plan after init matches attempt 2 exactly.
+    const third = runPlan00156(tmpDir);
+    assert.deepEqual(third, second, 'plan stays stable across an interleaved init');
+  } finally {
+    try { fs.chmodSync(path.join(tmpDir, 'AGENTS.md'), 0o644); } catch (err) { /* already cleaned */ }
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('00106 AC4: repository .sdw/config.json sets scoreMin to exactly 9 (named consumers resolve exactly 9)', () => {
   const repoRoot = path.join(__dirname, '..');
   const config = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
@@ -554,3 +988,130 @@ test('00106 AC4: repository .sdw/config.json sets scoreMin to exactly 9 (named c
   assert.equal(sdwConfig.loadConfig(repoRoot).scoreMin, 9, 'sdw-config loadConfig resolves the repository config to exactly 9');
   assert.equal(sdwRun.loadProjectConfig(repoRoot, {}).scoreMin, 9, 'sdw-run loadProjectConfig resolves the repository config to exactly 9');
 });
+
+// ---------------------------------------------------------------------------
+// Step-7 fix round 1 regression tests (spec 00156 review CR-001, CR-002).
+// Add-only: existing assertions above are untouched.
+// ---------------------------------------------------------------------------
+
+test('00156 fix CR-001: root candidate beats nested .agents variant without harness evidence', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-rank1-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, '.agents', 'AGENTS.md'), '# nested\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'CLAUDE.md'), '# root\n', 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const recFile = plan.recommendation && (plan.recommendation.file || plan.recommendation.path);
+    assert.equal(recFile, 'CLAUDE.md', 'root CLAUDE.md beats nested .agents/AGENTS.md');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-001: root .cursorrules beats nested .cursor/rules/*.mdc', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-rank2-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.mkdirSync(path.join(tmpDir, '.cursor', 'rules'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, '.cursor', 'rules', 'x.mdc'), '# nested\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, '.cursorrules'), '# root\n', 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const recFile = plan.recommendation && (plan.recommendation.file || plan.recommendation.path);
+    assert.equal(recFile, '.cursorrules', 'root .cursorrules beats nested .cursor/rules/x.mdc');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-001: .claude/ evidence ranks CLAUDE.md over root AGENTS.md', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-rank3-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.mkdirSync(path.join(tmpDir, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# agents\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'CLAUDE.md'), '# claude\n', 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const recFile = plan.recommendation && (plan.recommendation.file || plan.recommendation.path);
+    assert.equal(recFile, 'CLAUDE.md', '.claude/ evidence selects CLAUDE.md as the harness match');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-001: duplicate primary follows the same ranked order', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-rank4-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.mkdirSync(path.join(tmpDir, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), MARKER_FIXTURE_00156, 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'CLAUDE.md'), `${SEMANTIC_FIXTURE_00156}\n`, 'utf8');
+    const plan = runPlan00156(tmpDir);
+    assert.equal(plan.duplicateWarning, true, 'duplicate warning still raised');
+    const recFile = plan.recommendation && (plan.recommendation.file || plan.recommendation.path);
+    assert.equal(recFile, 'CLAUDE.md', 'duplicate primary is the ranked harness match, not list order');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-002: lone start marker without an end line is not marker', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-mark1-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# x\n<!-- sdw-autoload:start -->\nno end marker\n', 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const agents = plan.candidates.find((c) => c.path === 'AGENTS.md');
+    assert.equal(agents.alreadyConfigured, 'none', 'lone start marker falls through to none');
+    assert.deepEqual(agents.lineNumbers, [], 'lone start marker reports no matching lines');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-002: prose containing sdw-autoload:started is not marker', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-mark2-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# x\nthe sdw-autoload:started flag is unrelated\n', 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const agents = plan.candidates.find((c) => c.path === 'AGENTS.md');
+    assert.equal(agents.alreadyConfigured, 'none', 'prose substring falls through to none');
+    assert.deepEqual(agents.lineNumbers, [], 'prose substring reports no matching lines');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-002: lone end marker and reversed end-before-start are not marker', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-mark3-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, '# x\n<!-- sdw-autoload:end -->\nno start marker\n', 'utf8');
+    let plan = runPlan00156(tmpDir);
+    assert.equal(plan.candidates.find((c) => c.path === 'AGENTS.md').alreadyConfigured, 'none',
+      'lone end marker falls through to none');
+    fs.writeFileSync(agentsPath, '# x\n<!-- sdw-autoload:end -->\n<!-- sdw-autoload:start -->\n', 'utf8');
+    plan = runPlan00156(tmpDir);
+    assert.equal(plan.candidates.find((c) => c.path === 'AGENTS.md').alreadyConfigured, 'none',
+      'end-before-start without a later end is not a paired block');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-002: genuine indented marker block still reports marker with line numbers', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-mark4-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const content = '# x\n  <!-- sdw-autoload:start -->\n@.agents/skills/sdw-router/SKILL.md\n  <!-- sdw-autoload:end -->\n';
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), content, 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const agents = plan.candidates.find((c) => c.path === 'AGENTS.md');
+    assert.equal(agents.alreadyConfigured, 'marker', 'indented paired block still reports marker');
+    assert.deepEqual(agents.lineNumbers, [2, 4], 'marker reports the 1-based start and end lines');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+

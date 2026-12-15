@@ -4,10 +4,9 @@ slug: 00154-sdw-config-optional-harness-autoload-pla
 title: "sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215)"
 source: local
 type: feature
-status: draft
+status: abandoned
 specDate: 2026-12-15
 ---
-
 # Specification — sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215)
 
 ## Part 1 — For humans
