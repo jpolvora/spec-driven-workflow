@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-15 · Specs folded: 117 · Areas: 15
+- Updated: 2026-12-15 · Specs folded: 118 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 117 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 118 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -30,6 +30,7 @@ The product is currently delivered by 117 implemented specification(s) across 15
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 7 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 13 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 2 | [area-sdw-project.md](constitution/area-sdw-project.md) |
+| sdw-config | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) | 1 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
 ## Implemented specs
 
@@ -152,6 +153,7 @@ The product is currently delivered by 117 implemented specification(s) across 15
 | 115 | 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | sdw-batch |
 | 116 | 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) | general |
 | 117 | 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | general |
+| 118 | 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) | sdw-config |
 
 ## Delivered features
 
@@ -274,4 +276,5 @@ The product is currently delivered by 117 implemented specification(s) across 15
 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | 00146 | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) |
 | 00152-affected-file-test-selection-foundation- | 00152 | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) |
 | 00153-affected-file-test-selection-completion- | 00153 | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) |
+| 00156-sdw-config-init-optional-autoload-hint-p | 00156 | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) |
 <!-- /sdw-constitution:managed -->
