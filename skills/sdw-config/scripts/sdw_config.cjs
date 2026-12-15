@@ -560,6 +560,11 @@ const DEFAULT_CONFIG = {
     affectedTestCommand: null,
     timeoutMs: 600000
   },
+  dag: {
+    maxUnits: 5,
+    maxAcsPerUnit: 5,
+    maxFilesPerUnit: 3
+  },
   requiredBuild: false,
   runAllTests: false,
   prePrCommand: '',
@@ -925,6 +930,31 @@ const DEFAULT_SCHEMA = {
           "type": "integer",
           "default": 600000,
           "description": "Execution timeout in milliseconds."
+        }
+      },
+      "additionalProperties": false
+    },
+    "dag": {
+      "type": "object",
+      "description": "DAG decomposition thresholds for sdw-run Step 3 (spec 00162): maximum execution units for a complex specification and the maximum acceptance criteria and production files chunked into each unit. Absent keys resolve to the defaults (5 / 5 / 3).",
+      "properties": {
+        "maxUnits": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5,
+          "description": "Maximum number of execution units a complex specification may decompose into before sdw-run refuses with split-required (default 5, the historical cap)."
+        },
+        "maxAcsPerUnit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5,
+          "description": "Maximum acceptance criteria chunked into one complex execution unit (default 5)."
+        },
+        "maxFilesPerUnit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Maximum production files chunked into one complex execution unit (default 3)."
         }
       },
       "additionalProperties": false
@@ -1558,6 +1588,19 @@ function validateConfigSchema(config, projectRoot) {
     }
   }
 
+  // dag (spec 00162 AC4)
+  if ('dag' in config) {
+    if (!config.dag || typeof config.dag !== 'object' || Array.isArray(config.dag)) {
+      errors.push('Property "dag" must be an object.');
+    } else {
+      for (const key of ['maxUnits', 'maxAcsPerUnit', 'maxFilesPerUnit']) {
+        if (key in config.dag && (!Number.isInteger(config.dag[key]) || config.dag[key] < 1)) {
+          errors.push(`Property "dag.${key}" must be a positive integer.`);
+        }
+      }
+    }
+  }
+
   // pushDelivery
   if ('pushDelivery' in config) {
     if (typeof config.pushDelivery !== 'boolean') {
@@ -1813,6 +1856,10 @@ function loadConfig(targetRoot, options = {}) {
     verification: {
       ...DEFAULT_CONFIG.verification,
       ...((rawConfig && rawConfig.verification) || {})
+    },
+    dag: {
+      ...DEFAULT_CONFIG.dag,
+      ...((rawConfig && rawConfig.dag && typeof rawConfig.dag === 'object' && !Array.isArray(rawConfig.dag)) ? rawConfig.dag : {})
     },
     harness: {
       ...DEFAULT_CONFIG.harness,

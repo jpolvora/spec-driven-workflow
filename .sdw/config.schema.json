@@ -471,6 +471,31 @@
       },
       "additionalProperties": false
     },
+    "dag": {
+      "type": "object",
+      "description": "DAG decomposition thresholds for sdw-run Step 3 (spec 00162): maximum execution units for a complex specification and the maximum acceptance criteria and production files chunked into each unit. Absent keys resolve to the defaults (5 / 5 / 3).",
+      "properties": {
+        "maxUnits": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5,
+          "description": "Maximum number of execution units a complex specification may decompose into before sdw-run refuses with split-required (default 5, the historical cap)."
+        },
+        "maxAcsPerUnit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5,
+          "description": "Maximum acceptance criteria chunked into one complex execution unit (default 5)."
+        },
+        "maxFilesPerUnit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Maximum production files chunked into one complex execution unit (default 3)."
+        }
+      },
+      "additionalProperties": false
+    },
     "requiredBuild": {
       "type": "boolean",
       "description": "Enforce successful build verification before creating delivery commit or PR.",
