@@ -155,6 +155,16 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
 | 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init optional autoload hint plan ranked confirmation and skip fallback (split 00154-a of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
 | 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
+| 00158 | 00158-us-228-docs-reposition-readme-website-a | docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing | pending | medium | github | 2026-12-15 | PASS | - |
+| 00159 | 00159-us-232-feat-config-make-turbo-size-guar | feat(config): make turbo size guardrail limits configurable (turboGuardrailMaxAcs, turboGuardrailMaxTargetFiles) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00160 | 00160-us-233-feat-sdw-spec-sdw-router-write-s | feat(sdw-spec,sdw-router): write SCM issues in spec format; default to issue during active runs | pending | medium | github | 2026-12-15 | PASS | - |
+| 00161 | 00161-us-234-feat-sdw-run-parallel-dag-dispat | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00162 | 00162-us-237-feat-config-sdw-run-configurable | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00163 | 00163-us-241-feat-sdw-batch-queue-table-shows | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue | pending | medium | github | 2026-12-15 | PASS | - |
+| 00164 | 00164-us-242-fix-sdw-run-test-selection-dynam | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes | pending | medium | github | 2026-12-15 | PASS | - |
+| 00165 | 00165-us-243-fix-sdw-config-publish-retro-can | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | pending | medium | github | 2026-12-15 | PASS | - |
+| 00166 | 00166-us-246-spec-template-full-title-on-top | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent | pending | medium | github | 2026-12-15 | PASS | - |
+| 00167 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity | pending | medium | github | 2026-12-15 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
