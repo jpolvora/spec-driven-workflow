@@ -43,6 +43,11 @@ handoff.
   fallback, and Gitea is not a supported provider.
 - Convergence waits emit segmented progress logging in both native-watch and
   poll modes, so healthy long waits never look like hangs (00132).
+- PR-check waits map the `gh pr checks --json` buckets (`pass`, `fail`,
+  `pending`, `skipping`, `cancel`) explicitly, and an empty or malformed
+  (bucket-missing) rollup fails loudly after bounded retries with the raw
+  output and stderr attached, in native-watch, bounded-poll, and merge-settle
+  modes, instead of looping as pending (00137).
 <!-- /sdw-constitution:agent-state -->
 
 ## Delivered features

@@ -7,10 +7,9 @@ sourceIssue: 207
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/207
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-14
 ---
-
 # Specification — fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded
 
 ## Description

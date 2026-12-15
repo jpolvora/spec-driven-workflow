@@ -498,3 +498,38 @@ test('00132 AC3: progress logging preserves the bounded merge settle timeout', {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('00137 AC4/AC5: the bounded poll emits segmented attempt progress on an empty rollup and then terminates', { timeout: 30000 }, async () => {
+  const { tmpDir, config } = setupTestWorkspace();
+  const capture = startCapture();
+  const fakeExecutor = fakeChecksExecutor([[]], capture.events);
+  try {
+    const startedAt = Date.now();
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 5,
+      pollIntervalMs: 100,
+      checksStartTimeoutMs: 120,
+      checksStartIntervalMs: 10
+    }, fakeExecutor);
+    const elapsedMs = Date.now() - startedAt;
+
+    assert.ok(elapsedMs < 5000, `The empty-rollup poll terminates at its bound (elapsed ${elapsedMs}ms)`);
+    const progress = capture.logLines().filter(isProgressLine);
+    assert.ok(progress.length >= 2, `Each bounded poll segment logs elapsed+summary progress (found ${progress.length})`);
+    const segments = progress.filter(line => /Waiting for checks to start/.test(line));
+    assert.ok(segments.length >= 2, `Segmented poll progress lines are emitted per attempt (found ${segments.length})`);
+    assert.ok(segments.every(line => /attempt \d+/.test(line) && /checks-start timeout 120ms/.test(line)),
+      `Progress lines carry the attempt count and the timeout bound: ${segments[0] || ''}`);
+    assert.ok(report.reviewConvergence.rounds < 5, 'The wait terminates instead of consuming every convergence round');
+    assert.match(report.reviewConvergence.rollupError, /Malformed or empty check rollup/, 'The terminated wait carries the clear rollup error');
+    assert.strictEqual(report.reviewConvergence.converged, false);
+    assert.strictEqual(report.shipStatus, 'review_pending');
+  } finally {
+    capture.restore();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

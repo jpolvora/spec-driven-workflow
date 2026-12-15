@@ -119,4 +119,5 @@ dispatch, and model configuration.
 | 00124 | Add xhigh, max, and default effort options to llmConfig |
 | 00126 | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) |
 | 00133 | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix |
+| 00137 | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded |
 <!-- /sdw-constitution:managed -->

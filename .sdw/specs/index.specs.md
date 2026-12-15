@@ -134,7 +134,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00134 | 00134-us-200-feat-reconstructable-constitutio | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution | pending | medium | github | 2026-12-14 | PASS | - |
 | 00135 | 00135-us-200-reverse-specs-from-constitution-only | feat: experimental reverse-specs generated only from constitution | pending | medium | github | 2026-12-14 | PASS | - |
 | 00136 | 00136-us-206-feat-sdw-memory-sdw-rules-query | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops | pending | medium | github | 2026-12-14 | PASS | - |
-| 00137 | 00137-us-207-fix-pr-check-wait-job-must-termi | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded | pending | medium | github | 2026-12-14 | PASS | - |
+| 00137 | 00137-us-207-fix-pr-check-wait-job-must-termi | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded | completed | medium | github | 2026-12-14 | PASS | - |
 | 00138 | 00138-us-208-fix-fail-fast-when-test-and-sdw | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) | completed | medium | github | 2026-12-14 | PASS | - |
 | 00139 | 00139-us-209-fix-sdw-spec-import-stop-duplica | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification | pending | medium | github | 2026-12-14 | PASS | - |
 | 00140 | 00140-us-210-chore-verify-and-remove-stale-me | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) | pending | medium | github | 2026-12-14 | PASS | - |
