@@ -10,7 +10,7 @@ name: Agentic Code Review
 # Repository Variables (configure via Settings -> Secrets and variables -> Actions -> Variables):
 #   - SDW_CODE_REVIEW_ENGINE: Review engine ('opencode-v2', 'opencode', or 'cursor-sdk', default: 'opencode-v2')
 #   - SDW_CODE_REVIEW_MODEL: Model identifier (default: 'opencode-go/beam-contributor')
-#   - SDW_CODE_REVIEW_VARIANT: Review variant/intensity (default: 'high')
+#   - SDW_CODE_REVIEW_VARIANT: Review variant/intensity (default: 'max')
 #   - SDW_CODE_REVIEW_MAX_ROUNDS: PR review round budget before human handoff (default: '20')
 #
 # Required Secrets (configure via Settings -> Secrets and variables -> Actions -> Secrets):
@@ -47,7 +47,7 @@ concurrency:
 env:
   REVIEW_ENGINE: ${{ vars.SDW_CODE_REVIEW_ENGINE || 'opencode-v2' }}
   REVIEW_MODEL: ${{ vars.SDW_CODE_REVIEW_MODEL || 'opencode-go/beam-contributor' }}
-  REVIEW_VARIANT: ${{ vars.SDW_CODE_REVIEW_VARIANT || 'high' }}
+  REVIEW_VARIANT: ${{ vars.SDW_CODE_REVIEW_VARIANT || 'max' }}
   AGENTIC_CODE_REVIEWERS_TIMEOUT_MS: ${{ vars.SDW_CODE_REVIEW_TIMEOUT_MS || '180000' }}
 
 jobs:

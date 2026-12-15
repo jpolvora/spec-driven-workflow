@@ -37,6 +37,29 @@ edits, and reports structured results.
   fixer-touched files plus the traps file when a new row is learned.
 <!-- /sdw-constitution:agent-state -->
 
+## Acceptance criteria
+
+- AC1: The system shall provide a standalone skill `sdw-fixer` under `skills/sdw-fixer/` following the 3-tier progressive disclosure standard.
+- AC2: The system shall implement `sdw-fixer` with zero external runtime dependencies using Node.js 22 standard library only.
+- AC3: When fixer receives a findings list, the system shall validate each entry for file path, rule identifier, plus evidence reference.
+- AC4: When validation succeeds, the system shall score findings through deterministic severity rubric.
+- AC5: When context gathering starts, the system shall search repository code for defect-class siblings through grep lookup.
+- AC6: When context gathering starts, the system shall consult memory backends through `sdw-memory` plus record consult-skipped status for unavailable backends.
+- AC7: The system shall apply surgical edits limited to finding scope including verified sibling hits.
+- AC8: When remediation completes, the system shall execute verification suite through configured test command.
+- AC9: When verification passes, the system shall emit JSON result report with per-finding status plus learned entries.
+- AC10: Where dry-run flag is set, the system shall simulate fixes without mutating tracked files.
+- AC11: If verification fails, then the system shall halt with non-zero exit preserving partial report.
+- AC12: When `sdw-orch` reaches review remediation, the system shall delegate remediation task to `sdw-fixer` through subagent brief.
+- AC13: When `sdw-ship-pr` detects active threads, the system shall delegate remediation to `sdw-fixer` through CLI invocation.
+- AC14: The system shall register `sdw-fixer` intents in `sdw-router` routing table.
+- AC15: The system shall route all memory reads plus writes through `sdw-memory` instead of direct store access.
+
+## Architecture & stack
+
+- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
 ## Delivered features
 
 | Prefix | Feature |

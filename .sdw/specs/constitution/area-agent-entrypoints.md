@@ -27,6 +27,37 @@ applies.
   reach the owning skill directly.
 <!-- /sdw-constitution:agent-state -->
 
+## Acceptance criteria
+
+- AC1: The system shall serve as an always-autoloaded entrypoint routing agent tasks across all available skills.
+- AC2: When a consumer project references the router from its `AGENTS.md` instructions, the system shall activate with a minimal context budget.
+- AC3: When a prompt matches project configuration or environment verification intents, the system shall route execution to `sdw-config`.
+- AC4: When a prompt matches specification authoring, formatting, listing, or archiving intents, the system shall route execution to `sdw-spec`.
+- AC5: When a prompt matches specification implementation, orchestration, or resumption intents, the system shall route execution to `sdw-orch`.
+- AC6: Where the user prompt explicitly specifies a skill invocation by name, the system shall honor the explicit invocation directly.
+- AC7: While evaluating multiple candidate skill matches with equal confidence, the system shall query the user for clarification with a recommended default.
+- AC8: If a routed skill directory is missing or unreadable on disk, then the system shall report an actionable resolution error.
+- AC9: The system shall provide a deterministic command-line helper script to scan available skills and test prompt intent routing.
+- AC10: When scanning installed skills, the system shall discover skills in both the canonical repository directory and portable consumer installation directories.
+- AC11: The system shall document instructions and markdown reference snippets for consumer projects to configure the router in `AGENTS.md`.
+- AC12: If no recognized skill matches the user prompt, then the system shall allow standard agent execution without intercepting.
+- AC13: The system shall operate without dependencies on a specific harness runtime, vendor, or IDE integration.
+- AC1: The system shall provide a canonical shared rules skill under `skills/sdw-rules/` adhering to the three-tier progressive disclosure standard.
+- AC2: When the `sdw-rules` skill is loaded by an agent, the system shall output `"sdw-rules loaded."` as its announcement banner.
+- AC3: The system shall codify core directives for simplicity first, surgical diff hygiene, and goal-driven verification inspired by the Karpathy guidelines.
+- AC4: When an architectural opportunity or unrequested enhancement is detected, the system shall require asking the user for confirmation with the minimal scope as the recommended default.
+- AC5: While implementing tasks or synthesizing specifications, the system shall enforce minimal viable code and reject speculative abstractions.
+- AC6: The system shall provide reference documentation detailing anti-patterns and concrete overengineering traps.
+- AC7: Where downstream skills `sdw-spec` and `sdw-orch` execute, the system shall integrate references to `sdw-rules` without duplicating core prompt text.
+- AC8: The system shall provide a deterministic command-line helper script to verify skill compliance and audit repository adherence to shared rules.
+- AC9: If unrequested features or unnecessary code expansions are introduced, then the system shall flag them during review verification.
+- AC10: When friction or an overengineering defect occurs during workflow execution, the system shall record the resolved trap in a lightweight anti-regression log.
+
+## Architecture & stack
+
+- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
 ## Delivered features
 
 | Prefix | Feature |
