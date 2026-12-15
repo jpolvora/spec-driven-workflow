@@ -43,7 +43,11 @@ integration — when the `memo` CLI is reachable (`SDW_MEMORY_NO_MEMO=1` opts
 out); otherwise fall back to the local `traps` file, then memory files.
 Explicit `--backend ws-memo|traps|files|constitution|history|all` pins the
 target set (`all` writes every writable backend on record; `files`,
-`constitution`, and `history` are read-only).
+`constitution`, and `history` are read-only for record/query). `forget`
+accepts `--backend auto|ws-memo|traps|files|all` only: `auto` and `all`
+target every enabled forgetable backend (`ws-memo`, `traps`, `files`);
+`constitution` and `history` are read-only sources and never forget
+targets.
 
 `.sdw/config.json` selects enabled backends per user:
 
@@ -62,12 +66,19 @@ doctor` reports both.
 
 - `traps`: `{projectRoot}/.sdw/memory/traps.md` (`| Slug | Title | Layer | Avoid | Action | Date |`).
   Query filters rows by the text and its keywords; record appends one row per
-  new slug; consolidate merges same-slug rows keeping the first.
-- `files`: `MEMORY.md`, `.sdw/MEMORY.md`, `memory/*.md` (read-only).
-  Query scans matching lines; record and consolidate do not apply.
+  new slug; consolidate merges same-slug rows keeping the first; forget
+  removes the row(s) for the slug, leaving every other line verbatim.
+- `files`: `MEMORY.md`, `.sdw/MEMORY.md`, `memory/*.md` (read-only for
+  record/query; the traps table itself is excluded).
+  Query scans matching lines; record and consolidate do not apply; forget
+  removes the lines that name the slug (`<slug>` as a whole token),
+  leaving sibling lines verbatim.
 - `ws-memo`: vault records via `memo search` (`--kinds trap`) and `memo upsert`
   (`--kind trap`, body in DO NOT / INSTEAD DO form). Vault records are never
-  auto-deleted by this skill; lifecycle stays with `memo gc` / `forget`.
+  auto-deleted by this skill (consolidate included); the only legal
+  retirement path is forget, which soft-archives through
+  `memo forget --kind trap --slug <slug>` and never purges (`--purge` is
+  never passed).
 - `constitution`: Product Constitution router/area files resolved from
   `constitution.file`/`constitution.areasDir`, read-only; requires
   `constitution.enabled` and a readable router, otherwise queries report
@@ -116,6 +127,15 @@ including `constitution` and `history`.
 
 `record` returns `{ slug, recorded: [{ backend, slug }], skipped: [...] }` and
 exits non-zero with an error string when nothing was recorded.
+
+`forget` returns `{ slug, forgotten: [{ backend, slug }], skipped: [{ backend, reason }] }`
+and exits `0` both when the slug is forgotten and when every targeted
+backend is disabled, unavailable, or holds no record (each recorded under
+`skipped` with a reason such as `no record found for slug "<slug>"` or
+`<backend> backend disabled in .sdw/config.json memory.backends`). It
+exits non-zero only for an unknown backend
+(`unknown backend "<name>" (expected auto|ws-memo|traps|files|all)`) or a
+missing slug. A forgotten slug never appears in later `query` results.
 
 `consolidate` returns `{ backend, removed, kept, note? }` (vault: `removed: 0`
 with a lifecycle note).
