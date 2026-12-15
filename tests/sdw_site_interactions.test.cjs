@@ -464,3 +464,52 @@ test('00155 AC6: generator run on a tmp fixture embeds a mutated sdw-config desc
   const island = parseSkillsData(generated, 'fixture docs/index.html');
   assert.ok(island['sdw-config'].includes(token), 'fixture island must embed the mutated sdw-config token, proving build-time regeneration');
 });
+
+// ---------------------------------------------------------------------------
+// 00162-task-5-test (AC7): named producer/consumer outside the spec's own
+// files. scripts/build-site.cjs embeds skills/sdw-run/SKILL.md verbatim into
+// the skills-data island, so the DAG-cap contract must reach the site via
+// regeneration. TDD red: the committed island still carries the old fixed-5
+// prose; the fixture half proves the regeneration path stays intact.
+// ---------------------------------------------------------------------------
+
+function assertSiteDagContract(text, label) {
+  for (const [key, value] of [['dag.maxUnits', 5], ['dag.maxAcsPerUnit', 5], ['dag.maxFilesPerUnit', 3]]) {
+    assert.ok(
+      new RegExp(`\\bdag\\s*\\.\\s*${key.split('.')[1]}\\b[^\\n]{0,160}\\b${value}\\b`, 'i').test(text),
+      `${label} must name ${key} with its default ${value}`
+    );
+  }
+  assert.match(text, /\bdefaults?\b/i, `${label} must label 5 / 5 / 3 as defaults`);
+  assert.match(text, /snapshot/i, `${label} must describe run-state snapshot semantics`);
+  assert.match(text, /resume|next run/i, `${label} must state resume/next-run behavior`);
+  assert.match(text, /legacy|states?\s+without|configs?\s+without/i, `${label} must state the legacy fallback`);
+}
+
+test('00162 AC7: generator embeds the updated sdw-run DAG cap contract and the committed site copy carries it', (t) => {
+  const contract = [
+    'DAG decomposition caps:',
+    '- `dag.maxUnits` default 5',
+    '- `dag.maxAcsPerUnit` default 5',
+    '- `dag.maxFilesPerUnit` default 3',
+    'Thresholds are snapshotted into run state at creation; resume reuses the snapshot, config edits apply to the next run, and legacy states read the defaults.'
+  ].join('\n');
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-run', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      fs.writeFileSync(skillPath, `${original}\n${contract}\n`, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  assert.ok(
+    parseSkillsData(generated, 'fixture docs/index.html')['sdw-run'].includes(contract),
+    'generator must embed the updated sdw-run DAG contract verbatim in the site island (regeneration, not hand edit)'
+  );
+  assertSiteDagContract(
+    parseSkillsData(readRequired(indexPath, 'docs/index.html (00162 AC7 committed site copy)'), 'docs/index.html')['sdw-run'],
+    'committed docs/index.html sdw-run island'
+  );
+});
