@@ -119,7 +119,7 @@ When evaluating a user turn, the router applies four strict precedence tiers:
 
 ### Skill: `sdw-project`
 - **Domain**: Optional Product Constitution: the auto-maintained current-state rollup of implemented specifications, its area subfiles, and ledger drift.
-- **Explicit Invocations**: `/sdw-project`, `@sdw-project`, `sdw-project`, `sdw-project update`, `sdw-project bootstrap`, `sdw-project check`
+- **Explicit Invocations**: `/sdw-project`, `@sdw-project`, `sdw-project`, `sdw-project update`, `sdw-project bootstrap`, `sdw-project check`, `sdw-project reverse-specs`
 - **Trigger Keywords**:
   - `constitution`, `product constitution`, `current-state`, `current state`, `project rollup`
   - `update constitution`, `bootstrap constitution`, `constitution check`, `constitution document`

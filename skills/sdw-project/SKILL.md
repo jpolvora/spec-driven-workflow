@@ -6,6 +6,7 @@ invocation_names:
   - sdw-project update
   - sdw-project bootstrap
   - sdw-project check
+  - sdw-project reverse-specs
 ---
 # sdw-project
 
@@ -48,6 +49,15 @@ Resolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-con
 
    Reports implemented specs missing from the ledger, ledger entries without a specification file, orphan area files, `stale area prose: <area>` when a `synthesized-through` marker is lower than the highest ledger order folded into that area (a missing marker or unmarked draft prose never flags), and `spec-vs-code discrepancy:` lines for declared surfaces (interfaces, config keys, target files, exit codes) that the delivered code named by the spec does not confirm. It also emits `warning:` lines when an area (or the project-level architecture) is missing a reconstructive section (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) or carries it placeholder-only; warnings do not fail a default check, while `--strict` fails on them. Exit `1` on drift, invalid config, or (`--strict` with) warnings, `0` when clean or disabled.
    - Done when: the exit code reflects the drift state.
+
+4. **Generate experimental reverse-specs from the constitution only**
+
+   ```bash
+   node skills/sdw-project/scripts/sdw_project.cjs reverse-specs [--force] [--root <path>] [--json]
+   ```
+
+   Experimental, explicit manual invocation only: no delivery hook ever runs it. Reads only the constitution bundle (the router file plus files its links resolve to inside `constitution.areasDir`, in split or inline mode); it never reads original specification files, `index.specs.md`, or product code. Writes locally numbered (`00001-<slug>.md`, …) current-state specifications only under `{areasDir}/reverse-specs`, one per constitution area in router order plus a project architecture specification first when project-level architecture content exists. A non-empty output directory is refused untouched without `--force`; with `--force` the whole directory is replaced generate-then-swap, so a failed generation leaves the previous directory intact. Broken links and missing detail are reported and marked as gaps in the output while conversion continues from the readable remainder; a missing or unreadable router file fails non-zero writing nothing. Generated files carry only neutral constitution provenance. While `constitution.enabled` is not `true`, the subcommand exits `0` writing nothing like every other constitution subcommand.
+   - Done when: the command exits `0`, every generated file passes `sdw-spec` authoring validation, and original specifications plus `index.specs.md` are hash-identical.
 
 ## Agent synthesis (Current state)
 

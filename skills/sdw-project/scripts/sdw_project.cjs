@@ -7,6 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -1269,6 +1270,595 @@ function cmdBootstrap(root, paths, options) {
   return { code: 0, written: result.written, unchanged: result.unchanged, removed };
 }
 
+// --- Experimental reverse-specs (spec 00135) ------------------------------
+// Bundle-only reader: reads the constitution router plus files its links
+// resolve to inside areasDir (split area subfiles in inline mode the inline
+// area sections of the router itself), never original specifications, the
+// registry, or product code. Writes only under {areasDir}/reverse-specs via
+// generate-then-swap; broken links and missing detail become reported gaps
+// marked in the generated specs instead of being filled from elsewhere.
+
+function stripHtmlComments(text) {
+  return String(text || '').replace(/<!--[\s\S]*?-->/g, '');
+}
+
+function cleanReverseText(text) {
+  let out = stripHtmlComments(text)
+    .replace(/\[([^\]]*)\]\(([^)]*)\)/g, (match, label, href) => {
+      if (/\d{5}-[a-z0-9-]+\.md|specs\/|index\.specs\.md|\b\d{5}-[a-z0-9][a-z0-9-]*\b/i.test(`${label} ${href}`)) return '';
+      return label;
+    })
+    .replace(/\b\d{5}-[a-z0-9][a-z0-9-]*\.md\b/gi, '')
+    .replace(/\b\d{5}-[a-z0-9][a-z0-9-]*\b/g, '')
+    .replace(/(?:^|[\s(])\.{0,2}\/?specs\/[^\s)|\]]*/gi, ' ')
+    .replace(/index\.specs\.md/gi, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([.,;:])/g, '$1')
+    .replace(/^\s*[.,;:]\s*/, '')
+    .trim();
+  return out;
+}
+
+function pushUnique(list, item) {
+  if (item && !list.includes(item)) list.push(item);
+}
+
+function isPathInsideDir(dir, target) {
+  const relative = path.relative(path.resolve(dir), path.resolve(target));
+  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+}
+
+function reverseBullets(body) {
+  const bullets = [];
+  for (const line of stripHtmlComments(body).split(/\r?\n/)) {
+    const match = line.match(/^\s*[-*+]\s+(.*\S)\s*$/);
+    if (!match) continue;
+    const cleaned = cleanReverseText(match[1].replace(/^\[[ xX]\]\s*/, ''));
+    pushUnique(bullets, cleaned);
+  }
+  return bullets;
+}
+
+function reverseProse(body, includeBullets = false) {
+  const paragraphs = [];
+  let current = [];
+  const flush = () => {
+    if (current.length) paragraphs.push(current.join('\n'));
+    current = [];
+  };
+  for (const rawLine of stripHtmlComments(body).split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (/^#{1,6}\s/.test(line) || line.startsWith('|')) continue;
+    const bullet = line.match(/^[-*+]\s+(.*\S)\s*$/);
+    if (bullet) {
+      if (includeBullets) {
+        const cleaned = cleanReverseText(bullet[1].replace(/^\[[ xX]\]\s*/, ''));
+        if (cleaned) current.push(`- ${cleaned}`);
+      }
+      continue;
+    }
+    if (!line) { flush(); continue; }
+    const cleaned = cleanReverseText(line);
+    if (cleaned) current.push(cleaned);
+  }
+  flush();
+  return paragraphs.join('\n\n').trim();
+}
+
+function makeReverseArea(area) {
+  return {
+    area: slugify(area),
+    summary: '',
+    currentState: '',
+    gaps: [],
+    buckets: {
+      requirements: [], acceptance: [], architecture: [], businessRules: [],
+      features: [], dataState: [], config: [], interfaces: [], constraints: [],
+      vocabulary: [], targets: []
+    },
+    custom: []
+  };
+}
+
+function applyReverseSection(areaObj, heading, body) {
+  const lower = String(heading || '').trim().toLowerCase();
+  if (/delivered features/.test(lower)) return;
+  if (lower.startsWith('current state')) {
+    const prose = reverseProse(body, true);
+    if (prose && !areaObj.currentState.includes(prose)) {
+      areaObj.currentState = areaObj.currentState ? `${areaObj.currentState}\n\n${prose}` : prose;
+    }
+    return;
+  }
+  const bullets = reverseBullets(body);
+  const prose = reverseProse(body, false);
+  const category = classifyDetailHeading(heading);
+  if (category === 'targets') {
+    for (const bullet of bullets) {
+      const target = bullet.replace(/`/g, '').trim();
+      if (target && !/\d{5}-[a-z0-9-]+\.md/i.test(target) && !target.includes('index.specs.md')) pushUnique(areaObj.buckets.targets, target);
+    }
+    return;
+  }
+  if (category && areaObj.buckets[category]) {
+    for (const bullet of bullets) pushUnique(areaObj.buckets[category], bullet);
+    if (prose) pushUnique(areaObj.buckets[category], cleanReverseText(prose));
+    return;
+  }
+  if (bullets.length > 0 || prose) {
+    const entry = { heading: cleanReverseText(heading) || 'Additional content', bullets, prose };
+    if (!areaObj.custom.some((existing) => existing.heading === entry.heading && existing.bullets.join('\n') === entry.bullets.join('\n') && existing.prose === entry.prose)) {
+      areaObj.custom.push(entry);
+    }
+  }
+}
+
+function applyReverseContent(areaObj, content) {
+  const text = String(content || '');
+  const firstSection = text.search(/^##\s+/m);
+  const intro = firstSection >= 0 ? text.slice(0, firstSection) : text;
+  const introProse = reverseProse(intro.replace(/^#.*$/m, ''), true);
+  const sections = parseMarkdownSections(text);
+  if (sections.length === 0) {
+    if (introProse && !areaObj.currentState) areaObj.currentState = introProse;
+    return;
+  }
+  if (introProse && !areaObj.currentState) areaObj.currentState = introProse;
+  for (const section of sections) applyReverseSection(areaObj, section.heading, section.body);
+}
+
+function parseReverseHref(raw) {
+  let href = String(raw || '').trim();
+  if (href.startsWith('<')) {
+    const close = href.indexOf('>');
+    if (close >= 0) href = href.slice(1, close);
+  }
+  href = href.split(/\s+/)[0] || '';
+  href = href.split('#')[0].split('?')[0];
+  return href;
+}
+
+function extractReverseLinks(content) {
+  const links = [];
+  let heading2 = '';
+  for (const line of String(content || '').split(/\r?\n/)) {
+    const h2 = line.match(/^##\s+(.*)$/);
+    if (h2) heading2 = h2[1].trim().toLowerCase();
+    if (/^(implemented specs|delivered features)\b/.test(heading2)) continue;
+    for (const match of line.matchAll(/\[([^\]]*)\]\(([^)]+)\)/g)) {
+      const href = parseReverseHref(match[2]);
+      if (href) links.push({ label: match[1], href, heading2 });
+    }
+  }
+  return links;
+}
+
+function resolveReverseLink(ctx, sourceFile, href) {
+  let decoded = href;
+  try { decoded = decodeURIComponent(href); } catch { /* keep raw href */ }
+  if (!decoded || decoded.startsWith('#')) return { kind: 'skip' };
+  if (/^[a-z][a-z0-9+.-]*:/i.test(decoded) || decoded.startsWith('//')) return { kind: 'skip' };
+  const target = path.resolve(path.dirname(sourceFile), decoded);
+  if (path.resolve(target) === path.resolve(ctx.paths.file)) return { kind: 'skip' };
+  if (path.resolve(target) === path.resolve(sourceFile)) return { kind: 'skip' };
+  const shown = cleanReverseText(decoded) || 'linked file';
+  if (isPathInsideDir(ctx.outputDir, target)) {
+    return { kind: 'gap', message: `constitution link "${shown}" points into the reverse-specs output directory and was not followed` };
+  }
+  if (!isPathInsideDir(ctx.paths.areasDir, target) || !isInsideRoot(ctx.root, target)) {
+    return { kind: 'gap', message: `constitution link "${shown}" escapes the constitution directory and was not followed` };
+  }
+  try {
+    if (!fs.statSync(target).isFile()) throw new Error('not a file');
+    return { kind: 'file', target, content: fs.readFileSync(target, 'utf8') };
+  } catch {
+    return { kind: 'gap', message: `constitution link "${shown}" could not be read; conversion continued from the readable remainder` };
+  }
+}
+
+function collectReverseRelated(areaObj, sourceFile, content, ctx, visited) {
+  for (const link of extractReverseLinks(content)) {
+    const resolved = resolveReverseLink(ctx, sourceFile, link.href);
+    if (resolved.kind === 'gap') { pushUnique(areaObj.gaps, resolved.message); continue; }
+    if (resolved.kind !== 'file') continue;
+    const targetAbs = path.resolve(resolved.target);
+    if (visited.has(targetAbs)) continue;
+    visited.add(targetAbs);
+    applyReverseContent(areaObj, resolved.content);
+    collectReverseRelated(areaObj, targetAbs, resolved.content, ctx, visited);
+  }
+}
+
+function isReversePlaceholderLine(text) {
+  const cleaned = cleanReverseText(text);
+  return !cleaned || /^(?:tbd|todo|placeholder|n\/?a|none|to be documented|coming soon|[-—.]+)$/i.test(cleaned);
+}
+
+function extractProjectArchitecture(content) {
+  const sections = parseMarkdownSections(content)
+    .filter((section) => section.level <= 3 && /project architecture/i.test(section.heading))
+    .sort((a, b) => a.level - b.level || a.startLine - b.startLine);
+  if (sections.length === 0) return { exists: false, bullets: [], prose: '' };
+  const bullets = reverseBullets(sections[0].body).filter((bullet) => !isReversePlaceholderLine(bullet));
+  const prose = reverseProse(sections[0].body, false);
+  const proseLines = prose.split(/\n+/).filter((line) => line.trim() && !isReversePlaceholderLine(line));
+  return { exists: bullets.length > 0 || proseLines.length > 0, bullets, prose };
+}
+
+function finalizeReverseArea(areaObj, kind) {
+  const structured = Object.entries(areaObj.buckets)
+    .filter(([key]) => key !== 'targets')
+    .reduce((total, [, items]) => total + items.length, 0);
+  const hasArchitectureContent = kind === 'architecture' && (areaObj.buckets.architecture || []).length > 0;
+  if (!hasArchitectureContent && !areaObj.currentState && !areaObj.summary) {
+    pushUnique(areaObj.gaps, 'current-state detail for this area is missing from the constitution bundle');
+  }
+  if (structured === 0 && areaObj.custom.length === 0) {
+    pushUnique(areaObj.gaps, 'structured requirement detail for this area is missing from the constitution bundle; the readable remainder is carried over');
+  }
+}
+
+const REVERSE_EARS_PATTERNS = [
+  /^the\s+.+\s+shall\s+.+/i,
+  /^when\s+.+,\s*the\s+.+\s+shall\s+.+/i,
+  /^while\s+.+,\s*the\s+.+\s+shall\s+.+/i,
+  /^where\s+.+,\s*the\s+.+\s+shall\s+.+/i,
+  /^if\s+.+,\s*then\s+the\s+.+\s+shall\s+.+/i
+];
+
+function toReverseAc(text, subject) {
+  let cleaned = cleanReverseText(text)
+    .replace(/\*\*/g, '')
+    .replace(/^(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return null;
+  const wordCount = cleaned.split(/\s+/).filter(Boolean).length;
+  if (wordCount <= 60 && REVERSE_EARS_PATTERNS.some((pattern) => pattern.test(cleaned))) {
+    return cleaned.endsWith('.') ? cleaned : `${cleaned}.`;
+  }
+  let core = cleaned.replace(/\.\s*$/, '');
+  core = core.charAt(0).toLowerCase() + core.slice(1);
+  const words = core.split(/\s+/).filter(Boolean);
+  if (words.length + 3 > 58) core = words.slice(0, 52).join(' ');
+  return `The ${subject} shall ${core}.`;
+}
+
+function reverseAcList(areaObj, kind) {
+  const subject = kind === 'architecture' ? 'system' : `${areaObj.area} system`;
+  const order = kind === 'architecture'
+    ? ['architecture', 'requirements', 'acceptance', 'businessRules', 'features', 'dataState', 'config', 'interfaces', 'constraints', 'vocabulary']
+    : ['requirements', 'acceptance', 'businessRules', 'features', 'dataState', 'config', 'interfaces', 'constraints', 'vocabulary', 'architecture'];
+  const list = [];
+  const seen = new Set();
+  for (const key of order) {
+    for (const item of areaObj.buckets[key] || []) {
+      const ac = toReverseAc(item, subject);
+      if (!ac) continue;
+      const marker = ac.toLowerCase();
+      if (seen.has(marker)) continue;
+      seen.add(marker);
+      list.push(ac);
+    }
+  }
+  if (list.length === 0) {
+    list.push(`The ${subject} shall preserve the current-state behavior recorded for this area in the Product Constitution.`);
+  }
+  if (!list.some((ac) => /binding/i.test(ac))) {
+    list.push('The system shall treat binding behavior and observable contracts as requirements.');
+  }
+  if (!list.some((ac) => /replaceable/i.test(ac))) {
+    list.push('The system shall treat the current stack choice recorded in the architecture content as replaceable by an equivalent stack.');
+  }
+  return list;
+}
+
+function renderReverseSpec({ index, kind, areaObj, specDate }) {
+  const number = String(index).padStart(5, '0');
+  const fileSlug = kind === 'architecture' ? 'project-architecture' : slugify(areaObj.area);
+  const fullSlug = `${number}-${fileSlug}`;
+  const title = kind === 'architecture'
+    ? 'Project architecture reverse specification'
+    : `${areaObj.area} reverse specification`;
+  const lines = [
+    '---',
+    `id: "${number}"`,
+    `slug: "${fullSlug}"`,
+    `title: ${JSON.stringify(title)}`,
+    'source: "local"',
+    'status: "draft"',
+    `specDate: "${specDate}"`,
+    'type: "feature"',
+    '---',
+    `# Specification — ${title}`,
+    '',
+    '## Description',
+    '',
+    'Provenance: experimentally generated from the Product Constitution.',
+    ''
+  ];
+  const descriptionBullet = (item) => String(item).replace(/^(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '');
+  const prose = (areaObj.currentState || areaObj.summary || '')
+    .split('\n')
+    .map((line) => line.replace(/^(\s*[-*+]\s+)(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '$1'))
+    .join('\n');
+  if (prose) lines.push(prose, '');
+  const bucketHeadings = [
+    ['requirements', 'Requirements'],
+    ['acceptance', 'Acceptance criteria'],
+    ['architecture', 'Architecture & stack'],
+    ['businessRules', 'Business rules'],
+    ['features', 'Features / behavior'],
+    ['dataState', 'Data & state'],
+    ['config', 'Configuration'],
+    ['interfaces', 'Interfaces'],
+    ['constraints', 'Constraints'],
+    ['vocabulary', 'Vocabulary']
+  ];
+  for (const [key, heading] of bucketHeadings) {
+    const items = areaObj.buckets[key] || [];
+    if (items.length === 0) continue;
+    lines.push(`### ${heading}`, '');
+    for (const item of items) lines.push(`- ${descriptionBullet(item)}`);
+    lines.push('');
+  }
+  for (const entry of areaObj.custom || []) {
+    lines.push(`### ${entry.heading}`, '');
+    if (entry.prose) lines.push(entry.prose.split('\n').map((line) => line.replace(/^(\s*[-*+]\s+)(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '$1')).join('\n'), '');
+    for (const bullet of entry.bullets) lines.push(`- ${descriptionBullet(bullet)}`);
+    if (entry.bullets.length) lines.push('');
+  }
+  if ((areaObj.buckets.targets || []).length > 0) {
+    lines.push('### Target files recorded in the constitution', '');
+    for (const target of areaObj.buckets.targets) lines.push(`- \`${target}\``);
+    lines.push('');
+  }
+  lines.push(
+    'Binding behavior and observable contracts stated in this specification are requirements. The current stack choice recorded in the architecture content is replaceable by an equivalent stack.',
+    '',
+    '### Design Intent',
+    '',
+    'Establish a self-contained current-state specification for this constitution area that a builder can use without the original material.',
+    ''
+  );
+  const gaps = [...new Set(areaObj.gaps || [])];
+  if (gaps.length > 0) {
+    lines.push('### Gaps and assumptions', '');
+    for (const gap of gaps) lines.push(`- Gap: ${cleanReverseText(gap)}`);
+    lines.push('');
+  }
+  lines.push('## Acceptance Criteria', '');
+  reverseAcList(areaObj, kind).forEach((ac, acIndex) => {
+    lines.push(`- AC${acIndex + 1}: ${ac}`);
+  });
+  lines.push(
+    '',
+    '## Out of Scope',
+    '',
+    '| Feature | Reason |',
+    '|---|---|',
+    '| Promoting this experimentally generated specification into the real specification set | The experiment output stays fenced under the constitution directory until a human decides otherwise |',
+    '',
+    '## Assumptions & Open Questions',
+    '',
+    '| Assumption | Chosen default | Rationale | Confirmed |',
+    '|---|---|---|---|',
+    '| Constitution bundle completeness | The readable constitution content is the complete current-state input | Reverse generation reads only the constitution bundle | y |',
+    '',
+    '## Definition of Ready (DoR)',
+    '',
+    '| Readiness Item | Requirement | Verification Method |',
+    '|---|---|---|',
+    '| Specification schema | The generated specification is valid in authoring mode | Run the specification validator in authoring mode on the generated file |',
+    '| Constitution bundle | The router file is readable | The command fails without writing when the router file is missing or unreadable |',
+    '',
+    '## Validation & Observation Notes',
+    '',
+    '### Telemetry & Observable Signals',
+    '',
+    '- Deterministic numbered output files are written under the reverse-specs directory only, with gaps reported on the console and in the generated specification.',
+    '',
+    '### Negative & Failing Test Scenarios',
+    '',
+    '- If a constitution link is broken, the command reports the gap, marks it in the generated specification, and continues from the readable remainder.',
+    '- If the output directory is non-empty without the force flag, the command refuses and leaves every existing file untouched.',
+    '',
+    '## Invariants & Edge Cases',
+    '',
+    '- Producers: the reverse-specs command generates this file from the Product Constitution bundle alone.',
+    '- Consumers: human experimenters reading the generated specifications.',
+    '- Ordering keys: router area order determines local numbering, with the project architecture specification first when present.',
+    '- Legacy data: summary-only constitution bundles still convert, with missing detail marked as gaps.',
+    '- Multi-attempt sequences: a repeated run without the force flag refuses untouched, and forced regeneration swaps only after successful generation.',
+    ''
+  );
+  return { filename: `${fullSlug}.md`, content: lines.join('\n') };
+}
+
+function buildReverseSpecs(root, paths, routerContent) {
+  const outputDir = path.join(paths.areasDir, 'reverse-specs');
+  const ctx = { root, paths, outputDir };
+  const updatedMatch = String(routerContent).match(/- Updated:\s*(\d{4}-\d{2}-\d{2})/);
+  const specDate = updatedMatch ? updatedMatch[1] : new Date().toISOString().slice(0, 10);
+  const sections = parseMarkdownSections(routerContent);
+  const areasSection = sections.find((section) => section.level === 2 && section.heading.trim().toLowerCase() === 'areas');
+  const tableAreas = [];
+  if (areasSection) {
+    for (const line of areasSection.body.split(/\r?\n/)) {
+      if (!line.trim().startsWith('|')) continue;
+      const cells = line.split('|').map((cell) => cell.trim());
+      if (cells.length < 5) continue;
+      const areaCell = cells[1] || '';
+      if (!areaCell || /^area$/i.test(areaCell) || /^:?-{3,}:?$/.test(areaCell)) continue;
+      const linkMatch = line.match(/\[[^\]]*\]\(([^)]+)\)/);
+      tableAreas.push({
+        area: slugify(areaCell),
+        summary: cleanReverseText(cells[2] || ''),
+        href: linkMatch ? parseReverseHref(linkMatch[1]) : null
+      });
+    }
+  }
+  const inlineAreas = areasSection
+    ? parseMarkdownSections(areasSection.body).filter((section) => section.level === 3)
+    : [];
+  const areas = [];
+  const primaryFiles = new Set();
+  if (tableAreas.length > 0) {
+    for (const row of tableAreas) {
+      const areaObj = makeReverseArea(row.area);
+      areaObj.summary = row.summary;
+      if (row.href) {
+        const resolved = resolveReverseLink(ctx, paths.file, row.href);
+        if (resolved.kind === 'gap') {
+          pushUnique(areaObj.gaps, resolved.message);
+        } else if (resolved.kind === 'file') {
+          const targetAbs = path.resolve(resolved.target);
+          primaryFiles.add(targetAbs);
+          applyReverseContent(areaObj, resolved.content);
+          collectReverseRelated(areaObj, targetAbs, resolved.content, ctx, new Set([targetAbs, path.resolve(paths.file)]));
+        }
+      } else {
+        pushUnique(areaObj.gaps, 'no constitution link for this area was recorded in the router; conversion continued from the readable remainder');
+      }
+      areas.push(areaObj);
+    }
+  } else if (inlineAreas.length > 0) {
+    for (const section of inlineAreas) {
+      const areaObj = makeReverseArea(section.heading);
+      const subsections = parseMarkdownSections(section.body);
+      if (subsections.length === 0) {
+        for (const bullet of reverseBullets(section.body)) pushUnique(areaObj.buckets.requirements, bullet);
+        areaObj.currentState = reverseProse(section.body, true);
+      } else {
+        const prefatory = section.body.split(/^#{2,6}\s+/m)[0];
+        const prefatoryProse = reverseProse(prefatory, true);
+        if (prefatoryProse) areaObj.currentState = prefatoryProse;
+        for (const subsection of subsections) applyReverseSection(areaObj, subsection.heading, subsection.body);
+      }
+      collectReverseRelated(areaObj, paths.file, section.body, ctx, new Set([path.resolve(paths.file)]));
+      areas.push(areaObj);
+    }
+  }
+  const projectPseudo = makeReverseArea('project');
+  for (const link of extractReverseLinks(routerContent)) {
+    if (link.heading2 === 'areas') continue;
+    const lexicalTarget = /^[a-z][a-z0-9+.-]*:/i.test(link.href) || link.href.startsWith('//')
+      ? null
+      : path.resolve(path.dirname(paths.file), link.href);
+    if (lexicalTarget && primaryFiles.has(path.resolve(lexicalTarget))) continue;
+    const resolved = resolveReverseLink(ctx, paths.file, link.href);
+    if (resolved.kind === 'gap') { pushUnique(projectPseudo.gaps, resolved.message); continue; }
+    if (resolved.kind !== 'file') continue;
+    const targetAbs = path.resolve(resolved.target);
+    if (primaryFiles.has(targetAbs)) continue;
+    applyReverseContent(projectPseudo, resolved.content);
+    collectReverseRelated(projectPseudo, targetAbs, resolved.content, ctx, new Set([targetAbs, path.resolve(paths.file)]));
+  }
+  const projectArchitecture = extractProjectArchitecture(routerContent);
+  const pseudoHasContent = Object.values(projectPseudo.buckets).some((items) => items.length > 0)
+    || projectPseudo.custom.length > 0
+    || Boolean(projectPseudo.currentState);
+  const blueprint = [];
+  const allGaps = [];
+  if (projectArchitecture.exists || pseudoHasContent) {
+    const archObj = makeReverseArea('project-architecture');
+    pushUnique(archObj.buckets.architecture, null);
+    archObj.buckets.architecture = [...projectArchitecture.bullets];
+    for (const [key, items] of Object.entries(projectPseudo.buckets)) {
+      for (const item of items) pushUnique(archObj.buckets[key], item);
+    }
+    for (const bullet of projectArchitecture.bullets) pushUnique(archObj.buckets.architecture, bullet);
+    const archProse = [projectArchitecture.prose, projectPseudo.currentState].filter(Boolean).join('\n\n');
+    if (archProse && !projectArchitecture.bullets.includes(archProse)) archObj.currentState = archProse;
+    archObj.custom = projectPseudo.custom;
+    for (const gap of projectPseudo.gaps) pushUnique(archObj.gaps, gap);
+    blueprint.push({ kind: 'architecture', areaObj: archObj });
+  }
+  for (const areaObj of areas) blueprint.push({ kind: 'area', areaObj });
+  const files = blueprint.map((entry, index) => {
+    finalizeReverseArea(entry.areaObj, entry.kind);
+    const rendered = renderReverseSpec({ index: index + 1, kind: entry.kind, areaObj: entry.areaObj, specDate });
+    for (const gap of entry.areaObj.gaps) pushUnique(allGaps, `${entry.areaObj.area}: ${gap}`);
+    return rendered;
+  });
+  if (projectPseudo.gaps.length > 0 && blueprint.length === 0) {
+    for (const gap of projectPseudo.gaps) pushUnique(allGaps, `project: ${gap}`);
+  }
+  return { files, gaps: allGaps, outputDir };
+}
+
+function cmdReverseSpecs(root, paths, options) {
+  const outputDir = path.join(paths.areasDir, 'reverse-specs');
+  let routerContent;
+  try {
+    if (!fs.statSync(paths.file).isFile()) throw new Error('router file is not a regular file');
+    routerContent = fs.readFileSync(paths.file, 'utf8');
+  } catch (err) {
+    console.error(`sdw-project reverse-specs: constitution router file is missing or unreadable (${normalizePath(path.relative(root, paths.file))}: ${err.message}); nothing written.`);
+    return { code: 1, written: [], unchanged: [], removed: [], gaps: [] };
+  }
+  if (!isInsideRoot(root, outputDir) || !isInsideRoot(root, paths.areasDir)) {
+    console.error('sdw-project reverse-specs: output directory resolves outside the project root; nothing written.');
+    return { code: 1, written: [], unchanged: [], removed: [], gaps: [] };
+  }
+  const force = Boolean(options && options.force);
+  if (fs.existsSync(outputDir)) {
+    let nonEmpty = false;
+    try {
+      const stat = fs.statSync(outputDir);
+      nonEmpty = stat.isDirectory() ? fs.readdirSync(outputDir).length > 0 : true;
+    } catch {
+      nonEmpty = true;
+    }
+    if (nonEmpty && !force) {
+      console.error(`sdw-project reverse-specs: output directory ${normalizePath(path.relative(root, outputDir))} is non-empty; refusing to overwrite without --force. Nothing written.`);
+      return { code: 1, written: [], unchanged: [], removed: [], gaps: [] };
+    }
+  }
+  const built = buildReverseSpecs(root, paths, routerContent);
+  for (const gap of built.gaps) console.error(`gap: ${gap}`);
+  const suffix = `${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
+  const stagingDir = path.join(paths.areasDir, `.reverse-specs-staging-${suffix}`);
+  let backupDir = null;
+  try {
+    fs.mkdirSync(paths.areasDir, { recursive: true });
+    fs.mkdirSync(stagingDir, { recursive: false });
+    for (const file of built.files) {
+      const finalPath = path.join(stagingDir, file.filename);
+      const tempPath = `${finalPath}.tmp-${process.pid}`;
+      fs.writeFileSync(tempPath, file.content, 'utf8');
+      fs.renameSync(tempPath, finalPath);
+    }
+    if (fs.existsSync(outputDir)) {
+      const stat = fs.statSync(outputDir);
+      if (stat.isDirectory() && fs.readdirSync(outputDir).length === 0) {
+        fs.rmdirSync(outputDir);
+      } else {
+        backupDir = path.join(paths.areasDir, `.reverse-specs-backup-${suffix}`);
+        fs.renameSync(outputDir, backupDir);
+      }
+    }
+    try {
+      fs.renameSync(stagingDir, outputDir);
+    } catch (err) {
+      if (backupDir && fs.existsSync(backupDir) && !fs.existsSync(outputDir)) fs.renameSync(backupDir, outputDir);
+      backupDir = null;
+      throw err;
+    }
+    if (backupDir && fs.existsSync(backupDir)) fs.rmSync(backupDir, { recursive: true, force: true });
+    backupDir = null;
+  } catch (err) {
+    if (fs.existsSync(stagingDir)) fs.rmSync(stagingDir, { recursive: true, force: true });
+    if (backupDir && fs.existsSync(backupDir) && !fs.existsSync(outputDir)) {
+      try { fs.renameSync(backupDir, outputDir); } catch { /* previous output already restored or swapped */ }
+    }
+    console.error(`sdw-project reverse-specs failed: ${err.message}`);
+    return { code: 1, written: [], unchanged: [], removed: [], gaps: built.gaps };
+  }
+  const written = built.files.map((file) => normalizePath(path.relative(root, path.join(outputDir, file.filename))));
+  return { code: 0, written, unchanged: [], removed: [], gaps: built.gaps };
+}
+
 // --- Reconstructive completeness gate (AC4) -------------------------------
 // `check` reads the constitution bundle on disk and warns when a required
 // reconstructive section is missing or placeholder-only. Warnings never fail
@@ -1466,8 +2056,8 @@ function main(argv) {
     for (const error of options.argErrors) console.error(`sdw-project: ${error}`);
     return 1;
   }
-  if (!['update', 'bootstrap', 'check'].includes(options.subcommand)) {
-    console.error('Usage: sdw_project.cjs <update|bootstrap|check> [--spec <slug>] [--root <path>] [--force] [--strict] [--json]');
+  if (!['update', 'bootstrap', 'check', 'reverse-specs'].includes(options.subcommand)) {
+    console.error('Usage: sdw_project.cjs <update|bootstrap|check|reverse-specs> [--spec <slug>] [--root <path>] [--force] [--strict] [--json]');
     return 1;
   }
   const root = options.root ? path.resolve(options.root) : findProjectRoot(process.cwd());
@@ -1502,10 +2092,16 @@ function main(argv) {
     let result;
     if (options.subcommand === 'update') result = cmdUpdate(root, paths, options);
     else if (options.subcommand === 'bootstrap') result = cmdBootstrap(root, paths, options);
+    else if (options.subcommand === 'reverse-specs') result = cmdReverseSpecs(root, paths, options);
     else result = cmdCheck(root, paths, options);
 
     if (options.json) {
-      console.log(JSON.stringify({ command: options.subcommand, code: result.code, written: result.written, unchanged: result.unchanged, removed: result.removed || [], drift: result.drift || [], warnings: result.warnings || [] }, null, 2));
+      console.log(JSON.stringify({ command: options.subcommand, code: result.code, written: result.written, unchanged: result.unchanged, removed: result.removed || [], drift: result.drift || [], warnings: result.warnings || [], gaps: result.gaps || [] }, null, 2));
+    } else if (options.subcommand === 'reverse-specs') {
+      if (result.code === 0) {
+        for (const file of result.written) console.log(`written: ${file}`);
+        if (result.written.length === 0) console.log('skipped: unchanged');
+      }
     } else if (options.subcommand === 'check') {
       const driftLines = result.drift || [];
       const warningLines = result.warnings || [];
@@ -1546,5 +2142,7 @@ module.exports = {
   architectureItemsWithDistinction,
   projectArchitectureLines,
   reconstructiveWarnings,
+  buildReverseSpecs,
+  cmdReverseSpecs,
   main
 };
