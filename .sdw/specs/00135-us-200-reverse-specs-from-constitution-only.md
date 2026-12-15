@@ -7,7 +7,7 @@ sourceIssue: 200
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/200
 type: feature
-status: awaiting-approval
+status: implemented
 specDate: 2026-12-14
 ---
 # Specification — feat: experimental reverse-specs generated only from constitution

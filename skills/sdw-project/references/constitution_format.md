@@ -97,6 +97,16 @@ When split, the router keeps only the one-line area summary, the specification c
 
 ## Area model
 
+## Reverse-specs (experimental, spec 00135)
+
+`sdw-project reverse-specs [--force] [--root <path>] [--json]` converts the constitution bundle back into specifications under the experiment fence; it is never invoked by any delivery hook and is a no-op exit `0` while `constitution.enabled` is not `true`.
+
+- **Bundle-only reading:** input is the router file (`constitution.file`) plus files its relative links resolve to inside `constitution.areasDir` (split area subfiles, and related files linked from the router or an area inside that directory); inline bundles read the router's own area sections. Links escaping the constitution directory, and links into the output directory itself, are not followed and are reported. Original specification files, `index.specs.md`, and product code are never read.
+- **Output fence:** files are written only under `{areasDir}/reverse-specs` (default `{specsDir}/constitution/reverse-specs`) as `00001-<slug>.md`, `00002-<slug>.md`, … with no index file; original specifications and the registry are never written. A non-empty output directory refuses without `--force` (every existing file untouched); `--force` replaces the whole directory generate-then-swap through a staging sibling, so a failed generation leaves the previous directory intact. No new config key: the directory derives from `areasDir`.
+- **Granularity and order:** one reverse-spec per constitution area in router order, plus one project architecture specification first (`00001-project-architecture.md`) when project-level architecture content exists in the router. Numbering is a pure function of bundle content, so identical bundles produce identical numbering. `sdw-spec` scanning only reads the specifications root, so `reverse-specs/` output is never mistaken for real specifications.
+- **Content:** each generated specification is a self-contained current-state rewrite, valid in `sdw-spec` authoring mode, with no references to original specification files and only neutral constitution provenance ("experimentally generated from the Product Constitution"). Binding behavior and observable contracts are expressed as requirements; the current stack recorded by the architecture content is expressed as the replaceable choice. Superseded behavior and history surfaces (ledger, Delivered features) are not carried over.
+- **Gaps:** a broken constitution link or missing detail is reported (console and JSON `gaps`), marked in the generated specification under `### Gaps and assumptions`, and conversion continues from the readable remainder; summary-only pre-enrichment bundles still convert with such gaps. A missing or unreadable router file fails non-zero and writes nothing.
+
 Each implemented specification belongs to exactly one coarse area. Assignment precedence, highest first:
 
 1. **Existing ledger assignment**: the `Area` cell for the specification's slug in the current constitution ledger.

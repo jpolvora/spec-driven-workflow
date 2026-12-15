@@ -132,7 +132,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00132 | 00132-us-197-sdw-ship-pr-convergence-waits-lo | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs | completed | medium | github | 2026-12-13 | PASS | - |
 | 00133 | 00133-us-201-harness-auto-detection-add-agy-d | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix | completed | medium | github | 2026-12-14 | PASS | - |
 | 00134 | 00134-us-200-feat-reconstructable-constitutio | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution | completed | medium | github | 2026-12-14 | PASS | - |
-| 00135 | 00135-us-200-reverse-specs-from-constitution-only | feat: experimental reverse-specs generated only from constitution | pending | medium | github | 2026-12-14 | PASS | - |
+| 00135 | 00135-us-200-reverse-specs-from-constitution-only | feat: experimental reverse-specs generated only from constitution | completed | medium | github | 2026-12-14 | PASS | - |
 | 00136 | 00136-us-206-feat-sdw-memory-sdw-rules-query | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops | pending | medium | github | 2026-12-14 | PASS | - |
 | 00137 | 00137-us-207-fix-pr-check-wait-job-must-termi | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded | completed | medium | github | 2026-12-14 | PASS | - |
 | 00138 | 00138-us-208-fix-fail-fast-when-test-and-sdw | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) | completed | medium | github | 2026-12-14 | PASS | - |

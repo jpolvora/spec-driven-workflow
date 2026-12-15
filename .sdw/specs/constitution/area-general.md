@@ -409,15 +409,28 @@ dispatch, and model configuration.
 - AC2: When folding, the system shall cross-check delivered code evidence for concrete surfaces (exposed interfaces, config keys actually read, existing files/modules, exit codes), shall report spec-vs-code discrepancies through `check` instead of silently folding contradictory detail, and shall not fold code-only behavior with no implemented specification as a feature.
 - AC3: The generated constitution descriptive content shall stand alone with original specification files absent: it shall contain no copied spec passages and no references to original spec files needed for reconstruction (ledger and Delivered-features history rows excepted).
 - AC4: The system shall include the reconstructive sections that apply (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in each constitution area and in the project-level architecture content, and `check` shall warn when a required section is missing or placeholder-only.
-- AC5: The system shall distinguish binding observable contracts from the current replaceable stack choice within architecture/stack content, so reconstruction on an equivalent different stack remains possible.
+- AC5: The system shall express binding behavior and observable contracts as requirements in generated reverse-specs, and the system shall express the current stack as the replaceable choice recorded by the architecture content.
 - AC6: When `sdw-project check` runs without `--strict`, the system shall report missing reconstructive sections as warnings that do not fail the command; when `check` runs with `--strict`, the system shall fail the command on missing reconstructive sections.
-- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.
+- AC9: The system shall keep all writes atomic, Node.js standard-library-only, and inside the project root, and `sdw-spec` scanners shall never mistake `reverse- output for real specifications.
 - Producers: `sdw-project bootstrap`/`update` folding in `skills/sdw-project/scripts/sdw_project.cjs` (spec files via registry order, delivered code as concrete-surface evidence) writes `constitution.md` router plus area subfiles under `constitution.areasDir`; the `sdw-ship-pr` constitution hook invokes `update` at delivery when `constitution.enabled` is true.
 - Consumers: human readers rebuilding from the bundle alone; sibling spec 00135 (`reverse-specs`, bundle-only reader); `sdw-project check` completeness/drift reporting. `sdw-spec` scanning of `{specsDir}` must keep treating `constitution/` content as non-specification material.
 - Ordering keys: specs fold in registry order; supersession is incremental via the ledger `Area` column and per-area `synthesized-through` marker — newest folded truth wins and stale detail is rewritten, never accumulated historically.
 - Legacy data: pre-00134 constitutions (Summary-lead prose, capped fallback paragraphs) remain readable; missing reconstructive sections surface as `check` warnings (not failures) until the next `update` enriches the area. Split (`splitLines`) and inline modes both carry the new sections.
 - Multi-attempt and failure-after-success sequences: `bootstrap`/`update` reruns are idempotent for identical inputs (existing guarantees); a failed fold must not partially rewrite an area (atomic writes per AC7); `check` is read-only.
 - Invariants touched (retro hint): Constitution descriptive content stands alone (no copied passages, no reconstruction-needed references to original specs); code evidence concretes surfaces but never originates features (00089 AC8 narrowed, not dropped).
+- AC1: When `sdw-project reverse-specs` runs, the system shall read only the constitution bundle (router file plus its linked files inside the constitution directory, in split or inline mode) and shall not read original specification files, the spec registry, or product code.
+- AC2: The system shall write only under `{areasDir}/reverse-specs` with locally numbered files, shall never overwrite original specifications or `index.specs.md`, shall refuse a non-empty output directory without `--force` leaving existing files untouched, and with `--force` shall replace the whole directory.
+- AC3: The system shall generate one reverse-spec per constitution area in router order, plus one project-level architecture spec first when project-level architecture content exists.
+- AC4: The system shall generate each reverse-spec as a self-contained current-state specification valid in `sdw-spec` authoring mode, with no references to original spec files and only neutral constitution provenance metadata.
+- AC6: When constitution detail needed for a spec is missing or a constitution link is broken, the system shall report it and mark the gap in the output, continuing from the readable remainder; when the router file is missing or unreadable, the system shall fail non-zero and write nothing.
+- AC7: While `constitution.enabled` is not `true`, the system shall make `reverse-specs` exit `0` writing nothing, and the system shall never invoke `reverse-specs` automatically as part of a delivery hook.
+- AC8: When a fixture removes original specs and code after enriched bootstrap (00134), the system shall generate reverse-specs from the constitution bundle alone such that every generated spec passes `validate_spec.cjs --mode=authoring` with superseded behavior absent.
+- Producers: `sdw-project reverse-specs` in `skills/sdw-project/scripts/sdw_project.cjs` is the only producer, writing `{areasDir}/reverse- its input producer is 00134's enriched constitution bundle (`constitution.file` router + linked area/related files).
+- Consumers: human experimenters only. `sdw-spec` validate/sync/list scanning of `{specsDir}` must ignore the `constitution/reverse- subtree; `sdw-run` spec ingestion must never select a reverse-spec as a real specification.
+- Ordering keys: router area order determines numbering (`00001` = project architecture spec when present, then areas in router order); numbering is a pure function of bundle content, so identical bundles produce identical numbering.
+- Legacy data: pre-00134 constitutions (summary-only prose) still convert; missing detail surfaces as marked gaps per AC6 rather than failure. Inline (unsplit) bundles convert from the router file alone.
+- Multi-attempt and failure-after-success sequences: a repeated run without `--force` refuses untouched; `--force` generation builds off to the side and swaps only on success, so a failed forced regeneration leaves the previous directory intact; failure-after-success in the bundle read (broken link) degrades to marked gaps, never to silent omission.
+- Invariants touched (retro hint): Reverse-specs reading is bundle-only (never specs, registry, or code); writes are fenced to `reverse- and never touch originals or `index.specs.md`.
 
 ## Architecture & stack
 
@@ -449,7 +462,7 @@ dispatch, and model configuration.
 - Producers: `.sdw/config.json` `llmConfig` roles and `harness.subagent.defaultEffort` (consumer-authored); defaults seeded by `sdw_config.cjs` scaffolding.
 - AC4: The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.
 - Ordering keys: n/a because the displayed identifier is a pure derivation from `specSlug` plus `task.id` at render time; no timestamps, mtimes, or sequence fields participate.
-- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.
+- AC7: While `constitution.enabled` is not `true`, the system shall make `reverse-specs` exit `0` writing nothing, and the system shall never invoke `reverse-specs` automatically as part of a delivery hook.
 - Producers: `sdw-project bootstrap`/`update` folding in `skills/sdw-project/scripts/sdw_project.cjs` (spec files via registry order, delivered code as concrete-surface evidence) writes `constitution.md` router plus area subfiles under `constitution.areasDir`; the `sdw-ship-pr` constitution hook invokes `update` at delivery when `constitution.enabled` is true.
 
 ## Interfaces
@@ -502,4 +515,5 @@ dispatch, and model configuration.
 | 00133 | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix |
 | 00137 | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded |
 | 00134 | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution |
+| 00135 | feat: experimental reverse-specs generated only from constitution |
 <!-- /sdw-constitution:managed -->
