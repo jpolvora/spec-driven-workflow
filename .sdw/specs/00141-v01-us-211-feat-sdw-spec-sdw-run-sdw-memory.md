@@ -7,7 +7,7 @@ sourceIssue: 211
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/211
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-14
 ---
 # Specification — feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec
