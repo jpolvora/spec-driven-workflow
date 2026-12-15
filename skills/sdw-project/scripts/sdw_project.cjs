@@ -342,13 +342,24 @@ function configKeyOf(text) {
 
 function interfaceItemOf(text) {
   const ticked = backtickedTokens(text);
-  const exitMatch = String(text || '').match(/exit code[^0-9`]*`?\s*(\d+)/i);
-  if (exitMatch) {
-    return { key: `exit:${exitMatch[1]}`, text, tokens: [exitMatch[1]], display: exitMatch[1] };
+  const exitNumbers = [...new Set(
+    [...String(text || '').matchAll(/exit codes?[^0-9`]*`?\s*(\d+)/gi)].map((match) => match[1])
+  )];
+  if (exitNumbers.length === 1) {
+    return { key: `exit:${exitNumbers[0]}`, text, tokens: [exitNumbers[0]], display: exitNumbers[0] };
+  }
+  if (exitNumbers.length > 1) {
+    // Several codes in one bullet: key on the full text so this bullet does
+    // not collapse onto a sibling keyed by its first number alone.
+    return { key: text, text, tokens: [...exitNumbers], display: exitNumbers.join(', ') };
   }
   const flagMatch = String(text || '').match(/--[a-z][a-z0-9-]*/i);
   if (flagMatch) {
-    return { key: `cli:${flagMatch[0]}`, text, tokens: [flagMatch[0], ...ticked], display: flagMatch[0] };
+    // Key on the backticked command containing the flag when one is named,
+    // so distinct commands sharing a flag (`alpha run --check` vs
+    // `beta run --check`) do not collapse onto the bare flag.
+    const commandToken = ticked.find((token) => token.includes(flagMatch[0]));
+    return { key: `cli:${commandToken || flagMatch[0]}`, text, tokens: [flagMatch[0], ...ticked], display: flagMatch[0] };
   }
   if (ticked.length > 0) {
     const name = ticked.find((token) => !isFileLikeToken(token));
@@ -476,6 +487,10 @@ function mergeTextDetail(accumulated, incoming) {
   const merged = [...accumulated];
   const snapshot = [...merged];
   const used = new Set();
+  // Every index this batch writes (dup-replace, snapshot-replace, append):
+  // same-batch twins may sit in snapshot slots, not only past the snapshot,
+  // so the duplicate search must consult this set rather than positions.
+  const batchIndices = new Set();
   for (const item of incoming) {
     const id = detailRequirementId(item);
     const tokens = significantTokens(item);
@@ -483,17 +498,18 @@ function mergeTextDetail(accumulated, incoming) {
     // replacement must never shadow an exact restatement merged moments ago
     // (Criterion n vs ACn of this spec), or both copies survive. Preference
     // order matters: an exact stripped restatement anywhere wins, then a
-    // same-batch twin (index beyond the snapshot), then any merged bullet —
-    // first-match in merged order would let an older pre-batch bullet
-    // shadow the same-spec twin merged moments ago.
+    // twin already written by this batch (appended OR placed into a
+    // snapshot slot), then any merged bullet — first-match in merged order
+    // would let an older pre-batch bullet shadow the same-spec twin merged
+    // moments ago.
     const stripPrefix = (value) => String(value).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase();
     const isDup = (existing) =>
       overlapRatio(significantTokens(existing), tokens) >= 0.65
       || stripPrefix(existing) === stripPrefix(item);
     let dupIndex = merged.findIndex((existing) => stripPrefix(existing) === stripPrefix(item));
-    if (dupIndex < 0) dupIndex = merged.findIndex((existing, index) => index >= snapshot.length && isDup(existing));
+    if (dupIndex < 0) dupIndex = merged.findIndex((existing, index) => batchIndices.has(index) && isDup(existing));
     if (dupIndex < 0) dupIndex = merged.findIndex(isDup);
-    if (dupIndex >= 0) { merged[dupIndex] = item; if (dupIndex < snapshot.length) used.add(dupIndex); continue; }
+    if (dupIndex >= 0) { merged[dupIndex] = item; batchIndices.add(dupIndex); if (dupIndex < snapshot.length) used.add(dupIndex); continue; }
     const superseding = /\b(supersed\w*|replac\w*|renam\w*)\b/i.test(item);
     let replaceIndex = -1;
     for (let i = 0; i < snapshot.length; i++) {
@@ -506,8 +522,10 @@ function mergeTextDetail(accumulated, incoming) {
     if (replaceIndex >= 0) {
       // snapshot and merged share initial indices; mark the slot consumed.
       used.add(replaceIndex);
+      batchIndices.add(replaceIndex);
       merged[replaceIndex] = item;
     } else {
+      batchIndices.add(merged.length);
       merged.push(item);
     }
   }

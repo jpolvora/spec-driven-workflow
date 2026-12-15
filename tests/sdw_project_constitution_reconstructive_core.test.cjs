@@ -856,3 +856,85 @@ Alpha behavior prose.
   const occurrences = areaText.split('guarantees quickly safely').length - 1;
   assert.equal(occurrences, 1, `the long restatement folds exactly once, got ${occurrences} occurrences`);
 });
+
+test('review: a restatement of a twin that replaced a pre-batch slot folds into that slot, not into an earlier bullet', (t) => {
+  const { root, specsDir } = makeProject(t, { label: 'dup-slot' });
+  writeMatchingAlphaCode(root);
+  const seedX = writeSpec(specsDir, {
+    prefix: '00047',
+    suffix: 'alpha-slot-seed-x',
+    title: 'ALPHA alpha-store slot seed x',
+    body: `## Summary
+
+Alpha store slot seed x behavior.
+
+## Description
+
+- Requirement REQ_ALPHA_SLOT_X: The system shall save alpha records quickly.
+
+## Acceptance Criteria
+
+- AC1: The system shall save alpha records quickly safely reliably.
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  const seedR = writeSpec(specsDir, {
+    prefix: '00048',
+    suffix: 'alpha-slot-seed-r',
+    title: 'ALPHA alpha-store slot seed r',
+    body: `## Summary
+
+Alpha store slot seed r behavior.
+
+## Description
+
+- Requirement REQ_ALPHA_SLOT_R: The system shall load alpha records.
+
+## Acceptance Criteria
+
+- AC1: The system shall load alpha records atomically before acknowledging success.
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  const restated = writeSpec(specsDir, {
+    prefix: '00049',
+    suffix: 'alpha-slot-dup',
+    title: 'ALPHA alpha-store slot duplicate',
+    body: `## Summary
+
+Alpha store slot duplicate behavior.
+
+## Description
+
+Alpha behavior prose.
+
+## Acceptance criteria
+
+- Criterion 1: The system shall load alpha records atomically before acknowledging success durability.
+
+## Acceptance Criteria
+
+- AC1: The system shall save alpha records quickly safely reliably load atomically before acknowledging success durability.
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  writeRegistry(specsDir, [seedX, seedR, restated]);
+
+  const result = runProject(root, 'bootstrap');
+  assert.equal(result.status, 0, `bootstrap must exit 0: ${output(result)}`);
+
+  const areaText = fs.readFileSync(path.join(specsDir, 'constitution', 'area-alpha-store.md'), 'utf8');
+  const durabilityLines = areaText.split('\n').filter((line) => line.includes('durability'));
+  assert.equal(durabilityLines.length, 1, `the same-batch twin in a snapshot slot folds exactly once, got: ${durabilityLines.join(' | ')}`);
+  const reliablyLines = areaText.split('\n').filter((line) => line.includes('reliably'));
+  assert.equal(reliablyLines.length, 2, `the unrelated earlier bullet survives beside the folded restatement, got: ${reliablyLines.join(' | ')}`);
+});
