@@ -770,3 +770,425 @@ test('00146 AC5: status while a batch/run is in flight writes neither the manife
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// 00146-v01 Task 2 (AC6-AC10): transition auto-show during run/resume,
+// unified closing table, render-failure isolation, --json suppression.
+// TDD-red: run/resume never render the queue table today (no formatStatus
+// call outside `status`), printSummary uses its own legacy format, and
+// transition renders have no best-effort guard by design.
+
+const NEW_QUEUE_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Duration/;
+
+function rowFor(output, slug) {
+  const line = output.split('\n').find(entry => entry.includes(slug));
+  assert.ok(line, `expected a table row for ${slug}, got:\n${output}`);
+  return line;
+}
+
+function captureAll(fn) {
+  const logs = [];
+  const errs = [];
+  const chunks = [];
+  const origLog = console.log;
+  const origErr = console.error;
+  const origWrite = process.stdout.write;
+  console.log = (...args) => logs.push(args.join(' '));
+  console.error = (...args) => errs.push(args.join(' '));
+  process.stdout.write = chunk => { chunks.push(String(chunk)); return true; };
+  let result;
+  try {
+    result = fn();
+  } finally {
+    console.log = origLog;
+    console.error = origErr;
+    process.stdout.write = origWrite;
+  }
+  return { result, logs: logs.join('\n'), errs: errs.join('\n'), stdout: chunks.join('') };
+}
+
+test('00146 AC6: run prints the full all-pending queue table after creation before the first delegation', () => {
+  const { root, specs } = setup();
+  const beforeSpecs = specs.map(file => fs.readFileSync(file, 'utf8'));
+  try {
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'ok' }); return 0; }
+    }));
+    assert.equal(result, 0);
+    const firstDelegation = logs.findIndex(line => line.includes('Delegating'));
+    assert.notEqual(firstDelegation, -1, 'expected a delegation line in run output');
+    const head = logs.slice(0, firstDelegation).join('\n');
+    assert.match(head, NEW_QUEUE_HEADER_RE, 'expected the queue table header before the first delegation');
+    assert.ok(head.includes('Batch ID:'), 'expected the table batch line before the first delegation');
+    for (const slug of ['00001-alpha', '00002-beta']) {
+      assert.match(head, new RegExp(slug + '[^\\n]*pending'), `expected ${slug} pending in the init table`);
+    }
+    // Read-only inputs: the spec files themselves are untouched by the run.
+    specs.forEach((file, index) => assert.equal(fs.readFileSync(file, 'utf8'), beforeSpecs[index], 'spec input must be unchanged'));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC7: a multi-item run re-renders the full table after each transition with updated statuses', () => {
+  const { root, specs } = setup();
+  try {
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'ok' }); return 0; }
+    }));
+    assert.equal(result, 0);
+    const output = logs.join('\n');
+    const tables = output.split('Batch ID:').length - 1;
+    assert.ok(tables >= 3, `expected init + per-transition renders (>=3 tables), got ${tables}:\n${output}`);
+    assert.match(output, NEW_QUEUE_HEADER_RE, 'expected the unified queue table vocabulary in transition renders');
+    assert.ok(!output.includes('SDW Batch Execution Summary'), 'exactly one table format: no legacy summary marker');
+    const lastTable = output.slice(output.lastIndexOf('Batch ID:'));
+    assert.match(lastTable, /00001-alpha[^\n]*completed/, 'expected the final table to show the first item completed');
+    assert.match(lastTable, /00002-beta[^\n]*completed/, 'expected the final table to show the second item completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC7 adversarial: pause-then-resume re-renders from the current in-memory manifest with distinct pause outcomes', () => {
+  const { root, specs } = setup();
+  try {
+    const first = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'paused'); return 4; }
+    }));
+    assert.equal(first.result, 4);
+    const firstOut = first.logs.join('\n');
+    assert.match(firstOut, NEW_QUEUE_HEADER_RE, 'expected the queue table in the pause render');
+    assert.match(firstOut, /paused at item 1\/2/i, 'expected the paused header naming item 1/2');
+    assert.match(firstOut, /00001-alpha[^\n]*awaiting_implementation/, 'expected the paused row in the pause render');
+
+    const resumed = captureLogs(() => queue.resumeBatch(undefined, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, resume }) => {
+        if (resume) { writeState(root, runId, 'completed', { deliveryCommit: 'alpha-done' }); return 0; }
+        writeState(root, runId, 'paused');
+        return 5;
+      }
+    }));
+    assert.equal(resumed.result, 5, 'queue pauses on the second item with the distinct judgment outcome');
+    const resumedOut = resumed.logs.join('\n');
+    assert.match(resumedOut, NEW_QUEUE_HEADER_RE, 'expected the queue table in the resume renders');
+    assert.match(resumedOut, /00001-alpha[^\n]*completed/, 'expected the resumed item completed in the resume render');
+    assert.match(resumedOut, /00002-beta[^\n]*awaiting_judgment/, 'expected the distinct second pause outcome in the resume render');
+    assert.match(resumedOut, /paused at item 2\/2/i, 'expected the paused header naming item 2/2');
+
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(manifest.queue.map(item => item.status), ['completed', 'awaiting_judgment']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC7 adversarial: failure after completion records the exact fallback error and a halted table', () => {
+  const { root, specs } = setup();
+  try {
+    let calls = 0;
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, specPath }) => {
+        calls += 1;
+        // Failure-after-success: the second delegation exits 0 but records
+        // no completed run state, so the queue must record the exact
+        // exited-0-without-completing fallback (not a generic failure).
+        if (specPath.includes('alpha')) { writeState(root, runId, 'completed', { deliveryCommit: 'first-ok' }); return 0; }
+        return 0;
+      }
+    }));
+    assert.equal(result, 1, 'the halted queue reports failure');
+    assert.equal(calls, 2, 'both items are attempted in order');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.status, 'halted');
+    assert.equal(manifest.queue[0].status, 'completed');
+    assert.equal(manifest.queue[0].deliveryCommit, 'first-ok', 'the earlier success keeps its delegation outcome');
+    assert.equal(manifest.queue[1].status, 'failed');
+    assert.equal(
+      manifest.queue[1].error,
+      `Run "${manifest.queue[1].runId}" exited 0 without completing`,
+      'the failure pins the exact fallback error text'
+    );
+    const output = logs.join('\n');
+    assert.match(output, NEW_QUEUE_HEADER_RE, 'expected the queue table in the halted render');
+    assert.match(output, /halted: item 2 failed: /, 'expected the halted header naming item 2 with its error');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC7: skipped (already_implemented) items appear in transition renders', () => {
+  const { root, specs } = setup();
+  try {
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'beta-done' }); return 0; }
+    }));
+    assert.equal(result, 0);
+    const output = logs.join('\n');
+    assert.match(output, NEW_QUEUE_HEADER_RE, 'expected the queue table in transition renders');
+    assert.match(rowFor(output, '00001-alpha'), /already_implemented/, 'expected the skipped item in the rendered table');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(manifest.queue.map(item => item.status), ['already_implemented', 'completed']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC7: an open pull request pauses as awaiting_merge with a re-rendered table (producer: sdw-run run state)', () => {
+  const { root, specs } = setup();
+  try {
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: ({ runId }) => {
+        // External sdw-run producer record: completed run with an OPEN pull
+        // request, so the queue must pause as awaiting_merge (AC7 status).
+        fs.writeFileSync(
+          path.join(root, '.sdw', 'state', `${runId}.state.json`),
+          JSON.stringify({ runId, status: 'completed', specSlug: 'fixture', deliveryCommit: 'c1', branch: 'develop', pullRequest: { number: 7, state: 'OPEN' } }, null, 2),
+          'utf8'
+        );
+        return 0;
+      }
+    }));
+    assert.equal(result, 1, 'the queue pauses while the pull request is unmerged');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.queue[0].status, 'awaiting_merge');
+    assert.equal(manifest.queue[1].status, 'pending', 'the next item is not delegated while paused');
+    const output = logs.join('\n');
+    assert.match(output, NEW_QUEUE_HEADER_RE, 'expected the queue table in the awaiting_merge render');
+    assert.match(rowFor(output, '00001-alpha'), /awaiting_merge/, 'expected the awaiting_merge row in the rendered table');
+    assert.match(output, /paused at item 1\/2/i, 'expected the paused header naming item 1/2');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC8: the terminal closing table is the shared formatStatus render, leaving exactly one table format', () => {
+  const { root, specs } = setup();
+  try {
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'ok' }); return 0; }
+    }));
+    assert.equal(result, 0);
+    const output = logs.join('\n');
+    // Derived from the named consumer outside this transition path: the
+    // `status` case in sdw_batch.cjs (the only formatStatus caller today).
+    // Run/resume closing output must share its renderer byte-for-byte.
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.ok(output.includes(queue.formatStatus(manifest)), 'expected the closing table to match the shared status renderer verbatim');
+    assert.ok(!output.includes('SDW Batch Execution Summary'), 'exactly one table format: no legacy summary marker');
+    assert.ok(!output.includes('Delivery Commit'), 'exactly one column vocabulary: no legacy summary columns');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC8: printSummary routes terminal states through the shared renderer and keeps the Retro Follow-Ups block', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-146-ac8-'));
+  try {
+    for (const status of ['completed', 'completed_with_errors', 'halted', 'paused']) {
+      const manifest = {
+        batchId: 'batch-fixture',
+        status,
+        total: 2,
+        currentIndex: status === 'paused' ? 0 : 1,
+        queue: [
+          { index: 0, slug: '00001-alpha', spec: '00001-alpha.md', status: status === 'halted' ? 'failed' : 'completed', error: status === 'halted' ? 'boom' : null, runId: 'run-1', modeDecision: { mode: 'full', basis: 'config-auto' }, durationMs: 1200 },
+          { index: 1, slug: '00002-beta', spec: '00002-beta.md', status: status === 'completed' ? 'completed' : 'pending', error: null, runId: null, durationMs: null }
+        ]
+      };
+      const { logs } = captureAll(() => queue.printSummary(manifest, {}));
+      assert.ok(logs.includes(queue.formatStatus(manifest)), `expected printSummary(${status}) to embed the shared renderer output`);
+      assert.ok(!logs.includes('SDW Batch Execution Summary'), `expected no legacy summary marker for ${status}`);
+    }
+
+    const followUpManifest = {
+      batchId: 'batch-fixture',
+      status: 'completed',
+      total: 1,
+      currentIndex: 0,
+      queue: [{
+        index: 0, slug: '00001-alpha', spec: '00001-alpha.md', status: 'completed', error: null, runId: 'run-1', durationMs: 500,
+        retroFollowUp: { status: 'queued', candidates: 1, bySeverity: { high: 1 }, queued: [{ spec: 'retro-1.md' }], failures: [] }
+      }]
+    };
+    const withFollowUps = captureAll(() => queue.printSummary(followUpManifest, {}));
+    assert.ok(withFollowUps.logs.includes(queue.formatStatus(followUpManifest)), 'expected the shared table above the follow-ups');
+    assert.ok(withFollowUps.logs.includes('Retro Follow-Ups'), 'expected the Retro Follow-Ups block retained after the closing table');
+
+    const jsonOut = captureAll(() => queue.printSummary(followUpManifest, { json: true }));
+    assert.deepEqual(JSON.parse(jsonOut.stdout), followUpManifest, 'expected the --json branch to emit raw manifest JSON only');
+    assert.equal(jsonOut.logs, '', 'expected no human table on stdout under --json');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC8: resuming an already-finished batch closes with the unified table (consumer: already-finished resumeBatch)', () => {
+  const { root, specs } = setup();
+  try {
+    const code = queue.runBatch(specs, {
+      root,
+      noSync: true,
+      continueOnError: true,
+      _invoke: ({ runId, specPath }) => {
+        if (specPath.includes('alpha')) { writeState(root, runId, 'failed'); return 1; }
+        writeState(root, runId, 'completed', { deliveryCommit: 'beta-done' });
+        return 0;
+      }
+    });
+    assert.equal(code, 1);
+    const config = queue.loadConfig(root);
+    const finished = queue.loadManifest(config);
+
+    const { result, logs } = captureLogs(() => queue.resumeBatch(finished.batchId, {
+      root,
+      noSync: true,
+      _invoke: () => { throw new Error('a finished batch must not delegate'); }
+    }));
+    assert.equal(result, 1, 'resuming a finished-with-errors batch stays a failure');
+    const output = logs.join('\n');
+    const after = queue.loadManifest(config, finished.batchId);
+    assert.ok(output.includes(queue.formatStatus(after)), 'expected the already-finished close to use the shared renderer');
+    assert.ok(!output.includes('SDW Batch Execution Summary'), 'exactly one table format on the already-finished path');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC9: a throwing transition render leaves the delegation outcome unchanged and the queue advancing', () => {
+  const { root, specs } = setup();
+  const origLog = console.log;
+  const logs = [];
+  let armed = true;
+  console.log = (...args) => {
+    const text = args.join(' ');
+    // Forced render-throw seam: the transition table is the render carrying
+    // the batch line, so fail exactly that emission. The queue must catch it
+    // (best-effort) and continue with the delegation outcome unchanged.
+    if (armed && text.includes('Batch ID:')) { armed = false; throw new Error('forced transition render failure'); }
+    logs.push(text);
+  };
+  let code;
+  let threw = null;
+  try {
+    try {
+      code = queue.runBatch(specs, {
+        root,
+        noSync: true,
+        _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: `ok-${runId}` }); return 0; }
+      });
+    } catch (err) {
+      threw = err;
+    }
+    assert.equal(threw, null, `a throwing transition render must never escape the queue, got: ${threw && threw.message}`);
+    assert.equal(code, 0, 'the queue still reports success');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(manifest.queue.map(item => item.status), ['completed', 'completed'], 'the queue advances past the failed render');
+    assert.ok(manifest.queue.every(item => item.deliveryCommit && item.deliveryCommit.startsWith('ok-')), 'delegation outcomes are recorded unchanged');
+  } finally {
+    console.log = origLog;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC10: --json run emits one manifest document with no human transition tables (consumer: --json machine reader)', () => {
+  const { root, specs } = setup();
+  try {
+    const { result, logs, errs, stdout } = captureAll(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      json: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'ok' }); return 0; }
+    }));
+    assert.equal(result, 0);
+    const manifest = JSON.parse(stdout);
+    assert.equal(manifest.status, 'completed', 'expected the single stdout document to be the completed manifest');
+    assert.equal(manifest.total, 2);
+    for (const text of [stdout, logs, errs]) {
+      assert.ok(!text.includes('Batch ID:'), `expected no human transition table, got:\n${text}`);
+      assert.ok(!text.includes('-+-'), 'expected no table rule lines outside the machine document');
+      assert.ok(!/paused at item/i.test(text), 'expected no state-sentence header outside the machine document');
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC10: --json resume emits one manifest document with no human transition tables', () => {
+  const { root, specs } = setup();
+  try {
+    assert.equal(queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'paused'); return 4; }
+    }), 4);
+    const { result, logs, errs, stdout } = captureAll(() => queue.resumeBatch(undefined, {
+      root,
+      noSync: true,
+      json: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'ok' }); return 0; }
+    }));
+    assert.equal(result, 0);
+    const manifest = JSON.parse(stdout);
+    assert.deepEqual(manifest.queue.map(item => item.status), ['completed', 'completed']);
+    for (const text of [stdout, logs, errs]) {
+      assert.ok(!text.includes('Batch ID:'), `expected no human transition table, got:\n${text}`);
+      assert.ok(!text.includes('-+-'), 'expected no table rule lines outside the machine document');
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC7/AC8 adversarial: legacy manifest items without optional fields render in transition tables without new state', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-legacy' }, config });
+    // Legacy record predating any new marker: strip every optional field.
+    for (const item of manifest.queue) {
+      delete item.modeDecision;
+      delete item.prNumber;
+      delete item.pullRequest;
+      delete item.prState;
+      delete item.durationMs;
+      delete item.runId;
+    }
+    queue.saveManifest(config, manifest);
+
+    const { result, logs } = captureLogs(() => queue.resumeBatch('batch-legacy', {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'paused'); return 4; }
+    }));
+    assert.equal(result, 4);
+    const output = logs.join('\n');
+    assert.match(output, NEW_QUEUE_HEADER_RE, 'expected the queue table in the legacy pause render');
+    assert.match(output, /paused at item 1\/2/i, 'expected the paused header for the legacy record');
+    const pendingRow = rowFor(output, '00002-beta');
+    assert.match(pendingRow, /pending/, 'expected the untouched legacy item still pending in the render');
+    assert.match(pendingRow, /\|\s*-\s*\|/, 'expected "-" placeholder cells for the legacy item without optional fields');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
