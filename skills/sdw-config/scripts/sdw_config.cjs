@@ -2115,8 +2115,13 @@ function cmdAutoloadApply(options) {
     return 1;
   }
   const targetRoot = opts.root ? path.resolve(opts.root) : findProjectRoot(process.cwd());
-  const relPosix = normalizePath(fileArg.trim());
-  const targetAbs = path.resolve(targetRoot, fileArg.trim());
+  const rawFile = fileArg.trim();
+  if (path.isAbsolute(rawFile)) {
+    console.error(`[sdw-config autoload-apply] refused: ${normalizePath(rawFile)} is an absolute path; --file requires a project-relative path`);
+    return 1;
+  }
+  const relPosix = normalizePath(rawFile);
+  const targetAbs = path.resolve(targetRoot, rawFile);
   if (!isPathInside(targetAbs, targetRoot) || !isRealPathInside(targetAbs, targetRoot)) {
     console.error(`[sdw-config autoload-apply] refused: ${relPosix} is outside root ${normalizePath(targetRoot)}`);
     return 1;
@@ -2142,7 +2147,7 @@ function cmdAutoloadApply(options) {
   const scan = scanAutoloadCandidate(targetRoot, relPosix);
   if (scan.alreadyConfigured === 'semantic') {
     const lines = scan.lineNumbers.length > 0 ? ` (lines ${scan.lineNumbers.join(', ')})` : '';
-    console.error(`[sdw-config autoload-apply] refused: ${relPosix} has a semantic sdw-router reference without an sdw-autoload marker${lines}; refusing to edit hand-written guidance`);
+    console.error(`[sdw-config autoload-apply] refused: ${relPosix} has a semantic sdw-router/sdw-rules reference without an sdw-autoload marker${lines}; refusing to edit hand-written guidance`);
     return 1;
   }
   let snippet;

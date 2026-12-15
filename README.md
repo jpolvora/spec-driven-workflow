@@ -334,6 +334,8 @@ Installed layout (project scope under `<projectRoot>/.agents/skills/`, global sc
 # Initialize .sdw/ structure in the consumer project
 node .agents/skills/sdw-config/scripts/sdw_config.cjs init
 
+# Optional session-start autoload: read-only plan (skipping is supported)
+node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan
 # Verify installation and workspace health
 node .agents/skills/sdw-config/scripts/sdw_config.cjs check
 node .agents/skills/sdw-router/scripts/sdw_router.cjs scan

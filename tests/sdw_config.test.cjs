@@ -1923,6 +1923,21 @@ test('00155 AC1: autoload-apply on a semantic-only file refuses naming the reaso
   }
 });
 
+test('00155 CR-002 fix: rules-only semantic refusal names the router/rules reason', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-refuse-rulesonly-'));
+  try {
+    makeLocalSkills00155(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, '# Fixture\n\nLoad @.agents/skills/sdw-rules/SKILL.md at session start.\n', 'utf8');
+    const res = runCli00155(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir]);
+    assert.notEqual(res.code, 0, 'rules-only semantic apply refuses');
+    assert.ok(/sdw-router\/sdw-rules/i.test(`${res.stdout}\n${res.stderr}`),
+      `rules-only refusal names the router/rules reason; got:\n${res.stderr}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('00155 AC1: autoload-apply escaping --root and absolute paths refuses naming the reason with nothing written', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-refuse-escape-'));
   try {
@@ -1952,6 +1967,39 @@ test('00155 AC1: autoload-apply escaping --root and absolute paths refuses namin
     assert.equal(fs.readFileSync(keepPath, 'utf8'), keepBefore.content, 'inside-root file content unchanged');
     assert.equal(fs.statSync(keepPath).mtimeMs, keepBefore.mtimeMs, 'inside-root file mtime unchanged');
     assert.deepEqual(snapshot00155(tmpDir), treeBefore, 'escape refusals write nothing inside the root either');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00155 CR-001 fix: absolute --file inside --root refuses with zero writes; relative happy path unchanged', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-abs-inside-'));
+  try {
+    makeLocalSkills00155(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, '# Project\n\nClean.\n', 'utf8');
+    const before = { content: fs.readFileSync(agentsPath, 'utf8'), mtimeMs: fs.statSync(agentsPath).mtimeMs };
+    const treeBefore = snapshot00155(tmpDir);
+    const insideAbs = path.join(tmpDir, 'AGENTS.md');
+    const absInside = runCli00155(['autoload-apply', '--file', insideAbs, '--root', tmpDir]);
+    assert.notEqual(absInside.code, 0, `inside-root absolute apply exits non-zero; stderr: ${absInside.stderr}`);
+    const detail = `${absInside.stdout}\n${absInside.stderr}`;
+    assert.ok(/refus/i.test(detail), 'inside-root absolute refusal names the refused action');
+    assert.ok(/absolute/i.test(detail), `inside-root absolute refusal names the absolute reason; got:\n${detail}`);
+    assert.equal(fs.readFileSync(agentsPath, 'utf8'), before.content, 'inside-root absolute: file content unchanged');
+    assert.equal(fs.statSync(agentsPath).mtimeMs, before.mtimeMs, 'inside-root absolute: file mtime unchanged');
+    assert.deepEqual(snapshot00155(tmpDir), treeBefore, 'inside-root absolute: no new files written');
+    const absOutsideTarget = path.join(os.tmpdir(), `sdw-00155-abs-out-${process.pid}.md`);
+    try {
+      const absOutside = runCli00155(['autoload-apply', '--file', absOutsideTarget, '--root', tmpDir]);
+      assert.notEqual(absOutside.code, 0, 'outside-root absolute still refuses');
+      assert.ok(!fs.existsSync(absOutsideTarget), 'outside-root absolute target is not created');
+    } finally {
+      try { fs.rmSync(absOutsideTarget, { force: true }); } catch (_) { /* absent is expected */ }
+    }
+    const ok = runCli00155(['autoload-apply', '--file', 'AGENTS.md', '--root', tmpDir]);
+    assert.equal(ok.code, 0, `relative happy path still succeeds; stderr: ${ok.stderr}`);
+    assert.ok(fs.readFileSync(agentsPath, 'utf8').includes('<!-- sdw-autoload:start -->'), 'relative apply lands the marker block');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
