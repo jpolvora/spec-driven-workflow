@@ -99,6 +99,31 @@ outcomes.
 - Ordering keys: delegation choice keys on recorded run-state status first (completed reconciles without re-execution; paused/in_progress resume; failed re-delegates), then on the locked `state.mode`; step statuses are progress records within a mode, never mode selectors. Ties/stale values: a stale step status from a prior mode decision must not override the lock.
 - Legacy data: run states written before this change (including the corrupted 00137 state shape: regenerated Step 3 `completed`, stale Step 6 `completed`, Step 5 `awaiting_judgment` under `mode: turbo`) remain readable; resumes of such states follow the lock (turbo skips win) instead of re-deriving a mode from step statuses.
 - Multi-attempt and failure-after-success sequences: repeated batch resumes of a failed turbo item are idempotent (always `sdw-run resume` under the lock, never a fresh `run`); a turbo run that completed Step 8 successfully is a no-op on re-entry; failure after a successful checkpoint keeps checkpoint commits/tags intact because re-entry does not regenerate tasks.
+- AC1: When `sdw-batch status` runs without an id against a paused batch, the system shall auto-select the newest manifest by mtime and print an aligned table with a `paused at item N/total` header and the exact resume command.
+- AC2: When `sdw-batch status` runs and no batch manifest exists, the system shall print `No batch running` guidance with `sdw-batch run <specPath...>` and exit 0.
+- AC3: If an explicit batch id names no manifest, then the system shall exit non-zero with an error naming that id.
+- AC4: Where `--json` is passed to `sdw-batch status`, the system shall print byte-identical raw manifest JSON unchanged from current behavior.
+- AC5: When `sdw-batch status` runs while a batch or run is in flight, the system shall not write the batch manifest or run state.
+- AC6: When batch manifest creation completes during `run`, the system shall print the full queue table with every item pending to stdout immediately after creation, without a manual `status` call.
+- AC7: When an item transitions to completed, failed, halted, awaiting_merge, awaiting_implementation, awaiting_judgment, or skip during `run` or `resume`, the system shall re-render the full table with updated statuses, counts, and header before advancing, pausing, or exiting.
+- AC8: While a batch reaches completed, completed_with_errors, halted, or paused, the system shall print the final transition render as the closing table through the unified renderer shared with `printSummary`, leaving exactly one table format.
+- Forced transition-render throw during a multi-item run: expect queue advancement and delegation outcome unchanged.
+- Consumers: operators reading `sdw-batch status` stdout and `run`/`resume` stdout transition tables; `printSummary` callers, which consume the same unified renderer as the closing table; `--json` consumers, which parse the unchanged raw manifest from `status` and receive no human table renders during `run` or `resume`.
+- AC11: When a transition renders during `run` or `resume`, the system shall render from the in-memory manifest without extra manifest reads or writes beyond existing queue saves.
+- AC12: Where the human queue table is rendered, the system shall derive aligned `#`, Spec, Status, Mode, PR, and Duration columns from existing manifest item fields with no new persisted state.
+- AC13: Where a slug exceeds the bounded Spec column width, the system shall truncate it with an ellipsis while `--json` retains exact data.
+- AC14: Where PR text or `durationMs` is missing, the system shall render `-` in the PR or Duration column respectively.
+- AC15: While rendering the header state sentence, the system shall derive paused, in-progress, halted-with-error, completed, and completed-with-errors wording from manifest status and the first non-completed item.
+- AC16: The system shall cover default table formatting with `formatStatus` unit tests for none, paused, in_progress, halted-failed, awaiting_merge item, completed, and completed_with_errors manifests.
+- AC17: The system shall document the queue table, the no-batch exit-0 behavior, and `--json` as the machine path in `skills/sdw-batch/SKILL.md` and `references/batch_protocol.md`.
+- Producers: `sdw-batch run` and `sdw-batch resume` in `skills/sdw-batch/scripts/batch_queue.cjs` (`createManifest`, `executeQueue`, `resumeBatch`, existing `saveManifest` calls) produce and persist the batch manifest and per-item fields (status, `modeDecision`, PR number and state, `durationMs`, error); the `status` subcommand and transition renders are non-producers that only read or render the in-memory manifest.
+- Ordering keys: without an id, `loadManifest` auto-selects the newest `batch-*.json` by mtime, unchanged by this spec, including its existing tie and stale-value handling; queue order is the manifest item order (`index`, `currentIndex`, `total`), and the header sentence keys on the first non-completed item in that order.
+- Legacy data: manifests written before this change are read through the existing `loadManifest` path with no migration and no new persisted fields; items missing optional fields (`modeDecision`, PR number or state, `durationMs`, runId) render with the specified `-` placeholders or omitted mode text, and `--json` still returns the raw legacy manifest unchanged.
+- Multi-attempt and failure-after-success sequences: repeated `run`/`resume` invocations and pause-then-resume cycles re-render from the current in-memory manifest after the saves the queue already performs, so each transition render reflects the latest item outcome; a render failure after an item outcome is determined leaves that outcome unchanged and never halts the queue (AC9); `status` while a batch or run is in flight is read-only and writes neither manifest nor run state (AC5).
+- Long slug past the bounded Spec width: expect ellipsis truncation in the human table and exact slug data under `--json`.
+- Items missing PR text, `modeDecision`, or `durationMs`: expect `-` placeholders in PR and Duration columns and aligned Mode cells.
+- Halted batch with a failed item: expect the `halted: item N failed: <error>` header; completed-with-errors batch: expect the completed-with-errors closing header.
+- `status` invoked while a batch is in flight: expect manifest and run state byte-identical before and after.
 
 ## Architecture & stack
 
@@ -122,4 +147,5 @@ outcomes.
 | 00107 | Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip |
 | 00113 | sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record) |
 | 00143 | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo |
+| 00146 | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) |
 <!-- /sdw-constitution:managed -->

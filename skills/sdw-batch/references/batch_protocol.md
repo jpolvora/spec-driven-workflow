@@ -137,7 +137,7 @@ A failed specification creation is recorded as `{ candidateId, error }` in `fail
 
 ## 6. Summary
 
-After completion, halt, or pause, `sdw-batch` prints one table: index, slug, status, duration, delivery commit. A follow-up section below the table lists the queued specifications and every creation failure with its candidate id. `--json` prints the manifest instead. Per-spec artifacts and state remain in the single run's directory.
+`sdw-batch status` (the default human path) prints the shared `formatStatus` queue table, header `# | Spec | Status | Mode | PR | Duration`, followed by a plain header sentence naming the current state and next action. The same table appears automatically when a batch starts and whenever an item changes state during `run` and `resume`, and it is the closing summary after completion, halt, or pause; a follow-up section below the table lists the queued specifications and every creation failure with its candidate id. With no batch manifest and no `batchId`, `status` prints `No batch running` plus `Start one with: sdw-batch run <specPath...>` and exits with exit 0. `--json` is the machine path: it prints the manifest as JSON instead of the table. Per-spec artifacts and state remain in the single run's directory.
 
 ## 7. Boundaries
 
