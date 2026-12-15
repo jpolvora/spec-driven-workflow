@@ -400,6 +400,17 @@ review, and pull-request shipping.
 - Ordering keys: step numbers are never renumbered; single-run mode is decided once at creation before Step 2 ends and resume inherits it; batch precedence is CLI switch over snapshotted config over absent-key `off`, evaluated per item at delegation; the guardrail evaluates after Step 2 target resolution and before dispatch; the evidence gate evaluates at task finish before the checkpoint commit.
 - Legacy data: run states written before this change carry no mode field and read as full; consumer configs without `turboBatch` read as `off` and batch manifests written before this change carry no mode decision and resume as full; their missing-score ship failures behave exactly as today.
 - Multi-attempt and failure-after-success sequences: batch resume uses the manifest snapshot (config edits mid-batch do not flip started or pending items); an `auto` batch item that exceeds limits after Step 2 falls back to full at Step 3 inside the same run; rejected turbo evidence leaves the task dispatched for correction and resubmission; a guardrail-refused run stays refused on resume (mode lock) until the maintainer starts a new full run; a resumed turbo run re-drives Step 8 convergence exactly like a full run (including review_pending redrive); a turbo run whose Step 8 loop exhausts fixer rounds pauses and resumes on the same retained loop, never by retroactively running Steps 3, 5, or 7.
+- AC1: When a changed test file contains `require(` only inside string literals (including escaped-quote forms such as `require(\'fs\')`), the system shall select that test file with `mode: "affected"`, `fallbackReason: null`, and the file present in `selected`.
+- AC2: When a fixture contains a genuine dynamic specifier in code (`require(variable)` or dynamic `import(variable)`), the system shall widen to the full suite with `fallbackReason: "shared-delta"`.
+- AC3: While the existing affected-selection fixtures (direct, transitive, shared-delta, empty-selection, selection-too-broad, selector-error) are exercised, the system shall keep their recorded `fallbackReason` values.
+- AC4: When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22, the system shall report no test failures.
+- Producers: `hasDynamicSpecifier` in `skills/sdw-run/scripts/test_selection.cjs` is the single producer of the dynamic-specifier signal; `stripStringsAndComments` is a private helper with no other caller.
+- Consumers: `selectAffectedTests` is the only in-module consumer, and `runVerificationGates` (`skills/sdw-run/scripts/sdw_run.cjs`), `sdw-ship-pr` review-fix verification, and `sandbox.cjs` promote gates consume its `{ selected, total, mode, fallbackReason }` result. The result shape and reason values do not change.
+- Ordering keys: none. Selection is a pure function of the changed-path set, file contents, and config; the changed list is deduplicated and sorted, so no timestamp, mtime, or sequence ordering applies.
+- Legacy data: no on-disk format changes. Run-state manifests written before the fix with `fallbackReason: "shared-delta"` remain readable and are not rewritten.
+- Multi-attempt and failure-after-success sequences: the Step 4 fix-attempt loop re-runs selection after each fix; a file that gains a genuine dynamic specifier during an attempt still widens to full on that attempt. Unreadable files keep today's behavior (`hasDynamicSpecifier` returns false without throwing), which this spec does not change.
+- Escaped quotes and comments: `require(\'fs\')` inside a single-quoted string, `require(\"fs\")` inside a double-quoted string, `// require(x)`, and `/* import(x) */` are all non-dynamic. Unterminated strings or comments fail closed: leave the remaining content unstripped so the selector may widen to full rather than narrowing incorrectly.
+- Template literals: literal text is stripped, but `${... }` expressions remain code; if an implementation cannot separate them safely, it keeps the template content unstripped so the selector widens (fail-closed) instead of hiding a real dynamic specifier.
 
 ## Architecture & stack
 
@@ -448,4 +459,5 @@ review, and pull-request shipping.
 | 00130 | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines |
 | 00138 | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) |
 | 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
+| 00164 | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes |
 <!-- /sdw-constitution:managed -->

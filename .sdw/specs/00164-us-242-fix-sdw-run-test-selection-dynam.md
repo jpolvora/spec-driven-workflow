@@ -7,10 +7,9 @@ sourceIssue: 242
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/242
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes
 
 ## Part 1 — For humans
