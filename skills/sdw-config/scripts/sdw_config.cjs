@@ -264,7 +264,8 @@ function parseArgs(args) {
     force: false,
     json: false,
     key: null,
-    executor: null
+    executor: null,
+    file: null
   };
 
   const positional = [];
@@ -284,6 +285,8 @@ function parseArgs(args) {
       result.key = args[++i];
     } else if (arg === '--executor') {
       result.executor = args[++i];
+    } else if (arg === '--file') {
+      result.file = args[++i];
     } else if (arg.startsWith('--root=')) {
       result.root = arg.slice(7);
     } else if (arg.startsWith('--skills-root=')) {
@@ -294,6 +297,8 @@ function parseArgs(args) {
       result.key = arg.slice(6);
     } else if (arg.startsWith('--executor=')) {
       result.executor = arg.slice(11);
+    } else if (arg.startsWith('--file=')) {
+      result.file = arg.slice(7);
     } else if (!arg.startsWith('-')) {
       positional.push(arg);
     }
@@ -1960,6 +1965,89 @@ function cmdAutoloadPlan(options) {
   return 0;
 }
 
+// Spec 00157 (00154-b): gated apply writer for a confirmed clean file only.
+// Reuses the 00156 snippet store/rendering and `isPathInside` against
+// `--root`. Clean existing file: insert after the first H1 (or at top).
+// Existing marker block: replace only that block span. Absent target:
+// create minimally (`# Project` plus block) with parents under root.
+function cmdAutoloadApply(options) {
+  const opts = typeof options === 'string' ? { file: options } : (options || {});
+  const fileArg = opts.file || opts.path || opts.target || null;
+  if (!fileArg || typeof fileArg !== 'string' || !fileArg.trim()) {
+    console.error('[sdw-config autoload-apply] --file <projectRelativePath> is required');
+    return 1;
+  }
+  const targetRoot = opts.root ? path.resolve(opts.root) : findProjectRoot(process.cwd());
+  const relPosix = normalizePath(fileArg.trim());
+  const targetAbs = path.resolve(targetRoot, fileArg.trim());
+  if (!isPathInside(targetAbs, targetRoot)) {
+    console.error(`[sdw-config autoload-apply] refused: ${relPosix} is outside root ${normalizePath(targetRoot)}`);
+    return 1;
+  }
+  let snippet;
+  let skillsRoot;
+  let skillsMode;
+  try {
+    const skillsInfo = resolveSkillsRoot({ root: targetRoot, skillsRoot: opts.skillsRoot });
+    skillsRoot = skillsInfo ? skillsInfo.skillsRoot : normalizePath(path.join(targetRoot, '.agents', 'skills'));
+    skillsMode = skillsInfo ? skillsInfo.mode : 'local';
+    snippet = renderAutoloadSnippet(skillsRoot, skillsMode);
+  } catch (err) {
+    console.error(`[sdw-config autoload-apply] ${err.message}`);
+    return 1;
+  }
+  const snippetLines = snippet.split('\n');
+  const snippetStore = normalizePath(path.join(__dirname, '..', 'templates', 'autoload-block.md'));
+  const renderedRef = `${skillsMode === 'global' ? '~/.agents/skills' : normalizePath(skillsRoot)}/sdw-router/SKILL.md`;
+  let action;
+  try {
+    if (!fs.existsSync(targetAbs)) {
+      fs.mkdirSync(path.dirname(targetAbs), { recursive: true });
+      fs.writeFileSync(targetAbs, `# Project\n\n${snippet}\n`, 'utf8');
+      action = 'created';
+    } else {
+      const content = fs.readFileSync(targetAbs, 'utf8');
+      const lines = content.split('\n');
+      let startIdx = -1;
+      let endIdx = -1;
+      lines.forEach((line, idx) => {
+        const m = line.replace(/\r$/, '').match(/^\s*<!--\s*sdw-autoload:(start|end)\s*-->\s*$/);
+        if (!m) return;
+        if (m[1] === 'start' && startIdx === -1) startIdx = idx;
+        else if (m[1] === 'end' && startIdx !== -1 && endIdx === -1 && idx > startIdx) endIdx = idx;
+      });
+      if (startIdx !== -1 && endIdx !== -1) {
+        lines.splice(startIdx, endIdx - startIdx + 1, ...snippetLines);
+        action = 'updated';
+      } else {
+        const h1Idx = lines.findIndex((line) => /^#\s+\S/.test(line.replace(/\r$/, '')));
+        const insertIdx = h1Idx === -1 ? 0 : h1Idx + 1;
+        lines.splice(insertIdx, 0, ...snippetLines);
+        action = 'inserted';
+      }
+      fs.writeFileSync(targetAbs, lines.join('\n'), 'utf8');
+    }
+  } catch (err) {
+    console.error(`[sdw-config autoload-apply] ${err.message}`);
+    return 1;
+  }
+  if (opts.json) {
+    console.log(JSON.stringify({
+      success: true,
+      file: relPosix,
+      action,
+      snippet: snippetStore,
+      snippetPath: snippetStore,
+      renderedPath: renderedRef,
+      skillsRoot,
+      skillsMode
+    }, null, 2));
+  } else {
+    console.log(`[sdw-config autoload-apply] ${relPosix}: ${action} (snippet: ${snippetStore} -> ${renderedRef})`);
+  }
+  return 0;
+}
+
 function cmdInit(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   const sdwDir = path.join(targetRoot, '.sdw');
@@ -2706,6 +2794,7 @@ Subcommands:
   check          Verify .sdw directory structure, config syntax, and paths
   parse          Parse and resolve .sdw/config.json with {projectRoot} and {skillsRoot} tokens
   autoload-plan  Read-only scan of harness instruction files for sdw-router autoload state
+  autoload-apply Insert or update the sdw-router autoload block in a confirmed file (--file <path>)
 
 Options:
   --root <path>        Explicit project root directory (default: auto-detected)
@@ -2744,8 +2833,11 @@ function main() {
     case 'autoload-plan':
       exitCode = cmdAutoloadPlan(options);
       break;
+    case 'autoload-apply':
+      exitCode = cmdAutoloadApply(options);
+      break;
     default:
-      console.error(`Unknown subcommand: "${options.subcommand}". Available: init, sync, check, parse, autoload-plan`);
+      console.error(`Unknown subcommand: "${options.subcommand}". Available: init, sync, check, parse, autoload-plan, autoload-apply`);
       showHelp();
       exitCode = 1;
       break;
@@ -2764,6 +2856,7 @@ module.exports = {
   cmdCheck,
   cmdParse,
   cmdAutoloadPlan,
+  cmdAutoloadApply,
   rankAutoloadCandidates,
   loadConfig,
   validateConfigSchema,
