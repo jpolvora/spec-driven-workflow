@@ -615,3 +615,158 @@ test('cli: run parses a specification list and batch options', () => {
   assert.equal(options.batchId, 'batch-x');
   assert.equal(cli.parseArgs(['resume', 'batch-x']).batchId, 'batch-x');
 });
+
+// 00146-v01 Task 1 (AC1-AC5): status auto-shows queue table, no-batch/paused
+// messaging, unknown-id error, --json stability, read-only status. TDD-red:
+// AC1-AC3 fail against the legacy plain line-list renderer by design.
+
+function captureStatus(argv) {
+  const out = [];
+  const err = [];
+  const origLog = console.log;
+  const origErr = console.error;
+  console.log = (...args) => out.push(args.join(' '));
+  console.error = (...args) => err.push(args.join(' '));
+  let code;
+  try {
+    code = cli.main(argv);
+  } finally {
+    console.log = origLog;
+    console.error = origErr;
+  }
+  return { code, out: out.join('\n'), err: err.join('\n') };
+}
+
+function makePausedManifest(root, batchId, slugs) {
+  const specs = slugs.map((slug, i) => writeSpec(root, `${slug}.md`, slug));
+  const config = queue.loadConfig(root);
+  const manifest = queue.createManifest({ specs, options: { batchId }, config });
+  manifest.status = 'paused';
+  manifest.currentIndex = 0;
+  manifest.queue[0].status = 'awaiting_implementation';
+  manifest.queue[0].runId = 'run-paused-1';
+  manifest.queue[0].modeDecision = { mode: 'full', basis: 'config-auto', acCount: 1, targetFileCount: 0 };
+  manifest.queue[0].durationMs = 1500;
+  queue.saveManifest(config, manifest);
+  return { config, manifest };
+}
+
+test('00146 AC1: status without an id auto-selects the newest paused batch and prints an aligned table with paused header and resume command', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-146-ac1-'));
+  try {
+    const old = makePausedManifest(root, 'batch-old', ['00001-alpha', '00002-beta']);
+    // Age the older manifest so newest-by-mtime discovery is deterministic.
+    const oldFile = queue.manifestFilePath(old.config, old.manifest.batchId);
+    const past = new Date(Date.now() - 60000);
+    fs.utimesSync(oldFile, past, past);
+    const fresh = makePausedManifest(root, 'batch-new', ['00001-alpha', '00002-beta']);
+
+    const { code, out } = captureStatus(['status', '--root', root]);
+    assert.equal(code, 0);
+    // Newest-by-mtime auto-selection: the fresh batch id must be shown.
+    assert.ok(out.includes(fresh.manifest.batchId), `expected newest batch id in output, got:\n${out}`);
+    // Aligned table column vocabulary from the spec.
+    for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Duration']) {
+      assert.ok(out.includes(col), `expected column ${col} in output, got:\n${out}`);
+    }
+    // Paused header names the item position and the exact resume command.
+    assert.ok(/paused at item 1\/2/i.test(out), `expected "paused at item 1/2" header, got:\n${out}`);
+    assert.ok(out.includes(`sdw-batch resume ${fresh.manifest.batchId}`), `expected exact resume command, got:\n${out}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC1 adversarial: repeated status calls and legacy manifests without optional fields render the same table', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-146-ac1adv-'));
+  try {
+    const { manifest } = makePausedManifest(root, 'batch-legacy', ['00001-alpha', '00002-beta']);
+    // Legacy record predating any new marker: strip optional fields entirely.
+    const config = queue.loadConfig(root);
+    const stored = queue.loadManifest(config, manifest.batchId);
+    for (const item of stored.queue) {
+      delete item.modeDecision;
+      delete item.prNumber;
+      delete item.pullRequest;
+      delete item.prState;
+      delete item.durationMs;
+      delete item.runId;
+    }
+    queue.saveManifest(config, stored);
+
+    const first = captureStatus(['status', '--root', root]);
+    const second = captureStatus(['status', '--root', root]);
+    assert.equal(first.code, 0);
+    assert.equal(second.out, first.out, 'repeated status attempts return identical output');
+    // Missing PR / durationMs pin the exact "-" fallback cell, not just absence.
+    assert.ok(first.out.includes('-'), `expected "-" placeholder for missing fields, got:\n${first.out}`);
+    assert.ok(/paused at item 1\/2/i.test(first.out), `expected paused header for legacy record, got:\n${first.out}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC2: status with no batch manifest prints No batch running guidance and exits 0', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-146-ac2-'));
+  try {
+    const { code, out } = captureStatus(['status', '--root', root]);
+    assert.equal(code, 0, `expected exit 0 with no manifest, got ${code}: ${out}`);
+    // Exact fallback wording pinned (not a notEqual check against the old message).
+    assert.ok(out.includes('No batch running'), `expected exact "No batch running" fallback, got:\n${out}`);
+    assert.ok(out.includes('sdw-batch run <specPath...>'), `expected start guidance, got:\n${out}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC3: status with an explicit unknown batch id exits non-zero naming that id', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-146-ac3-'));
+  try {
+    const { code, out, err } = captureStatus(['status', '--root', root, '--batch-id', 'batch-does-not-exist']);
+    const combined = `${out}\n${err}`;
+    assert.notEqual(code, 0, `expected non-zero exit for unknown id, got ${code}`);
+    // Exact fallback: the error must name the requested id verbatim.
+    assert.ok(combined.includes('batch-does-not-exist'), `expected error naming the id, got:\n${combined}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC4: status --json prints byte-identical raw manifest JSON', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-146-ac4-'));
+  try {
+    const { config, manifest } = makePausedManifest(root, 'batch-json', ['00001-alpha', '00002-beta']);
+    const raw = fs.readFileSync(queue.manifestFilePath(config, manifest.batchId), 'utf8');
+    const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId, '--json']);
+    assert.equal(code, 0);
+    assert.equal(`${out.trim()}\n`, raw, 'stdout must be byte-identical to the raw manifest file');
+    assert.deepEqual(JSON.parse(out), JSON.parse(raw));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC5: status while a batch/run is in flight writes neither the manifest nor sdw-run run state (producer: sdw-run)', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-146-ac5-'));
+  try {
+    const { config, manifest } = makePausedManifest(root, 'batch-readonly', ['00001-alpha', '00002-beta']);
+    // In-flight run state produced by the external sdw-run consumer/producer.
+    writeState(root, 'run-paused-1', 'paused');
+    const manifestFile = queue.manifestFilePath(config, manifest.batchId);
+    const runFile = path.join(root, '.sdw', 'state', 'run-paused-1.state.json');
+    const beforeManifest = fs.readFileSync(manifestFile, 'utf8');
+    const beforeRun = fs.readFileSync(runFile, 'utf8');
+    const beforeManifestMtime = fs.statSync(manifestFile).mtimeMs;
+    const beforeRunMtime = fs.statSync(runFile).mtimeMs;
+
+    const { code } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
+    assert.equal(code, 0);
+
+    assert.equal(fs.readFileSync(manifestFile, 'utf8'), beforeManifest, 'manifest content must be byte-identical');
+    assert.equal(fs.readFileSync(runFile, 'utf8'), beforeRun, 'run state content must be byte-identical');
+    assert.equal(fs.statSync(manifestFile).mtimeMs, beforeManifestMtime, 'manifest mtime must be unchanged');
+    assert.equal(fs.statSync(runFile).mtimeMs, beforeRunMtime, 'run state mtime must be unchanged');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
