@@ -928,6 +928,146 @@ test('00080 AC11: invalid sourceIssue or sourceRepo shapes are rejected with the
   }
 });
 
+// Spec 00141 AC1 & AC2: every specification ends with memory reconciliation.
+// The scaffold (new/import) must emit ## Memory Reconciliation as the final
+// section with Consulted / Fixed by this spec / Not fixed parts; a draft
+// missing the section must fail authoring validation while pre-rule
+// implemented history stays valid.
+const SPEC_00141_PATH = path.join(__dirname, '..', '.sdw', 'specs', '00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory.md');
+
+function finalTopHeading(text) {
+  const heads = [...String(text || '').matchAll(/^## (.+?)\s*$/gm)].map((m) => `## ${m[1].trim()}`);
+  return heads.length ? heads[heads.length - 1] : '';
+}
+
+function memoryReconciliationBody(text) {
+  const start = String(text || '').search(/^## Memory Reconciliation\s*$/m);
+  assert.ok(start >= 0, 'expected a ## Memory Reconciliation section');
+  return String(text || '').slice(start);
+}
+
+function stripMemoryReconciliation(text) {
+  const start = String(text || '').search(/^## Memory Reconciliation\s*$/m);
+  assert.ok(start >= 0, 'fixture carries a ## Memory Reconciliation section to strip');
+  return String(text || '').slice(0, start).replace(/\s+$/, '') + '\n';
+}
+
+function withSpecStatus(text, status) {
+  assert.ok(/^status: .+$/m.test(text), 'fixture carries a status frontmatter key');
+  return String(text || '').replace(/^status: .+$/m, `status: ${status}`);
+}
+
+test('00141 AC1: synthesizeCanonicalSpec ends with a Memory Reconciliation final section', () => {
+  const { synthesizeCanonicalSpec } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+  const out = synthesizeCanonicalSpec({
+    slug: '00001-demo',
+    title: 'Demo',
+    description: 'Demo text.',
+    acceptanceCriteria: ['The system shall demo.']
+  });
+  assert.equal(finalTopHeading(out), '## Memory Reconciliation', 'the final section names Memory Reconciliation');
+  const body = memoryReconciliationBody(out);
+  for (const part of ['Consulted', 'Fixed by this spec', 'Not fixed']) {
+    assert.match(body, new RegExp(part), `final section carries a "${part}" part`);
+  }
+});
+
+test('00141 AC1: sdw-spec new writes Memory Reconciliation as the final section', () => {
+  const { tmpDir } = setupTestWorkspace();
+  try {
+    const created = createNewSpec('Memory reconciliation demo\n- The system shall reconcile memory.', { root: tmpDir, title: 'Memory Demo' });
+    const content = fs.readFileSync(created.filePath, 'utf8');
+    assert.equal(finalTopHeading(content), '## Memory Reconciliation', 'the written spec ends with Memory Reconciliation');
+    const body = memoryReconciliationBody(content);
+    for (const part of ['Consulted', 'Fixed by this spec', 'Not fixed']) {
+      assert.match(body, new RegExp(part), `written spec carries a "${part}" part`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC1: sdw-spec import writes Memory Reconciliation as the final section', async () => {
+  const { tmpDir } = setupTestWorkspace();
+  try {
+    const mockProvider = {
+      async fetchWorkItem(id) {
+        return {
+          id: String(id),
+          title: 'Memory reconciliation import',
+          description: 'Imported tracker item.',
+          acceptanceCriteria: ['The system shall reconcile memory.'],
+          source: 'github',
+          url: `https://github.com/org/repo/issues/${id}`,
+          state: 'open',
+          tags: []
+        };
+      },
+      async queryWorkItems() {
+        return [];
+      }
+    };
+    const imported = await importRemoteSpec({
+      root: tmpDir,
+      provider: 'github',
+      id: '211',
+      scmProvider: mockProvider
+    });
+    const content = fs.readFileSync(imported.filePath, 'utf8');
+    assert.equal(finalTopHeading(content), '## Memory Reconciliation', 'the imported spec ends with Memory Reconciliation');
+    const body = memoryReconciliationBody(content);
+    for (const part of ['Consulted', 'Fixed by this spec', 'Not fixed']) {
+      assert.match(body, new RegExp(part), `imported spec carries a "${part}" part`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC2: draft without Memory Reconciliation fails authoring; frozen implemented history still passes', () => {
+  const full = fs.readFileSync(SPEC_00141_PATH, 'utf8');
+  assert.equal(finalTopHeading(full), '## Memory Reconciliation', 'the 00141 fixture ends with the section');
+  const stripped = withSpecStatus(stripMemoryReconciliation(full), 'draft');
+
+  // Read-only input: validation reports without mutating its input.
+  const snapshot = stripped;
+  const first = validate(stripped, { mode: 'authoring' });
+  assert.equal(stripped, snapshot, 'validate leaves its input unchanged');
+
+  // Negative case pins the exact fallback: ok is false, never merely falsy.
+  assert.equal(first.ok, false, 'a draft missing the section fails authoring validation');
+  assert.ok(
+    first.errors.some((e) => String(e.message).includes('Memory Reconciliation')),
+    `the failure names Memory Reconciliation: ${JSON.stringify(first.errors.map((e) => e.message))}`
+  );
+
+  // Repeated attempts are deterministic: same input, same error codes.
+  const second = validate(stripped, { mode: 'authoring' });
+  assert.equal(second.ok, false, 'a repeated authoring attempt still fails');
+  assert.deepEqual(
+    second.errors.map((e) => e.code).sort(),
+    first.errors.map((e) => e.code).sort(),
+    'repeated attempts report identical error codes'
+  );
+
+  // Legacy record predating the marker: the same body as implemented history
+  // stays valid and is not retroactively invalidated.
+  const frozen = withSpecStatus(stripMemoryReconciliation(full), 'implemented');
+  const frozenRes = validate(frozen, { mode: 'authoring' });
+  assert.equal(frozenRes.ok, true, `a pre-rule implemented spec without the section still passes: ${JSON.stringify(frozenRes.errors)}`);
+});
+
+test('00141 AC1/AC2 consumer: spec 00141 keeps its final section and passes authoring', () => {
+  const content = fs.readFileSync(SPEC_00141_PATH, 'utf8');
+  assert.equal(finalTopHeading(content), '## Memory Reconciliation', 'spec 00141 ends with the section');
+  const body = memoryReconciliationBody(content);
+  for (const part of ['Consulted', 'Fixed by this spec', 'Not fixed']) {
+    assert.match(body, new RegExp(part), `spec 00141 carries a "${part}" part`);
+  }
+  const res = validate(content, { mode: 'authoring' });
+  assert.equal(res.ok, true, `spec 00141 passes authoring validation: ${JSON.stringify(res.errors)}`);
+});
+
 test('00082 AC1: index.specs.md round-trip preserves pipe-bearing titles across init, sync, and status', () => {
   const { tmpDir, specsDir } = setupTestWorkspace();
   try {
