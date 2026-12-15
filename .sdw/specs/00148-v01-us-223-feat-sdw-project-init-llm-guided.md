@@ -7,7 +7,7 @@ sourceIssue: 223
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/223
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
 # Specification — feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs)
