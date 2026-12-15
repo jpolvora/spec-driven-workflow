@@ -83,7 +83,13 @@ function parseArgs(args) {
  */
 function cmdDoctor(options) {
   const root = path.resolve(options.root || findProjectRoot());
-  const skillsDir = path.join(root, 'skills');
+  // Canonical skills/ wins when present (upstream repo); a fresh skeleton
+  // provisions skills only vendored under .agents/skills/, so fall back there.
+  const canonicalSkillsDir = path.join(root, 'skills');
+  const consumerSkillsDir = path.join(root, '.agents', 'skills');
+  const skillsDir = fs.existsSync(canonicalSkillsDir)
+    ? canonicalSkillsDir
+    : (fs.existsSync(consumerSkillsDir) ? consumerSkillsDir : canonicalSkillsDir);
   const violations = [];
   const checkedSkills = [];
 

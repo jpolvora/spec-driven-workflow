@@ -213,9 +213,9 @@ const INTENT_RULES = {
     recommendedOption: 'Run deep working-tree code review and fix planning using sdw-code-review'
   },
   'sdw-project': {
-    primaryKeywords: ['constitution', 'product constitution', 'current-state', 'current state', 'project rollup'],
+    primaryKeywords: ['constitution', 'product constitution', 'current-state', 'current state', 'project rollup', 'new project', 'new sdw project', 'project creation', 'sdw-project init'],
     secondaryKeywords: ['update constitution', 'bootstrap constitution', 'constitution check', 'constitution update', 'sdw-project'],
-    recommendedOption: 'Update, bootstrap, or check the product constitution using sdw-project'
+    recommendedOption: 'Init a new project, or update, bootstrap, or check the product constitution using sdw-project'
   }
 };
 
@@ -232,9 +232,25 @@ function isBugfixSpecPrompt(lower) {
   );
 }
 
+/**
+ * Detects whether a prompt asks to create/start a new project (Spec 00148 AC15).
+ * Covers phrasings keyword scoring cannot span, such as
+ * "Create a new SDW project from the idea of ...".
+ */
+function isProjectCreationPrompt(lower) {
+  return (
+    /\bproject\s*-?\s*creation\b/.test(lower) ||
+    /\bnew\s+(?:sdw\s+)?project\b/.test(lower) ||
+    /\b(?:create|start|begin|scaffold|set up|setup|initialize|initialise|init)\b[^.]{0,60}\b(?:new\s+)?(?:sdw\s+)?project\b/.test(lower)
+  );
+}
+
 function resolveSkillOptions(skillName, lower) {
   if (skillName === 'sdw-spec') {
     return { type: isBugfixSpecPrompt(lower) ? 'bugfix' : 'feature' };
+  }
+  if (skillName === 'sdw-project' && (isProjectCreationPrompt(lower) || /\binit\b/.test(lower))) {
+    return { subcommand: 'init' };
   }
   return undefined;
 }
@@ -355,6 +371,22 @@ function routePrompt(prompt, options) {
         reason: 'multi_spec_intent',
         skill: batchSkill,
         isAmbiguous: false
+      };
+    }
+  }
+
+  // Project-creation requests belong to sdw-project init (Spec 00148 AC15).
+  if (isProjectCreationPrompt(lower)) {
+    const projectSkill = availableSkills.find(s => s.name === 'sdw-project');
+    if (projectSkill) {
+      return {
+        matched: true,
+        targetSkill: 'sdw-project',
+        confidence: 0.9,
+        reason: 'project_creation_intent',
+        skill: projectSkill,
+        isAmbiguous: false,
+        options: { subcommand: 'init' }
       };
     }
   }
