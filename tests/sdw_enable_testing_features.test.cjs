@@ -1339,3 +1339,48 @@ test('00152-AC5: config check passes for full scope without an affected command 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Spec 00153 AC4: with enableTestingFeatures false, test gates keep their
+// existing skipped reason and the selector is never invoked, even when
+// affected config or --full-tests is present.
+// ---------------------------------------------------------------------------
+
+test('00153 AC4: testing-disabled gates skip without invoking the selector even with affected config and --full-tests', () => {
+  const testSelection = require('../skills/sdw-run/scripts/test_selection.cjs');
+  const spied = ['resolveTestScope', 'selectAffectedTests', 'computeChangedFiles'];
+  const originals = {};
+  const calls = {};
+  for (const name of spied) {
+    originals[name] = testSelection[name];
+    calls[name] = 0;
+    testSelection[name] = (...args) => { calls[name] += 1; return originals[name](...args); };
+  }
+  const tmpDir = setupTestRepo();
+  try {
+    const config = {
+      enableTestingFeatures: false,
+      runAllTests: true,
+      verification: {
+        testCommand: 'node -e "process.exit(1)"',
+        affectedTestCommand: 'node -e "process.exit(1)"',
+        testScope: 'affected'
+      }
+    };
+    // Even with affected config and the --full-tests override present, the
+    // disabled gate must skip exactly as today and never reach the selector.
+    const gateResults = sdwRun.runVerificationGates(tmpDir, config, { runAllTests: true, fullTests: true });
+    assert.strictEqual(gateResults.passed, true, 'the disabled gate must pass by skipping');
+    assert.deepStrictEqual(
+      gateResults.gates.test,
+      { status: 'skipped', reason: 'enableTestingFeatures is false' },
+      'the skipped gate must keep exactly the existing reason with no scope or selection fields'
+    );
+    for (const name of spied) {
+      assert.strictEqual(calls[name], 0, `selector ${name} must observe zero calls while testing is disabled`);
+    }
+  } finally {
+    for (const name of spied) testSelection[name] = originals[name];
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
