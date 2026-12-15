@@ -204,6 +204,9 @@ function resolveConstitutionConfig(root, rawConfig) {
   }
   const specsRaw = typeof raw.specsDir === 'string' && raw.specsDir.trim() ? raw.specsDir : '{projectRoot}/.sdw/specs';
   const specsDir = resolveAbsolute(expandTokens(specsRaw, root, null, null), root);
+  if (!isInsideRoot(root, specsDir)) {
+    errors.push(`specsDir resolves outside the project root: ${normalizePath(specsDir)}`);
+  }
 
   const fileRaw = typeof constitution.file === 'string' && constitution.file.trim() ? constitution.file : '{specsDir}/constitution.md';
   if ('file' in constitution && (typeof constitution.file !== 'string' || !constitution.file.trim())) {
