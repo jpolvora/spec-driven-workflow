@@ -859,6 +859,16 @@ function runVerificationGates(targetRoot, config, options = {}) {
       : null;
     const cumulativeChanged = new Set();
     let cumulativeInitialized = false;
+    let runBaseCommit = (options && (options.baseCommit || options.base)) || null;
+    if (!runBaseCommit && runId) {
+      try {
+        const loaded = stateManager.loadRunState(targetRoot, runId);
+        if (loaded && typeof loaded.baseCommit === 'string' && loaded.baseCommit.trim()) {
+          runBaseCommit = loaded.baseCommit.trim();
+        }
+      } catch (e) {}
+    }
+    if (typeof runBaseCommit === 'string') runBaseCommit = runBaseCommit.trim() || null;
     console.log(`[Step 4: Verification Gate] Executing test command (scope: ${resolvedScope}): "${resolvedScope === 'affected' && affectedTestCmd ? affectedTestCmd : testCmd}"...`);
     const start = Date.now();
     let testPassed = false;
@@ -880,20 +890,23 @@ function runVerificationGates(targetRoot, config, options = {}) {
         const selectorStart = Date.now();
         try {
           if (!cumulativeInitialized) {
-            for (const f of testSelection.computeChangedFiles(targetRoot)) cumulativeChanged.add(f);
+            for (const f of testSelection.computeChangedFiles(targetRoot, runBaseCommit ? { baseCommit: runBaseCommit } : undefined)) cumulativeChanged.add(f);
             cumulativeInitialized = true;
           }
           for (const f of getStatusFiles(targetRoot)) cumulativeChanged.add(f);
           const selection = testSelection.selectAffectedTests({
             root: targetRoot,
             changed: [...cumulativeChanged],
+            baseCommit: runBaseCommit,
             testPatterns: config.implementation && config.implementation.testPatterns,
             maxImportDepth: 1
           });
           attemptSelected = Array.isArray(selection.selected) ? selection.selected : [];
           attemptTotal = typeof selection.total === 'number' ? selection.total : 0;
-          if (selection.mode === 'affected') {
+          if (selection.mode === 'affected' && !(attemptSelected.length === 0 && cumulativeChanged.size > 0)) {
             attemptCmd = affectedTestCmd.replace(/\{files\}/g, attemptSelected.map(s => quotePath(s.file)).join(' '));
+          } else if (selection.mode === 'affected') {
+            attemptFallbackReason = 'empty-selection';
           } else {
             attemptFallbackReason = selection.fallbackReason || 'selector-error';
           }
@@ -2290,7 +2303,7 @@ function cmdRun(options) {
         console.log(`[Step 4: Implementation] Task ${task.id} accepted (commit ${commitSha}, ${evidenceData.acIds.length} ACs, ${evidenceData.filesChanged.length} files).`);
       }
 
-      const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug });
+      const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit });
       if (!gateResults.passed) {
         state = stateManager.loadRunState(targetRoot, state.runId);
         state.steps[4].status = 'failed';
@@ -4479,7 +4492,7 @@ function cmdTaskFinish(options) {
     console.log(`\nAll ${dagTasks.length} DAG tasks have completed!`);
     // Run verification gates (AC17, AC18, AC19)
     console.log(`Executing verification gates on integrated tree...`);
-    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug });
+    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit });
     // runVerificationGates records failures through stateManager.recordError, which reloads and
     // writes the state file. Reload before writing gates so those failures are not overwritten.
     state = stateManager.loadRunState(targetRoot, state.runId) || state;
@@ -4662,7 +4675,7 @@ function cmdResume(options) {
     // All tasks completed. Execute build and test verification gates (AC20)
     const config = loadProjectConfig(targetRoot, options);
     console.log(`[sdw-run resume] All ${dagTasks.length} DAG task(s) completed. Running verification gates...`);
-    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug });
+    const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit });
     // runVerificationGates records failures through stateManager.recordError, which reloads and
     // writes the state file. Reload before assigning gates so the map is not discarded.
     state = stateManager.loadRunState(targetRoot, state.runId) || state;

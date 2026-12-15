@@ -1391,7 +1391,7 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
     const resumeTip = tryGit(sourceRoot, ['rev-parse', 'HEAD']) || promotedCommitValue;
     const { evalFacts, finalTip } = finishEvaluation({
       sourceRoot, cloneRoot, runId, slug, config, threshold, featureBranch,
-      prePromoteTip: pendingPrePromoteTip, promotedCommit: resumeTip, sandboxTip
+      prePromoteTip: pendingPrePromoteTip, promotedCommit: resumeTip, sandboxTip, state
     });
     const resumeMessage = `[sandbox] Resumed pending promotion for run "${runId}": promotion ship-ready on feature branch "${featureBranch}" (pre-merge ${pendingPrePromoteTip}, post-merge ${finalTip}, sandbox ${sandboxTip}, score ${evalFacts.score}). No second merge was performed. Clone kept at ${normalizePath(cloneRoot)}. Proposed cleanup: node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id ${runId}`;
     return {
@@ -1474,7 +1474,7 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
 
     const { evalFacts, finalTip } = finishEvaluation({
       sourceRoot, cloneRoot, runId, slug, config, threshold, featureBranch,
-      prePromoteTip: prePromoteTipValue, promotedCommit: promotedCommitValue, sandboxTip
+      prePromoteTip: prePromoteTipValue, promotedCommit: promotedCommitValue, sandboxTip, state
     });
     const successMessage = `[sandbox] Promotion ship-ready for run "${runId}" on feature branch "${featureBranch}" (pre-merge ${prePromoteTipValue}, post-merge ${finalTip}, sandbox ${sandboxTip}, score ${evalFacts.score}). Clone kept at ${normalizePath(cloneRoot)}. Proposed cleanup: node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id ${runId}`;
     return {

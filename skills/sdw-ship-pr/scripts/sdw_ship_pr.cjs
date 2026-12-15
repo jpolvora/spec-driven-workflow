@@ -2149,33 +2149,89 @@ async function runShipPr(options = {}, customExecutor = null) {
           const affectedCommand = typeof verification.affectedTestCommand === 'string' && verification.affectedTestCommand.trim().length > 0
             ? verification.affectedTestCommand
             : null;
-          if (!affectedCommand) return testCommand;
+          const fullResult = (fallbackReason, selected, total, selectorMs) => ({
+            command: testCommand,
+            manifest: {
+              scope: verification.testScope === undefined || verification.testScope === null ? 'affected' : verification.testScope,
+              fallbackReason,
+              selected: Array.isArray(selected) ? selected : [],
+              total: typeof total === 'number' ? total : 0,
+              selectorMs: typeof selectorMs === 'number' ? selectorMs : 0
+            }
+          });
+          if (!affectedCommand) return fullResult('no-affected-command', [], 0, 0);
           const scope = verification.testScope === undefined || verification.testScope === null ? 'affected' : verification.testScope;
-          if (scope !== 'affected') return testCommand;
+          if (scope !== 'affected') return fullResult('full-mode', [], 0, 0);
+          const selectorStart = Date.now();
           let changed = [];
           try {
             const afterSet = listChangedPaths(executor);
             changed = [...afterSet].filter(file => !(beforeSet && beforeSet.has(file)));
-          } catch (e) {}
-          let selector = null;
-          try { selector = require('../../sdw-run/scripts/test_selection.cjs'); } catch (e) {}
-          if (!selector || typeof selector.selectAffectedTests !== 'function') {
-            return affectedCommand.replace(/\{files\}/g, changed.map(file => shellQuote(file)).join(' '));
+          } catch (e) {
+            log(`[sdw-ship-pr] Review-fix test scope fallback: selector-error; running full test command.`);
+            const failed = fullResult('selector-error', [], 0, Date.now() - selectorStart);
+            return failed;
           }
-          const selection = selector.selectAffectedTests({
-            root: projectRoot,
-            changed,
-            testPatterns: config.implementation && config.implementation.testPatterns,
-            maxImportDepth: 1
-          });
+          let selector = null;
+          try { selector = require('../../sdw-run/scripts/test_selection.cjs'); } catch (e) { selector = null; }
+          if (!selector || typeof selector.selectAffectedTests !== 'function') {
+            log(`[sdw-ship-pr] Review-fix test scope fallback: selector-error; running full test command.`);
+            return fullResult('selector-error', [], 0, Date.now() - selectorStart);
+          }
+          let selection = null;
+          try {
+            selection = selector.selectAffectedTests({
+              root: projectRoot,
+              changed,
+              testPatterns: config.implementation && config.implementation.testPatterns,
+              maxImportDepth: 1
+            });
+          } catch (e) {
+            log(`[sdw-ship-pr] Review-fix test scope fallback: selector-error; running full test command.`);
+            return fullResult('selector-error', [], 0, Date.now() - selectorStart);
+          }
+          const selected = Array.isArray(selection && selection.selected) ? selection.selected : [];
+          const total = selection && typeof selection.total === 'number' ? selection.total : 0;
           if (selection && selection.mode === 'affected') {
-            return affectedCommand.replace(/\{files\}/g, (selection.selected || []).map(s => shellQuote(s.file)).join(' '));
+            if (selected.length === 0 && changed.length > 0) {
+              log(`[sdw-ship-pr] Review-fix test scope fallback: empty-selection; running full test command.`);
+              return fullResult('empty-selection', [], total, Date.now() - selectorStart);
+            }
+            return {
+              command: affectedCommand.replace(/\{files\}/g, selected.map(s => shellQuote(s.file)).join(' ')),
+              manifest: { scope, fallbackReason: null, selected, total, selectorMs: Date.now() - selectorStart }
+            };
           }
           if (selection && selection.fallbackReason) {
             log(`[sdw-ship-pr] Review-fix test scope fallback: ${selection.fallbackReason}; running full test command.`);
           }
-          return testCommand;
+          return fullResult(
+            (selection && selection.fallbackReason) || 'selector-error',
+            selected,
+            total,
+            Date.now() - selectorStart
+          );
         };
+        const recordReviewTestSelection = (resolved, durationMs) => {
+          const manifest = resolved && typeof resolved === 'object' && resolved.manifest
+            ? resolved.manifest
+            : null;
+          if (!manifest) return;
+          report.reviewConvergence.testSelection = {
+            scope: manifest.scope,
+            fallbackReason: manifest.fallbackReason,
+            selected: manifest.selected,
+            total: manifest.total,
+            selectorMs: manifest.selectorMs,
+            durationMs: typeof durationMs === 'number' ? durationMs : null,
+            command: resolved.command
+          };
+        };
+        const reviewTestCommandOf = (resolved) => (
+          resolved && typeof resolved === 'object' && typeof resolved.command === 'string'
+            ? resolved.command
+            : String(resolved)
+        );
         const runReviewSecurityGate = () => {
           if (!config.securityChecksEnabled || dryRun) return;
           let securityScanner = null;
@@ -2320,7 +2376,12 @@ async function runShipPr(options = {}, customExecutor = null) {
               log(`[sdw-ship-pr] ${failingChecks.length} failing check(s); applying reviewFixCommand...`);
               const beforeCheckFix = listChangedPaths(executor);
               executor(reviewFixCommand);
-              if (config.runAllTests && config.enableTestingFeatures !== false) executor(resolveReviewFixTestCommand(beforeCheckFix), { maxBuffer: 64 * 1024 * 1024 });
+              if (config.runAllTests && config.enableTestingFeatures !== false) {
+                const checkFixSelection = resolveReviewFixTestCommand(beforeCheckFix);
+                const checkFixStarted = Date.now();
+                executor(reviewTestCommandOf(checkFixSelection), { maxBuffer: 64 * 1024 * 1024 });
+                recordReviewTestSelection(checkFixSelection, Date.now() - checkFixStarted);
+              }
               runReviewSecurityGate();
               const changed = stageChangedSince(executor, beforeCheckFix, projectRoot);
               if (changed.length > 0) {
@@ -2399,9 +2460,11 @@ async function runShipPr(options = {}, customExecutor = null) {
               executor(effectiveFixCommand);
 
               if (config.runAllTests && config.enableTestingFeatures !== false) {
-                const reviewTestCommand = resolveReviewFixTestCommand(beforeReviewFix);
-                log(`[sdw-ship-pr] Verifying review fixes with test command: ${reviewTestCommand}`);
-                executor(reviewTestCommand, { maxBuffer: 64 * 1024 * 1024 });
+                const reviewTestSelection = resolveReviewFixTestCommand(beforeReviewFix);
+                log(`[sdw-ship-pr] Verifying review fixes with test command: ${reviewTestCommandOf(reviewTestSelection)}`);
+                const reviewTestStarted = Date.now();
+                executor(reviewTestCommandOf(reviewTestSelection), { maxBuffer: 64 * 1024 * 1024 });
+                recordReviewTestSelection(reviewTestSelection, Date.now() - reviewTestStarted);
               }
 
               runReviewSecurityGate();

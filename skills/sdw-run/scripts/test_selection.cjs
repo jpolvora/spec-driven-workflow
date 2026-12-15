@@ -139,7 +139,7 @@ function runGit(root, args) {
   return String(proc.stdout || '');
 }
 
-function computeChangedFiles(root) {
+function computeChangedFiles(root, opts) {
   const absRoot = path.resolve(String(root || process.cwd()));
   runGit(absRoot, ['rev-parse', '--git-dir']);
   const files = new Set();
@@ -164,6 +164,18 @@ function computeChangedFiles(root) {
       if (rel) files.add(rel);
     }
   } catch (e) {}
+  const baseCommit = opts && typeof opts === 'object'
+    ? (opts.baseCommit !== undefined ? opts.baseCommit : opts.base)
+    : (typeof opts === 'string' ? opts : null);
+  if (typeof baseCommit === 'string' && baseCommit.trim().length > 0) {
+    try {
+      const committed = runGit(absRoot, ['diff', '--name-only', `${baseCommit.trim()}..HEAD`]);
+      for (const line of committed.split(/\r?\n/)) {
+        const rel = normalizeRel(line.trim());
+        if (rel) files.add(rel);
+      }
+    } catch (e) {}
+  }
   return [...files].filter(file => !isScopedExcluded(file)).sort();
 }
 
@@ -270,10 +282,13 @@ function selectAffectedTests(options) {
     const testFileSet = new Set(testFiles);
 
     const changedInput = opts.changed !== undefined ? opts.changed : opts.changedFiles;
+    const baseCommit = typeof opts.baseCommit === 'string' && opts.baseCommit.trim().length > 0
+      ? opts.baseCommit.trim()
+      : (typeof opts.base === 'string' && opts.base.trim().length > 0 ? opts.base.trim() : null);
     let changed;
     if (changedInput === null || changedInput === undefined) {
       try {
-        changed = computeChangedFiles(root);
+        changed = computeChangedFiles(root, baseCommit ? { baseCommit } : undefined);
       } catch (e) {
         return fullResult([], total, 'selector-error');
       }
@@ -287,6 +302,13 @@ function selectAffectedTests(options) {
       if (path.isAbsolute(rel)) rel = path.relative(root, rel);
       return normalizeRel(rel);
     }).filter(Boolean))];
+    if (baseCommit) {
+      try {
+        for (const f of computeChangedFiles(root, { baseCommit })) {
+          if (!changed.includes(f)) changed.push(f);
+        }
+      } catch (e) {}
+    }
 
     if (changed.length === 0) {
       return { selected: [], total, mode: 'affected', fallbackReason: null };
