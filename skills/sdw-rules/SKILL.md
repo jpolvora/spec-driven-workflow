@@ -42,7 +42,7 @@ These rules override convenience. Apply them in every mode, on every harness and
 
 ## 🧠 MEMORY-FIRST — MANDATORY FOR EVERY SKILL
 
-Before implementing, fixing, reviewing, or orchestrating: query `sdw-memory` for related traps/gaps/patterns/errors and apply returned hints.
+Before implementing, fixing, reviewing, or orchestrating, and at spec/issue authoring and task/fix dispatch: query `sdw-memory` for related traps/gaps/patterns/errors plus constitution current-state and execution history, and apply returned hints.
 After any verified fix or newly discovered trap/gap/pattern/error: record it via `sdw-memory`. Never bypass with direct `traps.md` edits or raw `memo` calls; `sdw-memory` is the single wrapper over all store backends. Default backend is the `ws-memo` vault; select per user via `memory.backends` in `.sdw/config.json`.
 
 ## Mode Cheat Sheet
