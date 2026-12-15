@@ -1050,3 +1050,215 @@ test('00152-legacy: pre-foundation config without new keys still runs the full s
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00152 affected-file test selection foundation (AC4: ship gate exactly-once,
+// delegated configuration, direct; AC5: sdw-config check validation)
+// Contract pinned here (from spec 00152 steps 1 + 4):
+// - AC4: the Step 8 ship gate runs the full suite exactly once under
+//   `runAllTests`, regardless of `verification.testScope`.
+// - AC5: `sdw-config check` fails naming the offending key when
+//   `verification.testScope` is invalid, `affectedTestCommand` holds a
+//   non-string non-null value, or `runAllTests` is true with `testScope`
+//   resolving to `affected` and no `affectedTestCommand`.
+// ---------------------------------------------------------------------------
+
+test('00152-AC4: sdw-ship-pr ship gate runs the full suite exactly once regardless of testScope', async () => {
+  for (const scope of ['affected', 'full']) {
+    const tmpDir = setupTestRepo();
+    try {
+      const config = {
+        scmProvider: 'none',
+        baseBranch: 'master',
+        pushDelivery: false,
+        scmCodeReviewEnabled: false,
+        requiredBuild: false,
+        runAllTests: true,
+        enableTestingFeatures: true,
+        securityChecksEnabled: false,
+        verification: {
+          testCommand: 'npm test',
+          testScope: scope,
+          affectedTestCommand: 'npm run test:affected -- {files}'
+        }
+      };
+      fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+
+      const executedCommands = [];
+      const fakeExecutor = (cmd) => {
+        executedCommands.push(cmd);
+        return '';
+      };
+
+      const report = await sdwShipPr.runShipPr({
+        projectRoot: tmpDir,
+        config,
+        head: 'develop',
+        base: 'master'
+      }, fakeExecutor);
+
+      assert.strictEqual(report.prePrPassed, true, `pre-PR gates must pass with testScope ${scope}`);
+      const fullRuns = executedCommands.filter(cmd => cmd === 'npm test');
+      assert.strictEqual(fullRuns.length, 1, `ship gate must execute the full testCommand exactly once with testScope ${scope}`);
+      assert.ok(
+        executedCommands.every(cmd => !cmd.includes('test:affected')),
+        `ship gate must never execute affectedTestCommand with testScope ${scope}`
+      );
+      const testRow = report.prePrBoard.find(row => row.check === 'tests');
+      assert.ok(testRow, 'prePrBoard must contain a row for check "tests"');
+      assert.strictEqual(testRow.status, 'pass');
+      assert.strictEqual(testRow.evidence, 'npm test exited 0', 'tests row must record the full command');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+});
+
+function writeAc5CheckRepo(mutator) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ac5-check-'));
+  sdwConfig.cmdInit({ root: tmpDir });
+  const configPath = path.join(tmpDir, '.sdw', 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  cfg.enableTestingFeatures = true;
+  cfg.runAllTests = true;
+  cfg.verification = { ...(cfg.verification || {}), testCommand: 'npm test' };
+  mutator(cfg);
+  fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2), 'utf8');
+  return tmpDir;
+}
+
+function runAc5ConfigCheck(tmpDir) {
+  const skillsFixture = path.resolve(__dirname, '../skills');
+  const originalLog = console.log;
+  let out = '';
+  console.log = (msg) => { out += `${msg}\n`; };
+  let code;
+  try {
+    code = sdwConfig.cmdCheck({ root: tmpDir, skillsRoot: skillsFixture, json: true });
+  } finally {
+    console.log = originalLog;
+  }
+  const parsed = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
+  return { code, errors: parsed.errors || [] };
+}
+
+test('00152-AC5: config check fails naming verification.testScope for an invalid scope', () => {
+  const invalid = {
+    specsDir: '.sdw/specs',
+    enableTestingFeatures: true,
+    runAllTests: true,
+    verification: { testCommand: 'npm test', testScope: 'turbo', affectedTestCommand: 'npm run test:affected -- {files}' }
+  };
+  const res = sdwConfig.validateConfigSchema(invalid);
+  assert.strictEqual(res.valid, false, 'invalid testScope must fail validation');
+  assert.deepStrictEqual(res.errors, ['Property "verification.testScope" must be one of: affected, full.']);
+
+  const tmpDir = writeAc5CheckRepo((cfg) => {
+    cfg.verification.testScope = 'turbo';
+    cfg.verification.affectedTestCommand = 'npm run test:affected -- {files}';
+  });
+  try {
+    const { code, errors } = runAc5ConfigCheck(tmpDir);
+    assert.strictEqual(code, 1, 'sdw-config check must exit 1 for an invalid testScope');
+    assert.deepStrictEqual(errors, ['Property "verification.testScope" must be one of: affected, full.']);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00152-AC5: config check fails naming verification.affectedTestCommand for a non-string value', () => {
+  for (const bad of [123, true]) {
+    const invalid = {
+      specsDir: '.sdw/specs',
+      enableTestingFeatures: true,
+      runAllTests: true,
+      verification: { testCommand: 'npm test', testScope: 'affected', affectedTestCommand: bad }
+    };
+    const res = sdwConfig.validateConfigSchema(invalid);
+    assert.strictEqual(res.valid, false, `affectedTestCommand ${JSON.stringify(bad)} must fail validation`);
+    assert.deepStrictEqual(res.errors, [
+      'Property "verification.affectedTestCommand" must be a string or null.',
+      'Missing required affected test command: "runAllTests" is true but "verification.affectedTestCommand" is not specified.'
+    ]);
+  }
+
+  const tmpDir = writeAc5CheckRepo((cfg) => {
+    cfg.verification.testScope = 'affected';
+    cfg.verification.affectedTestCommand = 123;
+  });
+  try {
+    const { code, errors } = runAc5ConfigCheck(tmpDir);
+    assert.strictEqual(code, 1, 'sdw-config check must exit 1 for a non-string affectedTestCommand');
+    assert.deepStrictEqual(errors, [
+      'Property "verification.affectedTestCommand" must be a string or null.',
+      'Missing required affected test command: "runAllTests" is true but "verification.affectedTestCommand" is not specified.'
+    ]);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00152-AC5: config check fails naming verification.affectedTestCommand when runAllTests is true with affected scope and no affected command', () => {
+  const cases = {
+    'absent key with explicit affected scope': { testCommand: 'npm test', testScope: 'affected' },
+    'explicit null with explicit affected scope': { testCommand: 'npm test', testScope: 'affected', affectedTestCommand: null },
+    'absent scope resolving to affected': { testCommand: 'npm test' }
+  };
+  for (const [label, verification] of Object.entries(cases)) {
+    const res = sdwConfig.validateConfigSchema({
+      specsDir: '.sdw/specs',
+      enableTestingFeatures: true,
+      runAllTests: true,
+      verification
+    });
+    assert.strictEqual(res.valid, false, `${label} must fail validation`);
+    assert.deepStrictEqual(res.errors, [
+      'Missing required affected test command: "runAllTests" is true but "verification.affectedTestCommand" is not specified.'
+    ], label);
+  }
+
+  const tmpDir = writeAc5CheckRepo((cfg) => {
+    cfg.verification.testScope = 'affected';
+  });
+  try {
+    const { code, errors } = runAc5ConfigCheck(tmpDir);
+    assert.strictEqual(code, 1, 'sdw-config check must exit 1 when the affected command is missing');
+    assert.deepStrictEqual(errors, [
+      'Missing required affected test command: "runAllTests" is true but "verification.affectedTestCommand" is not specified.'
+    ]);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00152-AC5: config check passes for full scope without an affected command and for affected scope with one', () => {
+  const fullScope = sdwConfig.validateConfigSchema({
+    specsDir: '.sdw/specs',
+    enableTestingFeatures: true,
+    runAllTests: true,
+    verification: { testCommand: 'npm test', testScope: 'full' }
+  });
+  assert.strictEqual(fullScope.valid, true, 'testScope full must not require affectedTestCommand');
+  assert.strictEqual(fullScope.errors.filter(e => e.includes('affectedTestCommand')).length, 0);
+
+  const affectedScope = sdwConfig.validateConfigSchema({
+    specsDir: '.sdw/specs',
+    enableTestingFeatures: true,
+    runAllTests: true,
+    verification: { testCommand: 'npm test', testScope: 'affected', affectedTestCommand: 'npm run test:affected -- {files}' }
+  });
+  assert.strictEqual(affectedScope.valid, true, 'configured affectedTestCommand must satisfy the rule');
+  assert.strictEqual(affectedScope.errors.filter(e => e.includes('affectedTestCommand')).length, 0);
+
+  const tmpDir = writeAc5CheckRepo((cfg) => {
+    cfg.verification.testScope = 'affected';
+    cfg.verification.affectedTestCommand = 'npm run test:affected -- {files}';
+  });
+  try {
+    const { code, errors } = runAc5ConfigCheck(tmpDir);
+    assert.strictEqual(code, 0, 'sdw-config check must pass for a satisfied affected configuration');
+    assert.strictEqual(errors.filter(e => e.includes('affectedTestCommand')).length, 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

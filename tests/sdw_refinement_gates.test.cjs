@@ -736,3 +736,131 @@ test('00152-AC2: selector never throws and returns exact fallbackReason selector
     fs.rmSync(plainDir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00152 affected-file test selection foundation (AC4: Step 8 exactly-once full)
+//
+// Contract pinned here (from spec 00152 step 4):
+// - The Step 8 ship gate runs the full suite exactly once under `runAllTests`,
+//   in both the internal (pre-PR branch) and delegated (sdw-ship-pr)
+//   configurations, regardless of `verification.testScope`.
+// - The same run still uses the affected scope at during-run gates, so the
+//   affected probe must fire while the full probe fires exactly once.
+// ---------------------------------------------------------------------------
+
+function setupStep8Repo() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-step8-test-'));
+  execSync('git init', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git config user.name "SDW Tester"', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git config user.email "tester@sdw.org"', { cwd: tmpDir, stdio: 'ignore' });
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-step8-mark-'));
+  const fullMarker = path.join(scratch, 'full.marker');
+  const affectedMarker = path.join(scratch, 'affected.marker');
+  fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'step8-probe', version: '1.0.0' }, null, 2), 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'src', 'alpha.cjs'), 'module.exports = { alpha: () => 1 };\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'src', 'beta.cjs'), 'const { alpha } = require(\'./alpha\');\nmodule.exports = { beta: () => alpha() + 1 };\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'src', 'gamma.cjs'), 'module.exports = { gamma: () => 3 };\n', 'utf8');
+  for (const n of ['alpha', 'beta', 'gamma']) {
+    fs.writeFileSync(path.join(tmpDir, 'tests', `${n}.test.cjs`), `require('../src/${n}.cjs');\n`, 'utf8');
+  }
+  fs.writeFileSync(path.join(tmpDir, 'impl.cjs'),
+    'const fs = require(\'fs\');\n' +
+    'const ev = { taskId: process.env.SDW_TASK_ID, acIds: [\'AC1\'], filesChanged: [\'src/alpha.cjs\'], summary: \'task done\' };\n' +
+    'fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify(ev));\n' +
+    'fs.appendFileSync(\'src/alpha.cjs\', \'// task implementation\\n\');\n', 'utf8');
+  const affectedProbe = path.join(tmpDir, 'affected_probe.cjs');
+  fs.writeFileSync(affectedProbe,
+    'const fs = require(\'fs\');\n' +
+    `fs.appendFileSync(${JSON.stringify(affectedMarker)}, 'affected ' + process.argv.slice(2).join(' ') + '\\n');\n`, 'utf8');
+
+  sdwConfig.cmdInit({ root: tmpDir, force: true });
+  fs.writeFileSync(path.join(tmpDir, '.gitignore'), '.sdw/state/*\n!.sdw/state/.gitkeep\n.sdw/worktrees/\n', 'utf8');
+
+  const cfgPath = path.join(tmpDir, '.sdw', 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  cfg.implementation = { mode: 'command', segregateTests: false, command: 'node impl.cjs' };
+  cfg.requiredBuild = false;
+  cfg.runAllTests = true;
+  cfg.enableTestingFeatures = true;
+  cfg.pushDelivery = false;
+  cfg.scmProvider = 'none';
+  const fullMarkerFwd = fullMarker.replace(/\\/g, '/');
+  cfg.verification = {
+    ...(cfg.verification || {}),
+    testCommand: `node -e "require('fs').appendFileSync('${fullMarkerFwd}', 'full\\n')"`,
+    testScope: 'affected',
+    affectedTestCommand: `node ${JSON.stringify(affectedProbe)} {files}`
+  };
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+
+  const specPath = createDummySpec(tmpDir, 'test-step8-ship');
+  execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git commit -m "baseline"', { cwd: tmpDir, stdio: 'ignore' });
+  return { tmpDir, scratch, fullMarker, affectedMarker, specPath };
+}
+
+function countMarkerLines(markerPath) {
+  if (!fs.existsSync(markerPath)) return 0;
+  const content = fs.readFileSync(markerPath, 'utf8').trim();
+  if (!content) return 0;
+  return content.split('\n').length;
+}
+
+test('00152-AC4: Step 8 internal branch runs the full suite exactly once with testScope affected', () => {
+  const { tmpDir, scratch, fullMarker, affectedMarker, specPath } = setupStep8Repo();
+  try {
+    const runId = `run-${Date.now()}-step8-internal`;
+    // A testFixer hook forces the internal pre-PR branch (never invoked: probes exit 0).
+    const res = sdwRun.cmdRun({
+      specPath,
+      root: tmpDir,
+      runId,
+      skipSecurity: true,
+      skipReview: true,
+      unattended: true,
+      minScore: 0,
+      testFixer: () => {}
+    });
+
+    assert.strictEqual(res, 0, 'delivery must succeed');
+    assert.strictEqual(countMarkerLines(fullMarker), 1, 'Step 8 internal gate must run the full suite exactly once');
+    assert.deepStrictEqual(fs.readFileSync(fullMarker, 'utf8').trim().split('\n'), ['full']);
+    assert.ok(countMarkerLines(affectedMarker) >= 1, 'during-run gates must still use the affected scope');
+    const affectedLines = fs.readFileSync(affectedMarker, 'utf8').trim().split('\n');
+    assert.ok(affectedLines.some(l => l.includes('alpha.test.cjs')), 'affected selection must cover the changed file');
+    assert.ok(affectedLines.every(l => !l.includes('gamma.test.cjs')), 'affected selection must exclude untouched files');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('00152-AC4: Step 8 delegated branch runs the full suite exactly once with testScope affected', () => {
+  const { tmpDir, scratch, fullMarker, affectedMarker, specPath } = setupStep8Repo();
+  try {
+    const runId = `run-${Date.now()}-step8-delegated`;
+    // No fixer hooks: Step 8 delegates to sdw-ship-pr as the single full gate.
+    const res = sdwRun.cmdRun({
+      specPath,
+      root: tmpDir,
+      runId,
+      skipSecurity: true,
+      skipReview: true,
+      unattended: true,
+      minScore: 0
+    });
+
+    assert.strictEqual(res, 0, 'delivery must succeed');
+    assert.strictEqual(countMarkerLines(fullMarker), 1, 'Step 8 delegated gate must run the full suite exactly once');
+    assert.deepStrictEqual(fs.readFileSync(fullMarker, 'utf8').trim().split('\n'), ['full']);
+    assert.ok(countMarkerLines(affectedMarker) >= 1, 'during-run gates must still use the affected scope');
+    const affectedLines = fs.readFileSync(affectedMarker, 'utf8').trim().split('\n');
+    assert.ok(affectedLines.some(l => l.includes('alpha.test.cjs')), 'affected selection must cover the changed file');
+    assert.ok(affectedLines.every(l => !l.includes('gamma.test.cjs')), 'affected selection must exclude untouched files');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
