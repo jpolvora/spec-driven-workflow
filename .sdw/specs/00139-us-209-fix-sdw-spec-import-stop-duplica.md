@@ -7,10 +7,9 @@ sourceIssue: 209
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/209
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-14
 ---
-
 # Specification — fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification
 
 ## Description
