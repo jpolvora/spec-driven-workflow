@@ -105,6 +105,11 @@ outcomes.
 - Legacy data: run states written before this change (including the corrupted 00137 state shape: regenerated Step 3 `completed`, stale Step 6 `completed`, Step 5 `awaiting_judgment` under `mode: turbo`) remain readable; resumes of such states follow the lock (turbo skips win) instead of re-deriving a mode from step statuses.
 - Multi-attempt and failure-after-success sequences: repeated batch resumes of a failed turbo item are idempotent (always `sdw-run resume` under the lock, never a fresh `run`); a turbo run that completed Step 8 successfully is a no-op on re-entry; failure after a successful checkpoint keeps checkpoint commits/tags intact because re-entry does not regenerate tasks.
 
+## Architecture & stack
+
+- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
 ## Delivered features
 
 | Prefix | Feature |

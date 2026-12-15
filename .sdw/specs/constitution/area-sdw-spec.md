@@ -116,6 +116,11 @@ synchronization, status transitions, import, archival, and drift repair.
 - Ordering keys: sketch items keep tracker-body source order (00131 contract); section recognition decides canonical placement before sketch extraction.
 - Legacy data: previously imported specs (for example 00131 and 00134) are unaffected; the de-duplication is forward-only for new preparations.
 
+## Architecture & stack
+
+- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
 ## Delivered features
 
 | Prefix | Feature |

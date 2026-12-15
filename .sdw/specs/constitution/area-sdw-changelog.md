@@ -37,6 +37,11 @@ result entry per completed task, kept as inspectable project history.
 - AC11: If the resolved path is absolute or escapes the project root, then the system shall exit `1` without writing.
 - AC12: The system shall document `changelogEnabled` and `changelogFile` in `.sdw/config.schema.json`, `.sdw/config.json`, and `skills/sdw-config/references/config_spec.md`.
 
+## Architecture & stack
+
+- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
 ## Delivered features
 
 | Prefix | Feature |

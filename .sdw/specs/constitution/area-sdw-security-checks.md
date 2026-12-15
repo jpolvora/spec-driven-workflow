@@ -52,6 +52,11 @@ secrets, credentials, and PII, run before delivery and review-fix commits when e
 - AC17: Where `--json` is supplied to the scanner, the system shall emit a machine-readable report of findings and exit status.
 - AC18: Where the tracked repository omits recommended secret ignore patterns from `.gitignore`, the system shall emit advisory warnings without blocking.
 
+## Architecture & stack
+
+- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
 ## Delivered features
 
 | Prefix | Feature |

@@ -55,6 +55,11 @@ edits, and reports structured results.
 - AC14: The system shall register `sdw-fixer` intents in `sdw-router` routing table.
 - AC15: The system shall route all memory reads plus writes through `sdw-memory` instead of direct store access.
 
+## Architecture & stack
+
+- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
 ## Delivered features
 
 | Prefix | Feature |

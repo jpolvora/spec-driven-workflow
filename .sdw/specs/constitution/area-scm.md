@@ -131,6 +131,11 @@ tracker items close through the delivering pull request.
 - AC14: When the first deploy succeeds, the system shall set the repository homepage to the Pages URL.
 - AC15: When the build script runs twice on unchanged inputs, the system shall produce byte-identical generated output.
 
+## Architecture & stack
+
+- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
 ## Delivered features
 
 | Prefix | Feature |

@@ -146,6 +146,11 @@ artifacts, and named transcripts.
 - Known consumers (retro hint): sdw-retro Step 2 transcript location
 - Known consumers (retro hint): sdw-run automatic retro after delivery when retro.enabled is true
 
+## Architecture & stack
+
+- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
 ## Delivered features
 
 | Prefix | Feature |

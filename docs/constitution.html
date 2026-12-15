@@ -74,6 +74,11 @@
 <li>AC9: If unrequested features or unnecessary code expansions are introduced, then the system shall flag them during review verification.</li>
 <li>AC10: When friction or an overengineering defect occurs during workflow execution, the system shall record the resolved trap in a lightweight anti-regression log.</li>
 </ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -495,6 +500,11 @@
 <li>Multi-attempt and failure-after-success sequences: bootstrap/update reruns are idempotent for identical inputs (existing guarantees); a failed fold must not partially rewrite an area (atomic writes per AC7); check is read-only.</li>
 <li>Invariants touched (retro hint): Constitution descriptive content stands alone (no copied passages, no reconstruction-needed references to original specs); code evidence concretes surfaces but never originates features (00089 AC8 narrowed, not dropped).</li>
 </ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
 <h2>Features / behavior</h2>
 <ul>
 <li>Criterion 1: New/generated configs (sdw-config init/seed/sync defaults, schema defaults, doctor defaults) shall default scoreMin to 9.</li>
@@ -540,6 +550,11 @@
 <li>AC9: If neither local nor global skills directories exist on disk, then the system shall abort execution with an error indicating missing skills.</li>
 <li>AC10: When sdw-orch invokes helper scripts or delegated skills, the system shall locate target scripts via the resolved skills root rather than hardcoded workspace paths.</li>
 </ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -582,6 +597,11 @@
 <li>AC15: The system shall register sdw-code-review in sdw-router to dispatch code review user intents and slash commands.</li>
 <li>AC16: If critical or warning findings remain unresolved after maximum fix iterations, then the system shall return a non-zero exit code with the unresolved report.</li>
 <li>AC17: The system shall provide automated test coverage validating standalone execution, base branch auto-detection, report generation, and orchestrator delegation.</li>
+</ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -700,6 +720,11 @@
 <li>AC14: When the first deploy succeeds, the system shall set the repository homepage to the Pages URL.</li>
 <li>AC15: When the build script runs twice on unchanged inputs, the system shall produce byte-identical generated output.</li>
 </ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -786,6 +811,11 @@
 <li>Legacy data: run states written before this change (including the corrupted 00137 state shape: regenerated Step 3 completed, stale Step 6 completed, Step 5 awaiting_judgment under mode: turbo) remain readable; resumes of such states follow the lock (turbo skips win) instead of re-deriving a mode from step statuses.</li>
 <li>Multi-attempt and failure-after-success sequences: repeated batch resumes of a failed turbo item are idempotent (always sdw-run resume under the lock, never a fresh run); a turbo run that completed Step 8 successfully is a no-op on re-entry; failure after a successful checkpoint keeps checkpoint commits/tags intact because re-entry does not regenerate tasks.</li>
 </ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -816,6 +846,11 @@
 <li>AC10: The system shall reject empty or whitespace-only required values.</li>
 <li>AC11: If the resolved path is absolute or escapes the project root, then the system shall exit 1 without writing.</li>
 <li>AC12: The system shall document changelogEnabled and changelogFile in .sdw/config.schema.json, .sdw/config.json, and skills/sdw-config/references/config_spec.md.</li>
+</ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -854,6 +889,11 @@
 <li>AC14: The system shall register sdw-fixer intents in sdw-router routing table.</li>
 <li>AC15: The system shall route all memory reads plus writes through sdw-memory instead of direct store access.</li>
 </ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -889,6 +929,11 @@
 <li>AC13: The system shall implement each backend as a separated file implementing the backend contract under skills/sdw-memory/scripts/backends/.</li>
 <li>AC14: The system shall select enabled backends per user from .sdw/config.json memory.backends with missing keys defaulting to enabled.</li>
 <li>AC15: When no backend is enabled or reachable, the system shall complete queries with empty hints plus records with a no-op report instead of failing.</li>
+</ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -939,6 +984,11 @@
 <li>AC9: When update --spec &lt;slug&gt; runs unattended during delivery, the system shall fold the specification into its assigned or detected coarse area, alter no other area&#39;s prose, and delete no area file.</li>
 <li>AC11: The sdw-project skill shall instruct the host agent to fold specifications one by one in registry order, merge or reassign areas through the ledger, synthesize each area&#39;s current state inside agent-state markers with a synthesized-through line, and verify with check; the format reference shall document the v2 templates and precedence rules.</li>
 <li>AC13: The sdw_project test suites shall cover coarse grouping, agent prose preservation, --force reset, ledger reassignment, and stale-prose drift, and the full npm test suite shall pass.</li>
+</ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -1057,6 +1107,11 @@
 <li>Invariants touched (retro hint): Transcript discovery must never print transcript content, only paths and scores</li>
 <li>Known consumers (retro hint): sdw-retro Step 2 transcript location</li>
 <li>Known consumers (retro hint): sdw-run automatic retro after delivery when retro.enabled is true</li>
+</ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -1443,6 +1498,11 @@
 <li>Legacy data: n/a because the check reads only the running process.version and the declared pin; no persisted state is touched.</li>
 <li>Multi-attempt and failure-after-success sequences: repeated runs under a wrong Node fail identically every time; a correct-Node run after a failed run is unaffected because the check is stateless.</li>
 </ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -1481,6 +1541,11 @@
 <li>AC16: The system shall register the securityChecksEnabled key in .sdw/config.schema.json and the configuration reference documentation.</li>
 <li>AC17: Where --json is supplied to the scanner, the system shall emit a machine-readable report of findings and exit status.</li>
 <li>AC18: Where the tracked repository omits recommended secret ignore patterns from .gitignore, the system shall emit advisory warnings without blocking.</li>
+</ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -1600,6 +1665,11 @@
 <li>Invariants touched (retro hint): Ship convergence settle bounds unchanged: max rounds, confirmation settle, and merge settle timeouts</li>
 <li>Known consumers (retro hint): sdw_ship_pr.cjs convergence loop waitForNextRound logging</li>
 </ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -1699,6 +1769,11 @@
 <li>Consumers: validate_spec.cjs authoring mode, sdw-spec sync registry PASS recording, and reviewers reading the draft.</li>
 <li>Ordering keys: sketch items keep tracker-body source order (00131 contract); section recognition decides canonical placement before sketch extraction.</li>
 <li>Legacy data: previously imported specs (for example 00131 and 00134) are unaffected; the de-duplication is forward-only for new preparations.</li>
+</ul>
+<h2>Architecture &amp; stack</h2>
+<ul>
+<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+<li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
