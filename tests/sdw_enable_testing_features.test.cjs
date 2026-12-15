@@ -937,3 +937,116 @@ test('AC16: Automated unit tests verify DAG generation, gate suppression, pre-PR
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00152 affected-file test selection foundation (AC1-AC3, TDD red)
+// Consumer-derived: sdw-config validation (AC3 rule) and the sdw-ship-pr
+// review-fix verification producer (AC1). AC4/AC5 belong to other tasks.
+// ---------------------------------------------------------------------------
+
+test('00152-AC3: config check fails naming verification.affectedTestCommand when runAllTests is true with affected scope and no affected command', () => {
+  const missing = sdwConfig.validateConfigSchema({
+    specsDir: '.sdw/specs',
+    enableTestingFeatures: true,
+    runAllTests: true,
+    verification: { testCommand: 'npm test', testScope: 'affected' }
+  });
+  assert.strictEqual(missing.valid, false, 'missing affectedTestCommand must fail validation');
+  assert.ok(
+    missing.errors.some(e => e.includes('verification.affectedTestCommand')),
+    `error must name the missing key, got: ${JSON.stringify(missing.errors)}`
+  );
+
+  const satisfied = sdwConfig.validateConfigSchema({
+    specsDir: '.sdw/specs',
+    enableTestingFeatures: true,
+    runAllTests: true,
+    verification: { testCommand: 'npm test', testScope: 'affected', affectedTestCommand: 'npm run test:affected -- {files}' }
+  });
+  assert.strictEqual(
+    satisfied.errors.filter(e => e.includes('affectedTestCommand')).length,
+    0,
+    'configured affectedTestCommand must satisfy the rule'
+  );
+});
+
+test('00152-AC1: sdw-ship-pr review-fix verification runs the affected command over the fix delta', async () => {
+  const tmpDir = setupTestRepo();
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    const config = {
+      scmProvider: 'github',
+      baseBranch: 'master',
+      pushDelivery: false,
+      scmCodeReviewEnabled: true,
+      requiredBuild: false,
+      runAllTests: true,
+      enableTestingFeatures: true,
+      securityChecksEnabled: false,
+      verification: {
+        testCommand: 'npm test',
+        testScope: 'affected',
+        affectedTestCommand: 'node affected_check.cjs {files}'
+      }
+    };
+    fs.writeFileSync(path.join(sdwDir, 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+
+    const executedCommands = [];
+    const fakeExecutor = (cmd) => {
+      executedCommands.push(cmd);
+      if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+      if (cmd.includes('gh auth status')) return 'Logged in';
+      if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+      if (cmd.includes('gh pr list')) {
+        return JSON.stringify([{ number: 42, url: 'https://github.com/fake-owner/fake-repo/pull/42', headRefName: 'develop', baseRefName: 'master' }]);
+      }
+      if (cmd.includes('pr checks')) {
+        return JSON.stringify([{ name: 'ci/test', state: 'fail', bucket: 'fail' }]);
+      }
+      if (cmd.includes('git status --porcelain')) return '';
+      if (cmd.includes('git diff --name-only')) return '';
+      return '';
+    };
+
+    await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      reviewFixCommand: 'node fix_script.cjs'
+    }, fakeExecutor);
+
+    assert.strictEqual(
+      executedCommands.includes('node fix_script.cjs'),
+      true,
+      'reviewFixCommand must be executed'
+    );
+    assert.ok(
+      executedCommands.some(c => c.includes('affected_check.cjs')),
+      `review-fix verification must execute affectedTestCommand, got: ${JSON.stringify(executedCommands)}`
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00152-legacy: pre-foundation config without new keys still runs the full suite without throwing', () => {
+  const tmpDir = setupTestRepo();
+  try {
+    const marker = path.join(tmpDir, 'legacy.marker');
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      verification: {
+        testCommand: `node -e "require('fs').writeFileSync('${marker}', 'full')"`
+      }
+    };
+    const res = sdwRun.runVerificationGates(tmpDir, config, { runAllTests: true });
+    assert.strictEqual(res.passed, true);
+    assert.strictEqual(res.gates.test.status, 'passed');
+    assert.ok(fs.existsSync(marker), 'legacy config without testScope keys must still run the full suite');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
