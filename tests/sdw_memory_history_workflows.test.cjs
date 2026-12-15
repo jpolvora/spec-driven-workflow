@@ -1,0 +1,520 @@
+'use strict';
+
+// Spec 00136 (issue #206), Task 2: execution-history queries and consumer
+// wiring. AC4: a completed run or fix round queried by spec slug, task id,
+// and touched file returns what was asked and decided, secrets redacted,
+// no duplicate records on re-indexing. History is the `history` backend of
+// sdw-memory query/consultMemory (missing memory.backends.history means
+// enabled), hints carry source "history" plus specSlug/taskId/path
+// provenance, and `history:consult-skipped` is the exact skipped report.
+// AC5: sdw-run implement (dispatchNextTask) and review-fix
+// (cmdReviewSubmit) dispatch prompts carry a bounded
+// `## Project context (sdw-memory)` section with provenance labels; the
+// section budget pinned here is 4000 chars even over an oversized corpus.
+// AC6: sdw-fixer per-finding details list constitution and history in
+// sourcesConsulted as `constitution:<n> hints` / `history:<n> hints`, or
+// the exact `constitution:consult-skipped` / `history:consult-skipped`.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawnSync } = require('child_process');
+
+process.env.SDW_MEMORY_NO_MEMO = '1';
+const memory = require('../skills/sdw-memory/scripts/sdw_memory.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const CLI = path.join(REPO_ROOT, 'skills', 'sdw-memory', 'scripts', 'sdw_memory.cjs');
+const SPEC_SLUG = '00099-history-fixture-spec';
+const RUN_ID = 'run-1000-history-fixture';
+const TASK_ID = 'task-1-impl';
+const TARGET = 'skills/example/target.cjs';
+const ASKED = 'asked-retry-backoff-alpha';
+const DECIDED = 'decided-bounded-retry-with-jitter';
+const FIX_ASKED = 'fix-asked-remove-duplicate-retry';
+const FIX_DECIDED = 'fix-decided-removed-duplicate-retry';
+const CONSTITUTION_MARKER = 'constitution-current-state-marker-zeta';
+const SECRET_LIVE = 'sk-live-SECRETVALUE123';
+const SECRET_BEARER = 'TOKENVALUE999';
+const SECRET_PASSWORD = 'hunter2secret';
+const PROJECT_CONTEXT_BUDGET = 4000;
+const HISTORY_SNIPPET_BUDGET = 1000;
+const RUN_DIR_REL = `.sdw/state/${SPEC_SLUG}/${RUN_ID}`;
+const PROMPT_REL = `${RUN_DIR_REL}/task-${TASK_ID}.prompt.md`;
+const EVIDENCE_REL = `${RUN_DIR_REL}/task-${TASK_ID}.evidence.json`;
+const FIX_PROMPT_REL = `${RUN_DIR_REL}/step-7-fix-round-1.prompt.md`;
+const FIX_EVIDENCE_REL = `${RUN_DIR_REL}/step-7-fix-round-1.evidence.json`;
+const AREA_REL = '.sdw/specs/constitution/area-sdw-memory.md';
+
+const ROUTER = `# Product Constitution — fixture
+<!-- sdw-constitution:managed -->
+- Updated: 2026-01-01 · Specs folded: 1 · Areas: 1
+## Areas
+| Area | Summary | Specs | Details |
+|---|---|---|---|
+| sdw-memory | ${SPEC_SLUG} ${CONSTITUTION_MARKER} for ${TARGET} | 1 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
+## Implemented specs
+| Order | Prefix | Slug | Title | Area |
+|---|---|---|---|---|
+| 1 | 00099 | ${SPEC_SLUG} | History fixture baseline | sdw-memory |
+<!-- /sdw-constitution:managed -->
+`;
+
+const AREA = `# Area — sdw-memory
+<!-- sdw-constitution:managed area:sdw-memory -->
+## Current state
+<!-- sdw-constitution:agent-state area:sdw-memory -->
+<!-- synthesized-through: 1 -->
+${SPEC_SLUG} ${CONSTITUTION_MARKER}: ${TARGET} must keep retry bounded, and debugger statements are removed before review.
+<!-- /sdw-constitution:agent-state -->
+## Target files
+- \`${TARGET}\`
+## Delivered features
+| Prefix | Feature |
+|---|---|
+| 00099 | History fixture baseline |
+<!-- /sdw-constitution:managed -->
+`;
+
+function writeConfig(root, { constitutionEnabled = false, historyBackend, constitutionBackend } = {}) {
+  const backends = { wsMemo: false, traps: false, files: false };
+  if (historyBackend !== undefined) backends.history = historyBackend;
+  if (constitutionBackend !== undefined) backends.constitution = constitutionBackend;
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state',
+    constitution: {
+      enabled: constitutionEnabled,
+      file: '{specsDir}/constitution.md',
+      areasDir: '{fileDir}/constitution'
+    },
+    memory: { backends }
+  }, null, 2), 'utf8');
+}
+
+function writeConstitution(root) {
+  fs.mkdirSync(path.join(root, '.sdw', 'specs', 'constitution'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'specs', 'constitution.md'), ROUTER, 'utf8');
+  fs.writeFileSync(path.join(root, AREA_REL), AREA, 'utf8');
+}
+
+function writeHistoryFixture(root, { oversized = false } = {}) {
+  const runDir = path.join(root, RUN_DIR_REL);
+  fs.mkdirSync(runDir, { recursive: true });
+  const prompt = [
+    `# Implementation Task Prompt: ${TASK_ID} (${SPEC_SLUG})`,
+    `- **Task ID:** ${TASK_ID}`,
+    `- **Specification Slug:** ${SPEC_SLUG}`,
+    `- ${ASKED}: add retry backoff to ${TARGET} using token ${SECRET_LIVE} and password=${SECRET_PASSWORD}`,
+    `- prior finding no_debugger_statements at buggy.js in ${SPEC_SLUG}`,
+    `filler-${'x'.repeat(4000)}`,
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, PROMPT_REL), prompt, 'utf8');
+  fs.writeFileSync(path.join(root, EVIDENCE_REL), JSON.stringify({
+    taskId: TASK_ID,
+    status: 'success',
+    acIds: ['AC4'],
+    filesChanged: [TARGET],
+    summary: `DONE ${DECIDED} for ${SPEC_SLUG} ${TASK_ID}; prior no_debugger_statements fix in buggy.js; header was Bearer ${SECRET_BEARER}`
+  }, null, 2), 'utf8');
+  fs.writeFileSync(path.join(root, FIX_PROMPT_REL), [
+    `# Code Review Remediation Brief: ${SPEC_SLUG} (Round 1)`,
+    `- ${FIX_ASKED}: remove duplicate retry in ${TARGET}`,
+    ''
+  ].join('\n'), 'utf8');
+  fs.writeFileSync(path.join(root, FIX_EVIDENCE_REL), JSON.stringify({
+    modifiedFiles: [TARGET],
+    summary: `${FIX_DECIDED} for ${SPEC_SLUG} ${TASK_ID} in ${TARGET}`
+  }, null, 2), 'utf8');
+  fs.writeFileSync(path.join(root, '.sdw', 'state', `${RUN_ID}.state.json`), JSON.stringify({
+    runId: RUN_ID,
+    specSlug: SPEC_SLUG,
+    specPath: `.sdw/specs/${SPEC_SLUG}.md`,
+    status: 'completed',
+    steps: {
+      2: { name: 'refinement', status: 'completed', output: { gapsResolved: [{ chosenOption: `${DECIDED} (${TARGET})` }] } },
+      4: { name: 'implementation', status: 'completed', tasks: { [TASK_ID]: { id: TASK_ID, status: 'completed', filesChanged: [TARGET] } } }
+    }
+  }, null, 2), 'utf8');
+  if (oversized) {
+    for (let i = 0; i < 24; i += 1) {
+      fs.writeFileSync(path.join(runDir, `zz-history-fill-${String(i).padStart(2, '0')}.md`),
+        `${SPEC_SLUG} ${TARGET} ${RUN_ID} oversized-history-marker-${i} ${'y'.repeat(1500)}\n`, 'utf8');
+    }
+  }
+  return { prompt, runDir };
+}
+
+function setupRoot(options = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-memory-history-'));
+  fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+  writeConfig(root, options);
+  if (options.withHistory !== false) writeHistoryFixture(root, options);
+  if (options.withConstitution) writeConstitution(root);
+  return root;
+}
+
+function hintPath(hint) {
+  return String(hint.path || hint.file || hint.sourceFile || hint.provenance || '').replace(/\\/g, '/');
+}
+
+function historyHints(result) {
+  assert.ok(result && !result.error, `query must not error: ${result && result.error}`);
+  return (result.hints || []).filter((h) => h.source === 'history');
+}
+
+function assertHistoryHint(result, { taskId, pathSuffix, contains }) {
+  const hints = historyHints(result);
+  assert.ok(hints.length >= 1, `at least one history hint is returned; got sources=${JSON.stringify(result.sources)}`);
+  const hit = hints.find((h) =>
+    (taskId === undefined || h.taskId === taskId) &&
+    hintPath(h).endsWith(pathSuffix) &&
+    JSON.stringify(h).includes(contains));
+  assert.ok(hit,
+    `a history hint carries taskId=${taskId}, provenance ending "${pathSuffix}", and content "${contains}"; got ${JSON.stringify(hints)}`);
+  assert.strictEqual(hit.specSlug, SPEC_SLUG, 'the hint carries the exact specSlug provenance');
+  return hit;
+}
+
+function runCli(root, args) {
+  const env = { ...process.env, SDW_MEMORY_NO_MEMO: '1' };
+  delete env.NODE_TEST_CONTEXT;
+  return spawnSync(process.execPath, [CLI, ...args, '--root', root], { encoding: 'utf8', env });
+}
+
+function projectContextSection(prompt) {
+  const match = prompt.match(/^## Project context \(sdw-memory\)[^\n]*\n/m);
+  assert.ok(match, 'dispatch prompt carries a ## Project context (sdw-memory) section');
+  const rest = prompt.slice(match.index + match[0].length);
+  const next = rest.search(/\n## /);
+  return next >= 0 ? rest.slice(0, next) : rest;
+}
+
+function assertProjectContext(prompt, label) {
+  const section = projectContextSection(prompt);
+  assert.ok(section.length <= PROJECT_CONTEXT_BUDGET,
+    `${label}: Project context section is bounded at ${PROJECT_CONTEXT_BUDGET} chars; got ${section.length}`);
+  assert.match(section, /constitution/i, `${label}: section labels constitution provenance`);
+  assert.match(section, /history/i, `${label}: section labels history provenance`);
+  assert.ok(section.includes(AREA_REL),
+    `${label}: section names the constitution artifact ${AREA_REL}; got:\n${section.slice(0, 800)}`);
+  assert.ok(section.includes(PROMPT_REL),
+    `${label}: section names the history artifact ${PROMPT_REL}; got:\n${section.slice(0, 800)}`);
+  assert.ok(section.includes(CONSTITUTION_MARKER),
+    `${label}: section surfaces constitution current-state content`);
+  assert.ok(section.includes(ASKED),
+    `${label}: section surfaces what a prior task was asked`);
+  return section;
+}
+
+function captureConsole(fn) {
+  const lines = [];
+  const orig = { log: console.log, warn: console.warn, error: console.error };
+  const sink = (...args) => lines.push(args.map(String).join(' '));
+  console.log = sink;
+  console.warn = sink;
+  console.error = sink;
+  try {
+    return { result: fn(), output: lines.join('\n') };
+  } finally {
+    console.log = orig.log;
+    console.warn = orig.warn;
+    console.error = orig.error;
+  }
+}
+
+/* ---------------- AC4: execution history queries ---------------- */
+
+test('00136 AC4: query by spec slug returns what was asked with specSlug and artifact provenance', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const explicit = memory.queryMemory(root, SPEC_SLUG, { backend: 'history' });
+  const hit = assertHistoryHint(explicit, { pathSuffix: `task-${TASK_ID}.prompt.md`, contains: ASKED });
+  assert.ok(String(hit.snippet || '').length <= HISTORY_SNIPPET_BUDGET,
+    `history excerpt is bounded at ${HISTORY_SNIPPET_BUDGET} chars; got ${String(hit.snippet || '').length}`);
+
+  const auto = memory.queryMemory(root, SPEC_SLUG, { backend: 'auto' });
+  assertHistoryHint(auto, { pathSuffix: `task-${TASK_ID}.prompt.md`, contains: ASKED });
+  assert.ok((auto.sources || []).some((s) => /^history:\d+ hints$/.test(s)),
+    `auto discovery reports a history hint count; got ${JSON.stringify(auto.sources)}`);
+
+  const consulted = memory.consultMemory(root, SPEC_SLUG, { backends: ['history'] });
+  assert.strictEqual(consulted.history.skipped, false, 'consultMemory reports history as consulted');
+  assert.ok(consulted.history.hints.some((h) => h.source === 'history' && h.specSlug === SPEC_SLUG));
+
+  const cli = runCli(root, ['query', SPEC_SLUG, '--backend', 'history', '--json']);
+  assert.strictEqual(cli.status, 0, `CLI history query exits 0: ${cli.stderr}`);
+  assertHistoryHint(JSON.parse(cli.stdout), { pathSuffix: `task-${TASK_ID}.prompt.md`, contains: ASKED });
+});
+
+test('00136 AC4: query by task id returns what was decided from the evidence artifact', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const result = memory.queryMemory(root, TASK_ID, { backend: 'history' });
+  assertHistoryHint(result, { taskId: TASK_ID, pathSuffix: `task-${TASK_ID}.evidence.json`, contains: DECIDED });
+});
+
+test('00136 AC4: query by touched file returns the completed record for that file', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const result = memory.queryMemory(root, TARGET, { backend: 'history' });
+  const hit = assertHistoryHint(result, { pathSuffix: `task-${TASK_ID}.evidence.json`, contains: DECIDED });
+  assert.ok(JSON.stringify(hit.filesChanged || hit).includes(TARGET) || JSON.stringify(result).includes(TARGET),
+    'the touched-file record names the queried file');
+});
+
+test('00136 AC4: query of a fix round returns what the fix round decided', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const byAsked = memory.queryMemory(root, FIX_ASKED, { backend: 'history' });
+  assertHistoryHint(byAsked, { pathSuffix: 'step-7-fix-round-1.prompt.md', contains: FIX_ASKED });
+
+  const byDecided = memory.queryMemory(root, FIX_DECIDED, { backend: 'history' });
+  assertHistoryHint(byDecided, { pathSuffix: 'step-7-fix-round-1.evidence.json', contains: FIX_DECIDED });
+});
+
+test('00136 AC4: history hints redact secrets and never surface the raw values', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  for (const text of [SPEC_SLUG, TASK_ID, TARGET, FIX_DECIDED]) {
+    const result = memory.queryMemory(root, text, { backend: 'history' });
+    const serialized = JSON.stringify(historyHints(result));
+    assert.ok(!serialized.includes(SECRET_LIVE), 'live-key secret is redacted from history hints');
+    assert.ok(!serialized.includes(SECRET_BEARER), 'bearer token is redacted from history hints');
+    assert.ok(!serialized.includes(SECRET_PASSWORD), 'password secret is redacted from history hints');
+  }
+  const serialized = JSON.stringify(historyHints(memory.queryMemory(root, SPEC_SLUG, { backend: 'history' })));
+  assert.match(serialized, /redacted/i, 'redaction is explicit in the returned hints');
+});
+
+test('00136 AC4: repeated queries and re-indexing identical content produce no duplicate records', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const queryAsked = () => historyHints(memory.queryMemory(root, ASKED, { backend: 'history' }))
+    .filter((h) => JSON.stringify(h).includes(ASKED));
+  const first = queryAsked();
+  assert.strictEqual(first.length, 1, 'the asked record appears exactly once');
+  assert.deepStrictEqual(queryAsked(), first, 'a repeated query returns identical hints in identical order');
+
+  // Re-indexing the same record under a second artifact path (identical
+  // content) must not duplicate the record.
+  const { prompt } = writeHistoryFixture(root);
+  fs.writeFileSync(path.join(root, RUN_DIR_REL, `task-${TASK_ID}.prompt.copy.md`), prompt, 'utf8');
+  const afterCopy = queryAsked();
+  assert.strictEqual(afterCopy.length, 1,
+    `identical content re-indexed under a second path stays one record; got ${JSON.stringify(afterCopy)}`);
+});
+
+test('00136 AC4: a legacy plain-text run record predating structured markers is still queryable', (t) => {
+  const root = setupRoot({ withHistory: false });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const legacyRel = `${RUN_DIR_REL}/legacy-notes.md`;
+  fs.mkdirSync(path.join(root, RUN_DIR_REL), { recursive: true });
+  fs.writeFileSync(path.join(root, legacyRel),
+    `plain legacy notes for ${SPEC_SLUG}: legacy-history-marker-zeta touched ${TARGET} with no structured fields\n`, 'utf8');
+
+  const result = memory.queryMemory(root, 'legacy-history-marker-zeta', { backend: 'history' });
+  assertHistoryHint(result, { pathSuffix: 'legacy-notes.md', contains: 'legacy-history-marker-zeta' });
+});
+
+test('00136 AC4: disabled history reports exactly history:consult-skipped, and removal after success leaves no stale hints', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const query = () => memory.queryMemory(root, SPEC_SLUG, { backend: 'history' });
+
+  // First attempt: present -> hint.
+  assertHistoryHint(query(), { pathSuffix: `task-${TASK_ID}.prompt.md`, contains: ASKED });
+
+  // Backend disabled: exact fallback, no hints.
+  writeConfig(root, { historyBackend: false });
+  const disabled = query();
+  assert.deepStrictEqual(disabled.hints, [], 'disabled history returns exactly empty hints');
+  assert.ok((disabled.sources || []).includes('history:consult-skipped'),
+    `sources name exactly "history:consult-skipped"; got ${JSON.stringify(disabled.sources)}`);
+  const consultedOff = memory.consultMemory(root, SPEC_SLUG, { backends: ['history'] });
+  assert.deepStrictEqual(consultedOff.history, { hints: [], skipped: true });
+
+  // Re-enabled: the record recovers.
+  writeConfig(root, {});
+  assertHistoryHint(query(), { pathSuffix: `task-${TASK_ID}.prompt.md`, contains: ASKED });
+
+  // Artifacts removed after success: exact skipped fallback, no stale hint.
+  fs.rmSync(path.join(root, '.sdw', 'state'), { recursive: true, force: true });
+  const removed = query();
+  assert.deepStrictEqual(removed.hints, [], 'removed history returns exactly empty hints (no stale record)');
+  assert.ok((removed.sources || []).includes('history:consult-skipped'),
+    `sources name exactly "history:consult-skipped" after removal; got ${JSON.stringify(removed.sources)}`);
+});
+
+/* ---------------- AC5: dispatch Project context ---------------- */
+
+test('00136 AC5: implement dispatch prompt carries a bounded Project context section with provenance', (t) => {
+  const root = setupRoot({ constitutionEnabled: true, withConstitution: true, oversized: true });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const state = {
+    runId: RUN_ID,
+    specSlug: SPEC_SLUG,
+    specPath: path.join(root, '.sdw', 'specs', `${SPEC_SLUG}.md`),
+    steps: { 4: { status: 'pending', tasks: {} } }
+  };
+  const { result } = captureConsole(() => sdwRun.dispatchNextTask({
+    targetRoot: root,
+    state,
+    dagPlan: {
+      tasks: [{
+        id: TASK_ID,
+        role: 'implementation',
+        title: 'Implement the target module',
+        description: 'Work on the target module.',
+        coveredAcs: ['AC4'],
+        dependencies: [],
+        targetFiles: [TARGET]
+      }]
+    },
+    specAcs: [{ id: 'AC4', text: 'History queries return what was asked and decided.' }],
+    specSlug: SPEC_SLUG,
+    specPath: state.specPath,
+    options: {}
+  }));
+  assert.ok(result && result.ok, `implement dispatch succeeds: ${JSON.stringify(result && result.reason)}`);
+  const promptRel = state.steps[4].tasks[TASK_ID].promptPath;
+  assert.ok(promptRel, 'dispatch persisted the task prompt path');
+  const prompt = fs.readFileSync(path.join(root, promptRel), 'utf8');
+  assertProjectContext(prompt, 'implement dispatch');
+});
+
+test('00136 AC5: review-fix dispatch prompt carries a bounded Project context section with provenance', (t) => {
+  const root = setupRoot({ constitutionEnabled: true, withConstitution: true, oversized: true });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'app.cjs'), 'const a = 1;\ndebugger;\nmodule.exports = a;\n', 'utf8');
+
+  const stateDir = path.join(root, '.sdw', 'state');
+  const state = {
+    runId: RUN_ID,
+    specSlug: SPEC_SLUG,
+    specPath: `.sdw/specs/${SPEC_SLUG}.md`,
+    status: 'in_progress',
+    steps: {
+      7: {
+        name: 'code_review',
+        status: 'awaiting_review',
+        output: {
+          codeReview: {
+            mode: 'subagent', round: 1, maxIterations: 5, status: 'awaiting_review', rounds: []
+          }
+        }
+      }
+    }
+  };
+  fs.writeFileSync(path.join(stateDir, `${RUN_ID}.state.json`), JSON.stringify(state, null, 2), 'utf8');
+  const reportPath = path.join(root, 'report.json');
+  fs.writeFileSync(reportPath, JSON.stringify({
+    passed: false,
+    blockingCount: 1,
+    findings: [{
+      id: 'F1', defectClass: 'bug', file: 'app.cjs', line: 2, evidence: 'broken behaviour',
+      otherLocations: [], severity: 'critical'
+    }]
+  }, null, 2), 'utf8');
+
+  writeConfig(root, { constitutionEnabled: true });
+  const { result: code, output } = captureConsole(() => sdwRun.cmdReviewSubmit({ root, runId: RUN_ID, reportPath }));
+  assert.strictEqual(code, 0, `review submit dispatches the fixer:\n${output}`);
+
+  const fixPrompt = fs.readFileSync(path.join(root, RUN_DIR_REL, 'step-7-fix-round-1.prompt.md'), 'utf8');
+  assertProjectContext(fixPrompt, 'review-fix dispatch');
+});
+
+/* ---------------- AC6: fixer sourcesConsulted ---------------- */
+
+const fixer = require('../skills/sdw-fixer/scripts/sdw_fixer.cjs');
+
+function setupFixerRoot(options = {}) {
+  const root = setupRoot({ withHistory: false, ...options });
+  fs.mkdirSync(path.join(root, '.sdw', 'memory'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'memory', 'traps.md'),
+    '# Anti-Regression Traps Log\n\n| Slug | Title | Layer | Avoid | Action | Date |\n|---|---|---|---|---|---|\n', 'utf8');
+  fs.writeFileSync(path.join(root, 'buggy.js'), 'const a = 1;\ndebugger;\nmodule.exports = a;\n', 'utf8');
+  if (options.withConstitution) writeConstitution(root);
+  if (options.withHistory !== false) writeHistoryFixture(root);
+  const findings = path.join(root, 'findings.json');
+  fs.writeFileSync(findings, JSON.stringify({
+    batchId: '00136-ac6',
+    findings: [{ file: 'buggy.js', line: 2, rule: 'no_debugger_statements', evidence: 'review thread' }]
+  }, null, 2), 'utf8');
+  return { root, findings };
+}
+
+function runFixerDry({ root, findings }, reportName) {
+  const previousNoMemo = process.env.SDW_FIXER_NO_MEMO;
+  delete process.env.SDW_FIXER_NO_MEMO;
+  process.env.SDW_MEMORY_NO_MEMO = '1';
+  try {
+    const reportPath = path.join(root, reportName);
+    const r = fixer.cmdRun({ root, findings, report: reportPath, dryRun: true, learn: false });
+    assert.strictEqual(r.exit, 0, `fixer dry run succeeds: ${r.error || ''}`);
+    const detail = r.report.details[0];
+    assert.ok(detail, 'fixer report carries a per-finding detail');
+    return { report: r.report, detail };
+  } finally {
+    if (previousNoMemo === undefined) delete process.env.SDW_FIXER_NO_MEMO;
+    else process.env.SDW_FIXER_NO_MEMO = previousNoMemo;
+  }
+}
+
+function consultedCount(sourcesConsulted, backend) {
+  const entry = (sourcesConsulted || []).find((s) => s.startsWith(`${backend}:`));
+  assert.ok(entry, `sourcesConsulted lists ${backend}; got ${JSON.stringify(sourcesConsulted)}`);
+  const match = entry.match(new RegExp(`^${backend}:(\\d+) hints$`));
+  assert.ok(match, `${backend} is listed with a hint count, not skipped: ${entry}`);
+  return Number(match[1]);
+}
+
+test('00136 AC6: fixer report lists constitution and history hint counts in sourcesConsulted', (t) => {
+  const ws = setupFixerRoot({ constitutionEnabled: true, withConstitution: true });
+  t.after(() => fs.rmSync(ws.root, { recursive: true, force: true }));
+
+  const { detail } = runFixerDry(ws, 'result-ac6-on.json');
+  assert.ok(consultedCount(detail.sourcesConsulted, 'constitution') >= 1,
+    `constitution is listed with hints; got ${JSON.stringify(detail.sourcesConsulted)}`);
+  assert.ok(consultedCount(detail.sourcesConsulted, 'history') >= 1,
+    `history is listed with hints; got ${JSON.stringify(detail.sourcesConsulted)}`);
+});
+
+test('00136 AC6: fixer report records exact consult-skipped entries when constitution and history are unavailable', (t) => {
+  const ws = setupFixerRoot({ constitutionEnabled: false, historyBackend: false });
+  t.after(() => fs.rmSync(ws.root, { recursive: true, force: true }));
+
+  const { detail } = runFixerDry(ws, 'result-ac6-off.json');
+  assert.ok(detail.sourcesConsulted.includes('constitution:consult-skipped'),
+    `constitution exact skipped entry; got ${JSON.stringify(detail.sourcesConsulted)}`);
+  assert.ok(detail.sourcesConsulted.includes('history:consult-skipped'),
+    `history exact skipped entry; got ${JSON.stringify(detail.sourcesConsulted)}`);
+});
+
+test('00136 AC6: fixer consulted counts do not go stale after constitution removal (failure after success)', (t) => {
+  const ws = setupFixerRoot({ constitutionEnabled: true, withConstitution: true });
+  t.after(() => fs.rmSync(ws.root, { recursive: true, force: true }));
+
+  const first = runFixerDry(ws, 'result-ac6-seq-1.json');
+  assert.ok(consultedCount(first.detail.sourcesConsulted, 'constitution') >= 1);
+
+  fs.rmSync(path.join(ws.root, '.sdw', 'specs', 'constitution.md'));
+  fs.rmSync(path.join(ws.root, '.sdw', 'specs', 'constitution'), { recursive: true, force: true });
+  const second = runFixerDry(ws, 'result-ac6-seq-2.json');
+  assert.ok(second.detail.sourcesConsulted.includes('constitution:consult-skipped'),
+    `after removal the exact skipped entry returns; got ${JSON.stringify(second.detail.sourcesConsulted)}`);
+  assert.ok(!second.detail.sourcesConsulted.some((s) => /^constitution:\d+ hints$/.test(s)),
+    'no stale constitution hint count survives removal');
+});
