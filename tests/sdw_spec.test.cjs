@@ -1068,6 +1068,105 @@ test('00141 AC1/AC2 consumer: spec 00141 keeps its final section and passes auth
   assert.equal(res.ok, true, `spec 00141 passes authoring validation: ${JSON.stringify(res.errors)}`);
 });
 
+// Spec 00141 AC5 (spec side): the Fixed-by-this-spec declaration is the
+// reconciliation candidate list the Step 8 hook consumes. A delivered run that
+// fixes those listed traps with run evidence records them forgotten in Step 8
+// `memoryReconciliation`, in the section's declared order, and later queries
+// omit them. (The Step 8 implementation task owns reconcileStep8Memory in
+// sdw_ship_pr.cjs, where Step 8 already delegates; the hook mirrors the
+// constitution hook beside it.)
+function fixedByThisSpecSlugs(text) {
+  const body = memoryReconciliationBody(text);
+  const start = body.search(/^Fixed by this spec\s*$/m);
+  assert.ok(start >= 0, 'expected a "Fixed by this spec" part');
+  const rest = body.slice(start);
+  const end = rest.search(/^Not fixed\s*$/m);
+  const section = end >= 0 ? rest.slice(0, end) : rest;
+  return [...section.matchAll(/-\s*([a-z0-9][a-z0-9-]*)/g)].map((m) => m[1]);
+}
+
+test('00141 AC5: Fixed-by-this-spec slugs reconcile at delivery in declared order', () => {
+  const { tmpDir } = setupTestWorkspace();
+  try {
+    const specText = `---
+id: "999"
+slug: 00999-memory-demo
+title: "Memory demo"
+source: local
+status: draft
+specDate: 2026-12-15
+---
+# Specification — Memory demo
+## Description
+Demo.
+## Acceptance Criteria
+- AC1: The system shall demo.
+## Notes
+None.
+## Out of Scope
+| Feature | Reason |
+|---|---|
+| Extra | Out of scope |
+## Assumptions & Open Questions
+| Assumption | Chosen default | Rationale | Confirmed |
+|---|---|---|---|
+| Default | Value | Sound rationale | y |
+## Definition of Ready (DoR)
+| Readiness Item | Requirement | Verification Method |
+|---|---|---|
+| Ready | Valid | Check |
+## Validation & Observation Notes
+### Telemetry & Observable Signals
+- Signals
+### Negative & Failing Test Scenarios
+- None
+## Memory Reconciliation
+- Consulted: n/a because this demo consults nothing.
+- Fixed by this spec:
+  - alpha-fixed-trap
+  - beta-fixed-trap
+- Not fixed: n/a because nothing else was consulted.
+`;
+    const slugs = fixedByThisSpecSlugs(specText);
+    assert.deepEqual(slugs, ['alpha-fixed-trap', 'beta-fixed-trap'],
+      'the Fixed declaration yields candidates in declared order');
+
+    const memory = require('../skills/sdw-memory/scripts/sdw_memory.cjs');
+    for (const slug of slugs) {
+      fs.mkdirSync(path.join(tmpDir, '.sdw', 'memory'), { recursive: true });
+      const trapsFile = path.join(tmpDir, '.sdw', 'memory', 'traps.md');
+      if (!fs.existsSync(trapsFile)) {
+        fs.writeFileSync(trapsFile,
+          '# Anti-Regression Traps Log\n\n| Slug | Title | Layer | Avoid | Action | Date |\n|---|---|---|---|---|---|\n', 'utf8');
+      }
+      const title = slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+      const rec = memory.recordMemory(tmpDir,
+        { kind: 'trap', title, avoid: 'Stale consult noise', action: 'Forget on delivery' },
+        { backend: 'traps' });
+      assert.equal(rec.exit, 0, `trap ${slug} is recorded before reconciliation`);
+      assert.equal(rec.report.slug, slug, `the recorded slug matches the declared slug ${slug}`);
+    }
+
+    const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
+    assert.equal(typeof sdwShipPr.reconcileStep8Memory, 'function',
+      'Step 8 exposes reconcileStep8Memory(projectRoot, { fixed, backend })');
+    const r = sdwShipPr.reconcileStep8Memory(tmpDir, {
+      fixed: slugs.map((slug) => ({ slug, evidence: 'AC1 verified by tests/sdw_spec.test.cjs' })),
+      backend: 'traps'
+    });
+    assert.equal(r.exit, 0, 'reconciliation exits 0 when the declared traps are forgotten');
+    assert.deepEqual(r.memoryReconciliation.forgotten.map((f) => f.slug), slugs,
+      'forgotten follows the Fixed declaration order');
+    for (const slug of slugs) {
+      const q = memory.queryMemory(tmpDir, slug.replace(/-/g, ' '), { backend: 'traps' });
+      assert.equal(q.hints.filter((h) => h.slug === slug).length, 0,
+        `later queries omit the reconciled trap ${slug}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('00082 AC1: index.specs.md round-trip preserves pipe-bearing titles across init, sync, and status', () => {
   const { tmpDir, specsDir } = setupTestWorkspace();
   try {

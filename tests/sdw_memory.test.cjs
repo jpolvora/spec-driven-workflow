@@ -456,6 +456,170 @@ test('00141 AC4: every backend disabled records skipped and exits 0 without bloc
   }
 });
 
+// Spec 00141 AC5 & AC6: sdw-run Step 8 memory reconciliation — a delivered run
+// that fixes a listed trap with run evidence records it forgotten in Step 8
+// `memoryReconciliation` and later queries omit it; a backend failure is
+// recorded while delivery continues with its outcome unchanged.
+// Contract under test (the Step 8 implementation task owns sdw_ship_pr.cjs,
+// where Step 8 already delegates; the hook mirrors the constitution hook):
+//   reconcileStep8Memory(projectRoot, { fixed: [{ slug, evidence }], backend })
+//   -> { exit, memoryReconciliation: {
+//          forgotten: [{ backend, slug }],
+//          skipped: [{ backend, reason }],
+//          failed: [{ backend, slug?, reason }] } }
+// Rules pinned here:
+// - AC5: only a fixed entry carrying non-empty run evidence (a criterion or
+//   test reference from the delivering run) is forgotten; the report preserves
+//   the fixed list's declared order.
+// - AC5 boundary: a listed slug without run evidence stays active (skipped,
+//   retained) — forgetting requires evidence, never listing alone.
+// - AC6: a backend failure is recorded in `failed` and the call still exits 0,
+//   so delivery continues with its outcome unchanged.
+// Named consumer outside this spec's files: the sdw-run Step 8 hook reads
+// through queryTraps/queryMemory, so retired traps must stop appearing there.
+const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
+
+function reconcileOrThrow(root, options) {
+  assert.strictEqual(typeof sdwShipPr.reconcileStep8Memory, 'function',
+    'Step 8 exposes reconcileStep8Memory(projectRoot, { fixed, backend })');
+  return sdwShipPr.reconcileStep8Memory(root, options);
+}
+
+test('00141 AC5: reconcileStep8Memory forgets an evidenced fixed trap and later queries omit it', () => {
+  const root = setupRoot();
+  try {
+    const rec = memory.recordMemory(root,
+      { kind: 'trap', title: 'Delivered run retires this trap', avoid: 'Stale consult noise', action: 'Forget on delivery' },
+      { backend: 'traps' });
+    assert.strictEqual(rec.exit, 0);
+    const slug = rec.report.slug;
+    assert.ok(trapsHasSlug(root, slug), 'the trap exists before reconciliation');
+
+    const r = reconcileOrThrow(root, {
+      fixed: [{ slug, evidence: 'AC1 verified by tests/sdw_memory.test.cjs' }],
+      backend: 'traps'
+    });
+    assert.strictEqual(r.exit, 0, 'reconciliation exits 0 when the trap is forgotten');
+    assert.deepStrictEqual(r.memoryReconciliation.forgotten, [{ backend: 'traps', slug }],
+      'forgotten pins the backend and slug');
+    assert.deepStrictEqual(r.memoryReconciliation.failed, [], 'nothing fails on the happy path');
+    assert.strictEqual(trapsHasSlug(root, slug), false, 'the traps row is gone after reconciliation');
+
+    // The Step 8 consumer surface: retired traps stop appearing in later queries.
+    assert.strictEqual(memory.queryMemory(root, 'Delivered run retires', { backend: 'traps' }).hints
+      .filter((h) => h.slug === slug).length, 0, 'queryMemory omits the reconciled trap');
+    assert.strictEqual(memory.queryTraps({ root, slug: 'Delivered run retires' })
+      .filter((h) => h.slug === slug).length, 0, 'queryTraps omits the reconciled trap');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC5: declared order is preserved across multiple evidenced fixed traps', () => {
+  const root = setupRoot();
+  try {
+    const slugs = [];
+    for (const title of ['First fixed trap', 'Second fixed trap']) {
+      const rec = memory.recordMemory(root,
+        { kind: 'trap', title, avoid: 'A', action: 'B' },
+        { backend: 'traps' });
+      assert.strictEqual(rec.exit, 0);
+      slugs.push(rec.report.slug);
+    }
+    const r = reconcileOrThrow(root, {
+      fixed: slugs.map((slug) => ({ slug, evidence: 'AC1 verified by tests/sdw_memory.test.cjs' })),
+      backend: 'traps'
+    });
+    assert.strictEqual(r.exit, 0);
+    assert.deepStrictEqual(r.memoryReconciliation.forgotten.map((f) => f.slug), slugs,
+      'forgotten follows the fixed list declared order');
+    for (const slug of slugs) assert.strictEqual(trapsHasSlug(root, slug), false, `the ${slug} row is gone`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC5: a listed trap without run evidence stays active', () => {
+  const root = setupRoot();
+  try {
+    const rec = memory.recordMemory(root,
+      { kind: 'trap', title: 'Unevidenced listed trap', avoid: 'A', action: 'B' },
+      { backend: 'traps' });
+    assert.strictEqual(rec.exit, 0);
+    const slug = rec.report.slug;
+
+    // Negative case pins the exact fallback: forgotten is empty, never merely falsy.
+    const r = reconcileOrThrow(root, { fixed: [{ slug }], backend: 'traps' });
+    assert.strictEqual(r.exit, 0, 'an unevidenced listing still exits 0');
+    assert.deepStrictEqual(r.memoryReconciliation.forgotten, [], 'the exact fallback forgets nothing without evidence');
+    assert.strictEqual(r.memoryReconciliation.skipped.length, 1, 'the unevidenced listing is recorded as skipped');
+    assert.match(r.memoryReconciliation.skipped[0].reason, /evidence/i, 'the skip reason names the missing evidence');
+    assert.strictEqual(trapsHasSlug(root, slug), true, 'the trap stays active without run evidence');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC5: repeated reconciliation after success records skipped with exit 0', () => {
+  const root = setupRoot();
+  try {
+    const rec = memory.recordMemory(root,
+      { kind: 'trap', title: 'Twice reconciled trap', avoid: 'A', action: 'B' },
+      { backend: 'traps' });
+    assert.strictEqual(rec.exit, 0);
+    const fixed = [{ slug: rec.report.slug, evidence: 'AC1 verified by tests/sdw_memory.test.cjs' }];
+    const first = reconcileOrThrow(root, { fixed, backend: 'traps' });
+    assert.strictEqual(first.exit, 0);
+    assert.strictEqual(first.memoryReconciliation.forgotten.length, 1);
+
+    // Failure-after-success: the repeat records a skip, never throws.
+    const second = reconcileOrThrow(root, { fixed, backend: 'traps' });
+    assert.strictEqual(second.exit, 0, 'a repeated reconciliation still exits 0');
+    assert.deepStrictEqual(second.memoryReconciliation.forgotten, [], 'nothing is forgotten twice');
+    assert.strictEqual(second.memoryReconciliation.skipped.length, 1, 'the repeat is recorded as skipped');
+    assert.match(second.memoryReconciliation.skipped[0].reason, /no record|not found|nothing to forget|already forgotten/i);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC5 legacy: a hand-written traps row with run evidence is forgotten at delivery', () => {
+  const root = setupRoot();
+  try {
+    fs.mkdirSync(path.join(root, '.sdw', 'memory'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.sdw', 'memory', 'traps.md'),
+      '# Anti-Regression Traps Log\n\n| Slug | Title | Layer | Avoid | Action | Date |\n|---|---|---|---|---|---|\n| legacy-fixed-row | Legacy row | general | Old habit | New habit | 2025-01-01 |\n', 'utf8');
+    const r = reconcileOrThrow(root, {
+      fixed: [{ slug: 'legacy-fixed-row', evidence: 'AC3 verified by tests/sdw_memory.test.cjs' }],
+      backend: 'traps'
+    });
+    assert.strictEqual(r.exit, 0, 'a legacy row with evidence reconciles cleanly');
+    assert.deepStrictEqual(r.memoryReconciliation.forgotten, [{ backend: 'traps', slug: 'legacy-fixed-row' }]);
+    assert.strictEqual(trapsHasSlug(root, 'legacy-fixed-row'), false, 'the legacy row is gone');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC6: a backend failure is recorded and delivery continues with exit 0', () => {
+  const root = setupRoot();
+  try {
+    const r = reconcileOrThrow(root, {
+      fixed: [{ slug: 'any-fixed-slug', evidence: 'AC1 verified by tests/sdw_memory.test.cjs' }],
+      backend: 'nope'
+    });
+    // Negative case pins the exact fallback from the forget surface.
+    assert.strictEqual(r.exit, 0, 'a backend failure still exits 0 so delivery continues');
+    assert.deepStrictEqual(r.memoryReconciliation.forgotten, [], 'the exact fallback forgets nothing on backend failure');
+    assert.strictEqual(r.memoryReconciliation.failed.length, 1, 'the backend failure is recorded');
+    assert.strictEqual(r.memoryReconciliation.failed[0].reason,
+      'unknown backend "nope" (expected auto|ws-memo|traps|files|all)',
+      'the failure pins the exact backend error');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('00141 AC4 CLI: forget exits 0 with skipped recorded when backends are disabled', () => {
   const root = setupRoot();
   try {
