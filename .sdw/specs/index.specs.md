@@ -148,6 +148,11 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00148 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | pending | medium | github | 2026-12-15 | PASS | - |
 | 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | completed | medium | github | 2026-12-15 | PASS | - |
 | 00150 | 00150-v01-us-226-chore-scripts-spike-checkjs-typi | chore(scripts): spike checkJs typing and per-entry bundle to evaluate a TypeScript migration | pending | medium | github | 2026-12-15 | PASS | - |
+| 00151 | 00151-us-235-perf-sdw-run-sdw-ship-pr-affecte | perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship | pending | medium | github | 2026-12-15 | PASS | - |
+| 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation config selector module and during-run gates (split 00151-a of issue 235) | completed | medium | local | 2026-12-15 | PASS | - |
+| 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | pending | medium | local | 2026-12-15 | PASS | - |
+| 00154 | 00154-sdw-config-optional-harness-autoload-pla | sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215) | pending | medium | local | 2026-12-15 | PASS | - |
+| 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | pending | medium | local | 2026-12-15 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

@@ -76,6 +76,8 @@
   "verification": {
     "buildCommand": null,
     "testCommand": "npm test",
+    "testScope": "affected",
+    "affectedTestCommand": "node --test {files}",
     "timeoutMs": 600000
   },
   "requiredBuild": false,
@@ -107,7 +109,7 @@
       "effort": "xhigh"
     },
     "reviewer": {
-      "model": "opencode-go/beam-contributor",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "effort": "default"
     },
     "judge": {
@@ -115,11 +117,11 @@
       "effort": "xhigh"
     },
     "ship": {
-      "model": "current",
+      "model": "opencode-go/beam-contributor",
       "effort": "default"
     },
     "retro": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "opencode-go/beam-contributor",
       "effort": "default"
     }
   },

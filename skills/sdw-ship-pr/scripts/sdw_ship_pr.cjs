@@ -443,11 +443,12 @@ function resolveStateDir(projectRoot, config = {}) {
   return path.isAbsolute(raw) ? path.normalize(raw) : path.resolve(projectRoot, raw);
 }
 
-function listChangedPaths(executor) {
+function listChangedPaths(executor, options = {}) {
   let out = '';
   try {
     out = String(executor('git status --porcelain -z -uall') || '');
   } catch (e) {
+    if (options.throwOnError) throw e;
     return new Set();
   }
   return new Set(parsePorcelain(out).map(entry => entry.path));
@@ -455,7 +456,9 @@ function listChangedPaths(executor) {
 
 function stageChangedSince(executor, before, projectRoot) {
   const after = listChangedPaths(executor);
-  const changed = Array.from(after).filter(file => !before.has(file));
+  // A null/unknown baseline (beforeSet capture failed upstream) diffs
+  // against nothing, preserving the prior empty-Set staging semantics.
+  const changed = Array.from(after).filter(file => !(before && before.has(file)));
   if (changed.length === 0) return [];
 
   // argv form: filenames are never interpreted by a shell.
@@ -542,6 +545,8 @@ function parseArgs(args) {
       options.nativeWatch = false;
     } else if (arg === '--native-watch') {
       options.nativeWatch = true;
+    } else if (arg === '--skip-tests') {
+      options.skipTests = true;
     } else if (arg === '--dry-run') {
       options.dryRun = true;
     } else if (arg === '--json') {
@@ -1482,6 +1487,12 @@ async function runShipPr(options = {}, customExecutor = null) {
       boardRow('tests', 'skipped', 'enableTestingFeatures is false');
     } else if (!config.runAllTests) {
       boardRow('tests', 'skipped', 'runAllTests is false');
+    } else if (options.skipTests) {
+      // Spec 00152 AC4: sdw-run's internal Step 8 branch already ran the
+      // full suite (fixer hooks cannot cross into this child process), so
+      // the delegated ship gate must not run it a second time.
+      log('[sdw-ship-pr] runAllTests test gate skipped: already run by sdw-run Step 8 internal gate.');
+      boardRow('tests', 'skipped', 'full test gate already run by sdw-run Step 8 internal gate');
     } else if (dryRun) {
       log('[sdw-ship-pr] (dry-run) runAllTests not executed.');
       boardRow('tests', 'skipped', 'dry-run: tests were not executed');
@@ -2136,6 +2147,100 @@ async function runShipPr(options = {}, customExecutor = null) {
         };
         const reviewFixCommand = options.reviewFixCommand || config.reviewFixCommand || null;
         const testCommand = (config.verification && config.verification.testCommand) || 'npm test';
+        const resolveReviewFixTestCommand = (beforeSet) => {
+          const verification = (config && config.verification) || {};
+          const affectedCommand = typeof verification.affectedTestCommand === 'string' && verification.affectedTestCommand.trim().length > 0
+            ? verification.affectedTestCommand
+            : null;
+          const fullResult = (fallbackReason, selected, total, selectorMs) => ({
+            command: testCommand,
+            manifest: {
+              scope: verification.testScope === undefined || verification.testScope === null ? 'affected' : verification.testScope,
+              fallbackReason,
+              selected: Array.isArray(selected) ? selected : [],
+              total: typeof total === 'number' ? total : 0,
+              selectorMs: typeof selectorMs === 'number' ? selectorMs : 0
+            }
+          });
+          if (!affectedCommand) return fullResult('no-affected-command', [], 0, 0);
+          const scope = verification.testScope === undefined || verification.testScope === null ? 'affected' : verification.testScope;
+          if (scope !== 'affected') return fullResult('full-mode', [], 0, 0);
+          const selectorStart = Date.now();
+          let changed = [];
+          if (beforeSet === null || beforeSet === undefined) {
+            // Unknown fix baseline (the beforeSet capture failed): fail
+            // closed to the full suite rather than diffing against nothing.
+            log(`[sdw-ship-pr] Review-fix test scope fallback: selector-error; running full test command.`);
+            return fullResult('selector-error', [], 0, Date.now() - selectorStart);
+          }
+          try {
+            const afterSet = listChangedPaths(executor, { throwOnError: true });
+            changed = [...afterSet].filter(file => !(beforeSet && beforeSet.has(file)));
+          } catch (e) {
+            log(`[sdw-ship-pr] Review-fix test scope fallback: selector-error; running full test command.`);
+            const failed = fullResult('selector-error', [], 0, Date.now() - selectorStart);
+            return failed;
+          }
+          let selector = null;
+          try { selector = require('../../sdw-run/scripts/test_selection.cjs'); } catch (e) { selector = null; }
+          if (!selector || typeof selector.selectAffectedTests !== 'function') {
+            log(`[sdw-ship-pr] Review-fix test scope fallback: selector-error; running full test command.`);
+            return fullResult('selector-error', [], 0, Date.now() - selectorStart);
+          }
+          let selection = null;
+          try {
+            selection = selector.selectAffectedTests({
+              root: projectRoot,
+              changed,
+              testPatterns: config.implementation && config.implementation.testPatterns,
+              maxImportDepth: 1
+            });
+          } catch (e) {
+            log(`[sdw-ship-pr] Review-fix test scope fallback: selector-error; running full test command.`);
+            return fullResult('selector-error', [], 0, Date.now() - selectorStart);
+          }
+          const selected = Array.isArray(selection && selection.selected) ? selection.selected : [];
+          const total = selection && typeof selection.total === 'number' ? selection.total : 0;
+          if (selection && selection.mode === 'affected') {
+            if (selected.length === 0 && changed.length > 0) {
+              log(`[sdw-ship-pr] Review-fix test scope fallback: empty-selection; running full test command.`);
+              return fullResult('empty-selection', [], total, Date.now() - selectorStart);
+            }
+            return {
+              command: affectedCommand.replace(/\{files\}/g, selected.map(s => shellQuote(s.file)).join(' ')),
+              manifest: { scope, fallbackReason: null, selected, total, selectorMs: Date.now() - selectorStart }
+            };
+          }
+          if (selection && selection.fallbackReason) {
+            log(`[sdw-ship-pr] Review-fix test scope fallback: ${selection.fallbackReason}; running full test command.`);
+          }
+          return fullResult(
+            (selection && selection.fallbackReason) || 'selector-error',
+            selected,
+            total,
+            Date.now() - selectorStart
+          );
+        };
+        const recordReviewTestSelection = (resolved, durationMs) => {
+          const manifest = resolved && typeof resolved === 'object' && resolved.manifest
+            ? resolved.manifest
+            : null;
+          if (!manifest) return;
+          report.reviewConvergence.testSelection = {
+            scope: manifest.scope,
+            fallbackReason: manifest.fallbackReason,
+            selected: manifest.selected,
+            total: manifest.total,
+            selectorMs: manifest.selectorMs,
+            durationMs: typeof durationMs === 'number' ? durationMs : null,
+            command: resolved.command
+          };
+        };
+        const reviewTestCommandOf = (resolved) => (
+          resolved && typeof resolved === 'object' && typeof resolved.command === 'string'
+            ? resolved.command
+            : String(resolved)
+        );
         const runReviewSecurityGate = () => {
           if (!config.securityChecksEnabled || dryRun) return;
           let securityScanner = null;
@@ -2278,9 +2383,19 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (failingChecks.length > 0 && activeList.length === 0) {
             if (reviewFixCommand) {
               log(`[sdw-ship-pr] ${failingChecks.length} failing check(s); applying reviewFixCommand...`);
-              const beforeCheckFix = listChangedPaths(executor);
+              let beforeCheckFix = null;
+              try {
+                beforeCheckFix = listChangedPaths(executor, { throwOnError: true });
+              } catch (e) {
+                log('[sdw-ship-pr] Review-fix baseline capture failed; failing closed to the full test command (selector-error).');
+              }
               executor(reviewFixCommand);
-              if (config.runAllTests && config.enableTestingFeatures !== false) executor(testCommand, { maxBuffer: 64 * 1024 * 1024 });
+              if (config.runAllTests && config.enableTestingFeatures !== false) {
+                const checkFixSelection = resolveReviewFixTestCommand(beforeCheckFix);
+                const checkFixStarted = Date.now();
+                executor(reviewTestCommandOf(checkFixSelection), { maxBuffer: 64 * 1024 * 1024 });
+                recordReviewTestSelection(checkFixSelection, Date.now() - checkFixStarted);
+              }
               runReviewSecurityGate();
               const changed = stageChangedSince(executor, beforeCheckFix, projectRoot);
               if (changed.length > 0) {
@@ -2355,12 +2470,20 @@ async function runShipPr(options = {}, customExecutor = null) {
               canResolve = true;
             } else if (effectiveFixCommand) {
               log(`[sdw-ship-pr] Applying review fixes via review fix command: ${effectiveFixCommand}`);
-              const beforeReviewFix = listChangedPaths(executor);
+              let beforeReviewFix = null;
+              try {
+                beforeReviewFix = listChangedPaths(executor, { throwOnError: true });
+              } catch (e) {
+                log('[sdw-ship-pr] Review-fix baseline capture failed; failing closed to the full test command (selector-error).');
+              }
               executor(effectiveFixCommand);
 
               if (config.runAllTests && config.enableTestingFeatures !== false) {
-                log(`[sdw-ship-pr] Verifying review fixes with test command: ${testCommand}`);
-                executor(testCommand, { maxBuffer: 64 * 1024 * 1024 });
+                const reviewTestSelection = resolveReviewFixTestCommand(beforeReviewFix);
+                log(`[sdw-ship-pr] Verifying review fixes with test command: ${reviewTestCommandOf(reviewTestSelection)}`);
+                const reviewTestStarted = Date.now();
+                executor(reviewTestCommandOf(reviewTestSelection), { maxBuffer: 64 * 1024 * 1024 });
+                recordReviewTestSelection(reviewTestSelection, Date.now() - reviewTestStarted);
               }
 
               runReviewSecurityGate();
