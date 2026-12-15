@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { resolvePaths, registerSpec, readIndex, parseFrontmatter, findSpecGroupFiles, versionedFilename } = require('./spec_index.cjs');
 const { createScmProvider, resolveScmProvider, checkScmCapability, extractAcceptanceCriteria } = require('./scm_provider_contract.cjs');
-const { validateFile, SPEC_TYPES, DEFAULT_TYPE, normalizeType } = require('./validate_spec.cjs');
+const { validateFile, SPEC_TYPES, DEFAULT_TYPE, normalizeType, AREA1_HEADING, AREA2_HEADING } = require('./validate_spec.cjs');
 
 function getNextPrefix(specsDir) {
   if (!fs.existsSync(specsDir)) {
@@ -193,6 +193,15 @@ specDate: ${specDate}
 
 # Specification — ${title}
 
+${AREA1_HEADING}
+
+Goal: Deliver ${title} as described in this specification.
+Why: ${title} needs a clear specification that a reviewer can decide on quickly.
+User-visible change: Reviewers read the Area 1 prose first; implementers follow Area 2 below.
+Scope: The work described in ## Description and the Area 2 steps below.
+Out of scope: Unrelated work outside ${slug} is excluded.
+Human-owned decisions: Confirm the scope boundaries and any open questions marked for a human decision below.
+
 ## Description
 
 ${embeddedDescription || `Implementation and lifecycle specification for ${title}.`}
@@ -201,6 +210,23 @@ ${embeddedDescription || `Implementation and lifecycle specification for ${title
 
 Establish deterministic architectural standards, test criteria, and automated verification boundaries for ${title}.
 ${priorWorkSweep}
+${AREA2_HEADING}
+
+### Steps
+
+1. Author the Area 1 prose and Area 2 brief from the Acceptance sketch below, keeping normative criteria only in Area 2.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes after refine authoring.
+2. Replace the Acceptance sketch with EARS criteria under ## Acceptance Criteria.
+   Done when: authoring validation passes with the authored criteria in place.
+
+Exact files and symbols: skills/sdw-spec/scripts/validate_spec.cjs \`validate()\`, skills/sdw-spec/scripts/spec_creator.cjs \`synthesizeCanonicalSpec()\`, skills/sdw-spec/references/spec_standard.md section 3.
+
+Invariants & Edge Cases: cover producers, consumers, ordering keys, legacy data, and multi-attempt sequences in the sections below, or state n/a because <reason> where a topic does not apply.
+Negative scenarios: cover failing and rejected cases under ## Validation & Observation Notes below.
+Validation commands:
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
+
 ## Acceptance sketch
 
 ${sketchLines.length > 0 ? sketchLines.join('\n') + '\n' : ''}

@@ -18,6 +18,13 @@ const DEFAULT_PRIORITY = 'medium';
 const SPEC_TYPES = ['feature', 'bugfix', 'task'];
 const DEFAULT_TYPE = 'feature';
 
+// Spec 00149 dual-layer format: pinned area headings, Area 1 (human prose)
+// above Area 2 (executor brief) in one file. Detection is by exact heading
+// lines only, so a heading mentioned inside prose or a table never triggers
+// dual-layer mode; legacy single-layer specs carry neither marker.
+const AREA1_HEADING = '## Part 1 — For humans';
+const AREA2_HEADING = '## Part 2 — For the implementing agent';
+
 function normalizeType(value) {
   const normalized = String(value === undefined || value === null ? '' : value).trim();
   return SPEC_TYPES.includes(normalized) ? normalized : DEFAULT_TYPE;
@@ -407,6 +414,143 @@ function closureFindings(text) {
   return { errors, warnings };
 }
 
+function headingLineIndex(text, heading) {
+  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = text.match(new RegExp(`^${escaped}\\s*$`, 'm'));
+  return match ? match.index : -1;
+}
+
+function conflictTokens(text) {
+  const stop = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'is', 'are', 'be', 'all', 'every', 'each', 'and', 'or', 'for', 'on', 'with', 'as', 'at', 'by', 'it', 'its', 'this', 'that']);
+  const tokens = new Set();
+  for (const raw of String(text || '').toLowerCase().match(/[a-z]+/g) || []) {
+    let token = raw;
+    if (token.length > 3 && token.endsWith('s') && !token.endsWith('ss')) token = token.slice(0, -1);
+    if (token.length >= 3 && !stop.has(token)) tokens.add(token);
+  }
+  return tokens;
+}
+
+// Spec 00149 AC1-AC4: an Area 1 prohibition (out of scope / forbidden /
+// must not ...) contradicted by an affirmative Area 2 step is a conflict
+// defect; Area 2 is normative on conflict, but the divergence itself fails
+// authoring validation instead of passing silently. A negated Area 2 step
+// restating the prohibition is compliance, not a conflict.
+function areaConflictFindings(body1, body2) {
+  const errors = [];
+  const prohibitionLines = String(body1 || '').split('\n')
+    .filter((line) => /\b(?:out of scope|forbidden|must not|shall not|never|do not)\b/i.test(line));
+  if (!prohibitionLines.length) return errors;
+  const stepLines = [...String(body2 || '').matchAll(/^\s*\d+\.\s+(.+)$/gm)].map((m) => m[1]);
+  for (const line of prohibitionLines) {
+    const prohibited = conflictTokens(line);
+    for (const step of stepLines) {
+      if (/\b(?:do not|must not|shall not|never|not)\b/i.test(step)) continue;
+      const stepTokens = conflictTokens(step);
+      const overlap = [...prohibited].filter((token) => stepTokens.has(token));
+      if (overlap.length >= 3) {
+        errors.push({
+          code: 'area-conflict',
+          message: `Area 1/Area 2 conflict: Area 2 step "${step.trim()}" contradicts the Area 1 prohibition "${line.trim()}" (conflict). Area 2 is normative on conflict, and the conflict is a specification defect.`,
+        });
+        return errors;
+      }
+    }
+  }
+  return errors;
+}
+
+function dualLayerFindings(text, mode) {
+  const idx1 = headingLineIndex(text, AREA1_HEADING);
+  const idx2 = headingLineIndex(text, AREA2_HEADING);
+  const has1 = idx1 >= 0;
+  const has2 = idx2 >= 0;
+  if (!has1 && !has2) return { format: 'single-layer', errors: [] };
+  const errors = [];
+  if (has1 !== has2) {
+    const missing = has1 ? 'Area 2' : 'Area 1';
+    const missingHeading = has1 ? AREA2_HEADING : AREA1_HEADING;
+    errors.push({
+      code: 'area-missing',
+      message: `missing area: ${missing} (${missingHeading}) - a dual-layer specification must include both pinned area headings, Area 1 (${AREA1_HEADING}) before Area 2 (${AREA2_HEADING}).`,
+    });
+    return { format: 'dual-layer', errors };
+  }
+  if (idx2 < idx1) {
+    errors.push({
+      code: 'area-order',
+      message: `area-order: areas are out of order - Area 1 (${AREA1_HEADING}) must precede Area 2 (${AREA2_HEADING}).`,
+    });
+    return { format: 'dual-layer', errors };
+  }
+  if (mode !== 'authoring') return { format: 'dual-layer', errors };
+
+  const body1 = text.slice(idx1 + AREA1_HEADING.length, idx2);
+  const body2 = text.slice(idx2 + AREA2_HEADING.length);
+
+  if (!body1.trim() || sectionIsPlaceholder(body1)) {
+    errors.push({
+      code: 'area1-empty',
+      message: 'Area 1 must not be empty of required content: plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions.',
+    });
+  } else {
+    const topics = [
+      ['goal', /\b(?:goal|objective)\b/i],
+      ['why', /\bwhy\b/i],
+      ['user-visible change', /user-visible/i],
+      ['scope', /\bscope\b/i],
+      ['out of scope', /out of scope/i],
+      ['human-owned decisions', /human-owned decisions/i],
+    ];
+    const missingTopics = topics.filter(([, re]) => !re.test(body1)).map(([label]) => label);
+    if (missingTopics.length) {
+      errors.push({
+        code: 'area1-content',
+        message: `Area 1 must cover goal, why, user-visible change, scope, out of scope, and human-owned decisions (missing: ${missingTopics.join(', ')}).`,
+      });
+    }
+  }
+
+  if (/^- AC\d+:/m.test(body1)) {
+    errors.push({
+      code: 'single-source',
+      message: 'Area 1 duplicates normative acceptance criteria: the single-source rule keeps EARS acceptance criteria only in Area 2 (duplicated normative list in Area 1).',
+    });
+  }
+
+  if (!body2.trim() || sectionIsPlaceholder(body2)) {
+    errors.push({
+      code: 'area2-empty',
+      message: 'Area 2 must not be empty of required content: ordered steps with Done when: gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.',
+    });
+  } else {
+    if (!/^\s*\d+\.\s+\S/m.test(body2)) {
+      errors.push({ code: 'area2-steps', message: 'Area 2 must include ordered steps for the implementing agent.' });
+    }
+    if (!/Done when:/.test(body2)) {
+      errors.push({ code: 'area2-done-when', message: 'Area 2 must include ordered steps with Done when: gates.' });
+    }
+    if (!/[\w./-]+\.(?:cjs|md|json)\b/.test(body2)) {
+      errors.push({ code: 'area2-files', message: 'Area 2 must name exact files and symbols.' });
+    }
+    if (!/^- AC\d+:\s+.*\bshall\b/im.test(body2)) {
+      errors.push({ code: 'area2-acceptance-criteria', message: 'Area 2 must carry the EARS acceptance criteria, single-sourced in Area 2.' });
+    }
+    if (!/invariants/i.test(body2)) {
+      errors.push({ code: 'area2-invariants', message: 'Area 2 must cover invariants and edge cases.' });
+    }
+    if (!/negative/i.test(body2)) {
+      errors.push({ code: 'area2-negative', message: 'Area 2 must cover negative scenarios.' });
+    }
+    if (!/(?:validate_spec\.cjs[^\n]*--mode=authoring|node\s+\S*validate_spec\.cjs|--mode=authoring)/.test(body2)) {
+      errors.push({ code: 'area2-validation', message: 'Area 2 must include exact validation commands (for example `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`).' });
+    }
+  }
+
+  errors.push(...areaConflictFindings(body1, body2));
+  return { format: 'dual-layer', errors };
+}
+
 function validate(text, options) {
   const mode = (options && options.mode) || 'authoring';
   const errors = [];
@@ -456,9 +600,20 @@ function validate(text, options) {
     }
   }
 
-  for (const heading of ['## Description', '## Acceptance Criteria']) {
-    if (!normalizedText.includes(heading)) {
-      errors.push({ code: 'section', message: `Required section is missing: ${heading}` });
+  // Spec 00149: format detection by pinned area headings. Any marker makes
+  // the file dual-layer (partial/out-of-order markers fail closed above);
+  // no marker is the legacy single-layer format and validates exactly as
+  // before. Dual-layer specs replace the legacy section requirements with
+  // the per-area checks in dualLayerFindings.
+  const dual = dualLayerFindings(normalizedText, mode);
+  const isDualLayer = dual.format === 'dual-layer';
+  errors.push(...dual.errors);
+
+  if (!isDualLayer) {
+    for (const heading of ['## Description', '## Acceptance Criteria']) {
+      if (!normalizedText.includes(heading)) {
+        errors.push({ code: 'section', message: `Required section is missing: ${heading}` });
+      }
     }
   }
 
@@ -490,8 +645,22 @@ function validate(text, options) {
     errors.push({ code: 'design-intent', message: 'Modification specifications require ### Design Intent.' });
   }
 
-  const closure = closureFindings(normalizedText);
-  const readiness = readinessFindings(normalizedText);
+  // Dual-layer specs carry the legacy closure/readiness sections inside
+  // Area 2 only when retained (scaffolds do); absent headings are governed
+  // by the per-area checks instead of the single-layer section list.
+  let closure = { errors: [], warnings: [] };
+  let readiness = { errors: [], warnings: [] };
+  if (!isDualLayer) {
+    closure = closureFindings(normalizedText);
+    readiness = readinessFindings(normalizedText);
+  } else {
+    if (headingPresent(normalizedText, '## Out of Scope') || headingPresent(normalizedText, '## Assumptions & Open Questions')) {
+      closure = closureFindings(normalizedText);
+    }
+    if (headingPresent(normalizedText, '## Definition of Ready (DoR)') || headingPresent(normalizedText, '## Validation & Observation Notes')) {
+      readiness = readinessFindings(normalizedText);
+    }
+  }
 
   if (mode === 'authoring') {
     errors.push(...closure.errors, ...readiness.errors);
@@ -504,6 +673,7 @@ function validate(text, options) {
   return {
     ok: errors.length === 0,
     mode,
+    format: dual.format,
     errors,
     warnings,
     acceptanceCriteria: rows.map((row) => row[1])
@@ -556,6 +726,9 @@ if (require.main === module) {
 }
 
 module.exports = {
+  AREA1_HEADING,
+  AREA2_HEADING,
+  dualLayerFindings,
   EARS_PATTERNS,
   SPEC_STATUSES,
   SPEC_PRIORITIES,
