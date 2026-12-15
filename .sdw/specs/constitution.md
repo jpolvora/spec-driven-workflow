@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-15 · Specs folded: 122 · Areas: 16
+- Updated: 2026-12-15 · Specs folded: 123 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 122 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 123 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -30,7 +30,7 @@ The product is currently delivered by 122 implemented specification(s) across 16
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 7 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 13 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 3 | [area-sdw-project.md](constitution/area-sdw-project.md) |
-| sdw-config | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) | 1 | [area-sdw-config.md](constitution/area-sdw-config.md) |
+| sdw-config | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | 2 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
 ## Implemented specs
 
@@ -158,6 +158,7 @@ The product is currently delivered by 122 implemented specification(s) across 16
 | 120 | 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) | sdw-config |
 | 121 | 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | general |
 | 122 | 00164 | 00164-us-242-fix-sdw-run-test-selection-dynam | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes | sdw-run |
+| 123 | 00165 | 00165-us-243-fix-sdw-config-publish-retro-can | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | sdw-config |
 
 ## Delivered features
 
@@ -285,4 +286,5 @@ The product is currently delivered by 122 implemented specification(s) across 16
 | 00156-sdw-config-init-optional-autoload-hint-p | 00156 | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) |
 | 00157-autoload-apply-insertion-idempotence-and | 00157 | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) |
 | 00164-us-242-fix-sdw-run-test-selection-dynam | 00164 | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes |
+| 00165-us-243-fix-sdw-config-publish-retro-can | 00165 | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer |
 <!-- /sdw-constitution:managed -->

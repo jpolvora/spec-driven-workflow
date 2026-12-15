@@ -2,7 +2,7 @@
 <!-- sdw-constitution:managed area:sdw-config -->
 ## Current state
 
-Goal: Give a freshly installed consumer project a simple, optional way to start each session routed through `sdw-router`, which applies `sdw-rules` before dispatch. This split (00154-a of issue 215) covers the read-only discovery and consent half of the core flow: `sdw-config init` stays free of instruction-file writes and prints an optional hint only when no candidate references the router; `sdw-config autoload-plan` scans candidate harness instruction files read-only and reports the resolved skills root and mode, the topology-rendered snippet, per-candidate existence and `alreadyConfigured` state, and duplicate references across files; the `sdw-config` skill reports marker or semantic references as already configured, ranks placement options with evidence-based reasons and one recommendation, and writes nothing before the person explicitly confirms the exact file and position. Local AC1-AC4 map one-to-one to parent spec 00154 AC1-AC4 (parent 00145-v01 AC1-AC4).
+Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.
 
 ## Acceptance criteria
 
@@ -20,6 +20,21 @@ Goal: Give a freshly installed consumer project a simple, optional way to start 
 - Plan JSON shape instability across runs: expect a stable reported shape (`skillsRoot`, `skillsMode`, snippet, per-candidate fields) so the skill step can consume it deterministically.
 - Plan run on any candidate set: expect zero writes, verified by unchanged fixture contents and mtimes.
 - Missing snippet template: expect the plan to fail closed with a non-zero error instead of rendering an empty or partial block.
+- AC1: The sdw-config system shall define `retro.candidateMode` (string enum `subagent|command|none`, default `none`), `retro.candidateModel` (string or null, default null), and `retro.candidateEffort` (string or null, enum `low|medium|high|null`, default null) in both `.sdw/config.schema.json` and `skills/sdw-config/references/config.schema.json`, keeping the two copies byte-identical.
+- AC2: When `retro.candidateMode` is set in `.sdw/config.json`, the `sdw-config check` command shall pass with no schema-validation error naming that key.
+- AC3: When `sdw-config sync` runs against a workspace config that lacks the three candidate keys, the system shall add them with their schema defaults while preserving every existing configured value.
+- AC4: When the test suite runs on Node 22, the system shall pass `tests/sdw_config_defaults.test.cjs`, `tests/sdw_retro_autonomous_candidates.test.cjs`, and the full `npm test` suite.
+- Producers: `DEFAULT_SCHEMA.retro` in `skills/sdw-config/scripts/sdw_config.cjs` is the authoritative schema producer; `cmdInit` writes it to `.sdw/config.schema.json`, and the two published copies are hand-maintained mirrors. `DEFAULT_CONFIG.retro` supplies runtime fallbacks only. No other producer exists.
+- Consumers: `runRetro` in `skills/sdw-retro/scripts/retro.cjs` consumes `retro.candidateMode`; `config_defaults.cjs` (`collectDefaults`, `fillDefaults`) consumes the schema for init, sync, and the check warning; JSON Schema consumers (editors, external validators) consume both copies; the parity tests consume both copies.
+- Ordering keys: n/a because schema properties are addressed by name and defaults are collected by object traversal; no timestamp, mtime, or sequence field selects anything.
+- Legacy data: workspaces created before this fix hold a schema copy and a config without the candidate keys; after the schema copy is refreshed, `sync` adds them add-only, and a config that already sets `retro.candidateMode` keeps its value. A config carrying an unknown retro key was never rejected by `sdw-config check`, only by external schema validators.
+- Multi-attempt and failure-after-success: `sync` is idempotent (a second run adds nothing and rewrites nothing); it parses config and schema before writing, so a malformed input exits 1 with no partial write. A one-copy edit is a failure state caught by the byte-identity tests, never a silent partial publish.
+- Filled or n/a: every topic above is filled; none is n/a except ordering keys.
+- Only one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies.
+- A key is mirrored with the wrong enum or default: expect the new `tests/sdw_config.test.cjs` assertion to fail naming the key.
+- `retro.candidateMode: "command"` already in config: expect `sync` to preserve `"command"`, not overwrite it with `"none"`.
+- `retro.candidateMode: "bogus"`: expect JSON Schema consumers to reject the enum value, while `sdw-config check` still passes because `validateConfigSchema` has no retro branch (out of scope, stated above).
+- Malformed `.sdw/config.schema.json`: expect `sync` to exit 1 with an invalid-JSON error and leave `.sdw/config.json` unchanged.
 
 ## Architecture & stack
 
@@ -30,9 +45,15 @@ Goal: Give a freshly installed consumer project a simple, optional way to start 
 
 - Why: Half-wired installs look finished, so routing misses surface only after sessions begin unrouted, and repeated copies of setup text can drift from the router matrix while readers stay unsure which instruction file the harness loads. Spec 00003 already endorsed a manual, user-added reference and set unprompted changes to consumer instruction files aside; spec 00026 already resolved hybrid installs through `skillsRoot`. This feature keeps that opt-in spirit and changes only the mechanism, starting with a prompted, confirmed, duplicate-checked scan and recommendation that a person can decline, while the writer path lives in companion 00157. Implementation still begins only on an explicit order.
 
+## Configuration
+
+- Legacy data: workspaces created before this fix hold a schema copy and a config without the candidate keys; after the schema copy is refreshed, `sync` adds them add-only, and a config that already sets `retro.candidateMode` keeps its value. A config carrying an unknown retro key was never rejected by `sdw-config check`, only by external schema validators.
+- Producers: `DEFAULT_SCHEMA.retro` in `skills/sdw-config/scripts/sdw_config.cjs` is the authoritative schema producer; `cmdInit` writes it to `.sdw/config.schema.json`, and the two published copies are hand-maintained mirrors. `DEFAULT_CONFIG.retro` supplies runtime fallbacks only. No other producer exists.
+
 ## Delivered features
 
 | Prefix | Feature |
 |---|---|
 | 00156 | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) |
+| 00165 | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer |
 <!-- /sdw-constitution:managed -->
