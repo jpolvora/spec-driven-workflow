@@ -380,6 +380,59 @@ test('00136 CR-002 round-2 regression: quoted values stay well-formed, escaped q
   assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
 });
 
+test('00136 CR-002 round-3 regression: bracketed quoted keys and inner escaped quotes/backslashes redact well-formed', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  // Exact-output cases: bracketed quoted keys redact, inner escaped quotes
+  // and backslashes inside quoted values do not leak their tails, opening
+  // and closing quotes (or backslash-escaped quotes) stay preserved.
+  const exactCases = [
+    ['["password"]: round3secretAlpha1', '["password"]: [redacted]'],
+    ["['password']: round3secretBravo2", "['password']: [redacted]"],
+    ['["api_key"]="round3secretCharlie3"', '["api_key"]="[redacted]"'],
+    ['["password"]: "round3secretGolf7"', '["password"]: "[redacted]"'],
+    [JSON.stringify({ note: 'password: "ab\\"cdround3secretDelta4" end' }), JSON.stringify({ note: 'password: "[redacted]" end' })],
+    ["password: 'ab\\'cdround3secretEcho5'", "password: '[redacted]'"],
+    [JSON.stringify({ note: 'password: "super\\round3secretFoxtrot6" end' }), JSON.stringify({ note: 'password: "[redacted]" end' })],
+    [JSON.stringify({ password: 'ab\\"cdround3secretHotel8' }), '{"password":"[redacted]"}'],
+    ['["password"] mention only', '["password"] mention only'],
+    ['password policy: something', 'password policy: something']
+  ];
+  const secrets = [
+    'round3secretAlpha1', 'round3secretBravo2', 'round3secretCharlie3', 'round3secretDelta4',
+    'cdround3secretDelta4', 'round3secretEcho5', 'round3secretFoxtrot6', 'round3secretGolf7',
+    'cdround3secretHotel8'
+  ];
+  for (const [input, expected] of exactCases) {
+    const redacted = memory.redactHistorySecrets(input);
+    assert.strictEqual(redacted, expected, `exact well-formed redaction for: ${input}`);
+    assert.strictEqual(memory.redactHistorySecrets(redacted), redacted, `redaction is idempotent for: ${input}`);
+    for (const secret of secrets) {
+      assert.ok(!redacted.includes(secret), `raw secret never surfaces for: ${input}`);
+    }
+  }
+  // JSON-encoded outputs stay parseable with the secret gone.
+  assert.strictEqual(JSON.parse(memory.redactHistorySecrets(exactCases[4][0])).note, 'password: "[redacted]" end');
+  assert.strictEqual(JSON.parse(memory.redactHistorySecrets(exactCases[6][0])).note, 'password: "[redacted]" end');
+  assert.strictEqual(JSON.parse(memory.redactHistorySecrets(exactCases[7][0])).password, '[redacted]');
+
+  // Integration: the same shapes inside a history artifact never surface
+  // raw in returned hints.
+  fs.writeFileSync(path.join(root, RUN_DIR_REL, 'legacy-secret-shapes-round3.md'), [
+    `legacy secret shapes round3 marker-linden-3 for ${SPEC_SLUG}`,
+    ...exactCases.map(([input]) => input),
+    ''
+  ].join('\n'), 'utf8');
+  const result = memory.queryMemory(root, 'marker-linden-3', { backend: 'history' });
+  const hit = assertHistoryHint(result, { pathSuffix: 'legacy-secret-shapes-round3.md', contains: 'marker-linden-3' });
+  const serialized = JSON.stringify(hit);
+  for (const secret of secrets) {
+    assert.ok(!serialized.includes(secret), 'raw round-3 secret shape never surfaces in history hints');
+  }
+  assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
+});
+
 test('00136 CR-005 regression: a consulted backend capped out by the limit reports 0 hints, not consult-skipped', (t) => {
   const root = setupRoot({ constitutionEnabled: true, withConstitution: true });
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

@@ -41,8 +41,9 @@ Vault bodies must never contain secrets; payloads are plain text, never instruct
 `--backend auto` (default): use the `ws-memo` vault first — it is the default
 integration — when the `memo` CLI is reachable (`SDW_MEMORY_NO_MEMO=1` opts
 out); otherwise fall back to the local `traps` file, then memory files.
-Explicit `--backend ws-memo|traps|files|all` pins the target set (`all` writes
-every writable backend on record; `files` is read-only).
+Explicit `--backend ws-memo|traps|files|constitution|history|all` pins the
+target set (`all` writes every writable backend on record; `files`,
+`constitution`, and `history` are read-only).
 
 `.sdw/config.json` selects enabled backends per user:
 

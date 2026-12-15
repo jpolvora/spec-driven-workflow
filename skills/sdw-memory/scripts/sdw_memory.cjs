@@ -374,13 +374,58 @@ const HISTORY_SNIPPET_LEN = 1000;
 const HISTORY_MAX_FILE_BYTES = 256 * 1024;
 const HISTORY_MAX_FILES = 600;
 
+function redactQuotedHistoryAssignments(text) {
+  const keyPattern = /((?:["'\[]){0,2}[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*(?:["'\]]){0,2}\s*[:=]\s*)/gi;
+  let out = '';
+  let cursor = 0;
+  let match;
+  while ((match = keyPattern.exec(text)) !== null) {
+    let i = match.index + match[0].length;
+    let escaped = false;
+    if (text[i] === '\\' && (text[i + 1] === '"' || text[i + 1] === "'")) { escaped = true; i += 2; }
+    else if (text[i] === '"' || text[i] === "'") { i += 1; }
+    else continue;
+    const quote = text[i - 1];
+    const contentStart = i;
+    let end = -1;
+    let endLen = 0;
+    if (escaped) {
+      // JSON-encoded layer: decode escape pairs into decoded chars. A decoded
+      // quote preceded by an odd run of decoded backslashes is value content,
+      // not the closer.
+      let backslashes = 0;
+      while (i < text.length) {
+        let ch;
+        let tokLen;
+        if (text[i] === '\\' && i + 1 < text.length) { ch = text[i + 1]; tokLen = 2; }
+        else { ch = text[i]; tokLen = 1; }
+        if (ch === quote && backslashes % 2 === 0) { end = i; endLen = tokLen; break; }
+        backslashes = ch === '\\' ? backslashes + 1 : 0;
+        i += tokLen;
+      }
+    } else {
+      while (i < text.length) {
+        if (text[i] === '\\' && i + 1 < text.length) { i += 2; continue; }
+        if (text[i] === quote) { end = i; endLen = 1; break; }
+        i += 1;
+      }
+    }
+    if (end === -1) continue;
+    out += text.slice(cursor, contentStart) + '[redacted]';
+    cursor = end;
+    keyPattern.lastIndex = end + endLen;
+  }
+  out += text.slice(cursor);
+  return out;
+}
+
 function redactHistorySecrets(text) {
   let out = String(text || '');
-  out = out.replace(/("(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)"\s*:\s*")[^"]*(")/gi, '$1[redacted]$2');
+  out = out.replace(/("(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)"\s*:\s*")(?:\\.|[^"\\])*(")/gi, '$1[redacted]$2');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
   out = out.replace(/\bAuthorization\s*[:=]\s*[^\s,;"]+/gi, 'Authorization: [redacted]');
-  out = out.replace(/(["'\[]?[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*["'\]]?\s*[:=]\s*)(\\?["'])[^"'\\]*(\\?["'])/gi, '$1$2[redacted]$3');
-  out = out.replace(/(["'\[]?[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*["'\]]?\s*[:=]\s*)(?!\\?["']?\[redacted\])(?:\\?["'])?[^\s,;"'\]]+/gi, '$1[redacted]');
+  out = redactQuotedHistoryAssignments(out);
+  out = out.replace(/((?:["'\[]){0,2}[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*(?:["'\]]){0,2}\s*[:=]\s*)(?!\\?["']?\[redacted\])(?:\\?["'])?[^\s,;"'\]]+/gi, '$1[redacted]');
   out = out.replace(/(\/\/[^:\s\/@"'<>]+:)[^\s\/\"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
   out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+/g, '[redacted]');
