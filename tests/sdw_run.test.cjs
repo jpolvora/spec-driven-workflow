@@ -628,4 +628,286 @@ title: Branch State
   }
 });
 
+// ---------------------------------------------------------------------------
+// Spec 00153 AC1/AC3: absent verification.testScope resolves to affected with
+// an announcement; explicit full keeps full-suite behavior; --full-tests
+// forces full at Step 4, is recorded in run state, and mismatched resume
+// refuses without state mutation. Producer under test:
+// state_manager.createRunState (state.verification snapshot); consumers:
+// sdw_run runVerificationGates / cmdResume / printRunDryRunPlan.
+// ---------------------------------------------------------------------------
+
+function capture00153Console(fn) {
+  const logs = [];
+  const origLog = console.log;
+  const origErr = console.error;
+  console.log = (...args) => logs.push(args.join(' '));
+  console.error = (...args) => logs.push(args.join(' '));
+  try {
+    return { result: fn(), logs };
+  } finally {
+    console.log = origLog;
+    console.error = origErr;
+  }
+}
+
+function setup00153GateRepo() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-153-gate-'));
+  execSync('git init -q', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: tmpDir, stdio: 'ignore' });
+  fs.mkdirSync(path.join(tmpDir, 'lib'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, '.sdw', 'state'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'lib', 'a.cjs'), "'use strict';\n");
+  execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
+  execSync('git commit -qm base', { cwd: tmpDir, stdio: 'ignore' });
+  return tmpDir;
+}
+
+function stateBytes00153(tmpDir, runId) {
+  return fs.readFileSync(stateManager.getStateFilePath(tmpDir, runId));
+}
+
+test('00153 AC3: parseArgs parses --full-tests and defaults it to false', () => {
+  const withFlag = sdwRun.parseArgs(['run', '--spec', '.sdw/specs/x.md', '--full-tests']);
+  assert.strictEqual(withFlag.fullTests, true, '--full-tests must set options.fullTests to true');
+  const withoutFlag = sdwRun.parseArgs(['run', '--spec', '.sdw/specs/x.md']);
+  assert.strictEqual(withoutFlag.fullTests, false, 'an absent --full-tests must read as exactly false, not undefined');
+  const resumeFlag = sdwRun.parseArgs(['resume', '--run-id', 'run-1', '--full-tests']);
+  assert.strictEqual(resumeFlag.fullTests, true, 'resume must also parse --full-tests');
+});
+
+test('00153 AC3: createRunState snapshots state.verification with the exact shape', () => {
+  const tmpDir = setup00153GateRepo();
+  try {
+    const explicit = stateManager.createRunState({
+      root: tmpDir,
+      specPath: '.sdw/specs/explicit.md',
+      slug: 'explicit-00153',
+      verification: { testScope: 'full', affectedTestCommandPresent: true, fullTests: true }
+    });
+    assert.deepStrictEqual(
+      explicit.verification,
+      { testScope: 'full', affectedTestCommandPresent: true, fullTests: true },
+      'explicit verification inputs must be snapshotted verbatim'
+    );
+    const reloaded = stateManager.loadRunState(tmpDir, explicit.runId);
+    assert.deepStrictEqual(
+      reloaded.verification,
+      { testScope: 'full', affectedTestCommandPresent: true, fullTests: true },
+      'the snapshot must survive a state round-trip'
+    );
+    const implicit = stateManager.createRunState({
+      root: tmpDir,
+      specPath: '.sdw/specs/implicit.md',
+      slug: 'implicit-00153'
+    });
+    assert.deepStrictEqual(
+      implicit.verification,
+      { testScope: 'affected', affectedTestCommandPresent: false, fullTests: false },
+      'an omitted verification snapshot must read as affected with no override'
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00153 AC1: absent verification.testScope resolves to affected with an announcement', () => {
+  const tmpDir = setup00153GateRepo();
+  try {
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      verification: {
+        testCommand: 'node -e "process.exit(0)"',
+        affectedTestCommand: 'node -e "process.exit(0)"'
+      },
+      implementation: { testPatterns: ['tests/**'] }
+    };
+    const { result, logs } = capture00153Console(
+      () => sdwRun.runVerificationGates(tmpDir, config, { runAllTests: true, slug: 'absent-scope' })
+    );
+    assert.strictEqual(result.passed, true, 'the gate must pass');
+    assert.strictEqual(result.gates.test.scope, 'affected', 'absent testScope must resolve to exactly affected');
+    assert.match(
+      logs.join('\n'),
+      /testScope[^.\n]{0,80}affected|resolv[^.\n]{0,60}affected/i,
+      'the gate console line must announce the absent-to-affected resolution'
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00153 AC1: explicit testScope full reproduces full-suite behavior at the gate', () => {
+  const tmpDir = setup00153GateRepo();
+  try {
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      verification: {
+        testCommand: 'node -e "process.exit(0)"',
+        affectedTestCommand: 'node -e "process.exit(99)"',
+        testScope: 'full'
+      },
+      implementation: { testPatterns: ['tests/**'] }
+    };
+    const { result } = capture00153Console(
+      () => sdwRun.runVerificationGates(tmpDir, config, { runAllTests: true, slug: 'explicit-full' })
+    );
+    assert.strictEqual(result.passed, true, 'the gate must pass');
+    assert.strictEqual(result.gates.test.scope, 'full', 'explicit full must keep scope full');
+    assert.strictEqual(result.gates.test.fallbackReason, 'full-mode', 'explicit full must record exactly full-mode');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00153 AC3: --full-tests forces the full suite at Step 4 with fallbackReason full-mode', () => {
+  const tmpDir = setup00153GateRepo();
+  try {
+    // Two test files with one dirty source: the selector picks 1 of 2, below
+    // the broad-selection fraction, so the affected command genuinely runs
+    // unless --full-tests forces the full suite.
+    fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'tests', 'a.test.cjs'), "'use strict';require('node:test');\n");
+    fs.writeFileSync(path.join(tmpDir, 'tests', 'b.test.cjs'), "'use strict';require('node:test');\n");
+    execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
+    execSync('git commit -qm tests', { cwd: tmpDir, stdio: 'ignore' });
+    fs.appendFileSync(path.join(tmpDir, 'lib', 'a.cjs'), '// touch\n');
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      verification: {
+        testCommand: 'node -e "process.exit(0)"',
+        affectedTestCommand: 'node -e "process.exit(99)"',
+        testScope: 'affected'
+      },
+      implementation: { testPatterns: ['tests/**'] }
+    };
+    const { result } = capture00153Console(
+      () => sdwRun.runVerificationGates(tmpDir, config, { runAllTests: true, fullTests: true, slug: 'force-full' })
+    );
+    assert.strictEqual(result.passed, true, 'the forced full suite (exit 0) must pass, not the affected command (exit 99)');
+    assert.strictEqual(result.gates.test.status, 'passed', 'the forced gate must record passed');
+    assert.strictEqual(result.gates.test.fallbackReason, 'full-mode', 'the forced gate must record exactly full-mode');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00153 AC3: resume rejects a mismatched --full-tests naming the recorded value without state mutation', () => {
+  const tmpDir = setup00153GateRepo();
+  try {
+    const state = stateManager.createRunState({
+      root: tmpDir,
+      specPath: '.sdw/specs/missing-00153.md',
+      slug: 'missing-00153',
+      verification: { testScope: 'affected', affectedTestCommandPresent: true, fullTests: false }
+    });
+    for (const attempt of [1, 2]) {
+      const before = stateBytes00153(tmpDir, state.runId);
+      const { result, logs } = capture00153Console(
+        () => sdwRun.cmdResume({ root: tmpDir, runId: state.runId, fullTests: true })
+      );
+      const output = logs.join('\n');
+      assert.strictEqual(result, 1, `mismatched resume attempt ${attempt} must exit non-zero`);
+      assert.match(output, /full-tests/, `refusal ${attempt} must name the --full-tests flag`);
+      assert.match(output, /false/, `refusal ${attempt} must name the recorded override value false`);
+      assert.ok(
+        stateBytes00153(tmpDir, state.runId).equals(before),
+        `mismatched resume attempt ${attempt} must leave the state file byte-identical`
+      );
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00153 AC3: legacy run state without state.verification resumes as fullTests false', () => {
+  const tmpDir = setup00153GateRepo();
+  try {
+    const state = stateManager.createRunState({
+      root: tmpDir,
+      specPath: '.sdw/specs/missing-00153.md',
+      slug: 'legacy-00153'
+    });
+    // Simulate a pre-00153 record: strip any verification snapshot.
+    const legacy = stateManager.loadRunState(tmpDir, state.runId);
+    delete legacy.verification;
+    stateManager.saveRunState(tmpDir, legacy);
+    const before = stateBytes00153(tmpDir, state.runId);
+    const { result, logs } = capture00153Console(
+      () => sdwRun.cmdResume({ root: tmpDir, runId: state.runId, fullTests: true })
+    );
+    const output = logs.join('\n');
+    assert.strictEqual(result, 1, 'mismatched resume on a legacy record must exit non-zero');
+    assert.match(output, /full-tests/, 'legacy refusal must name the --full-tests flag');
+    assert.match(output, /false/, 'legacy refusal must read the missing override as recorded false');
+    assert.ok(
+      stateBytes00153(tmpDir, state.runId).equals(before),
+      'mismatched resume on a legacy record must leave the state file byte-identical'
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00153 AC1/AC3: dry-run prints resolved scope, override, fallback, and absent announcement without writing state', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const stateDir = path.join(repoRoot, '.sdw', 'state');
+  const beforeFiles = new Set(fs.readdirSync(stateDir));
+  const baseConfig = {
+    scoreMin: 9,
+    pushDelivery: false,
+    scmProvider: 'none',
+    useFeatureBranches: true,
+    useWorktrees: false,
+    branching: { strategy: 'gitflow' },
+    implementation: { testPatterns: ['tests/**'] }
+  };
+  const context = (verification, options) => ({
+    targetRoot: repoRoot,
+    resolvedSpec: path.join(repoRoot, '.sdw', 'specs', '00153-affected-file-test-selection-completion-.md'),
+    specSlug: '00153-affected-file-test-selection-completion-',
+    config: { ...baseConfig, verification },
+    options: { turbo: false, ...options },
+    branching: {
+      strategy: 'gitflow', featurePrefix: 'feature/', workBranch: 'develop',
+      integrationBranch: 'develop', updateWorkBranch: true, syncWorkBranchAfterMerge: false,
+      pushSyncedWorkBranch: false, source: 'test'
+    }
+  });
+  const absent = capture00153Console(() => sdwRun.printRunDryRunPlan(context(
+    { testCommand: 'node -e "process.exit(0)"' },
+    {}
+  )));
+  assert.strictEqual(absent.result, 0, 'dry-run on a valid spec must exit 0');
+  assert.match(
+    absent.logs.join('\n'),
+    /testScope[^.\n]{0,80}affected|resolv[^.\n]{0,60}affected/i,
+    'dry-run must announce the absent-to-affected resolution'
+  );
+  const forced = capture00153Console(() => sdwRun.printRunDryRunPlan(context(
+    { testCommand: 'node -e "process.exit(0)"', testScope: 'affected' },
+    { fullTests: true }
+  )));
+  assert.match(
+    forced.logs.join('\n'),
+    /full-tests/i,
+    'dry-run must print the --full-tests override state'
+  );
+  const explicit = capture00153Console(() => sdwRun.printRunDryRunPlan(context(
+    { testCommand: 'node -e "process.exit(0)"', testScope: 'full' },
+    {}
+  )));
+  assert.match(
+    explicit.logs.join('\n'),
+    /testScope[^.\n]{0,80}full|scope[^.\n]{0,20}full/i,
+    'dry-run must print the resolved full scope'
+  );
+  const afterFiles = new Set(fs.readdirSync(stateDir));
+  assert.deepStrictEqual([...afterFiles], [...beforeFiles], 'dry-run must not write run state (read-only input)');
+});
+
 

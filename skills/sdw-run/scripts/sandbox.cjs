@@ -696,13 +696,39 @@ function runPromoteGateCommand(sourceRoot, command) {
   });
 }
 
+// Spec 00153 AC4 (round-2 fix): loadConfig merges
+// DEFAULT_CONFIG.enableTestingFeatures (false), so a merged
+// enableTestingFeatures:false cannot distinguish an omitted key from an
+// explicit false. Only an explicit false disables testing; an absent key
+// preserves the legacy promote behavior (gates run). The merged config
+// carries config.raw (the raw file content); direct configs fall back to
+// their own key presence.
+function isTestingExplicitlyDisabled(config) {
+  if (!config || typeof config !== 'object') return false;
+  const raw = config.raw;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    if (!Object.prototype.hasOwnProperty.call(raw, 'enableTestingFeatures')) return false;
+    return raw.enableTestingFeatures === false;
+  }
+  if (!Object.prototype.hasOwnProperty.call(config, 'enableTestingFeatures')) return false;
+  return config.enableTestingFeatures === false;
+}
+
 function evaluatePromotedResult(ctx) {
   const { sourceRoot, cloneRoot, runId, slug, config, threshold } = ctx;
   const facts = { gates: {}, score: undefined, judge: null, review: null };
   const verification = (config && config.verification) || {};
   const gateSpecs = [];
   const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));
-  const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
+  // Spec 00153 AC4: with enableTestingFeatures:false test gates stay skipped
+  // exactly as today and the selector is never invoked, at every promote gate.
+  // Absence is not disabling: loadConfig merges DEFAULT_CONFIG (false), so an
+  // omitted key must preserve the legacy promote behavior (gates run) and
+  // only an explicit false skips. The merged config carries config.raw, so
+  // check the raw file presence first; direct (unmerged) configs fall back to
+  // their own key presence.
+  const testingDisabled = isTestingExplicitlyDisabled(config);
+  const reqTests = !testingDisabled && Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
   if (reqBuild) gateSpecs.push(['build', (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build']);
   const fullTestCommand = (typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test';
   const resolvePromoteTestSelection = () => {
@@ -755,6 +781,8 @@ function evaluatePromotedResult(ctx) {
   // can be recorded for that tip.
   const runPromoteGates = () => {
     facts.gates = {};
+    // Spec 00153 AC4: keep the Step 4 skipped shape when testing is disabled.
+    if (testingDisabled) facts.gates.test = { status: 'skipped', reason: 'enableTestingFeatures is false' };
     for (const [gateName, command] of gateSpecs) {
       const started = Date.now();
       const proc = runPromoteGateCommand(sourceRoot, command);
@@ -1247,7 +1275,11 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   // Mirror Step 4 gate resolution: requiredBuild/runAllTests fall back to the
   // default npm commands when no explicit command is configured.
   const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));
-  const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
+  // Spec 00153 AC4: the dry-run plan must not plan a test gate while testing
+  // is disabled, mirroring the skipped promote gate above. Absence is not
+  // disabling (see isTestingExplicitlyDisabled): only explicit false skips.
+  const testingDisabled = isTestingExplicitlyDisabled(config);
+  const reqTests = !testingDisabled && Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
   const plannedGates = [];
   if (reqBuild) plannedGates.push(`build: ${(typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build'}`);
   if (reqTests) plannedGates.push(`test: ${(typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test'}`);

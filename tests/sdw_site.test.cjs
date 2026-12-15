@@ -1107,3 +1107,25 @@ test('00106 AC5: every default mention states 9/9/10 and no current-default 8 cl
     'FEATURES.md must still name the scoreMin mechanism (generic prose allowed, no 8 default)'
   );
 });
+
+test('00153 docs: README and FEATURES carry affected-during-run test-gate claims', () => {
+  const readme = readRequired(readmePath, 'README.md');
+  const features = readRequired(featuresPath, 'FEATURES.md');
+  assert.match(readme, /affected/i, 'README test-gate claims must describe the affected-during-run behavior');
+  assert.match(features, /affected/i, 'FEATURES test-gate claims must describe the affected-during-run behavior');
+});
+
+test('00153 docs: skill references document the absent-scope resolution and the --full-tests lock', () => {
+  const skillRefs = [
+    'skills/sdw-run/SKILL.md',
+    'skills/sdw-run/references/orchestrator_protocol.md',
+    'skills/sdw-ship-pr/references/ship_protocol.md',
+    'skills/sdw-config/references/config_spec.md'
+  ];
+  for (const rel of skillRefs) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    assert.ok(text.includes('--full-tests'), `${rel} must document the --full-tests override and resume lock`);
+  }
+  const configSpec = readRequired(path.join(repoRoot, 'skills/sdw-config/references/config_spec.md'), 'config_spec.md');
+  assert.match(configSpec, /testScope/, 'config_spec.md must document the verification.testScope resolution');
+});

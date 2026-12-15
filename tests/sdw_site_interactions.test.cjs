@@ -431,3 +431,9 @@ test('AC15: running the generator twice on unchanged fixture inputs produces byt
     `generator output must be byte-identical across two runs on unchanged inputs (first ${firstBytes.length} bytes, second ${secondBytes.length} bytes)`
   );
 });
+
+test('00153 site: generated index carries the affected-during-run claim', () => {
+  const index = readRequired(indexPath, 'docs/index.html');
+  assert.match(index, /affected/i, 'the generated site must describe the affected-during-run behavior');
+  assert.ok(index.includes('--full-tests'), 'the generated site must document the --full-tests override');
+});

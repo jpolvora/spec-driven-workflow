@@ -357,3 +357,37 @@ test('AC8/AC13: ship-pr gate passes a recorded turbo Step 5 skip as turbo-satisf
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('00153 AC3: --full-tests coexists with --turbo in parseArgs', () => {
+  const parsed = sdwRun.parseArgs(['run', 'spec.md', '--turbo', '--full-tests']);
+  assert.equal(parsed.turbo, true, '--turbo still parses alongside --full-tests');
+  assert.strictEqual(parsed.fullTests, true, '--full-tests must parse alongside --turbo');
+  assert.strictEqual(sdwRun.parseArgs(['run', 'spec.md', '--turbo']).fullTests, false, 'omitted --full-tests reads as exactly false');
+});
+
+test('00153 AC3: --full-tests does not bypass the turbo mode lock', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    const state = stateManager.createRunState({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      slug: 'turbo-demo'
+    });
+    assert.equal(sdwRun.runModeOf(state), 'full', 'fresh state reads as mode full');
+    const { result, logs } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      runId: state.runId,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      fullTests: true
+    }));
+    assert.equal(result, 1, 'turbo on a full-mode run must refuse even with --full-tests');
+    assert.match(
+      logs.join('\n'),
+      /--turbo conflicts with the recorded mode "full"/,
+      'the refusal must name the recorded turbo mode lock'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
