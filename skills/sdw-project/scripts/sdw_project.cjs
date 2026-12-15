@@ -392,17 +392,80 @@ function targetPathsOf(text) {
   return paths;
 }
 
+// Spec 00149 dual-layer format: pinned area headings, Area 1 (human prose)
+// above Area 2 (executor brief) in one file. Detection is by exact heading
+// lines only (same convention as validate_spec.cjs). Legacy single-layer
+// specs carry neither marker and keep the extraction below byte-for-byte.
+const DUAL_AREA1_HEADING = '## Part 1 — For humans';
+const DUAL_AREA2_HEADING = '## Part 2 — For the implementing agent';
+
+function dualLayerBounds(lines) {
+  const area1Index = lines.findIndex((line) => line.trim() === DUAL_AREA1_HEADING);
+  const area2Index = lines.findIndex((line) => line.trim() === DUAL_AREA2_HEADING);
+  if (area1Index < 0 || area2Index < 0 || area2Index < area1Index) return null;
+  return { area1Index, area2Index };
+}
+
+// Area 1 current-state prose for a dual-layer spec: the labelled Goal line
+// when present, otherwise the first Area 1 prose line. Kept in its own
+// parse field (never in `summary`) so the split-mode router area table,
+// which summarizes from `summary`, cannot fold the same marker a second
+// time; `summaryLead` is the single Current state emitter.
+function extractDualArea1CurrentState(content) {
+  const lines = String(content || '').split(/\r?\n/);
+  const bounds = dualLayerBounds(lines);
+  if (!bounds) return '';
+  const area1Lines = lines.slice(bounds.area1Index + 1, bounds.area2Index)
+    .map((line) => line.trim().replace(/^[-*+]\s+/, '').trim());
+  const goalLine = area1Lines.find((line) => /^goal\s*:/i.test(line));
+  if (goalLine) return goalLine;
+  return area1Lines.find((line) => line && !line.startsWith('#') && !line.startsWith('|')) || '';
+}
+
 function extractSpecDetail(content) {
   const detail = {
     requirements: [], acceptance: [], config: [], interfaces: [], targets: [],
     architecture: [], businessRules: [], features: [], dataState: [], constraints: [], vocabulary: []
   };
+  const lines = String(content || '').split(/\r?\n/);
+  const dual = dualLayerBounds(lines);
+  let area = 0;
   let category = null;
-  for (const line of String(content || '').split(/\r?\n/)) {
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (dual && trimmed === DUAL_AREA1_HEADING) { area = 1; category = null; continue; }
+    if (dual && trimmed === DUAL_AREA2_HEADING) { area = 2; category = null; continue; }
+    // Dual-layer Area 2 carries its reconstructive subsections as ###
+    // headings (Target Files, Acceptance Criteria, Invariants & Edge
+    // Cases, Negative scenarios); classify them in Area 2 only so legacy
+    // subsection handling stays exactly as today.
+    const subheading = line.match(/^#{3,6}\s+(.*)$/);
+    if (subheading && dual && area === 2) {
+      category = /^negative\b/i.test(subheading[1].trim()) ? 'acceptance' : classifyDetailHeading(subheading[1]);
+      continue;
+    }
     const heading = line.match(/^##\s+(.*)$/);
     if (heading) {
       category = classifyDetailHeading(heading[1]);
       continue;
+    }
+    // Dual-layer Area 1 (00149 AC9): business-rule and feature detail is
+    // folded from Area 1 prose sentences carrying that wording, once, into
+    // its own reconstructive bucket. The `continue` keeps the same sentence
+    // from also folding as a bullet under an Area 1 heading.
+    if (dual && area === 1 && trimmed && !trimmed.startsWith('#') && !trimmed.startsWith('|')) {
+      const rawLine = trimmed.replace(/^[-*+]\s+/, '');
+      if (!hasSpecReference(rawLine)) {
+        const text = sanitizeDetailText(rawLine);
+        if (text && /business\s+rule/i.test(text)) {
+          if (!detail.businessRules.includes(text)) detail.businessRules.push(text);
+          continue;
+        }
+        if (text && /feature/i.test(text)) {
+          if (!detail.features.includes(text)) detail.features.push(text);
+          continue;
+        }
+      }
     }
     if (!category || /^#{3,}\s/.test(line)) continue;
     const bullet = line.match(/^\s*-\s+(.*\S)\s*$/);
@@ -847,6 +910,7 @@ function parseSpecFile(filePath) {
     area: specArea(content, slug, title),
     summary,
     currentState: summary,
+    area1CurrentState: extractDualArea1CurrentState(content),
     detail: extractSpecDetail(content),
     filePath
   };
@@ -1025,6 +1089,14 @@ function areaSummary(area, areaSpecs, agentBlocks) {
 function summaryLead(areaSpecs) {
   const latest = areaSpecs[areaSpecs.length - 1];
   if (!latest) return '';
+  // Dual-layer (00149 AC9/AC10): the newest implemented specification wins
+  // Current state across formats, so a dual-layer latest spec leads with
+  // its Area 1 goal prose and a superseded legacy Summary lead is rewritten
+  // out; a legacy latest spec keeps the Summary-lead contract below.
+  if (latest.area1CurrentState) {
+    const dualLead = sanitizeDetailText(String(latest.area1CurrentState).trim().split(/\n\s*\n/)[0].trim());
+    if (dualLead) return dualLead;
+  }
   const lead = String(latest.summary || latest.currentState || '').trim().split(/\n\s*\n/)[0].trim();
   const cleaned = sanitizeDetailText(lead);
   return cleaned || escapeCell(latest.title || latest.slug);
@@ -1127,6 +1199,23 @@ function buildRouter({ root, orderedSpecs, areas, file, areasDir, split, agentBl
   orderedSpecs.forEach((spec, index) => {
     lines.push(`| ${index + 1} | ${escapeCell(spec.prefix)} | ${escapeCell(spec.slug)} | ${escapeCell(spec.title)} | ${escapeCell(slugify(spec.area))} |`);
   });
+  // Split mode (00149 AC10): the router is the index/ledger surface, where
+  // specification slugs already live in the ledger above, so it also carries
+  // the project-wide Delivered features index with exactly one row per
+  // implemented specification across formats. Area subfiles keep their
+  // slug-free prefix/title Delivered features tables (spec 00090 AC6): the
+  // descriptive surfaces never dump slugs, history rows do. Rows are
+  // slug-first, never digit-order-first, so no ledger parser (which keys on
+  // `| <order> | <prefix> | <slug> |` rows) can mistake this history index
+  // for ledger rows. Gated on `split` so the unsplit probe in
+  // buildConstitution (which decides the split threshold) and every
+  // inline-mode bundle stay byte-identical.
+  if (split) {
+    lines.push('', '## Delivered features', '', '| Slug | Prefix | Feature |', '|---|---|---|');
+    for (const spec of orderedSpecs) {
+      lines.push(`| ${escapeCell(spec.slug)} | ${escapeCell(spec.prefix)} | ${escapeCell(spec.title)} |`);
+    }
+  }
   lines.push('<!-- /sdw-constitution:managed -->', '');
   return lines.join('\n');
 }

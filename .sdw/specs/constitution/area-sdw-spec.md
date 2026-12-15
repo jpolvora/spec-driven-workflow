@@ -100,7 +100,7 @@ synchronization, status transitions, import, archival, and drift repair.
 - Known consumers (retro hint): validate_spec.cjs EARS patterns
 - Ordering keys: acceptance criteria keep checklist order; no timestamp, mtime, or sequence-field selection changes.
 - Legacy data: previously imported specs (00127, 00129-00132) are unaffected; the preparation change is forward-only for new imports and new specifications.
-- Multi-attempt and failure-after-success sequences: re-preparation from identical source is deterministic; failure-after-success is n/a because preparation writes a new draft file and records no completion state.
+- Multi-attempt and failure-after-success sequences: rewriting a legacy spec on request creates a new revision and leaves the original untouched unless in-place overwrite was explicitly asked, so a failed or repeated rewrite never destroys the prior format; partial or malformed area markers fail closed rather than falling back silently; folding a dual-layer spec over a legacy one (or the reverse) supersedes by newest implemented spec, with superseded wording rewritten out and history kept only in the ledger.
 - Invariants touched (retro hint): Imported acceptance criteria are LLM-authored to the EARS standard and pass authoring validation before the registry records PASS; unvalidated drafts preserve the source checklist verbatim with no fabricated ACs.
 - Known consumers (retro hint): sdw_spec.cjs import and new synthesis paths
 - AC1: When import prepares a specification from an issue whose body contains an acceptance criteria section, the prepared file shall contain that list in exactly one canonical location.
@@ -113,6 +113,23 @@ synchronization, status transitions, import, archival, and drift repair.
 - Consumers: `validate_spec.cjs` authoring mode, `sdw-spec sync` registry PASS recording, and reviewers reading the draft.
 - Ordering keys: sketch items keep tracker-body source order (00131 contract); section recognition decides canonical placement before sketch extraction.
 - Legacy data: previously imported specs (for example 00131 and 00134) are unaffected; the de-duplication is forward-only for new preparations.
+- AC1: When a specification is newly drafted, imported, written, or updated in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.
+- AC2: The system shall keep Area 1 as plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions without a duplicated normative EARS list.
+- AC3: The system shall include in Area 2 ordered steps with `Done when:` gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.
+- AC4: The system shall keep normative acceptance criteria single-sourced in Area 2, shall treat Area 2 as normative on conflict, and shall surface an Area 1 and Area 2 conflict as a specification defect.
+- AC5: If a dual-layer specification is missing an area, has its areas out of order, or has an area empty of required content, then the validator shall fail closed in authoring mode.
+- AC6: While a legacy single-layer specification carries no area markers, the system shall validate it exactly as today in every mode, and partial or malformed area markers shall fail closed instead of being silently misread.
+- AC7: When a dual-layer specification is updated or improved, the system shall rewrite the drifted area and leave the other area consistent, and on explicit user request shall rewrite a legacy specification into dual-layer format as a new revision leaving the original untouched.
+- AC8: When `sdw-run` consumes a specification, the system shall treat Area 2 as the primary execution brief with Area 1 as goal and context for dual-layer specs and shall read legacy sections as today for single-layer specs, with judge and reviewer fencing unchanged and no new pipeline step.
+- AC9: When `sdw-project` folds an implemented dual-layer specification, the system shall detail Current state and business-rule and feature detail from Area 1 and the reconstructive sections from Area 2 once, with no duplicated folded entries and no references to original spec files.
+- AC10: When `sdw-project check` runs over a dual-layer or mixed-format registry, the system shall report no spurious missing-section warnings for dual-layer detail, shall supersede by newest implemented specification across formats, and shall keep one Delivered features row per specification.
+- AC11: When `reverse-specs` generates specifications from a constitution folded from dual-layer specs, the system shall carry the richer folded detail into its output under the existing experiment fence.
+- AC12: The system shall keep every existing single-layer specification valid without forced migration, batch rewrite, or retroactive invalidation.
+- AC13: When `sdw-spec new` or `import` scaffolds a specification, the system shall create both areas under the pinned headings ready for refine authoring.
+- Producers: `sdw-spec` flows (`spec_creator.cjs` scaffolds, refine-role authoring subagent, update/improve on explicit request) produce dual-layer specs; `sdw-run` produces dispatch prompts consuming them; `sdw-project` produces the constitution bundle and `reverse-specs` output. Legacy single-layer specs on disk were produced before this change and remain valid inputs.
+- Consumers: the human reviewer reads Area 1; the executor implementer reads Area 2 as primary brief; `validate_spec.cjs` detects format by pinned headings; `sdw-run` derivation, dispatch, judging, and review consume both formats; `sdw-project` fold, `check`, and `reverse-specs` consume Area 1 and Area 2 for their respective layers.
+- Ordering keys: area order in the file (Area 1 before Area 2) is the format-detection key; constitution supersession follows registry and ledger order with the newest implemented specification winning current state across formats; revisions follow the `vNN` convention with the latest revision in the registry.
+- Legacy data: pre-change single-layer specifications and constitutions folded from them (structured bullets plus summary-lead fallback) stay readable and validate exactly as today; a mixed legacy and dual-layer registry folds, bootstraps, updates, and checks cleanly with history kept in the ledger and Delivered features rows.
 
 ## Architecture & stack
 
@@ -133,4 +150,5 @@ synchronization, status transitions, import, archival, and drift repair.
 | 00082 | sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) |
 | 00131 | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text |
 | 00139 | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification |
+| 00149 | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing |
 <!-- /sdw-constitution:managed -->

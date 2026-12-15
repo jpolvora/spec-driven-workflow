@@ -145,7 +145,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00146 | 00146-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | pending | medium | github | 2026-12-15 | PASS | - |
 | 00147 | 00147-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | pending | medium | github | 2026-12-15 | PASS | - |
 | 00148 | 00148-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | pending | medium | github | 2026-12-15 | PASS | - |
-| 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | pending | medium | github | 2026-12-15 | PASS | - |
+| 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | completed | medium | github | 2026-12-15 | PASS | - |
 | 00150 | 00150-us-226-chore-scripts-spike-checkjs-typi | chore(scripts): spike checkJs typing and per-entry bundle to evaluate a TypeScript migration | pending | medium | github | 2026-12-15 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
