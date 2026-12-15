@@ -135,7 +135,7 @@ flowchart TD
    - Enforces single-flight ordering — a second dispatch, or a `task finish` for any task but the dispatched one, is rejected — and releases a lost worker's task with `task abandon --reason`.
    - Corroborates each task against a baseline captured at dispatch (dirty paths plus content hashes), so edits inherited from an earlier task never satisfy the evidence gate. `command` mode still isolates multi-task plans in sequential git worktrees branching from primary `HEAD`.
    - Requires task completion via `sdw-run task finish` with schema-validated evidence, including a required `status` where only `success` is accepted.
-   - Executes build and test verification gates (`verification.buildCommand`, `verification.testCommand`) once all tasks are accepted.
+   - Executes build and test verification gates (`verification.buildCommand`, `verification.testCommand`) once all tasks are accepted. Workers run focused checks for the files they touched only; during-run test gates select the affected tests for the changed delta under the resolved `verification.testScope` (absent `testScope` resolves to `affected` with an announcement), `sdw-run --full-tests` forces the full suite at Step 4 and locks into run state, and the Step 8 ship gate always runs the full suite.
 
 5. **LLM-Judge Conformance Scoring**
    - Delegates scoring to an LLM judge fenced to the acceptance criteria plus the generated diff, excluding transcripts and evidence claims.

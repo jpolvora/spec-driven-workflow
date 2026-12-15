@@ -104,6 +104,7 @@ function parseArgs(args) {
     turbo: false,
     turboForced: false,
     turboAuto: false,
+    fullTests: false,
     pollPr: undefined,
     push: false,
     abortOnGaps: false,
@@ -162,6 +163,7 @@ function parseArgs(args) {
     else if (arg === '--turbo') result.turbo = true;
     else if (arg === '--turbo-forced') result.turboForced = true;
     else if (arg === '--turbo-auto') result.turboAuto = true;
+    else if (arg === '--full-tests') result.fullTests = true;
     else if (arg === '--poll-pr') result.pollPr = true;
     else if (arg === '--push') result.push = true;
     else if (arg === '--abort-on-gaps') result.abortOnGaps = true;
@@ -637,6 +639,65 @@ function isTurboRun(state) {
   return runModeOf(state) === 'turbo';
 }
 
+// Spec 00153: state.verification snapshots the resolved test scope, the
+// affectedTestCommand presence, and the --full-tests override at creation
+// (the state.mode turbo-lock precedent). Legacy states without the snapshot
+// read as affected with no override. The scope resolution below mirrors
+// testSelection.resolveTestScope without invoking the selector, so the
+// enableTestingFeatures:false path never touches selection surfaces.
+function recordedVerificationOf(state) {
+  const recorded = state && state.verification && typeof state.verification === 'object' ? state.verification : {};
+  return {
+    testScope: recorded.testScope === 'affected' || recorded.testScope === undefined || recorded.testScope === null
+      ? 'affected'
+      : 'full',
+    affectedTestCommandPresent: Boolean(recorded.affectedTestCommandPresent),
+    fullTests: Boolean(recorded.fullTests)
+  };
+}
+
+function resolveVerificationTestScope(verification) {
+  if (!verification || verification.testScope === 'affected' || verification.testScope === undefined || verification.testScope === null) {
+    return 'affected';
+  }
+  return 'full';
+}
+
+function verificationSnapshotFor(config, options) {
+  const verification = (config && config.verification && typeof config.verification === 'object') ? config.verification : {};
+  return {
+    testScope: resolveVerificationTestScope(verification),
+    affectedTestCommandPresent: typeof verification.affectedTestCommand === 'string' && verification.affectedTestCommand.trim().length > 0,
+    fullTests: Boolean(options && options.fullTests)
+  };
+}
+
+function verificationSummaryFor(config, options, recordedFullTests) {
+  const verification = (config && config.verification && typeof config.verification === 'object') ? config.verification : {};
+  const configuredTestScope = resolveVerificationTestScope(verification);
+  const fullTests = recordedFullTests !== undefined ? Boolean(recordedFullTests) : Boolean(options && options.fullTests);
+  const testScope = fullTests ? 'full' : configuredTestScope;
+  const affectedTestCommandPresent = typeof verification.affectedTestCommand === 'string' && verification.affectedTestCommand.trim().length > 0;
+  const fallbackReason = fullTests
+    ? 'full-mode'
+    : (testScope === 'affected' && !affectedTestCommandPresent ? 'no-affected-command' : null);
+  return {
+    testScope,
+    configuredTestScope,
+    testScopeAbsent: verification.testScope === undefined || verification.testScope === null,
+    affectedTestCommandPresent,
+    fullTests,
+    fallbackReason
+  };
+}
+
+function formatVerificationSummary(summary) {
+  const scopeText = summary.testScopeAbsent && !summary.fullTests
+    ? `testScope resolved to ${summary.testScope} (absent verification.testScope)`
+    : `testScope: ${summary.testScope}`;
+  return `Verification: ${scopeText}; --full-tests: ${summary.fullTests}${summary.fallbackReason ? `; fallbackReason: ${summary.fallbackReason}` : ''}`;
+}
+
 function turboGuardrailVerdict(acCount, targetFileCount) {
   const pass = acCount <= TURBO_AC_LIMIT && targetFileCount <= TURBO_FILE_LIMIT;
   return { pass, acCount, targetFileCount, acLimit: TURBO_AC_LIMIT, targetFileLimit: TURBO_FILE_LIMIT };
@@ -858,7 +919,20 @@ function runVerificationGates(targetRoot, config, options = {}) {
     console.log('[Step 4: Verification Gate] Test execution skipped (enableTestingFeatures: false).');
   } else if (reqTests && passed) {
     const testCmd = (config.verification && config.verification.testCommand) || 'npm test';
-    const resolvedScope = testSelection.resolveTestScope(verificationConfig);
+    const configuredScope = testSelection.resolveTestScope(verificationConfig);
+    let recordedFullTests = false;
+    if (runId) {
+      try {
+        recordedFullTests = recordedVerificationOf(stateManager.loadRunState(targetRoot, runId)).fullTests;
+      } catch (e) {}
+    }
+    const fullTestsForced = Boolean(options.fullTests) || recordedFullTests;
+    const resolvedScope = fullTestsForced ? 'full' : configuredScope;
+    if (verificationConfig.testScope === undefined || verificationConfig.testScope === null) {
+      console.log(`[Step 4: Verification Gate] verification.testScope absent, resolved to ${resolvedScope}; --full-tests: ${fullTestsForced}.`);
+    } else if (fullTestsForced) {
+      console.log('[Step 4: Verification Gate] --full-tests override forces full scope (testScope: full).');
+    }
     const affectedTestCmd = typeof verificationConfig.affectedTestCommand === 'string' && verificationConfig.affectedTestCommand.trim().length > 0
       ? verificationConfig.affectedTestCommand
       : null;
@@ -1214,6 +1288,8 @@ function printRunDryRunPlan(context) {
     mode: turbo ? 'turbo' : 'full'
   };
 
+  const verificationSummary = verificationSummaryFor(config, options);
+
   if (options.json) {
     console.log(JSON.stringify({
       mode: 'dry-run',
@@ -1223,6 +1299,7 @@ function printRunDryRunPlan(context) {
       specPath: normalizePath(path.relative(targetRoot, resolvedSpec)),
       root: normalizePath(targetRoot),
       settings,
+      verification: verificationSummary,
       branchPlan,
       steps,
       ...(turboPlan ? { turbo: turboPlan } : {}),
@@ -1242,6 +1319,7 @@ function printRunDryRunPlan(context) {
   console.log(`[sdw-run dry-run] Specification: ${normalizePath(path.relative(targetRoot, resolvedSpec))} (${specSlug})`);
   console.log(`[sdw-run dry-run] Target root: ${normalizePath(targetRoot)}`);
   console.log(`[sdw-run dry-run] Settings: scoreMin=${settings.scoreMin}, pushDelivery=${settings.pushDelivery}, scmProvider=${settings.scmProvider}, useFeatureBranches=${settings.useFeatureBranches}, useWorktrees=${settings.useWorktrees}, branching=${settings.branching}`);
+  console.log(`[sdw-run dry-run] ${formatVerificationSummary(verificationSummary)}.`);
   console.log(`[sdw-run dry-run] Strategy: ${branchPlan.strategy}`);
   console.log(`[sdw-run dry-run] Start lane: ${branchPlan.startLane} (update: ${branchPlan.update ? 'yes' : 'no'})`);
   console.log(`[sdw-run dry-run] Feature branch: ${branchPlan.featureBranch}`);
@@ -1702,6 +1780,12 @@ function cmdRun(options) {
       options._runResult = { error: message };
       return 1;
     }
+    if (options.fullTests === true && !recordedVerificationOf(state).fullTests) {
+      const message = `--full-tests conflicts with the recorded fullTests override false for run "${state.runId}"; the override locks at creation. Start a new run with --new-run instead.`;
+      console.error(`[sdw-run] Blocked: ${message}`);
+      options._runResult = { error: message };
+      return 1;
+    }
     state.branch = activeBranch;
     state.baseBranch = baseBranch;
     state.branchReused = branchReused;
@@ -1725,7 +1809,8 @@ function cmdRun(options) {
       refineMode: Boolean(options.refineMode),
       mode: options.turbo ? 'turbo' : 'full',
       turboForced: Boolean(options.turbo && options.turboForced),
-      turboAuto: Boolean(options.turbo && options.turboAuto)
+      turboAuto: Boolean(options.turbo && options.turboAuto),
+      verification: verificationSnapshotFor(config, options)
     });
   }
 
@@ -1769,6 +1854,19 @@ function cmdRun(options) {
   console.log(`[sdw-run] State file: ${stateManager.getStateFilePath(targetRoot, state.runId)}`);
   if (turboMode) {
     console.log('[sdw-run] Mode: turbo (explicit short path: Steps 3, 5, and 7 skipped; Step 8 retained; review delegated to CI).');
+  }
+  {
+    const recordedVerification = recordedVerificationOf(state);
+    console.log(`[sdw-run] ${formatVerificationSummary({
+      testScope: recordedVerification.fullTests ? 'full' : recordedVerification.testScope,
+      configuredTestScope: recordedVerification.testScope,
+      testScopeAbsent: false,
+      affectedTestCommandPresent: recordedVerification.affectedTestCommandPresent,
+      fullTests: recordedVerification.fullTests,
+      fallbackReason: recordedVerification.fullTests
+        ? 'full-mode'
+        : (recordedVerification.testScope === 'affected' && !recordedVerification.affectedTestCommandPresent ? 'no-affected-command' : null)
+    })}.`);
   }
 
   let effectiveSpecContent = rawSpecContent;
@@ -4595,6 +4693,11 @@ function cmdResume(options) {
     return 1;
   }
 
+  if (options.fullTests === true && !recordedVerificationOf(state).fullTests) {
+    console.error(`[sdw-run resume] Blocked: --full-tests conflicts with the recorded fullTests override false for run "${state.runId}"; the override locks at creation. Start a new run with --new-run instead.`);
+    return 1;
+  }
+
   let resumptionStep = stateManager.getResumptionStep(state);
 
   // Only the Step 4 resumption path owns task completion and verification gates (AC20).
@@ -5723,6 +5826,7 @@ Options:
   --skip-review          Skip code review step
   --skip-pr              Skip pull request preparation step
   --turbo                Turbo short path: skip Steps 3 (DAG), 5 (judge), 7 (local review); Step 8 retained (run/resume)
+  --full-tests           Force the full test suite at the Step 4 gate for this run; recorded in run state and locked on resume (run/resume)
   --force                Override quality gates or allow execution on archived specs
   --allow-archived       Permit execution of specs marked archived in index.specs.md
   --second-pass          Refine an already implemented spec (alias: --refine):
