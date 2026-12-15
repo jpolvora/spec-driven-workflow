@@ -21,7 +21,7 @@ Coordinates a queue of specifications. Each item runs through the complete `sdw-
 
 - `run <specPath...> [--turbo]`: Creates the queue manifest and delegates specifications one by one to `sdw-run`; `--turbo` forces every item onto the turbo short path, overriding `turboBatch` config.
 - `resume [batchId]`: Continues a paused queue from its first non-completed item, reusing that item's run.
-- `status [batchId]`: Prints queue progress and per-item status.
+- `status [batchId]`: Prints queue progress and per-item status as the default aligned queue table (`# | Spec | Status | Mode | PR | Duration`) followed by a plain header sentence naming the current state and next action; the same table appears automatically when a batch starts and whenever an item changes state during `run` and `resume`. With no batch manifest and no `batchId`, it prints `No batch running` plus `Start one with: sdw-batch run <specPath...>` and exits with exit 0. `--json` is the machine path: it prints the manifest as JSON instead of the table.
 
 ## Behavior
 
