@@ -85,4 +85,5 @@ review, and pull-request shipping.
 | 00127 | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) |
 | 00130 | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines |
 | 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
+| 00138 | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) |
 <!-- /sdw-constitution:managed -->
