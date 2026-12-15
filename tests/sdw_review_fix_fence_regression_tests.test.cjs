@@ -191,7 +191,7 @@ function setupFixFinishRepo({ testCommand, affectedTestCommand, testScope = 'aff
   return repo;
 }
 
-function writeFixState(repo, { runId = FIX_RUN_ID, round = 2, findingIds = ['CR-001'], targetFiles = ['src/alpha.cjs'] } = {}) {
+function writeFixState(repo, { runId = FIX_RUN_ID, round = 2, findingIds = ['CR-001'], targetFiles = ['src/alpha.cjs'], omitRound = false, status = 'awaiting_review_fix' } = {}) {
   const statePath = path.join(repo, '.sdw', 'state', `${runId}.state.json`);
   const state = {
     runId,
@@ -201,10 +201,10 @@ function writeFixState(repo, { runId = FIX_RUN_ID, round = 2, findingIds = ['CR-
     steps: {
       7: {
         name: 'code_review',
-        status: 'awaiting_review_fix',
+        status,
         output: {
           codeReview: {
-            round,
+            ...(omitRound ? {} : { round }),
             maxIterations: 5,
             status: 'awaiting_review_fix',
             findings: findingIds.map((id) => ({ id }))
@@ -425,4 +425,194 @@ test('00167 AC2: an unrelated fix delta runs an affected selection, not the full
     if (repo) fs.rmSync(repo, { recursive: true, force: true });
     fs.rmSync(scratch, { recursive: true, force: true });
   }
+});
+
+// --- Spec 00167 AC5: commit result gates the round advance ---
+// cmdReviewFixFinish is the sole producer of the fix commit and the round
+// transition (invariant sweep). AC5 pins that a clean delta commits through
+// fix-finish with the existing formatFixCommitMessage message and that the
+// round advances only after a commit containing a listed modified file. The
+// 00152 Step 7 round-2 incident is the membership negative scenario: the
+// listed tests/sdw_site.test.cjs is unchanged, no commit is created, yet the
+// old code printed "Recorded fix commit" and advanced the round.
+
+function headCommitMessage(repo) {
+  return execSync('git log -1 --pretty=%B', { cwd: repo, encoding: 'utf8' }).trim();
+}
+
+function headCommitFiles(repo) {
+  return execSync('git show --pretty=format: --name-only HEAD', { cwd: repo, encoding: 'utf8' })
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function statusText(repo) {
+  return execSync('git status --short', { cwd: repo, encoding: 'utf8' });
+}
+
+test('00167 AC5: a clean fix delta commits through fix-finish with the existing commit message format and advances the round', (t) => {
+  assert.ok(reviewEvaluator && typeof reviewEvaluator.formatFixCommitMessage === 'function',
+    'named producer reviewEvaluator.formatFixCommitMessage must be exported');
+  const repo = setupFixFinishRepo();
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const statePath = writeFixState(repo, { round: 2, findingIds: ['CR-001'], targetFiles: ['src/alpha.cjs'] });
+  fs.writeFileSync(path.join(repo, 'src', 'alpha.cjs'), 'module.exports = 2;\n', 'utf8');
+  const evidencePath = writeFixEvidence(repo, 'ev-clean.json', baseFixEvidence());
+  const before = headOf(repo);
+
+  const { code, output } = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath });
+  assert.equal(code, 0, 'a clean fix delta must be accepted');
+  assert.match(output, /Recorded fix commit/, 'a clean fix delta must record a fix commit');
+  const after = headOf(repo);
+  assert.notEqual(after, before, 'fix-finish must create a commit for the listed modified file');
+  const expectedMessage = reviewEvaluator.formatFixCommitMessage('00167-fix-finish', 2);
+  assert.equal(
+    headCommitMessage(repo),
+    expectedMessage,
+    'the fix commit must keep the existing formatFixCommitMessage(slug, round) format'
+  );
+  assert.ok(
+    headCommitFiles(repo).includes('src/alpha.cjs'),
+    'the recorded commit must contain the listed modified file'
+  );
+  const state = readFixState(statePath);
+  assert.equal(state.steps[7].output.codeReview.round, 3, 'the round must advance exactly once after the commit');
+  assert.equal(state.steps[7].output.codeReview.status, 'awaiting_review', 'the next round must await review');
+});
+
+test('00167 AC5: fix-finish records no commit and does not advance when no listed file is in the commit (00152 incident)', (t) => {
+  const repo = setupFixFinishRepo({ extraBaselineFiles: { 'tests/sdw_site.test.cjs': 'module.exports = 1;\n' } });
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const statePath = writeFixState(repo, {
+    round: 2,
+    findingIds: ['CR-001'],
+    targetFiles: ['tests/sdw_site.test.cjs']
+  });
+  // The real fixer files stay dirty, but the evidence lists only an unchanged
+  // file copied from another run (spec 00114), so no commit can contain it.
+  fs.writeFileSync(path.join(repo, 'src', 'alpha.cjs'), 'module.exports = 2;\n', 'utf8');
+  const evidencePath = writeFixEvidence(repo, 'ev-00152-mismatch.json', baseFixEvidence({
+    modifiedFiles: ['tests/sdw_site.test.cjs'],
+    summary: 'evidence copied from spec 00114 round 2'
+  }));
+  const before = headOf(repo);
+
+  const { code, output } = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath });
+  assert.equal(code, 1, 'fix-finish must refuse when the commit would contain none of the listed files');
+  assert.doesNotMatch(output, /Recorded fix commit/, 'no fix commit may be recorded for unchanged listed files');
+  assert.equal(headOf(repo), before, 'no commit may be created when no listed file changed');
+  const state = readFixState(statePath);
+  assert.equal(state.steps[7].output.codeReview.round, 2, 'the round must stay at 2 (no advance without a commit)');
+  assert.equal(state.steps[7].status, 'awaiting_review_fix', 'step 7 must stay retryable');
+  assert.match(statusText(repo), /src\/alpha\.cjs/, 'the real dirty fixer file must be left intact, never reset or cleaned');
+});
+
+test('00167 AC5: round advances when the recorded commit contains at least one listed modified file', (t) => {
+  const repo = setupFixFinishRepo({ extraBaselineFiles: { 'tests/second.test.cjs': 'module.exports = 1;\n' } });
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const statePath = writeFixState(repo, {
+    round: 2,
+    findingIds: ['CR-001'],
+    targetFiles: ['src/alpha.cjs', 'tests/second.test.cjs']
+  });
+  fs.writeFileSync(path.join(repo, 'src', 'alpha.cjs'), 'module.exports = 2;\n', 'utf8');
+  const evidencePath = writeFixEvidence(repo, 'ev-partial.json', baseFixEvidence({
+    modifiedFiles: ['src/alpha.cjs', 'tests/second.test.cjs']
+  }));
+
+  const { code, output } = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath });
+  assert.equal(code, 0, 'a commit containing at least one listed file satisfies the membership rule');
+  assert.match(output, /Recorded fix commit/, 'a qualifying commit must be recorded');
+  const files = headCommitFiles(repo);
+  assert.ok(files.includes('src/alpha.cjs'), 'the changed listed file must be in the commit');
+  assert.ok(!files.includes('tests/second.test.cjs'), 'the unchanged listed file must not be fabricated into the commit');
+  assert.equal(readFixState(statePath).steps[7].output.codeReview.round, 3, 'the round must advance once');
+});
+
+test('00167 AC5: a membership refusal leaves the round retryable and a later attempt that changes the listed file commits once', (t) => {
+  const repo = setupFixFinishRepo({ extraBaselineFiles: { 'src/unchanged.cjs': 'module.exports = 1;\n' } });
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const statePath = writeFixState(repo, {
+    round: 2,
+    findingIds: ['CR-001'],
+    targetFiles: ['src/alpha.cjs', 'src/unchanged.cjs']
+  });
+  fs.writeFileSync(path.join(repo, 'src', 'alpha.cjs'), 'module.exports = 2;\n', 'utf8');
+  const evidencePath = writeFixEvidence(repo, 'ev-retry-membership.json', baseFixEvidence({
+    modifiedFiles: ['src/unchanged.cjs']
+  }));
+  const before = headOf(repo);
+
+  const first = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath });
+  assert.equal(first.code, 1, 'the first attempt with an unchanged listed file must be refused');
+  assert.doesNotMatch(first.output, /Recorded fix commit/, 'the refused attempt must record no commit');
+  assert.equal(headOf(repo), before, 'the refused attempt must not create a commit');
+  assert.equal(readFixState(statePath).steps[7].output.codeReview.round, 2, 'the refused attempt must leave the round at 2');
+
+  fs.writeFileSync(path.join(repo, 'src', 'unchanged.cjs'), 'module.exports = 3;\n', 'utf8');
+  const second = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath });
+  assert.equal(second.code, 0, 'a corrected retry that changes the listed file must be accepted');
+  assert.match(second.output, /Recorded fix commit/, 'the retry must record the fix commit');
+  assert.ok(headCommitFiles(repo).includes('src/unchanged.cjs'), 'the retry commit must contain the listed file');
+  assert.equal(readFixState(statePath).steps[7].output.codeReview.round, 3, 'the round must advance only once, on the retry');
+  assert.match(statusText(repo), /src\/alpha\.cjs/, 'the unlisted dirty file must remain uncommitted');
+});
+
+test('00167 AC5: a later failed attempt does not roll back the recorded commit or the advanced round', (t) => {
+  const repo = setupFixFinishRepo();
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const statePath = writeFixState(repo, { round: 2, findingIds: ['CR-001'], targetFiles: ['src/alpha.cjs'] });
+  fs.writeFileSync(path.join(repo, 'src', 'alpha.cjs'), 'module.exports = 2;\n', 'utf8');
+  const evidencePath = writeFixEvidence(repo, 'ev-then-stale.json', baseFixEvidence());
+
+  const first = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath });
+  assert.equal(first.code, 0, 'the first attempt must commit and advance');
+  const committedSha = headOf(repo);
+  assert.equal(readFixState(statePath).steps[7].output.codeReview.round, 3, 'first attempt must reach round 3');
+
+  // Simulate a later fix round whose fixer submitted stale round-2 evidence.
+  writeFixState(repo, { round: 3, findingIds: ['CR-002'], targetFiles: ['src/alpha.cjs'] });
+  const stalePath = writeFixEvidence(repo, 'ev-stale.json', baseFixEvidence({
+    iteration: 2,
+    findingsFixed: ['CR-001']
+  }));
+  const second = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath: stalePath });
+  assert.equal(second.code, 1, 'the later stale-evidence attempt must be refused');
+  assert.doesNotMatch(second.output, /Recorded fix commit/, 'the later failure must not record another commit');
+  assert.equal(headOf(repo), committedSha, 'the recorded commit must survive a later round failure');
+  assert.equal(readFixState(statePath).steps[7].output.codeReview.round, 3, 'the advanced round must never roll back');
+});
+
+test('00167 AC5: a read-only evidence file is unchanged after fix-finish', (t) => {
+  const repo = setupFixFinishRepo();
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  writeFixState(repo, { round: 2, findingIds: ['CR-001'], targetFiles: ['src/alpha.cjs'] });
+  fs.writeFileSync(path.join(repo, 'src', 'alpha.cjs'), 'module.exports = 2;\n', 'utf8');
+  const evidencePath = writeFixEvidence(repo, 'ev-readonly.json', baseFixEvidence());
+  fs.chmodSync(evidencePath, 0o444);
+  const beforeBytes = fs.readFileSync(evidencePath);
+
+  const { code } = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath });
+  assert.equal(code, 0, 'a read-only evidence file must still be accepted as input');
+  assert.deepEqual(fs.readFileSync(evidencePath), beforeBytes, 'fix-finish must never mutate the evidence input');
+});
+
+test('00167 AC5: a legacy state without codeReviewState.round uses the exact round-1 fallback', (t) => {
+  const repo = setupFixFinishRepo();
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const statePath = writeFixState(repo, { omitRound: true, findingIds: ['CR-001'], targetFiles: ['src/alpha.cjs'] });
+  const state = readFixState(statePath);
+  assert.equal(state.steps[7].output.codeReview.round, undefined, 'fixture must omit round to pin the fallback');
+  fs.writeFileSync(path.join(repo, 'src', 'alpha.cjs'), 'module.exports = 2;\n', 'utf8');
+  const evidencePath = writeFixEvidence(repo, 'ev-legacy-round.json', baseFixEvidence({ iteration: 1 }));
+
+  const { code } = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath });
+  assert.equal(code, 0, 'legacy state without a round field must still commit');
+  assert.equal(
+    headCommitMessage(repo),
+    reviewEvaluator.formatFixCommitMessage('00167-fix-finish', 1),
+    'exact fallback: commit message must use round 1 when codeReviewState.round is absent'
+  );
+  assert.equal(readFixState(statePath).steps[7].output.codeReview.round, 2, 'exact fallback: round 1 advances to 2');
 });
