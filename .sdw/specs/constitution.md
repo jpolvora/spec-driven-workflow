@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-15 · Specs folded: 106 · Areas: 15
+- Updated: 2026-12-15 · Specs folded: 107 · Areas: 15
 
 ## Project summary
 
-The product is currently delivered by 106 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
+The product is currently delivered by 107 implemented specification(s) across 15 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project.
 
 ## Areas
 
@@ -22,7 +22,7 @@ The product is currently delivered by 106 implemented specification(s) across 15
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 1 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
-| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 5 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 6 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 13 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 2 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 
@@ -136,4 +136,5 @@ The product is currently delivered by 106 implemented specification(s) across 15
 | 104 | 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off | sdw-run |
 | 105 | 00138 | 00138-us-208-fix-fail-fast-when-test-and-sdw | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) | sdw-run |
 | 106 | 00137 | 00137-us-207-fix-pr-check-wait-job-must-termi | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded | general |
+| 107 | 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | sdw-batch |
 <!-- /sdw-constitution:managed -->

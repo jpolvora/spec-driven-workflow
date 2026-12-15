@@ -7,10 +7,9 @@ sourceIssue: 217
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/217
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo
 
 ## Description

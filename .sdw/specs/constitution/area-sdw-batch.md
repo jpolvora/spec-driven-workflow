@@ -50,4 +50,5 @@ outcomes.
 | 00095 | fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec |
 | 00107 | Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip |
 | 00113 | sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record) |
+| 00143 | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo |
 <!-- /sdw-constitution:managed -->

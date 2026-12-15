@@ -1313,7 +1313,10 @@ function executeQueue(manifest, config, options) {
     say(options, `\n[sdw-batch] [${item.index + 1}/${manifest.total}] Delegating ${item.slug} to sdw-run (single run)`);
     const started = Date.now();
     const prior = readRunState(config, item.runId);
-    const resumable = prior && (prior.status === 'paused' || prior.status === 'in_progress');
+    // Spec 00143: a failed turbo run resumes under its lock (`sdw-run resume`);
+    // a failed full-mode run keeps the fresh-`run` re-delegation with its runId.
+    const resumable = prior && (prior.status === 'paused' || prior.status === 'in_progress'
+      || (prior.status === 'failed' && prior.mode === 'turbo'));
     let exitCode = 0;
     let failureMessage = null;
 
