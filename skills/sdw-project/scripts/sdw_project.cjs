@@ -351,8 +351,11 @@ function interfaceItemOf(text) {
     return { key: `cli:${flagMatch[0]}`, text, tokens: [flagMatch[0], ...ticked], display: flagMatch[0] };
   }
   if (ticked.length > 0) {
-    const name = ticked.find((token) => !isFileLikeToken(token)) || ticked[0];
-    return { key: name, text, tokens: [...ticked], display: name };
+    const name = ticked.find((token) => !isFileLikeToken(token));
+    if (name) return { key: name, text, tokens: [...ticked], display: name };
+    // Every backticked token is a filename: no interface surface to key on.
+    // Fall through to the tokenless text-keyed item below instead of keying
+    // on the shared filename (which would collapse sibling bullets).
   }
   // No flag or backticked surface to key on: key on the bullet itself and
   // carry no confirmation token, never the first word of the sentence
@@ -405,7 +408,7 @@ function extractSpecDetail(content) {
     else if (category === 'vocabulary' && !detail.vocabulary.includes(text)) detail.vocabulary.push(text);
     else if (category === 'config') {
       const key = configKeyOf(text);
-      const item = { key: key || text, text };
+      const item = { key: key || text, text, tokens: key ? [key] : [] };
       if (!detail.config.some((existing) => existing.key === item.key && existing.text === item.text)) detail.config.push(item);
     } else if (category === 'interfaces') {
       const item = interfaceItemOf(text);
@@ -608,7 +611,7 @@ function mergedAreaDetail(areaSpecs, root) {
     vocabulary = mergeTextDetail(vocabulary, detail.vocabulary || []);
     const evidence = root ? specCodeEvidence(root, spec) : null;
     const confirmedConfig = evidence
-      ? detail.config.filter((item) => surfaceConfirmed({ tokens: [item.key] }, evidence))
+      ? detail.config.filter((item) => surfaceConfirmed({ tokens: item.tokens || [item.key] }, evidence))
       : detail.config;
     config = mergeKeyedDetail(config, confirmedConfig);
     const confirmedInterfaces = evidence
@@ -709,7 +712,7 @@ function specDiscrepancies(root, spec) {
     // the fold either way); with no existing target read there is no
     // corpus to contradict them. The no-targets case returned above.
     if (item.cued && evidence.existingTargets.size === 0) continue;
-    if (!surfaceConfirmed({ tokens: [item.key] }, evidence)) {
+    if (!surfaceConfirmed({ tokens: item.tokens || [item.key] }, evidence)) {
       lines.push(`spec-vs-code discrepancy: config key ${item.key} declared by ${spec.slug} is not read in its named delivered code files`);
     }
   }

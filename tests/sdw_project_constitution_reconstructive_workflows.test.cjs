@@ -794,6 +794,70 @@ Delta declared surfaces persist records.
   assert.equal(check.status, 0, `check passes with correctly derived surfaces: ${output(check)}`);
 });
 
+test('review: file-like-only interface bullets and tokenless config bullets fold as declared prose', (t) => {
+  const { root, specsDir, areasDir } = makeProject(t, { label: 'tokenless-surfaces' });
+  writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'delta-fixture', version: '1.0.0', engines: { node: '>=22' } }, null, 2) + '\n');
+  writeFile(path.join(root, 'src', 'delta', 'store.cjs'), `'use strict';
+
+function saveDeltaRecord(record) {
+  return { record };
+}
+
+function loadDeltaRecord(id) {
+  return { id };
+}
+
+module.exports = { saveDeltaRecord, loadDeltaRecord };
+`);
+  const row = writeSpec(specsDir, {
+    prefix: '00037',
+    suffix: 'delta-tokenless-surfaces',
+    title: 'DELTA delta tokenless surfaces',
+    body: `## Summary
+
+Delta tokenless surfaces persist records.
+
+## Description
+
+- Requirement REQ_DELTA_TOKENLESS: The system shall persist delta records.
+
+## Configuration
+
+- The retention window is governed by the delta policy settings described in the handbook.
+
+## Interfaces
+
+- \`src/delta/store.cjs\` exposes saveDeltaRecord for persistence.
+- \`src/delta/store.cjs\` exposes loadDeltaRecord for retrieval.
+
+## Target Files
+
+- \`src/delta/store.cjs\`
+- \`package.json\`
+
+## Notes
+
+- Area: delta-store
+`
+  });
+  writeRegistry(specsDir, [row]);
+
+  const bootstrap = runProject(root, 'bootstrap');
+  assert.equal(bootstrap.status, 0, `bootstrap must exit 0: ${output(bootstrap)}`);
+
+  const { sections } = findAreaSections(specsDir, areasDir, 'delta-store', true);
+  const configuration = sections.find((s) => /configuration/i.test(s.heading || ''));
+  assert.ok(configuration, 'Configuration section is emitted');
+  assert.match(configuration.body, /handbook/, 'the tokenless prose config bullet folds as written');
+  const interfaces = sections.find((s) => /interfaces?/i.test(s.heading || ''));
+  assert.ok(interfaces, 'Interfaces section is emitted');
+  assert.match(interfaces.body, /saveDeltaRecord/, 'first file-like-only interface bullet is not collapsed by filename key');
+  assert.match(interfaces.body, /loadDeltaRecord/, 'second file-like-only interface bullet folds distinctly');
+
+  const check = runProject(root, 'check');
+  assert.equal(check.status, 0, `check passes without full-sentence or filename discrepancies: ${output(check)}`);
+});
+
 test('AC4: inline (unsplit) mode carries the reconstructive sections in each inline area section and the project-level architecture content', (t) => {
   const { root, specsDir, areasDir, configs } = makeRichProject(t, { splitLines: 100000, label: 'ac4-inline' });
 
