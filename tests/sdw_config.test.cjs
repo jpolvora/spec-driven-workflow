@@ -1743,6 +1743,53 @@ test('00157 round-3 CR-002: dangling symlinked parent inside root creates at the
   }
 });
 
+// Round-4 CR-001: relative link target under a symlinked parent resolves
+// against the physical parent directory. root/a -> outside/deep and
+// outside/deep/l -> ../docs (outside/docs, absent) must refuse instead of
+// lexically collapsing root/a/.. to root/docs and overwriting root/docs/new.md.
+test('00157 round-4 CR-001: relative link under symlinked parent escaping root is refused with no write', () => {
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r4-symrel-'));
+  const tmpDir = path.join(tmpBase, 'root');
+  const outside = path.join(tmpBase, 'outside');
+  try {
+    fs.mkdirSync(path.join(tmpDir, 'docs'), { recursive: true });
+    fs.mkdirSync(path.join(outside, 'deep'), { recursive: true });
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'docs', 'new.md'), 'KEEP\n', 'utf8');
+    fs.symlinkSync(path.join(outside, 'deep'), path.join(tmpDir, 'a'));
+    fs.symlinkSync('../docs', path.join(outside, 'deep', 'l'));
+    const res = runCli00157(['autoload-apply', '--file', path.join('a', 'l', 'new.md'), '--root', tmpDir]);
+    assert.notEqual(res.code, 0, `relative-link escape exits non-zero; stderr: ${res.stderr}`);
+    assert.ok(/outside root/i.test(res.stderr), `refusal names the reason; got: ${res.stderr}`);
+    assert.equal(fs.readFileSync(path.join(tmpDir, 'docs', 'new.md'), 'utf8'), 'KEEP\n',
+      'the unrelated inside-root file is untouched');
+    assert.ok(!fs.existsSync(path.join(outside, 'docs', 'new.md')), 'nothing is written outside the root');
+  } finally {
+    fs.rmSync(tmpBase, { recursive: true, force: true });
+  }
+});
+
+// Round-4 CR-001 sweep: an inside-root relative link under a symlinked
+// parent still succeeds at the physical location (no over-refusal).
+test('00157 round-4 CR-001 sweep: inside-root relative link under symlinked parent creates at the physical target', () => {
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-r4-symrel-in-'));
+  const tmpDir = path.join(tmpBase, 'root');
+  try {
+    fs.mkdirSync(path.join(tmpDir, 'real', 'sub'), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, 'real', 'sib'), { recursive: true });
+    makeLocalSkills00156(tmpDir);
+    fs.symlinkSync(path.join(tmpDir, 'real'), path.join(tmpDir, 'a'));
+    fs.symlinkSync('../sib', path.join(tmpDir, 'real', 'sub', 'l'));
+    const res = runCli00157(['autoload-apply', '--file', path.join('a', 'sub', 'l', 'new.md'), '--root', tmpDir]);
+    assert.equal(res.code, 0, `inside relative link succeeds; stderr: ${res.stderr}`);
+    const content = fs.readFileSync(path.join(tmpDir, 'real', 'sib', 'new.md'), 'utf8');
+    assertSingleBlock00157(content, 'physical-target creation');
+  } finally {
+    fs.rmSync(tmpBase, { recursive: true, force: true });
+  }
+});
+
+
 // Round-3 CR-002 sweep: chained dangling parents and deep nesting resolve;
 // outside escapes and loops still refuse with no write.
 test('00157 round-3 CR-002 sweep: chained and nested dangling parents resolve, escapes refuse', () => {

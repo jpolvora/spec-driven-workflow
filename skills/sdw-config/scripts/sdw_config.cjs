@@ -116,7 +116,10 @@ function isRealPathInside(childPath, parentPath) {
       let st;
       try { st = fs.lstatSync(cur); } catch (_) { return false; }
       if (!st.isSymbolicLink()) { probeReal = fs.realpathSync(cur); break; }
-      cur = path.resolve(path.dirname(cur), fs.readlinkSync(cur));
+      const linkDir = path.dirname(cur);
+      let linkDirReal = linkDir;
+      try { linkDirReal = fs.realpathSync(linkDir); } catch (_) { /* keep lexical when parent is missing */ }
+      cur = path.resolve(linkDirReal, fs.readlinkSync(cur));
       if (existsNoFollow(cur)) {
         if (i === 19) return false;
         continue;
@@ -158,7 +161,10 @@ function resolveDanglingInsideTarget(targetAbs, targetRoot) {
           let st;
           try { st = fs.lstatSync(c); } catch (_) { break; }
           if (!st.isSymbolicLink()) break;
-          c = path.resolve(path.dirname(c), fs.readlinkSync(c));
+          const linkDir = path.dirname(c);
+          let linkDirReal = linkDir;
+          try { linkDirReal = fs.realpathSync(linkDir); } catch (_) { /* keep lexical when parent is missing */ }
+          c = path.resolve(linkDirReal, fs.readlinkSync(c));
         }
         let anchor = c;
         while (!existsNoFollow(anchor) && path.dirname(anchor) !== anchor) anchor = path.dirname(anchor);
