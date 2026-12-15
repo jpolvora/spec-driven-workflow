@@ -486,6 +486,40 @@ test('AC4: bootstrap writes the applicable reconstructive sections into each spl
   assert.equal(warningSlice(output(check)), '', 'clean enriched constitution emits no missing/placeholder section warnings');
 });
 
+test('AC4 review: an area whose specs supply no architecture bullets still gets its Architecture & stack section', (t) => {
+  const { root, specsDir, areasDir } = makeProject(t, { label: 'ac4-noarch' });
+  const row = writeSpec(specsDir, {
+    prefix: '00031',
+    suffix: 'gamma-plain-record',
+    title: 'GAMMA gamma-plain service',
+    body: `## Summary
+
+Gamma plain records persist.
+
+## Description
+
+- Requirement REQ_GAMMA_PLAIN: The system shall persist gamma records before acknowledging success.
+
+## Acceptance Criteria
+
+- AC1: The system shall save gamma records before acknowledging success.
+
+## Notes
+
+- Area: gamma-plain
+`
+  });
+  writeRegistry(specsDir, [row]);
+
+  const result = runProject(root, 'bootstrap');
+  assert.equal(result.status, 0, `bootstrap must exit 0: ${output(result)}`);
+
+  const { sections } = findAreaSections(specsDir, areasDir, 'gamma-plain', true);
+  const architecture = sections.find((s) => /architecture/i.test(s.heading || ''));
+  assert.ok(architecture, 'the area carries an Architecture & stack section even with no architecture bullets folded');
+  assert.match(architecture.body, /replaceable/i, 'the synthesized architecture section distinguishes the replaceable stack choice');
+});
+
 test('AC4: inline (unsplit) mode carries the reconstructive sections in each inline area section and the project-level architecture content', (t) => {
   const { root, specsDir, areasDir, configs } = makeRichProject(t, { splitLines: 100000, label: 'ac4-inline' });
 

@@ -634,3 +634,50 @@ VERBATIM_PROPOSAL_PASSAGE_SHOULD_NOT_BE_COPIED This proposal paragraph is planni
   }
   assert.ok(linkCount >= 1, 'split router links to its area subfile');
 });
+
+test('review: a prose dotted config key with only a backticked default keys under the dotted key, newest duplicate wins', (t) => {
+  const { root, specsDir } = makeProject(t, { label: 'config-prose-key' });
+  writeMatchingAlphaCode(root);
+  const row = writeSpec(specsDir, {
+    prefix: '00041',
+    suffix: 'alpha-config-prose',
+    title: 'ALPHA alpha-store config prose',
+    body: `## Summary
+
+Alpha store retention is configurable.
+
+## Description
+
+- Requirement REQ_ALPHA_CONFIG: The system shall honour the configured retention window.
+
+## Acceptance Criteria
+
+- AC1: The system shall retain alpha records for the configured retention window.
+
+## Configuration
+
+- Config key alpha.retentionDays (default: \`30\`) configures the alpha retention behavior.
+- Config key alpha.retentionDays (default: \`45\`) overrides the alpha retention behavior.
+
+## Target Files
+
+- \`src/alpha/store.cjs\`
+- \`bin/sdw-alpha.cjs\`
+- \`package.json\`
+
+## Notes
+
+- Area: alpha-store
+`
+  });
+  writeRegistry(specsDir, [row]);
+
+  const result = runProject(root, 'bootstrap');
+  assert.equal(result.status, 0, `bootstrap must exit 0: ${output(result)}`);
+
+  const text = constitutionText(specsDir);
+  const keyed = text.match(/Config key alpha\.retentionDays \(default: `\d+`\)/g) || [];
+  assert.equal(keyed.length, 1, `duplicate keys in one folded spec collapse to a single entry, got: ${keyed.join(', ')}`);
+  assert.match(text, /alpha\.retentionDays \(default: `45`\)/, 'the newest duplicate bullet wins');
+  assert.doesNotMatch(text, /alpha\.retentionDays \(default: `30`\)/, 'the superseded duplicate bullet is not folded');
+});

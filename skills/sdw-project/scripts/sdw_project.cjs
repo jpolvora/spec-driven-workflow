@@ -323,9 +323,10 @@ function configKeyOf(text) {
   const ticked = backtickedTokens(text);
   const dotted = ticked.find((token) => /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/.test(token));
   if (dotted) return dotted;
-  if (ticked.length > 0) return ticked[0];
   const match = String(text || '').match(/\b([A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)+)\b/);
-  return match ? match[1] : null;
+  if (match) return match[1];
+  const identifier = ticked.find((token) => /^[A-Za-z_]/.test(token));
+  return identifier || null;
 }
 
 function interfaceItemOf(text) {
@@ -462,18 +463,18 @@ function mergeTextDetail(accumulated, incoming) {
 
 function mergeKeyedDetail(accumulated, incoming) {
   const merged = [...accumulated];
-  const used = new Set();
   for (const item of incoming) {
-    let replaceIndex = -1;
-    for (let i = 0; i < accumulated.length; i++) {
-      if (used.has(i) || accumulated[i].key !== item.key) continue;
-      replaceIndex = i;
-      break;
+    // Newest wins by key across the whole merged list, including duplicates
+    // inside one incoming batch (searching only the pre-batch accumulated
+    // list would keep both copies of a repeated key).
+    if (item.key) {
+      const replaceIndex = merged.findIndex((existing) => existing.key === item.key);
+      if (replaceIndex >= 0) {
+        merged[replaceIndex] = item;
+        continue;
+      }
     }
-    if (replaceIndex >= 0) {
-      merged[replaceIndex] = item;
-      used.add(replaceIndex);
-    } else if (!merged.some((existing) => existing.key === item.key && existing.text === item.text)) {
+    if (!merged.some((existing) => existing.key === item.key && existing.text === item.text)) {
       merged.push(item);
     }
   }
@@ -945,9 +946,7 @@ function areaDetailLines(areaSpecs, root, headingPrefix) {
   };
   section('Requirements', detail.requirements);
   section('Acceptance criteria', detail.acceptance);
-  if (detail.architecture && detail.architecture.length > 0) {
-    section('Architecture & stack', architectureItemsWithDistinction(detail.architecture, root, areaSpecs));
-  }
+  section('Architecture & stack', architectureItemsWithDistinction(detail.architecture || [], root, areaSpecs));
   section('Business rules', detail.businessRules || []);
   section('Features / behavior', detail.features || []);
   section('Data & state', detail.dataState || []);
