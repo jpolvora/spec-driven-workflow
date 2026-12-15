@@ -38,6 +38,11 @@ npx skills add jpolvora/spec-driven-workflow --all
 
 # Initialize the .sdw/ workspace and verify the installation
 node .agents/skills/sdw-config/scripts/sdw_config.cjs init
+
+# Optional: route skills at session start (read-only plan; apply only after
+# confirmation; skipping is supported)
+node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan
+
 node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check
 ```
 
@@ -329,6 +334,8 @@ Installed layout (project scope under `<projectRoot>/.agents/skills/`, global sc
 # Initialize .sdw/ structure in the consumer project
 node .agents/skills/sdw-config/scripts/sdw_config.cjs init
 
+# Optional session-start autoload: read-only plan (skipping is supported)
+node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan
 # Verify installation and workspace health
 node .agents/skills/sdw-config/scripts/sdw_config.cjs check
 node .agents/skills/sdw-router/scripts/sdw_router.cjs scan
@@ -363,6 +370,10 @@ The `sdw-config` skill manages the `.sdw/` workspace infrastructure:
 ```bash
 # Initialize .sdw/ structure in current or target repository
 node skills/sdw-config/scripts/sdw_config.cjs init [--root <path>] [--force]
+
+# Optional session-start autoload: read-only plan (apply only after confirmation; skipping is supported)
+node skills/sdw-config/scripts/sdw_config.cjs autoload-plan [--root <path>] [--json]
+# Next step: verify the installation with sdw-doctor check (following section)
 
 # Add absent schema-defaulted keys without overwriting existing values
 node skills/sdw-config/scripts/sdw_config.cjs sync [--root <path>] [--json]

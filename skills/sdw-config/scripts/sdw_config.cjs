@@ -353,7 +353,8 @@ function parseArgs(args) {
     json: false,
     key: null,
     executor: null,
-    file: null
+    file: null,
+    unknownFlags: []
   };
 
   const positional = [];
@@ -389,6 +390,8 @@ function parseArgs(args) {
       result.file = arg.slice(7);
     } else if (!arg.startsWith('-')) {
       positional.push(arg);
+    } else {
+      result.unknownFlags.push(arg);
     }
   }
 
@@ -2102,24 +2105,53 @@ function findFirstH1Line(lines) {
 function cmdAutoloadApply(options) {
   const opts = typeof options === 'string' ? { file: options } : (options || {});
   const fileArg = opts.file || opts.path || opts.target || null;
+  if (Array.isArray(opts.unknownFlags) && opts.unknownFlags.length > 0) {
+    const forFile = typeof fileArg === 'string' && fileArg.trim() ? ` for ${normalizePath(fileArg.trim())}` : '';
+    console.error(`[sdw-config autoload-apply] refused: unknown flag ${opts.unknownFlags.join(' ')}${forFile}`);
+    return 1;
+  }
   if (!fileArg || typeof fileArg !== 'string' || !fileArg.trim()) {
     console.error('[sdw-config autoload-apply] --file <projectRelativePath> is required');
     return 1;
   }
   const targetRoot = opts.root ? path.resolve(opts.root) : findProjectRoot(process.cwd());
-  const relPosix = normalizePath(fileArg.trim());
-  const targetAbs = path.resolve(targetRoot, fileArg.trim());
+  const rawFile = fileArg.trim();
+  if (path.isAbsolute(rawFile)) {
+    console.error(`[sdw-config autoload-apply] refused: ${normalizePath(rawFile)} is an absolute path; --file requires a project-relative path`);
+    return 1;
+  }
+  const relPosix = normalizePath(rawFile);
+  const targetAbs = path.resolve(targetRoot, rawFile);
   if (!isPathInside(targetAbs, targetRoot) || !isRealPathInside(targetAbs, targetRoot)) {
     console.error(`[sdw-config autoload-apply] refused: ${relPosix} is outside root ${normalizePath(targetRoot)}`);
     return 1;
   }
-  let snippet;
-  let skillsRoot;
-  let skillsMode;
+  let skillsInfo;
   try {
-    const skillsInfo = resolveSkillsRoot({ root: targetRoot, skillsRoot: opts.skillsRoot });
-    skillsRoot = skillsInfo ? skillsInfo.skillsRoot : normalizePath(path.join(targetRoot, '.agents', 'skills'));
-    skillsMode = skillsInfo ? skillsInfo.mode : 'local';
+    skillsInfo = resolveSkillsRoot({ root: targetRoot, skillsRoot: opts.skillsRoot });
+  } catch (err) {
+    console.error(`[sdw-config autoload-apply] refused: ${relPosix} skills root could not be resolved: ${err.message}`);
+    return 1;
+  }
+  if (!skillsInfo || skillsInfo.exists === false) {
+    const cause = skillsInfo && skillsInfo.error
+      ? skillsInfo.error
+      : `no skills root resolved under ${normalizePath(targetRoot)}`;
+    console.error(`[sdw-config autoload-apply] refused: ${relPosix} skills root could not be resolved: ${cause}`);
+    return 1;
+  }
+  const skillsRoot = skillsInfo.skillsRoot;
+  const skillsMode = skillsInfo.mode;
+  // 00155 AC1: a semantic reference without a paired marker block is
+  // hand-written guidance; refuse instead of silently editing it.
+  const scan = scanAutoloadCandidate(targetRoot, relPosix);
+  if (scan.alreadyConfigured === 'semantic') {
+    const lines = scan.lineNumbers.length > 0 ? ` (lines ${scan.lineNumbers.join(', ')})` : '';
+    console.error(`[sdw-config autoload-apply] refused: ${relPosix} has a semantic sdw-router/sdw-rules reference without an sdw-autoload marker${lines}; refusing to edit hand-written guidance`);
+    return 1;
+  }
+  let snippet;
+  try {
     snippet = renderAutoloadSnippet(skillsRoot, skillsMode);
   } catch (err) {
     console.error(`[sdw-config autoload-apply] ${err.message}`);
@@ -2764,6 +2796,14 @@ function cmdCheck(options) {
     valid = false;
     if (skillsInfo && skillsInfo.error) errors.push(skillsInfo.error);
     errors.push('No valid skills directory found on disk (checked project-local and global $HOME/.agents/skills).');
+  }
+
+  // 00155 AC2: warn (never fail) when no candidate references the router.
+  // Reuses the init-hint scan so upstream semantic references stay silent.
+  if (!candidateReferencesRouter(targetRoot)) {
+    const warning = 'autoload-not-configured: sdw-config autoload-plan (optional)';
+    warnings.push(warning);
+    if (!options.json) console.log(`[sdw-config check] Warning: ${warning}`);
   }
 
   const result = {

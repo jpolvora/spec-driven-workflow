@@ -1129,3 +1129,41 @@ test('00153 docs: skill references document the absent-scope resolution and the 
   const configSpec = readRequired(path.join(repoRoot, 'skills/sdw-config/references/config_spec.md'), 'config_spec.md');
   assert.match(configSpec, /testScope/, 'config_spec.md must document the verification.testScope resolution');
 });
+
+// ---------------------------------------------------------------------------
+// 00155-task-2-test (split 00145-b, Task 2): AC4 website install surface and
+// AC6 island-regeneration gate. TDD-red: the website install section does
+// not yet show the optional autoload step, so the order/skip assertions
+// below must fail until the implementation lands. The island freshness guard
+// passes now and fails after any skill-description change until
+// `node scripts/build-site.cjs` regenerates the island (never hand-edited).
+// Named consumer: a consumer reader following the website install section
+// top to bottom (init -> optional autoload -> check).
+// ---------------------------------------------------------------------------
+
+test('00155 AC4: website install section shows the optional autoload step after init and before sdw-doctor check with skip support', () => {
+  const html = readRequired(indexPath, 'docs/index.html (00155 AC4 install section)');
+  const install = sliceRegion(html, /id=["']install["']/, [/id=["']faq["']/i], 'install section');
+  const initAt = install.search(/sdw_config\.cjs init|sdw-config init/);
+  const autoloadAt = install.search(/autoload-plan|autoload-apply|autoload/);
+  const checkAt = install.search(/sdw_doctor\.cjs check|sdw-doctor[\s\S]{0,160}?check/);
+  assert.ok(initAt !== -1, 'install section shows the init step');
+  assert.ok(autoloadAt !== -1, 'install section shows the optional autoload step');
+  assert.ok(checkAt !== -1, 'install section shows the sdw-doctor check step');
+  assert.ok(initAt < autoloadAt, 'install section lists the optional autoload step strictly after init');
+  assert.ok(autoloadAt < checkAt, 'install section lists the optional autoload step strictly before sdw-doctor check');
+  assert.match(install, /skip/i, 'install section states that skipping the optional step is supported');
+});
+
+test('00155 AC6: committed skills-data island embeds the current sdw-config text so a description change without regeneration fails', () => {
+  const islandMatch = readRequired(indexPath, 'docs/index.html (00155 AC6 island)')
+    .match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must contain the embedded skills-data island (regenerated, never hand-edited)');
+  const island = JSON.parse(islandMatch[1].trim());
+  const current = fs.readFileSync(path.join(skillsDir, 'sdw-config', 'SKILL.md'), 'utf8');
+  assert.equal(
+    island['sdw-config'],
+    current,
+    'island sdw-config entry must be the verbatim skills/sdw-config/SKILL.md text: regenerate with node scripts/build-site.cjs after any description change'
+  );
+});

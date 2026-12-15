@@ -84,6 +84,7 @@
 *Zero-config defaults paired with enterprise-grade customization.*
 
 - **Automated Workspace Scaffolding (`init`):** Bootstraps consumer repositories with canonical `.sdw/` directory trees, baseline `config.json`, and directory documentation.
+- **Optional Session-Start Routing:** The recommended order after `sdw-config init` is the optional `autoload-plan` step (read-only; `autoload-apply` runs only after explicit confirmation of the target harness instruction file), then `sdw-doctor check`; skipping the optional autoload step is supported, with the manual fallback in `consumer_agents_setup.md`.
 - **Schema-Synced Defaults (`sync`):** Adds every absent schema-defaulted key to `config.json` while preserving every existing value, and refuses to overwrite a `config.json` that is not a JSON object.
 - **Dynamic Token Resolution (`parse`):** Seamlessly substitutes environment tokens (such as `{projectRoot}`) across paths on Windows and POSIX systems.
 - **JSON Schema Validation Gate (`check`):** Validates workspace configuration against `config.schema.json` to prevent invalid configurations from halting agent workflows.
