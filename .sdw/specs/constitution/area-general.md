@@ -444,6 +444,23 @@ dispatch, and model configuration.
 - A trap whose defect reproduces on current code: expect the trap to stay active with a linked fix, not removal.
 - The gated gh trap before spec 00137 lands: expect it to remain active.
 - A rank listing still showing a forgotten slug: expect cleanup to be reported incomplete.
+- AC1: While `verification.testScope` resolves to `affected` and `runAllTests` is true, the system shall execute only the selected tests at every during-run gate wired by this foundation (Step 4, review-fix verification, sandbox promote) and shall record the selection manifest with per-test reasons, selected/total counts, and selector and execution durations.
+- AC2: When the verification delta touches shared infrastructure, when the selection is empty while production files changed, when selection covers most of the suite, or when selection fails, the system shall run the full suite and record the named fallback reason.
+- `runAllTests: true` with `testScope: "affected"` and no `affectedTestCommand`: expect config check to fail naming `verification.affectedTestCommand` before any run starts.
+- AC4: The Step 8 ship gate shall run the full suite exactly once under `runAllTests`, in both the internal and delegated configurations, regardless of `verification.testScope`.
+- AC5: When `verification.testScope` is invalid, `affectedTestCommand` holds a non-string non-null value, or `runAllTests` is true with `testScope` resolving to `affected` and no `affectedTestCommand`, the `sdw-config check` command shall fail naming the offending key.
+- Producers: `runVerificationGates` (`sdw_run.cjs`) is the single Step 4 producer, called from command mode, `task finish`, and `resume`; `sdw-ship-pr` produces review-fix verification through its `executor`; `sandbox.cjs` produces promote gates.
+- Consumers: all three producers consume the same `skills/sdw-run/scripts/test_selection.cjs` module and the same resolved config keys, resolved through `sdw-config` (`loadConfig`/`loadProjectConfig`), never through per-skill literals.
+- Ordering keys: the recorded values are the resolved `verification.testScope`, the `affectedTestCommand` presence, and the `full-tests` override, snapshotted in run state at creation following the `state.mode` turbo-lock precedent; the snapshot fields are added by companion 00153 (parent AC8), and legacy run states without these fields read as `affected` with no override and resume normally. `runAllTests` itself is read fresh from config at each gate exactly as today, because it already means the same thing in every skill.
+- Multi-attempt and failure-after-success: the Step 4 fix-attempt loop re-runs selection on each attempt as the delta grows; a passed affected gate followed by a ship-time full failure halts delivery with the existing `recordBlockedGate` path; a widened-to-full fallback is a successful gate outcome with a recorded reason, never a silent pass.
+- Shared infrastructure (v1 definition, spec-authored constant in the selector): package manifests and lockfiles, `.sdw/config.json`, test runners and harness configuration, shared test helpers, and entrypoints. Changing any of them widens to full.
+- Broad selection: when the selected set exceeds a spec-authored fraction of the discovered suite, selection saves nothing and the gate runs full with `selection-too-broad`.
+- Import graph: regex-level static parsing of `require()` and `import` specifiers over project files, reverse closure with spec-authored depth and fan-in caps; unparseable or dynamic specifiers widen the affected file's consumers conservatively (treat the file as shared when in doubt).
+- Turbo: during-run gates use affected selection, Step 8 keeps its full run, and turbo still never waives tests; the `--full-tests` override (companion 00153) is orthogonal to turbo mode.
+- Parallel DAG (issue #234): both features widen to full on the same fallbacks; whichever lands first owns the module, the other consumes it. No ordering dependency between the two deliveries beyond that shared module.
+- `testScope: "turbo"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.
+- Delta touching `package.json`: expect the Step 4 gate to run the full suite with `fallbackReason: "shared-delta"` recorded in gate output.
+- Selector error (faulty git state): expect the gate to run the full suite with `fallbackReason: "selector-error"` and never to pass on an empty selection while production files changed.
 
 ## Architecture & stack
 
@@ -458,6 +475,7 @@ dispatch, and model configuration.
 - Criterion 4: This repository's `.sdw/config.json` shall set `"scoreMin": 9`.
 - Criterion 5: All default mentions in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs/protocols, docs/llms.txt, and docs/index.html (including regenerated skills-data island) shall state `9`/`9/10` consistently, with no remaining "default 8" claims outside historical spec records.
 - Criterion 6: Updated tests shall assert the new default; full suite (`npm test` on Node 22) passes.
+- Parallel DAG work (issue #234) and this optimization are independent features, but they share the delta/fallback plumbing: whichever lands first defines the module the other reuses. This foundation owns `test_selection.cjs` for split 00151-a.
 
 ## Configuration
 
@@ -477,6 +495,8 @@ dispatch, and model configuration.
 - Ordering keys: n/a because the displayed identifier is a pure derivation from `specSlug` plus `task.id` at render time; no timestamps, mtimes, or sequence fields participate.
 - AC7: While `constitution.enabled` is not `true`, the system shall make `reverse-specs` exit `0` writing nothing, and the system shall never invoke `reverse-specs` automatically as part of a delivery hook.
 - Producers: `sdw-project bootstrap`/`update` folding in `skills/sdw-project/scripts/sdw_project.cjs` (spec files via registry order, delivered code as concrete-surface evidence) writes `constitution.md` router plus area subfiles under `constitution.areasDir`; the `sdw-ship-pr` constitution hook invokes `update` at delivery when `constitution.enabled` is true.
+- `testScope: "turbo"` in config: expect `sdw-config check` to exit non-zero naming `verification.testScope` and the allowed values, and no gate to run.
+- `runAllTests: true` with `testScope: "affected"` and no `affectedTestCommand`: expect config check to fail naming `verification.affectedTestCommand` before any run starts.
 
 ## Interfaces
 
@@ -530,4 +550,5 @@ dispatch, and model configuration.
 | 00134 | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution |
 | 00135 | feat: experimental reverse-specs generated only from constitution |
 | 00140 | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) |
+| 00152 | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) |
 <!-- /sdw-constitution:managed -->
