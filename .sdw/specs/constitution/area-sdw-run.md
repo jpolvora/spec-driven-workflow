@@ -411,6 +411,21 @@ review, and pull-request shipping.
 - Multi-attempt and failure-after-success sequences: the Step 4 fix-attempt loop re-runs selection after each fix; a file that gains a genuine dynamic specifier during an attempt still widens to full on that attempt. Unreadable files keep today's behavior (`hasDynamicSpecifier` returns false without throwing), which this spec does not change.
 - Escaped quotes and comments: `require(\'fs\')` inside a single-quoted string, `require(\"fs\")` inside a double-quoted string, `// require(x)`, and `/* import(x) */` are all non-dynamic. Unterminated strings or comments fail closed: leave the remaining content unstripped so the selector may widen to full rather than narrowing incorrectly.
 - Template literals: literal text is stripped, but `${... }` expressions remain code; if an implementation cannot separate them safely, it keeps the template content unstripped so the selector widens (fail-closed) instead of hiding a real dynamic specifier.
+- AC1: When a review-fix commit is submitted, the system shall reject evidence that is not bound to the current run and round, execute the configured verification itself before committing, and refuse to commit when it fails, naming the failing tests.
+- AC2: When the fix delta touches `skills/**`, templates, or island inputs, the system shall run the full test suite for review-fix verification instead of an affected selection (shared-delta widening applies).
+- AC3: The `sdw-rules doctor` command shall report one violation naming the skill file and line when any `skills/*/SKILL.md` contains a root harness document token (`AGENTS.md`, `README.md`, `GLOSSARY.md`, or `FEATURES.md`).
+- AC4: The fixer prompt shall state that product skills carry no root harness document tokens, that SKILL.md changes regenerate the docs island in the same commit, and that evidence includes the purity and site test results when skill or docs text changes.
+- AC5: When a clean fix delta is submitted, the system shall commit through fix-finish with the existing commit message format and advance the review round only after a commit that contains the listed modified files.
+- Producers: `cmdReviewFixFinish` (`sdw_run.cjs`) produces the fix commit and the round transition; `cmdDoctor` (`sdw_rules.cjs`) produces the purity violations; `buildFixerPrompt` (`review_evaluator.cjs`) produces the fixer brief text.
+- Consumers: fixers consume the brief and the doctor output; reviewers consume the advanced round state; the Step 8 pre-PR full-suite gate consumes the resulting commit as its unchanged backstop.
+- Ordering keys: evidence binding compares `state.runId` and `codeReviewState.round` (monotonic, incremented only after a successful commit); `commitSha` returned by `stageAndCommitOnly` identifies the recorded commit; file membership is checked against that commit, not the working tree.
+- Legacy data: evidence files written before this change lack `runId` and `iteration`; the binding gate refuses them and they must be regenerated for the current round. Run states without `codeReviewState.round` read as round 1 through the existing `|| 1` fallback.
+- Multi-attempt and failure-after-success: a failed verification leaves Step 7 in `awaiting_review_fix`, so the same round is retryable; a successful commit followed by a later round failure never rolls back the recorded commit; a refused commit leaves the working tree intact (no reset, no clean).
+- Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no "Recorded fix commit", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).
+- Fixer evidence claims green but the tree is red (stale or fabricated): the gate executes the suite itself and refuses, naming the failing test (for a SKILL.md purity regression, `Product skills do not reference repository-root harness documents`).
+- Doctor purity scan in a consumer workspace where `skills/` does not resolve: doctor keeps the existing unavailable-root behavior and does not crash.
+- Island regeneration produces diffs beyond the intended SKILL.md change: the site tests fail in the gate and the fixer regenerates in the same commit.
+- A fix delta touching only an unrelated file: affected selection runs the subset, not the full suite (no shared-delta widening).
 
 ## Architecture & stack
 
@@ -425,6 +440,8 @@ review, and pull-request shipping.
 - AC43: When the source repository has a local `user.name` and `user.email`, the system shall configure the sandbox clone with the same identity.
 - AC9: The system shall require `evidence.artifact`, an exact state path or artifact line range in `evidence.ref`, and `proposedChange.target` in every candidate.
 - Legacy data: n/a because the check reads only the running `process.version` and the declared pin; no persisted state is touched.
+- Ordering keys: evidence binding compares `state.runId` and `codeReviewState.round` (monotonic, incremented only after a successful commit); `commitSha` returned by `stageAndCommitOnly` identifies the recorded commit; file membership is checked against that commit, not the working tree.
+- Legacy data: evidence files written before this change lack `runId` and `iteration`; the binding gate refuses them and they must be regenerated for the current round. Run states without `codeReviewState.round` read as round 1 through the existing `|| 1` fallback.
 
 ## Interfaces
 
@@ -460,4 +477,5 @@ review, and pull-request shipping.
 | 00138 | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) |
 | 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
 | 00164 | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes |
+| 00167 | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity |
 <!-- /sdw-constitution:managed -->
