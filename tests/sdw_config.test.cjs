@@ -2306,6 +2306,103 @@ test('00155 AC5: zero runtime dependencies on Node 22 standard library only', ()
   }
 });
 
+// ---------------------------------------------------------------------------
+// 00165-us-243: publish retro.candidateMode / candidateModel / candidateEffort
+// in both shipped config.schema.json copies. The embedded DEFAULT_SCHEMA.retro
+// already declares them; both published copies omit them while declaring
+// additionalProperties:false. These tests discriminate that publishing defect
+// (absent keys in either copy) and a one-copy-only publish (byte drift).
+// ---------------------------------------------------------------------------
+
+const RETRO_CANDIDATE_SHAPES_00165 = {
+  candidateMode: { type: 'string', enum: ['subagent', 'command', 'none'], default: 'none' },
+  candidateModel: { type: ['string', 'null'], default: null },
+  candidateEffort: { type: ['string', 'null'], enum: ['low', 'medium', 'high', null], default: null }
+};
+
+test('00165 AC1: both published config.schema.json copies declare retro candidate keys exactly as DEFAULT_SCHEMA and stay byte-identical', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const workspaceSchemaPath = path.join(repoRoot, '.sdw', 'config.schema.json');
+  const skillSchemaPath = path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json');
+  const workspaceBytes = fs.readFileSync(workspaceSchemaPath);
+  const skillBytes = fs.readFileSync(skillSchemaPath);
+
+  const schemaCopies = [
+    ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA],
+    ['.sdw/config.schema.json', JSON.parse(workspaceBytes.toString('utf8'))],
+    ['skills/sdw-config/references/config.schema.json', JSON.parse(skillBytes.toString('utf8'))]
+  ];
+  for (const [label, schema] of schemaCopies) {
+    const retro = schema && schema.properties && schema.properties.retro;
+    const props = retro && retro.properties;
+    assert.ok(props, `${label} must declare properties.retro.properties`);
+    for (const [key, shape] of Object.entries(RETRO_CANDIDATE_SHAPES_00165)) {
+      assert.ok(props[key], `${label} must declare retro.${key} (both published copies omit it today)`);
+      assert.deepEqual(props[key].type, shape.type,
+        `${label}: retro.${key}.type must be exactly ${JSON.stringify(shape.type)}`);
+      if (Object.prototype.hasOwnProperty.call(shape, 'enum')) {
+        assert.deepEqual(props[key].enum, shape.enum,
+          `${label}: retro.${key}.enum must be exactly ${JSON.stringify(shape.enum)}`);
+      }
+      assert.deepEqual(props[key].default, shape.default,
+        `${label}: retro.${key}.default must be exactly ${JSON.stringify(shape.default)}`);
+    }
+  }
+
+  // A one-copy publish is a failure state: the two shipped copies must match byte for byte.
+  assert.ok(skillBytes.equals(workspaceBytes),
+    'skills/sdw-config/references/config.schema.json must stay byte-identical to .sdw/config.schema.json');
+
+  // Named consumer outside this spec's files: sdw-retro reads candidateMode.
+  const retroSource = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-retro', 'scripts', 'retro.cjs'), 'utf8');
+  assert.match(retroSource, /candidateMode/,
+    'the published retro.candidateMode key must match its named consumer sdw-retro');
+});
+
+const { spawnSync: spawnSync00165 } = require('node:child_process');
+const CONFIG_CLI_00165 = path.resolve(__dirname, '..', 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+const SKILLS_00165 = path.resolve(__dirname, '..', 'skills');
+
+function checkJson00165(root) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const res = spawnSync00165(process.execPath,
+    [CONFIG_CLI_00165, 'check', '--root', root, '--skills-root', SKILLS_00165, '--json'],
+    { encoding: 'utf8', env });
+  assert.equal(res.error || null, null, `check subprocess spawned cleanly: ${res.error}`);
+  return { code: res.status, stdout: res.stdout || '', stderr: res.stderr || '' };
+}
+
+test('00165 AC2: sdw-config check accepts retro.candidateMode without any schema-validation error naming that key', (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00165-check-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const configPath = path.join(tmpDir, '.sdw', 'config.json');
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    config.retro = config.retro || {};
+    config.retro.candidateMode = 'command';
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+    const before = fs.readFileSync(configPath);
+
+    const result = checkJson00165(tmpDir);
+    assert.equal(result.code, 0,
+      `check must exit 0 for retro.candidateMode "command"; got ${result.code}: ${result.stdout}${result.stderr}`);
+    let data;
+    try {
+      data = JSON.parse(result.stdout);
+    } catch (err) {
+      assert.fail(`check --json must emit parseable JSON: ${result.stdout}${result.stderr}`);
+    }
+    const errors = JSON.stringify(data.errors || []);
+    assert.doesNotMatch(errors, /candidateMode/i,
+      `no schema-validation error may name retro.candidateMode; got ${errors}`);
+    assert.equal(fs.readFileSync(configPath).toString(), before.toString(),
+      'check is read-only: config.json stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 
 
 
