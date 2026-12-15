@@ -100,6 +100,8 @@ Spec-Driven Workflow is **opinionated**: the words below mean what this project 
 | **Harness-agnostic** | No dependency on a specific agent runtime, vendor, IDE, or proprietary API; everything works through files, CLI, and standard formats. | *Agent-agnostic*, *vendor-neutral*. Not "works without an agent". |
 | **Skill** | A reusable package with `SKILL.md` (Tier 1 instructions), optional `references/*.md` (Tier 2), and deterministic `scripts/*.cjs` (Tier 3). | *Agent skill*. Not a plugin and not a prompt fragment. |
 | **Router (`sdw-router`)** | The always-loaded dispatcher that maps intent to a skill or passes through. | *Front door*, *dispatcher*. Not the orchestrator. |
+| **Harness instruction file** | A consumer project's agent instruction file that a harness loads at session start (for example `AGENTS.md`, `CLAUDE.md`, or `.cursor/rules/*.mdc`); the file that receives the optional autoload block when the consumer confirms placement. | *Instruction file*. Not SDW-owned guidance and not a machine-global loader file beyond the project. |
+| **Autoload block** | The marked (`sdw-autoload:start` / `sdw-autoload:end`) router snippet inserted into a harness instruction file by `sdw-config autoload-apply` after explicit confirmation; a rerun replaces only the block body. A hand-written semantic router reference without markers is not an autoload block and is never rewritten by SDW. | *Marker block*, *session-start routing block*. Not a hand-written router reference. |
 | **Config (`.sdw/config.json`)** | The per-project settings file, validated against `config.schema.json`. | *Workspace config*. Not agent preferences. |
 
 ---
