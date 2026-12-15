@@ -5614,15 +5614,45 @@ function cmdReviewFixFinish(options) {
 
   const currentRound = codeReviewState.round || 1;
   const commitMsg = reviewEvaluator.formatFixCommitMessage(state.specSlug, currentRound);
+  // Spec 00167 AC5: capture the stageAndCommitOnly result and advance the
+  // round only after a commit that actually contains at least one listed
+  // modified file (the 00152 incident advanced with no commit at all).
+  // Membership is checked against the recorded commit, not the working
+  // tree or stageAndCommitOnly's stageable list (which includes unchanged
+  // listed files that git did not stage).
+  let commitResult = { committed: false, commitSha: null, files: [] };
   if (modifiedFiles.length > 0) {
     try {
-      stageAndCommitOnly(targetRoot, modifiedFiles, commitMsg);
-      console.log(`[sdw-run review fix-finish] Recorded fix commit: "${commitMsg}"`);
+      commitResult = stageAndCommitOnly(targetRoot, modifiedFiles, commitMsg) || commitResult;
     } catch (err) {
       console.error(`Error committing fix modifications: ${err.message}`);
       return 1;
     }
   }
+  if (!commitResult.committed) {
+    console.error(`Error: Refusing to advance the review round: no fix commit was created containing any listed modified file (modifiedFiles: ${modifiedFiles.map(normalizeRel).join(', ') || 'none'}). The listed files may be unchanged; leave the working tree intact and retry after changing a listed file.`);
+    return 1;
+  }
+  let committedFiles = [];
+  if (commitResult.commitSha && /^[0-9a-f]+$/i.test(String(commitResult.commitSha))) {
+    try {
+      committedFiles = execSync(`git show --pretty=format: --name-only ${commitResult.commitSha}`, { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+    } catch (e) {
+      committedFiles = [];
+    }
+  }
+  if (committedFiles.length === 0) {
+    committedFiles = Array.isArray(commitResult.files) ? commitResult.files : [];
+  }
+  const listedFiles = new Set(modifiedFiles.map((f) => normalizeRel(f)));
+  if (!committedFiles.some((f) => listedFiles.has(normalizeRel(f)))) {
+    console.error(`Error: Refusing to advance the review round: the recorded fix commit contains none of the listed modified files (modifiedFiles: ${[...listedFiles].join(', ') || 'none'}).`);
+    return 1;
+  }
+  console.log(`[sdw-run review fix-finish] Recorded fix commit: "${commitMsg}"`);
 
   const nextRound = currentRound + 1;
   codeReviewState.round = nextRound;

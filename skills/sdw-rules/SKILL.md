@@ -21,7 +21,7 @@ These rules override convenience. Apply them in every mode, on every harness and
 
 ## Subcommands
 
-- `doctor`: Audits installed skills for line budgets and `sdw-rules` cross-references.
+- `doctor`: Audits installed skills for line budgets, `sdw-rules` cross-references, and product-skill purity (no root harness document tokens in `skills/*/SKILL.md`).
 - `audit-spec <specFile>`: Scans a specification for scope creep or speculative abstractions.
 - `log-trap --slug <slug> --title <title> --avoid <avoid> --action <action>`: Records a verified trap via `sdw-memory` (vault first, local traps table as fallback).
 
