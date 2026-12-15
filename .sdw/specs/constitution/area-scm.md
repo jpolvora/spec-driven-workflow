@@ -128,6 +128,11 @@ tracker items close through the delivering pull request.
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
+## Configuration
+
+- AC9: If the specification file cannot be read or the provider is unsupported, then the system shall omit the closing keyword, record `issueLink.present` as `false`, and continue the ship without failing it.
+- `skills/sdw-spec/scripts/providers/github.cjs` already returns `url`; `providers/ado.cjs` returns `data.url` or `_links.html.href`, from which organization and project are derivable.
+
 ## Delivered features
 
 | Prefix | Feature |

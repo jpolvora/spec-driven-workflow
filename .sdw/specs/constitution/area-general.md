@@ -331,7 +331,7 @@ dispatch, and model configuration.
 - AC3: The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.
 - AC3: The system shall keep `skills/sdw-config/references/config.schema.json` byte-identical to `.sdw/config.schema.json`, and both shall enumerate the full effort set in sync with `sdw_config.cjs` validation and `config_spec.md`.
 - AC5: The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.
-- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).
+- AC6: The system shall pass the full test suite (`npm test` on Node 22), with updated tests asserting the new `scoreMin` default.
 - AC1: The system shall prompt, on successful promote to `ship-ready`, whether to remove the promoted run's sandbox clone, with default `no`.
 - AC2: The system shall delete the clone directory and retain sandbox metadata/report on confirmation, equivalent to `sandbox clean --run-id <runId>`.
 - AC3: The system shall not block on a prompt in non-interactive/unattended contexts, shall keep the files, and shall print the `sandbox clean` follow-up command.
@@ -341,7 +341,7 @@ dispatch, and model configuration.
 - AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.
 - Criterion 3: Site tests shall assert the page exists, the main-page link resolves, and rendered content matches the constitution sources (freshness check in the same spirit as the skills-data island test), failing when sources change without regeneration.
 - AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.
-- Criterion 5: No new runtime npm dependencies shall be added; full suite (`npm test` on Node 22) passes.
+- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).
 - AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.
 - AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).
 - AC2: The system shall `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.
@@ -432,6 +432,34 @@ dispatch, and model configuration.
 - Criterion 4: This repository's `.sdw/config.json` shall set `"scoreMin": 9`.
 - Criterion 5: All default mentions in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs/protocols, docs/llms.txt, and docs/index.html (including regenerated skills-data island) shall state `9`/`9/10` consistently, with no remaining "default 8" claims outside historical spec records.
 - Criterion 6: Updated tests shall assert the new default; full suite (`npm test` on Node 22) passes.
+
+## Configuration
+
+- AC2: The system shall resolve defaults from the `branching.strategy` presets `trunk`, `github`, `develop`, `gitflow`, and `gitlab`, defaulting to `trunk`.
+- AC11: The system shall resolve the `sdw-ship-pr` pull request base branch and the `sdw-code-review` review base from `branching.integrationBranch`.
+- AC12: When the pull request reaches `MERGED` and `branching.syncWorkBranchAfterMerge` is `true`, the system shall switch to the work branch, fast-forward it to the integration branch, and push it when `branching.pushSyncedWorkBranch` is `true`.
+- AC13: If the post-merge fast-forward is not possible or the working tree is dirty, then the system shall leave every local branch untouched and record `branchingSync.status` as `blocked` with the reason in run state without failing the completed delivery.
+- AC3: While `enableTestingFeatures` is `false`, the system shall bypass test agent segregation regardless of the `implementation.segregateTests` setting.
+- AC12: While `enableTestingFeatures` is `false`, the system shall allow configuration validation to pass without `verification.testCommand` even if `runAllTests` is present.
+- AC15: The system shall register `scoring.judgeMode` in `.sdw/config.schema.json` and validate its enum values in `sdw-config`.
+- AC3: When `sdw-config check` validates a legacy model-ID key (`scoring.judgeModel` or `codeReview.model`), the system shall apply the same canonical-name check that it applies to `llmConfig` roles.
+- AC18: While `codeReview.mode` is `"command"`, the orchestrator shall execute the custom command defined in `codeReview.command`.
+- AC16: Where `codeReview.maxIterations` is specified via CLI flag `--review-max-iterations`, the orchestrator shall override the configuration value for the active run.
+- Consumers: `detectHarness`, `formatDispatch`, and `formatConfirmation` in `harness_adapters.cjs`; `sdw-run` dispatch envelope emission; `sdw-config` validation of `harness.adapter`; `tests/sdw_harness_adapters.test.cjs`.
+- Producers: `.sdw/config.json` `llmConfig` roles and `harness.subagent.defaultEffort` (consumer-authored); defaults seeded by `sdw_config.cjs` scaffolding.
+- AC4: The system shall leave legacy free-form effort keys (`scoring.judgeEffort`, `codeReview.effort`) behaving exactly as today.
+- Ordering keys: n/a because the displayed identifier is a pure derivation from `specSlug` plus `task.id` at render time; no timestamps, mtimes, or sequence fields participate.
+- AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under `constitution.enabled` gating.
+- Producers: `sdw-project bootstrap`/`update` folding in `skills/sdw-project/scripts/sdw_project.cjs` (spec files via registry order, delivered code as concrete-surface evidence) writes `constitution.md` router plus area subfiles under `constitution.areasDir`; the `sdw-ship-pr` constitution hook invokes `update` at delivery when `constitution.enabled` is true.
+
+## Interfaces
+
+- AC10: If a test authoring task attempts to submit evidence containing modified production files, then the system shall reject the submission with an actionable error and exit code 1.
+- AC16: Where `codeReview.maxIterations` is specified via CLI flag `--review-max-iterations`, the orchestrator shall override the configuration value for the active run.
+- **Configurable Override**: Allows projects to configure `harness.adapter` explicitly in `.sdw/config.json` or override per run via CLI flags (`--harness <name>`).
+- AC11: When dispatch formats a `claude-code` or `cursor` task, the system shall emit a `cli` envelope with `claude -p` or `agent -p --trust --force` respectively, omitting `--model` when the resolved model is `current` or absent.
+- AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).
+- Consumers: workers and hosts reading prompt files (display only); run state `taskStates` keyed by canonical task id; `task finish --task <id>` CLI; evidence validator `taskId`; prompt/evidence filename builders; `SDW_TASK_ID` environment. All consumers keep the bare canonical id.
 
 ## Delivered features
 

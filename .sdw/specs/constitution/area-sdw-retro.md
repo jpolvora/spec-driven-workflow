@@ -66,12 +66,12 @@ artifacts, and named transcripts.
 - Claude Code stores `~/.claude/projects/<slug>/<sessionId>.jsonl`.
 - Codex stores `~/.codex/sessions/<date>/rollout-*.jsonl`.
 - `skills/sdw-retro/SKILL.md`: the discovery procedure, the decompression rule, the fallback, and the provenance flag.
-- `skills/sdw-retro/references/session_discovery.md`: rewritten as the generic procedure.
+- `skills/sdw-retro/references/session_discovery.md` (new): per-host layouts, environment facts, and the exact commands to check them.
 - `skills/sdw-retro/scripts/retro.cjs`: zstd frame decoding, `--transcript-mode <host|captured>` recorded in the report, non-text transcript produces `transcript_unreadable`.
 - The reported specification name kept a trailing backtick, so it matches no specification file.
 - `skills/sdw-retro/scripts/retro.cjs`: the invocation matcher, the spec normalization, and adjacent-duplicate collapsing.
 - `skills/sdw-retro/references/retro_protocol.md`: the matching rule, stated exactly as implemented.
-- `skills/sdw-retro/references/session_discovery.md` is a vendor catalogue: `DSH_*`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`. Adding a fourth tool means editing a shipped document, and it still never covers the operator's actual tool.
+- `skills/sdw-retro/references/session_discovery.md`: rewritten as the generic procedure.
 - A host that ships no such variable gets the capture fallback even when its transcript is plainly on disk under a home or data directory it does export.
 - file-valued environment facts: any variable whose value is an existing file with a transcript-shaped extension;
 - session-identifier facts: any variable whose name carries a session or conversation identifier, used to match file names under candidate roots;
@@ -147,6 +147,19 @@ artifacts, and named transcripts.
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Configuration
+
+- AC2: If the automatic retrospective exits non-zero, then the orchestrator shall record the failure in `state.retro` and shall keep the run status `completed` and the process exit code `0`.
+- AC11: The system shall ensure `retro.enabled` defaults to `false` in `.sdw/config.schema.json` and in `sdw_config.cjs` `DEFAULT_CONFIG`.
+- AC6: When `retro.transcripts` or `--transcript` names a transcript file, the retrospective shall read it, list it under report inputs, and include its line count.
+- AC1: The system shall provide an autonomous candidate evaluation mode in `skills/sdw-retro/scripts/retro.cjs` triggered by `--generate-candidates` or configured via `retro.candidateMode` in `.sdw/config.json`.
+- AC9: When `sdw-ship-pr` completes a pull request merge and updates the run state, the system shall update `state.status` to `completed` and execute the automatic retrospective when `retro.enabled` is `true`.
+- AC10: Where `retro.followUp` is configured as `queue` in `sdw-batch`, the system shall synthesize draft bugfix specifications with type `bugfix` for consumer-scoped `critical` and `high` candidates via `sdw-spec new`.
+
+## Interfaces
+
+- AC2: If the automatic retrospective exits non-zero, then the orchestrator shall record the failure in `state.retro` and shall keep the run status `completed` and the process exit code `0`.
 
 ## Delivered features
 

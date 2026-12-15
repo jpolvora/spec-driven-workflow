@@ -147,6 +147,17 @@ handoff.
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
+## Configuration
+
+- Producers: `sdw-ship-pr` convergence loop and `resolve-thread` CLI handler (both call `provider.resolveReviewThread` with a `model` option); host agents invoking `resolve-thread` in the cooperative fixing protocol.
+- AC2: When a native watch exceeds its timeout (`options.timeoutMs`, default 600000), the system shall stop that watch, record `ok: false` with a timed-out reason, and return the watched list instead of blocking indefinitely.
+- Producers: `GitHubProvider.watchPrChecks` in `skills/sdw-spec/scripts/providers/github.cjs` produces the watched-run list; `GitHubProvider.checkPrStatus` in the same file produces the check rollup (name/state/bucket/link) it consumes; `AzureDevOpsProvider` in `skills/sdw-spec/scripts/providers/ado.cjs` inherits `supportsNativeWatch() === false` and the throwing base `watchPrChecks` from `providers/base.cjs`.
+
+## Interfaces
+
+- AC3: The system shall expose CLI subcommands for `sdw-ship-pr` (`ship`, `list-threads`, `resolve-thread`, `check-status`) accepting `--run-id`, `--spec`, `--head`, `--base`, `--title`, `--body`, `--push`, `--poll-pr`, `--dry-run`, and `--json`.
+- AC10: If the run state named by `--run-id` is missing or unreadable, then the system shall fail closed with exit code `1` before any push or pull request creation.
+
 ## Delivered features
 
 | Prefix | Feature |

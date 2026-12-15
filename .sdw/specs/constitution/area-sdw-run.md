@@ -132,7 +132,7 @@ review, and pull-request shipping.
 - AC12: When `useWorktrees` is `true` and the plan contains multiple tasks, the system shall create one exclusive git worktree per dispatched task under `.sdw/worktrees/{runId}/`.
 - AC13: When the plan contains a single low-complexity task, the system shall skip worktree creation and record the skip reason in the run state.
 - AC14: The system shall record each worktree path, task branch, and resulting commit sha in the run state.
-- AC13: When a task commit is integrated via cherry-pick in worktree mode, the system shall remove the task worktree and its task branch.
+- AC15: When a worktree task completes, the system shall commit its changes and integrate the commit into the primary working tree by cherry-pick.
 - AC16: If worktree integration produces conflicts, then the system shall halt with a non-zero exit code and preserve the conflicted worktree for inspection.
 - AC17: The system shall remove task worktrees with `git worktree remove` only after confirming the worktree is clean and its commit is integrated.
 - AC18: The system shall add `.sdw/worktrees/` to the repository `.gitignore` and document the directory in `.sdw/directory-structure.md`.
@@ -175,9 +175,9 @@ review, and pull-request shipping.
 - AC30: While Step 4 status is `awaiting_implementation`, the system shall keep the run status `paused`.
 - AC11: The system shall provide a `task abandon` subcommand accepting `--run-id`, `--task`, and `--reason`.
 - AC7: When `task finish` executes, the system shall validate the evidence file against the task evidence schema.
-- AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a `..` traversal, or a path through the linked `node_modules` junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.
+- AC8: If the evidence file is missing, malformed, or references an unknown acceptance criterion, then the system shall reject the task completion with a non-zero exit code.
 - AC9: If a DAG task has uncompleted dependencies, then the system shall reject the task completion with a non-zero exit code.
-- AC10: When a task worktree is created in worktree mode, the system shall branch it from the latest integrated commit of the primary working tree.
+- AC13: When a task commit is integrated via cherry-pick in worktree mode, the system shall remove the task worktree and its task branch.
 - AC11: When `task finish` accepts evidence in worktree mode, the system shall commit the task changes inside the task worktree.
 - AC14: If worktree mode is active and the task working tree contains no changes when `task finish` executes, then the system shall reject the task completion.
 - AC15: If worktree mode is inactive and none of the files listed in `filesChanged` contain modifications in the primary working tree, then the system shall reject the task completion.
@@ -201,7 +201,7 @@ review, and pull-request shipping.
 - AC36: The system shall document the execution modes, state transitions, evidence schema, and exit codes in the `sdw-orch` skill documentation and orchestrator protocol reference.
 - AC3: If `implementation.mode` is `handoff`, then the system shall fail configuration validation with a remediation message naming `subagent`.
 - AC5: When `task next` executes, the system shall mark exactly one ready DAG task `dispatched` and record its sequence number and dispatch timestamp.
-- AC7: If no DAG task is dispatchable while tasks remain, then the system shall reject `task next` with a non-zero exit code naming the blocking dependency.
+- AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a `..` traversal, or a path through the linked `node_modules` junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.
 - AC8: When every DAG task is `completed`, the system shall report dispatch exhaustion by printing the `resume` command.
 - AC9: If the task named by `task finish` is not the dispatched task, then the system shall reject the completion with a non-zero exit code naming the active task.
 - AC10: When `task finish` accepts the dispatched task, the system shall record it `completed` and clear the active dispatch.
@@ -405,6 +405,20 @@ review, and pull-request shipping.
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Configuration
+
+- AC38: While `implementation.mode` is `command`, the system shall retain per-task subprocess execution without dispatch state.
+- AC29: If the implementation command exceeds `implementation.timeoutMs`, then the system shall mark the task failed.
+- AC30: The system shall pass only environment variables listed in `implementation.envAllowlist` to the implementation command.
+- AC43: When the source repository has a local `user.name` and `user.email`, the system shall configure the sandbox clone with the same identity.
+- AC9: The system shall require `evidence.artifact`, an exact state path or artifact line range in `evidence.ref`, and `proposedChange.target` in every candidate.
+- Legacy data: n/a because the check reads only the running `process.version` and the declared pin; no persisted state is touched.
+
+## Interfaces
+
+- AC1: The system shall provide a `sandbox promote --run-id <runId>` subcommand in the `sdw-run` CLI.
+- AC7: When `templates/` and `references/split_judge_protocol.md` are present, the system shall pass `node scripts/verify_skills.cjs verify` and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`, each with exit code 0.
 
 ## Delivered features
 

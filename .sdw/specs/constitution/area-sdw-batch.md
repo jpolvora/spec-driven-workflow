@@ -105,6 +105,13 @@ outcomes.
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
+## Configuration
+
+- AC8: The system shall document `retro.followUp` and the follow-up stage in the batch skill, the batch protocol, the retro protocol, and the config specification.
+- AC1: When a batch item completes and its run recorded `state.retro.reportJson`, the batch shall read the candidates and record `retroFollowUp` in the manifest with the candidate count, the severity breakdown, and the report path.
+- AC5: While `automation.autoMerge` is disabled, the system shall advance on run completion as today, recording the open pull request number and state on the queue item.
+- Ordering keys: delegation choice keys on recorded run-state status first (completed reconciles without re-execution; paused/in_progress resume; failed re-delegates), then on the locked `state.mode`; step statuses are progress records within a mode, never mode selectors. Ties/stale values: a stale step status from a prior mode decision must not override the lock.
+
 ## Delivered features
 
 | Prefix | Feature |

@@ -365,7 +365,7 @@
 <li>AC3: The system shall preserve and enforce an explicitly configured scoreMin value (including 8, 4, or 7) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set 8 explicitly are not force-migrated.</li>
 <li>AC3: The system shall keep skills/sdw-config/references/config.schema.json byte-identical to .sdw/config.schema.json, and both shall enumerate the full effort set in sync with sdw_config.cjs validation and config_spec.md.</li>
 <li>AC5: The system shall state the 9/9/10 default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.</li>
-<li>AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (npm test on Node 22).</li>
+<li>AC6: The system shall pass the full test suite (npm test on Node 22), with updated tests asserting the new scoreMin default.</li>
 <li>AC1: The system shall prompt, on successful promote to ship-ready, whether to remove the promoted run&#39;s sandbox clone, with default no.</li>
 <li>AC2: The system shall delete the clone directory and retain sandbox metadata/report on confirmation, equivalent to sandbox clean --run-id &lt;runId&gt;.</li>
 <li>AC3: The system shall not block on a prompt in non-interactive/unattended contexts, shall keep the files, and shall print the sandbox clean follow-up command.</li>
@@ -375,7 +375,7 @@
 <li>AC2: The main page shall link to the constitution page, and the constitution page shall link back to the main page, using relative URLs.</li>
 <li>Criterion 3: Site tests shall assert the page exists, the main-page link resolves, and rendered content matches the constitution sources (freshness check in the same spirit as the skills-data island test), failing when sources change without regeneration.</li>
 <li>AC4: The rendered page shall preserve constitution structure (headings, area sections in order, tables, lists) for the Markdown subset present in the generated constitution files.</li>
-<li>Criterion 5: No new runtime npm dependencies shall be added; full suite (npm test on Node 22) passes.</li>
+<li>AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (npm test on Node 22).</li>
 <li>AC3: The system shall fail site tests when the constitution page is missing, the main-page link does not resolve, or rendered content differs from the constitution sources without regeneration.</li>
 <li>AC1: The system shall cLI anchor exists with documented exit codes: 0 = all faults detected, 1 = at least one fault undetected, 2 = invalid fault or isolation failure (fail closed, no mutations).</li>
 <li>AC2: The system shall --json report carries the per-fault schema above, including restored: true with a hash check for every applied fault.</li>
@@ -466,6 +466,34 @@
 <li>Criterion 4: This repository&#39;s .sdw/config.json shall set &quot;scoreMin&quot;: 9.</li>
 <li>Criterion 5: All default mentions in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs/protocols, docs/llms.txt, and docs/index.html (including regenerated skills-data island) shall state 9/9/10 consistently, with no remaining &quot;default 8&quot; claims outside historical spec records.</li>
 <li>Criterion 6: Updated tests shall assert the new default; full suite (npm test on Node 22) passes.</li>
+</ul>
+<h2>Configuration</h2>
+<ul>
+<li>AC2: The system shall resolve defaults from the branching.strategy presets trunk, github, develop, gitflow, and gitlab, defaulting to trunk.</li>
+<li>AC11: The system shall resolve the sdw-ship-pr pull request base branch and the sdw-code-review review base from branching.integrationBranch.</li>
+<li>AC12: When the pull request reaches MERGED and branching.syncWorkBranchAfterMerge is true, the system shall switch to the work branch, fast-forward it to the integration branch, and push it when branching.pushSyncedWorkBranch is true.</li>
+<li>AC13: If the post-merge fast-forward is not possible or the working tree is dirty, then the system shall leave every local branch untouched and record branchingSync.status as blocked with the reason in run state without failing the completed delivery.</li>
+<li>AC3: While enableTestingFeatures is false, the system shall bypass test agent segregation regardless of the implementation.segregateTests setting.</li>
+<li>AC12: While enableTestingFeatures is false, the system shall allow configuration validation to pass without verification.testCommand even if runAllTests is present.</li>
+<li>AC15: The system shall register scoring.judgeMode in .sdw/config.schema.json and validate its enum values in sdw-config.</li>
+<li>AC3: When sdw-config check validates a legacy model-ID key (scoring.judgeModel or codeReview.model), the system shall apply the same canonical-name check that it applies to llmConfig roles.</li>
+<li>AC18: While codeReview.mode is &quot;command&quot;, the orchestrator shall execute the custom command defined in codeReview.command.</li>
+<li>AC16: Where codeReview.maxIterations is specified via CLI flag --review-max-iterations, the orchestrator shall override the configuration value for the active run.</li>
+<li>Consumers: detectHarness, formatDispatch, and formatConfirmation in harness_adapters.cjs; sdw-run dispatch envelope emission; sdw-config validation of harness.adapter; tests/sdw_harness_adapters.test.cjs.</li>
+<li>Producers: .sdw/config.json llmConfig roles and harness.subagent.defaultEffort (consumer-authored); defaults seeded by sdw_config.cjs scaffolding.</li>
+<li>AC4: The system shall leave legacy free-form effort keys (scoring.judgeEffort, codeReview.effort) behaving exactly as today.</li>
+<li>Ordering keys: n/a because the displayed identifier is a pure derivation from specSlug plus task.id at render time; no timestamps, mtimes, or sequence fields participate.</li>
+<li>AC7: The system shall keep all constitution writes atomic, Node.js standard-library-only, and inside the project root, including under constitution.enabled gating.</li>
+<li>Producers: sdw-project bootstrap/update folding in skills/sdw-project/scripts/sdw_project.cjs (spec files via registry order, delivered code as concrete-surface evidence) writes constitution.md router plus area subfiles under constitution.areasDir; the sdw-ship-pr constitution hook invokes update at delivery when constitution.enabled is true.</li>
+</ul>
+<h2>Interfaces</h2>
+<ul>
+<li>AC10: If a test authoring task attempts to submit evidence containing modified production files, then the system shall reject the submission with an actionable error and exit code 1.</li>
+<li>AC16: Where codeReview.maxIterations is specified via CLI flag --review-max-iterations, the orchestrator shall override the configuration value for the active run.</li>
+<li>Configurable Override: Allows projects to configure harness.adapter explicitly in .sdw/config.json or override per run via CLI flags (--harness &lt;name&gt;).</li>
+<li>AC11: When dispatch formats a claude-code or cursor task, the system shall emit a cli envelope with claude -p or agent -p --trust --force respectively, omitting --model when the resolved model is current or absent.</li>
+<li>AC1: The system shall cLI anchor exists with documented exit codes: 0 = all faults detected, 1 = at least one fault undetected, 2 = invalid fault or isolation failure (fail closed, no mutations).</li>
+<li>Consumers: workers and hosts reading prompt files (display only); run state taskStates keyed by canonical task id; task finish --task &lt;id&gt; CLI; evidence validator taskId; prompt/evidence filename builders; SDW_TASK_ID environment. All consumers keep the bare canonical id.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -669,6 +697,11 @@
 <li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
+<h2>Configuration</h2>
+<ul>
+<li>AC9: If the specification file cannot be read or the provider is unsupported, then the system shall omit the closing keyword, record issueLink.present as false, and continue the ship without failing it.</li>
+<li>skills/sdw-spec/scripts/providers/github.cjs already returns url; providers/ado.cjs returns data.url or _links.html.href, from which organization and project are derivable.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -754,6 +787,13 @@
 <ul>
 <li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
+<h2>Configuration</h2>
+<ul>
+<li>AC8: The system shall document retro.followUp and the follow-up stage in the batch skill, the batch protocol, the retro protocol, and the config specification.</li>
+<li>AC1: When a batch item completes and its run recorded state.retro.reportJson, the batch shall read the candidates and record retroFollowUp in the manifest with the candidate count, the severity breakdown, and the report path.</li>
+<li>AC5: While automation.autoMerge is disabled, the system shall advance on run completion as today, recording the open pull request number and state on the queue item.</li>
+<li>Ordering keys: delegation choice keys on recorded run-state status first (completed reconciles without re-execution; paused/in_progress resume; failed re-delegates), then on the locked state.mode; step statuses are progress records within a mode, never mode selectors. Ties/stale values: a stale step status from a prior mode decision must not override the lock.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -929,6 +969,11 @@
 <li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
+<h2>Configuration</h2>
+<ul>
+<li>AC10: While constitution.enabled is false, the system shall make update, bootstrap, and check exit 0 writing nothing, and writes while enabled shall remain atomic using only the Node.js standard library.</li>
+<li>AC5: Where the router file exceeds constitution.splitLines lines, the system shall move full area content into {areasDir}/area-&lt;area-slug&gt;.md subfiles and shall keep only summaries and links in the router file.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -967,12 +1012,12 @@
 <li>Claude Code stores ~/.claude/projects/&lt;slug&gt;/&lt;sessionId&gt;.jsonl.</li>
 <li>Codex stores ~/.codex/sessions/&lt;date&gt;/rollout-*.jsonl.</li>
 <li>skills/sdw-retro/SKILL.md: the discovery procedure, the decompression rule, the fallback, and the provenance flag.</li>
-<li>skills/sdw-retro/references/session_discovery.md: rewritten as the generic procedure.</li>
+<li>skills/sdw-retro/references/session_discovery.md (new): per-host layouts, environment facts, and the exact commands to check them.</li>
 <li>skills/sdw-retro/scripts/retro.cjs: zstd frame decoding, --transcript-mode &lt;host|captured&gt; recorded in the report, non-text transcript produces transcript_unreadable.</li>
 <li>The reported specification name kept a trailing backtick, so it matches no specification file.</li>
 <li>skills/sdw-retro/scripts/retro.cjs: the invocation matcher, the spec normalization, and adjacent-duplicate collapsing.</li>
 <li>skills/sdw-retro/references/retro_protocol.md: the matching rule, stated exactly as implemented.</li>
-<li>skills/sdw-retro/references/session_discovery.md is a vendor catalogue: DSH_*, CLAUDE_CONFIG_DIR, CODEX_HOME. Adding a fourth tool means editing a shipped document, and it still never covers the operator&#39;s actual tool.</li>
+<li>skills/sdw-retro/references/session_discovery.md: rewritten as the generic procedure.</li>
 <li>A host that ships no such variable gets the capture fallback even when its transcript is plainly on disk under a home or data directory it does export.</li>
 <li>file-valued environment facts: any variable whose value is an existing file with a transcript-shaped extension;</li>
 <li>session-identifier facts: any variable whose name carries a session or conversation identifier, used to match file names under candidate roots;</li>
@@ -1048,6 +1093,19 @@
 <ul>
 <li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
+<h2>Configuration</h2>
+<ul>
+<li>AC2: If the automatic retrospective exits non-zero, then the orchestrator shall record the failure in state.retro and shall keep the run status completed and the process exit code 0.</li>
+<li>AC11: The system shall ensure retro.enabled defaults to false in .sdw/config.schema.json and in sdw_config.cjs DEFAULT_CONFIG.</li>
+<li>AC6: When retro.transcripts or --transcript names a transcript file, the retrospective shall read it, list it under report inputs, and include its line count.</li>
+<li>AC1: The system shall provide an autonomous candidate evaluation mode in skills/sdw-retro/scripts/retro.cjs triggered by --generate-candidates or configured via retro.candidateMode in .sdw/config.json.</li>
+<li>AC9: When sdw-ship-pr completes a pull request merge and updates the run state, the system shall update state.status to completed and execute the automatic retrospective when retro.enabled is true.</li>
+<li>AC10: Where retro.followUp is configured as queue in sdw-batch, the system shall synthesize draft bugfix specifications with type bugfix for consumer-scoped critical and high candidates via sdw-spec new.</li>
+</ul>
+<h2>Interfaces</h2>
+<ul>
+<li>AC2: If the automatic retrospective exits non-zero, then the orchestrator shall record the failure in state.retro and shall keep the run status completed and the process exit code 0.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
@@ -1150,7 +1208,7 @@
 <li>AC12: When useWorktrees is true and the plan contains multiple tasks, the system shall create one exclusive git worktree per dispatched task under .sdw/worktrees/{runId}/.</li>
 <li>AC13: When the plan contains a single low-complexity task, the system shall skip worktree creation and record the skip reason in the run state.</li>
 <li>AC14: The system shall record each worktree path, task branch, and resulting commit sha in the run state.</li>
-<li>AC13: When a task commit is integrated via cherry-pick in worktree mode, the system shall remove the task worktree and its task branch.</li>
+<li>AC15: When a worktree task completes, the system shall commit its changes and integrate the commit into the primary working tree by cherry-pick.</li>
 <li>AC16: If worktree integration produces conflicts, then the system shall halt with a non-zero exit code and preserve the conflicted worktree for inspection.</li>
 <li>AC17: The system shall remove task worktrees with git worktree remove only after confirming the worktree is clean and its commit is integrated.</li>
 <li>AC18: The system shall add .sdw/worktrees/ to the repository .gitignore and document the directory in .sdw/directory-structure.md.</li>
@@ -1193,9 +1251,9 @@
 <li>AC30: While Step 4 status is awaiting_implementation, the system shall keep the run status paused.</li>
 <li>AC11: The system shall provide a task abandon subcommand accepting --run-id, --task, and --reason.</li>
 <li>AC7: When task finish executes, the system shall validate the evidence file against the task evidence schema.</li>
-<li>AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a .. traversal, or a path through the linked node_modules junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.</li>
+<li>AC8: If the evidence file is missing, malformed, or references an unknown acceptance criterion, then the system shall reject the task completion with a non-zero exit code.</li>
 <li>AC9: If a DAG task has uncompleted dependencies, then the system shall reject the task completion with a non-zero exit code.</li>
-<li>AC10: When a task worktree is created in worktree mode, the system shall branch it from the latest integrated commit of the primary working tree.</li>
+<li>AC13: When a task commit is integrated via cherry-pick in worktree mode, the system shall remove the task worktree and its task branch.</li>
 <li>AC11: When task finish accepts evidence in worktree mode, the system shall commit the task changes inside the task worktree.</li>
 <li>AC14: If worktree mode is active and the task working tree contains no changes when task finish executes, then the system shall reject the task completion.</li>
 <li>AC15: If worktree mode is inactive and none of the files listed in filesChanged contain modifications in the primary working tree, then the system shall reject the task completion.</li>
@@ -1219,7 +1277,7 @@
 <li>AC36: The system shall document the execution modes, state transitions, evidence schema, and exit codes in the sdw-orch skill documentation and orchestrator protocol reference.</li>
 <li>AC3: If implementation.mode is handoff, then the system shall fail configuration validation with a remediation message naming subagent.</li>
 <li>AC5: When task next executes, the system shall mark exactly one ready DAG task dispatched and record its sequence number and dispatch timestamp.</li>
-<li>AC7: If no DAG task is dispatchable while tasks remain, then the system shall reject task next with a non-zero exit code naming the blocking dependency.</li>
+<li>AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a .. traversal, or a path through the linked node_modules junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.</li>
 <li>AC8: When every DAG task is completed, the system shall report dispatch exhaustion by printing the resume command.</li>
 <li>AC9: If the task named by task finish is not the dispatched task, then the system shall reject the completion with a non-zero exit code naming the active task.</li>
 <li>AC10: When task finish accepts the dispatched task, the system shall record it completed and clear the active dispatch.</li>
@@ -1424,6 +1482,20 @@
 <li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
+<h2>Configuration</h2>
+<ul>
+<li>AC38: While implementation.mode is command, the system shall retain per-task subprocess execution without dispatch state.</li>
+<li>AC29: If the implementation command exceeds implementation.timeoutMs, then the system shall mark the task failed.</li>
+<li>AC30: The system shall pass only environment variables listed in implementation.envAllowlist to the implementation command.</li>
+<li>AC43: When the source repository has a local user.name and user.email, the system shall configure the sandbox clone with the same identity.</li>
+<li>AC9: The system shall require evidence.artifact, an exact state path or artifact line range in evidence.ref, and proposedChange.target in every candidate.</li>
+<li>Legacy data: n/a because the check reads only the running process.version and the declared pin; no persisted state is touched.</li>
+</ul>
+<h2>Interfaces</h2>
+<ul>
+<li>AC1: The system shall provide a sandbox promote --run-id &lt;runId&gt; subcommand in the sdw-run CLI.</li>
+<li>AC7: When templates/ and references/split_judge_protocol.md are present, the system shall pass node scripts/verify_skills.cjs verify and node skills/sdw-rules/scripts/sdw_rules.cjs doctor, each with exit code 0.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -1587,6 +1659,17 @@
 <li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
 </ul>
+<h2>Configuration</h2>
+<ul>
+<li>Producers: sdw-ship-pr convergence loop and resolve-thread CLI handler (both call provider.resolveReviewThread with a model option); host agents invoking resolve-thread in the cooperative fixing protocol.</li>
+<li>AC2: When a native watch exceeds its timeout (options.timeoutMs, default 600000), the system shall stop that watch, record ok: false with a timed-out reason, and return the watched list instead of blocking indefinitely.</li>
+<li>Producers: GitHubProvider.watchPrChecks in skills/sdw-spec/scripts/providers/github.cjs produces the watched-run list; GitHubProvider.checkPrStatus in the same file produces the check rollup (name/state/bucket/link) it consumes; AzureDevOpsProvider in skills/sdw-spec/scripts/providers/ado.cjs inherits supportsNativeWatch() === false and the throwing base watchPrChecks from providers/base.cjs.</li>
+</ul>
+<h2>Interfaces</h2>
+<ul>
+<li>AC3: The system shall expose CLI subcommands for sdw-ship-pr (ship, list-threads, resolve-thread, check-status) accepting --run-id, --spec, --head, --base, --title, --body, --push, --poll-pr, --dry-run, and --json.</li>
+<li>AC10: If the run state named by --run-id is missing or unreadable, then the system shall fail closed with exit code 1 before any push or pull request creation.</li>
+</ul>
 <h2>Delivered features</h2>
 <table>
 <thead><tr><th>Prefix</th><th>Feature</th></tr></thead>
@@ -1689,6 +1772,10 @@
 <ul>
 <li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
 <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+</ul>
+<h2>Configuration</h2>
+<ul>
+<li>Producers: deterministic preparation in skills/sdw-spec/scripts/spec_creator.cjs (fetch, template, frontmatter, index plumbing) and content authoring by the llmConfig.refine model dispatched under sdw-spec skill instructions. This spec changes the preparation output and the skill instructions; it adds no synthesis heuristics.</li>
 </ul>
 <h2>Delivered features</h2>
 <table>
