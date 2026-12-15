@@ -73,6 +73,11 @@
       "LC_ALL"
     ]
   },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 5,
+    "maxFilesPerUnit": 3
+  },
   "verification": {
     "buildCommand": null,
     "testCommand": "npm test",
