@@ -118,15 +118,18 @@ When evaluating a user turn, the router applies four strict precedence tiers:
   - "Consolidate duplicate memory entries"
 
 ### Skill: `sdw-project`
-- **Domain**: Optional Product Constitution: the auto-maintained current-state rollup of implemented specifications, its area subfiles, and ledger drift.
-- **Explicit Invocations**: `/sdw-project`, `@sdw-project`, `sdw-project`, `sdw-project update`, `sdw-project bootstrap`, `sdw-project check`, `sdw-project reverse-specs`
+- **Domain**: Optional Product Constitution: the auto-maintained current-state rollup of implemented specifications, its area subfiles, and ledger drift. Also the guided new-project entry point: project creation routes to the `sdw-project init` subcommand.
+- **Explicit Invocations**: `/sdw-project`, `@sdw-project`, `sdw-project`, `sdw-project init`, `sdw-project update`, `sdw-project bootstrap`, `sdw-project check`, `sdw-project reverse-specs`
 - **Trigger Keywords**:
   - `constitution`, `product constitution`, `current-state`, `current state`, `project rollup`
   - `update constitution`, `bootstrap constitution`, `constitution check`, `constitution document`
+  - `create a new project`, `new project`, `new sdw project`, `project creation`, `sdw-project init`
 - **Typical Prompts**:
   - "Update the product constitution document"
   - "Show the current-state project rollup"
   - "/sdw-project check"
+  - "I want to create a new project for a stock dashboard"
+  - "Create a new SDW project from the idea of a stock dashboard"
 
 ### Skill: `sdw-code-review`
 - **Domain**: Standalone deep working-tree code review, actionable fix planning, and orchestrator Step 7 delegation.
