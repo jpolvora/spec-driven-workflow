@@ -114,7 +114,7 @@ test('run: delegates every item to one single-spec run and completes the queue',
     assert.equal(manifest.queue[1].deliveryCommit, 'commit-2');
 
     const output = logs.join('\n');
-    assert.ok(output.includes('SDW Batch Execution Summary'), 'summary is printed');
+    assert.match(output, /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Duration/, 'unified closing table is printed');
     assert.ok(output.includes('00001-alpha') && output.includes('00002-beta'), 'summary names both items');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -779,8 +779,8 @@ test('00146 AC5: status while a batch/run is in flight writes neither the manife
 
 const NEW_QUEUE_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Duration/;
 
-function rowFor(output, slug) {
-  const line = output.split('\n').find(entry => entry.includes(slug));
+function rowFor(output, slug, fragment) {
+  const line = output.split('\n').find(entry => entry.includes(slug) && (!fragment || entry.includes(fragment)));
   assert.ok(line, `expected a table row for ${slug}, got:\n${output}`);
   return line;
 }
@@ -973,7 +973,7 @@ test('00146 AC7: an open pull request pauses as awaiting_merge with a re-rendere
     assert.equal(manifest.queue[1].status, 'pending', 'the next item is not delegated while paused');
     const output = logs.join('\n');
     assert.match(output, NEW_QUEUE_HEADER_RE, 'expected the queue table in the awaiting_merge render');
-    assert.match(rowFor(output, '00001-alpha'), /awaiting_merge/, 'expected the awaiting_merge row in the rendered table');
+    assert.match(rowFor(output, '00001-alpha', 'awaiting_merge'), /awaiting_merge/, 'expected the awaiting_merge row in the rendered table');
     assert.match(output, /paused at item 1\/2/i, 'expected the paused header naming item 1/2');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -1190,5 +1190,175 @@ test('00146 AC7/AC8 adversarial: legacy manifest items without optional fields r
     assert.match(pendingRow, /\|\s*-\s*\|/, 'expected "-" placeholder cells for the legacy item without optional fields');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// 00146-v01 Task 3 (AC11-AC15): in-memory transition renders, aligned columns
+// from existing fields, ellipsis truncation with exact --json data,
+// "-" fallbacks, and header state sentences. The implementation (task-1/2)
+// already renders these, so these assertions verify the contract.
+
+test('00146 AC11: transition renders use the in-memory manifest with no extra manifest reads and no new persisted files', () => {
+  const { root, specs } = setup();
+  const origRead = fs.readFileSync;
+  const origWrite = fs.writeFileSync;
+  const batchReads = [];
+  const batchWrites = [];
+  const isBatchManifest = value => /^batch-.*\.json$/.test(path.basename(String(value)));
+  fs.readFileSync = (...args) => {
+    if (isBatchManifest(args[0])) {
+      batchReads.push(path.basename(String(args[0])));
+      throw new Error(`banned manifest re-read during transition render: ${args[0]}`);
+    }
+    return origRead(...args);
+  };
+  fs.writeFileSync = (...args) => {
+    if (isBatchManifest(args[0])) batchWrites.push(path.basename(String(args[0])));
+    return origWrite(...args);
+  };
+  let result;
+  let output;
+  try {
+    const captured = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'ok' }); return 0; }
+    }));
+    result = captured.result;
+    output = captured.logs.join('\n');
+  } finally {
+    fs.readFileSync = origRead;
+    fs.writeFileSync = origWrite;
+  }
+  try {
+    assert.equal(result, 0, 'the queue completes without re-reading the manifest');
+    assert.deepEqual(batchReads, [], 'no manifest reads beyond the in-memory render');
+    assert.ok(batchWrites.length > 0, 'the existing queue saves still persist');
+    assert.match(output, NEW_QUEUE_HEADER_RE, 'transition tables still render from the in-memory manifest');
+    // No new persisted state: exactly one batch manifest on disk.
+    const stateDir = path.join(root, '.sdw', 'state');
+    const batchFiles = fs.readdirSync(stateDir).filter(name => isBatchManifest(name));
+    assert.equal(batchFiles.length, 1, `expected exactly one batch manifest, got: ${batchFiles.join(', ')}`);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(manifest.queue.map(item => item.status), ['completed', 'completed']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC12: the human table derives aligned columns from existing item fields with no new persisted state (consumer: status case in sdw_batch.cjs)', () => {
+  const manifest = {
+    batchId: 'batch-ac12',
+    status: 'in_progress',
+    total: 2,
+    currentIndex: 0,
+    queue: [
+      { index: 0, slug: '00001-alpha', spec: '00001-alpha.md', status: 'completed', runId: 'run-1', modeDecision: { mode: 'turbo', basis: 'config-auto' }, pullRequest: { number: 12, state: 'OPEN' }, durationMs: 2500 },
+      { index: 1, slug: '00002-beta', spec: '00002-beta.md', status: 'pending', runId: null, modeDecision: null, durationMs: null }
+    ]
+  };
+  const before = JSON.parse(JSON.stringify(manifest));
+  const output = queue.formatStatus(manifest);
+  assert.deepEqual(manifest, before, 'rendering adds no new persisted fields');
+  const lines = output.split('\n');
+  const headerIdx = lines.findIndex(line => NEW_QUEUE_HEADER_RE.test(line));
+  assert.notEqual(headerIdx, -1, `expected the column header, got:\n${output}`);
+  const rowLines = lines.slice(headerIdx + 2, headerIdx + 4);
+  assert.equal(rowLines.length, 2, `expected two data rows, got:\n${output}`);
+  const pipePositions = line => line.split('').map((ch, i) => (ch === '|' ? i : -1)).filter(i => i >= 0);
+  const expected = pipePositions(lines[headerIdx]);
+  for (const row of rowLines) {
+    assert.deepEqual(pipePositions(row), expected, `columns must align:\n${lines[headerIdx]}\n${row}`);
+  }
+  const cells = row => row.split('|').map(cell => cell.trim());
+  assert.deepEqual(cells(rowLines[0]).slice(0, 6), ['1', '00001-alpha', 'completed', 'turbo:config-auto', '#12 OPEN', '2.5s']);
+  assert.deepEqual(cells(rowLines[1]).slice(0, 6), ['2', '00002-beta', 'pending', '-', '-', '-']);
+});
+
+test('00146 AC13: a slug past the bounded Spec width truncates with an ellipsis while --json keeps exact data (consumer: --json machine reader)', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-146-ac13-'));
+  try {
+    const full = `00001-${'a'.repeat(60)}`;
+    assert.ok(full.length > 40, 'fixture slug must exceed the bounded Spec width');
+    const { manifest } = makePausedManifest(root, 'batch-long', [full, '00002-beta']);
+    const truncated = `${full.slice(0, 39)}…`;
+    const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
+    assert.equal(code, 0);
+    const row = rowFor(out, truncated.slice(0, 20));
+    assert.ok(row.includes(truncated), `expected the exact ellipsis truncation, got:\n${out}`);
+    assert.ok(!row.includes(full), 'the Spec column cell must not carry the full slug');
+    assert.match(row, /…/, 'expected the U+2026 ellipsis marker');
+    const json = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId, '--json']);
+    assert.equal(json.code, 0);
+    assert.ok(json.out.includes(full), 'the --json path retains the exact slug data');
+    assert.deepEqual(JSON.parse(json.out).queue[0].slug, full);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00146 AC14: missing PR text or durationMs renders exactly "-" in the PR and Duration cells', () => {
+  const manifest = {
+    batchId: 'batch-ac14',
+    status: 'in_progress',
+    total: 3,
+    currentIndex: 0,
+    queue: [
+      { index: 0, slug: '00001-alpha', spec: '00001-alpha.md', status: 'completed', runId: 'run-1' },
+      { index: 1, slug: '00002-beta', spec: '00002-beta.md', status: 'in_progress', runId: 'run-2', durationMs: null },
+      { index: 2, slug: '00003-gamma', spec: '00003-gamma.md', status: 'pending', runId: null, pullRequest: { number: 7 }, durationMs: 1500 }
+    ]
+  };
+  const output = queue.formatStatus(manifest);
+  const cells = slug => rowFor(output, slug).split('|').map(cell => cell.trim());
+  // Exact fallback pins: the cell is "-", not merely the absence of data.
+  assert.equal(cells('00001-alpha')[4], '-', 'missing PR text renders exactly "-"');
+  assert.equal(cells('00001-alpha')[5], '-', 'missing durationMs renders exactly "-"');
+  assert.equal(cells('00001-alpha')[3], '-', 'missing modeDecision renders exactly "-"');
+  assert.equal(cells('00002-beta')[4], '-', 'missing PR text renders exactly "-"');
+  assert.equal(cells('00002-beta')[5], '-', 'null durationMs renders exactly "-"');
+  assert.equal(cells('00003-gamma')[4], '#7', 'a PR number without state renders the bare number');
+  assert.equal(cells('00003-gamma')[5], '1.5s', 'a recorded durationMs renders humanized');
+});
+
+test('00146 AC15: the header state sentence derives paused, in-progress, halted, completed, and completed-with-errors wording from status and the first non-completed item', () => {
+  const item = (index, slug, status, error) => ({
+    index, slug, spec: `${slug}.md`, status, error: error === undefined ? null : error, runId: `run-${index + 1}`, durationMs: 1000
+  });
+  const cases = [
+    {
+      name: 'paused',
+      manifest: { batchId: 'batch-ac15', status: 'paused', total: 2, currentIndex: 0, queue: [item(0, '00001-alpha', 'awaiting_implementation'), item(1, '00002-beta', 'pending')] },
+      expected: 'paused at item 1/2 (00001-alpha: awaiting_implementation); resume with: sdw-batch resume batch-ac15'
+    },
+    {
+      name: 'in_progress',
+      manifest: { batchId: 'batch-ac15', status: 'in_progress', total: 2, currentIndex: 0, queue: [item(0, '00001-alpha', 'completed'), item(1, '00002-beta', 'in_progress')] },
+      expected: 'in progress: item 2/2'
+    },
+    {
+      name: 'halted-with-error',
+      manifest: { batchId: 'batch-ac15', status: 'halted', total: 2, currentIndex: 1, queue: [item(0, '00001-alpha', 'completed'), item(1, '00002-beta', 'failed', 'boom')] },
+      expected: 'halted: item 2 failed: boom'
+    },
+    {
+      name: 'halted-without-error',
+      manifest: { batchId: 'batch-ac15', status: 'halted', total: 2, currentIndex: 1, queue: [item(0, '00001-alpha', 'completed'), item(1, '00002-beta', 'failed')] },
+      expected: 'halted: item 2 failed'
+    },
+    {
+      name: 'completed',
+      manifest: { batchId: 'batch-ac15', status: 'completed', total: 2, currentIndex: 1, queue: [item(0, '00001-alpha', 'completed'), item(1, '00002-beta', 'completed')] },
+      expected: 'completed 2/2'
+    },
+    {
+      name: 'completed_with_errors',
+      manifest: { batchId: 'batch-ac15', status: 'completed_with_errors', total: 2, currentIndex: 1, queue: [item(0, '00001-alpha', 'completed'), item(1, '00002-beta', 'failed', 'boom')] },
+      expected: 'completed with errors 1/2'
+    }
+  ];
+  for (const { name, manifest, expected } of cases) {
+    const header = queue.formatStatus(manifest).split('\n').at(-1);
+    assert.equal(header, expected, `expected the exact ${name} header sentence`);
   }
 });
