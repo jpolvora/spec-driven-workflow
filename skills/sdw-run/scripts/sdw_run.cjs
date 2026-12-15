@@ -467,7 +467,7 @@ function isScopedExcluded(rel) {
     || n.startsWith('.git/');
 }
 
-function getStatusFiles(targetRoot) {
+function getStatusFiles(targetRoot, options = {}) {
   try {
     const out = execSync('git status --porcelain', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     if (!out) return [];
@@ -477,6 +477,11 @@ function getStatusFiles(targetRoot) {
       .map(normalizeRel)
       .filter(f => !isScopedExcluded(f));
   } catch (e) {
+    // Fail-closed opt-in: test-scope delta discovery (Step 4 gate) must
+    // propagate git failures so the caller widens to the full suite with a
+    // selector-error fallback instead of silently proceeding on an empty
+    // delta. Snapshot/fence callers keep the forgiving default explicitly.
+    if (options && options.throwOnError) throw e;
     return [];
   }
 }
@@ -889,26 +894,49 @@ function runVerificationGates(targetRoot, config, options = {}) {
       } else {
         const selectorStart = Date.now();
         try {
+          // Delta discovery is fail-closed: any git failure marks the
+          // attempt selector-error so the gate runs the full testCmd below
+          // instead of an affected command over an incomplete (possibly
+          // empty) delta. getStatusFiles propagates via throwOnError; the
+          // outer catch still guards selectAffectedTests itself.
+          let deltaDiscoveryFailed = false;
           if (!cumulativeInitialized) {
-            for (const f of testSelection.computeChangedFiles(targetRoot, runBaseCommit ? { baseCommit: runBaseCommit } : undefined)) cumulativeChanged.add(f);
+            try {
+              for (const f of testSelection.computeChangedFiles(targetRoot, runBaseCommit ? { baseCommit: runBaseCommit } : undefined)) cumulativeChanged.add(f);
+            } catch (e) {
+              deltaDiscoveryFailed = true;
+            }
             cumulativeInitialized = true;
           }
-          for (const f of getStatusFiles(targetRoot)) cumulativeChanged.add(f);
-          const selection = testSelection.selectAffectedTests({
-            root: targetRoot,
-            changed: [...cumulativeChanged],
-            baseCommit: runBaseCommit,
-            testPatterns: config.implementation && config.implementation.testPatterns,
-            maxImportDepth: 1
-          });
-          attemptSelected = Array.isArray(selection.selected) ? selection.selected : [];
-          attemptTotal = typeof selection.total === 'number' ? selection.total : 0;
-          if (selection.mode === 'affected' && !(attemptSelected.length === 0 && cumulativeChanged.size > 0)) {
-            attemptCmd = affectedTestCmd.replace(/\{files\}/g, attemptSelected.map(s => quotePath(s.file)).join(' '));
-          } else if (selection.mode === 'affected') {
-            attemptFallbackReason = 'empty-selection';
+          if (!deltaDiscoveryFailed) {
+            try {
+              for (const f of getStatusFiles(targetRoot, { throwOnError: true })) cumulativeChanged.add(f);
+            } catch (e) {
+              deltaDiscoveryFailed = true;
+            }
+          }
+          if (deltaDiscoveryFailed) {
+            attemptFallbackReason = 'selector-error';
           } else {
-            attemptFallbackReason = selection.fallbackReason || 'selector-error';
+            const selection = testSelection.selectAffectedTests({
+              root: targetRoot,
+              changed: [...cumulativeChanged],
+              baseCommit: runBaseCommit,
+              testPatterns: config.implementation && config.implementation.testPatterns,
+              maxImportDepth: 1
+            });
+            attemptSelected = Array.isArray(selection.selected) ? selection.selected : [];
+            attemptTotal = typeof selection.total === 'number' ? selection.total : 0;
+            if (selection.mode === 'affected' && !(attemptSelected.length === 0 && cumulativeChanged.size > 0)) {
+              attemptCmd = affectedTestCmd.replace(/\{files\}/g, attemptSelected.map(s => quotePath(s.file)).join(' '));
+            } else if (selection.mode === 'affected') {
+              // An empty selection over a non-empty delta widens to full;
+              // a genuinely empty delta keeps the legacy affected path (an
+              // empty {files} list) — only git failures fail closed above.
+              attemptFallbackReason = 'empty-selection';
+            } else {
+              attemptFallbackReason = selection.fallbackReason || 'selector-error';
+            }
           }
         } catch (e) {
           attemptFallbackReason = 'selector-error';

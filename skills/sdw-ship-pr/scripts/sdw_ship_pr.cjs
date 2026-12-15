@@ -456,7 +456,9 @@ function listChangedPaths(executor, options = {}) {
 
 function stageChangedSince(executor, before, projectRoot) {
   const after = listChangedPaths(executor);
-  const changed = Array.from(after).filter(file => !before.has(file));
+  // A null/unknown baseline (beforeSet capture failed upstream) diffs
+  // against nothing, preserving the prior empty-Set staging semantics.
+  const changed = Array.from(after).filter(file => !(before && before.has(file)));
   if (changed.length === 0) return [];
 
   // argv form: filenames are never interpreted by a shell.
@@ -2165,6 +2167,12 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (scope !== 'affected') return fullResult('full-mode', [], 0, 0);
           const selectorStart = Date.now();
           let changed = [];
+          if (beforeSet === null || beforeSet === undefined) {
+            // Unknown fix baseline (the beforeSet capture failed): fail
+            // closed to the full suite rather than diffing against nothing.
+            log(`[sdw-ship-pr] Review-fix test scope fallback: selector-error; running full test command.`);
+            return fullResult('selector-error', [], 0, Date.now() - selectorStart);
+          }
           try {
             const afterSet = listChangedPaths(executor, { throwOnError: true });
             changed = [...afterSet].filter(file => !(beforeSet && beforeSet.has(file)));
@@ -2375,7 +2383,12 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (failingChecks.length > 0 && activeList.length === 0) {
             if (reviewFixCommand) {
               log(`[sdw-ship-pr] ${failingChecks.length} failing check(s); applying reviewFixCommand...`);
-              const beforeCheckFix = listChangedPaths(executor);
+              let beforeCheckFix = null;
+              try {
+                beforeCheckFix = listChangedPaths(executor, { throwOnError: true });
+              } catch (e) {
+                log('[sdw-ship-pr] Review-fix baseline capture failed; failing closed to the full test command (selector-error).');
+              }
               executor(reviewFixCommand);
               if (config.runAllTests && config.enableTestingFeatures !== false) {
                 const checkFixSelection = resolveReviewFixTestCommand(beforeCheckFix);
@@ -2457,7 +2470,12 @@ async function runShipPr(options = {}, customExecutor = null) {
               canResolve = true;
             } else if (effectiveFixCommand) {
               log(`[sdw-ship-pr] Applying review fixes via review fix command: ${effectiveFixCommand}`);
-              const beforeReviewFix = listChangedPaths(executor);
+              let beforeReviewFix = null;
+              try {
+                beforeReviewFix = listChangedPaths(executor, { throwOnError: true });
+              } catch (e) {
+                log('[sdw-ship-pr] Review-fix baseline capture failed; failing closed to the full test command (selector-error).');
+              }
               executor(effectiveFixCommand);
 
               if (config.runAllTests && config.enableTestingFeatures !== false) {
