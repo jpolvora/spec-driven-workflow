@@ -4,10 +4,9 @@ slug: 00155-harness-autoload-refusals-doctor-warning
 title: "harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215)"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215)
 
 ## Part 1 — For humans
