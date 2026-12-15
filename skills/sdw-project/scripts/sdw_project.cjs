@@ -2242,6 +2242,21 @@ function cmdInitProject(root, options) {
     return { code: 1, created, overwritten, skipped, unchanged };
   };
 
+  // AC9 refusal guard (legacy existing projects only): an sdw-config
+  // init-only scaffold and a legacy .sdw/config.json predating
+  // sdw-project init both carry constitution.enabled !== true, because
+  // sdw-project init flips only that flag to true when it scaffolds a
+  // fresh project. A project already scaffolded by sdw-project init
+  // (enabled === true) therefore re-runs without --force and preserves
+  // user-edited files through the skipped writes below, while a legacy
+  // existing project refuses here, before any write, untouched.
+  if (!force && fs.existsSync(path.join(root, '.sdw', 'config.json'))) {
+    const existingConfig = resolveConstitutionConfig(root, readRawConfig(root));
+    if (!existingConfig.enabled) {
+      return fail('existing SDW project detected (.sdw/config.json predates sdw-project init); refusing without --force and writing nothing. Inspect the existing project with `sdw-project check` (node skills/sdw-project/scripts/sdw_project.cjs check) or `sdw-rules doctor` (node skills/sdw-rules/scripts/sdw_rules.cjs doctor), then re-run with --force only to overwrite.');
+    }
+  }
+
   const scaffoldPaths = [
     path.join(root, '.sdw', 'config.schema.json'),
     path.join(root, '.sdw', 'config.json'),
