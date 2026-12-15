@@ -224,3 +224,248 @@ test('sdw-memory - memory.backends config defaults to enabled', () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// Spec 00141 AC3 & AC4: sdw-memory forget removes or archives one slug on each
+// enabled backend and reports forgotten versus skipped.
+// Contract under test (the implementation task owns sdw_memory.cjs + backends):
+//   forgetMemory(root, slug, { backend }) -> { exit, report?, error? }
+//   report = { slug, forgotten: [{ backend, slug }], skipped: [{ backend, reason }] }
+// CLI: node skills/sdw-memory/scripts/sdw_memory.cjs forget <slug> [--backend ...] [--json]
+// exits 0 when the slug is forgotten or when every backend is disabled/noop.
+// Named consumers outside this spec's files: queryTraps (the sdw-run Step 8
+// reconciliation hook reads through it, so retired traps must stop appearing)
+// and consolidate's vault-lifecycle note (vault records are never
+// auto-deleted; forget is the only legal retirement path: soft-archive,
+// never purge).
+const { spawnSync: spawnSyncForForget } = require('child_process');
+const SDW_MEMORY_CLI = path.join(__dirname, '..', 'skills', 'sdw-memory', 'scripts', 'sdw_memory.cjs');
+
+function runForgetCli(root, args, extraEnv = {}) {
+  return spawnSyncForForget(process.execPath, [SDW_MEMORY_CLI, ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, ...extraEnv }
+  });
+}
+
+function trapsHasSlug(root, slug) {
+  const { readTrapRows } = require('../skills/sdw-memory/scripts/backends/traps.cjs');
+  return readTrapRows(root).rows.some((r) => r.slug === slug);
+}
+
+test('00141 AC3: forgetMemory removes a traps entry and reports forgotten versus skipped', () => {
+  const root = setupRoot();
+  try {
+    const rec = memory.recordMemory(root,
+      { kind: 'trap', title: 'Forgettable trap entry', avoid: 'Keeping stale traps', action: 'Forget them' },
+      { backend: 'traps' });
+    assert.strictEqual(rec.exit, 0);
+    const slug = rec.report.slug;
+    assert.ok(trapsHasSlug(root, slug), 'the recorded row exists before forget');
+
+    const r = memory.forgetMemory(root, slug, { backend: 'traps' });
+    assert.strictEqual(r.exit, 0, 'forget exits 0 when the entry is removed');
+    assert.strictEqual(r.report.slug, slug, 'the report names the forgotten slug');
+    assert.deepStrictEqual(r.report.forgotten, [{ backend: 'traps', slug }], 'forgotten pins the backend and slug');
+    assert.deepStrictEqual(r.report.skipped, [], 'nothing is skipped when the backend succeeds');
+    assert.strictEqual(trapsHasSlug(root, slug), false, 'the traps row is gone after forget');
+
+    // Read-only input check through the query surface: the retired trap stays gone.
+    const q = memory.queryMemory(root, 'Forgettable trap entry', { backend: 'traps' });
+    assert.strictEqual(q.hints.filter((h) => h.slug === slug).length, 0, 'later queries omit the forgotten trap');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC3: forgetMemory removes a files stanza while leaving the traps table untouched', () => {
+  const root = setupRoot();
+  try {
+    fs.mkdirSync(path.join(root, '.sdw', 'memory'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.sdw', 'memory', 'notes.md'),
+      '# Notes\n\n- follow-up on forgettable-stanza-slug: verify the retry loop converges.\n- unrelated line about caching.\n', 'utf8');
+    const rec = memory.recordMemory(root,
+      { kind: 'trap', title: 'Unrelated traps row', avoid: 'A', action: 'B' },
+      { backend: 'traps' });
+    assert.strictEqual(rec.exit, 0);
+
+    const r = memory.forgetMemory(root, 'forgettable-stanza-slug', { backend: 'files' });
+    assert.strictEqual(r.exit, 0, 'forget exits 0 when the stanza is removed');
+    assert.deepStrictEqual(r.report.forgotten, [{ backend: 'files', slug: 'forgettable-stanza-slug' }]);
+    assert.deepStrictEqual(r.report.skipped, []);
+    const notes = fs.readFileSync(path.join(root, '.sdw', 'memory', 'notes.md'), 'utf8');
+    assert.ok(!notes.includes('forgettable-stanza-slug'), 'the stanza line is removed');
+    assert.ok(notes.includes('unrelated line about caching'), 'sibling lines survive');
+    assert.ok(trapsHasSlug(root, rec.report.slug), 'the traps table is untouched by a files forget');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC3 legacy: forgetMemory removes a hand-written traps row predating any marker', () => {
+  const root = setupRoot();
+  try {
+    fs.mkdirSync(path.join(root, '.sdw', 'memory'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.sdw', 'memory', 'traps.md'),
+      '# Anti-Regression Traps Log\n\n| Slug | Title | Layer | Avoid | Action | Date |\n|---|---|---|---|---|---|\n| legacy-hand-row | Legacy row | general | Old habit | New habit | 2025-01-01 |\n', 'utf8');
+    const r = memory.forgetMemory(root, 'legacy-hand-row', { backend: 'traps' });
+    assert.strictEqual(r.exit, 0, 'a legacy row without any new marker is still forgettable');
+    assert.deepStrictEqual(r.report.forgotten, [{ backend: 'traps', slug: 'legacy-hand-row' }]);
+    assert.strictEqual(trapsHasSlug(root, 'legacy-hand-row'), false, 'the legacy row is gone');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC3: repeated forget after success records skipped with exit 0', () => {
+  const root = setupRoot();
+  try {
+    const rec = memory.recordMemory(root,
+      { kind: 'trap', title: 'Twice forgotten trap', avoid: 'A', action: 'B' },
+      { backend: 'traps' });
+    assert.strictEqual(rec.exit, 0);
+    const first = memory.forgetMemory(root, rec.report.slug, { backend: 'traps' });
+    assert.strictEqual(first.exit, 0);
+    assert.deepStrictEqual(first.report.forgotten, [{ backend: 'traps', slug: rec.report.slug }]);
+
+    // Failure-after-success: the second attempt records a skip, never throws.
+    const second = memory.forgetMemory(root, rec.report.slug, { backend: 'traps' });
+    assert.strictEqual(second.exit, 0, 'a repeated forget still exits 0');
+    assert.deepStrictEqual(second.report.forgotten, [], 'nothing is forgotten twice');
+    assert.strictEqual(second.report.skipped.length, 1, 'the repeat is recorded as skipped');
+    assert.strictEqual(second.report.skipped[0].backend, 'traps');
+    assert.match(second.report.skipped[0].reason, /no record|not found|nothing to forget|already forgotten/i);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC3: forgetting an absent slug exits 0 with skipped and never throws', () => {
+  const root = setupRoot();
+  try {
+    const r = memory.forgetMemory(root, 'never-recorded-slug', { backend: 'traps' });
+    assert.strictEqual(r.exit, 0, 'an absent slug exits 0');
+    assert.deepStrictEqual(r.report.forgotten, [], 'the exact fallback forgets nothing');
+    assert.strictEqual(r.report.skipped.length, 1, 'the absent slug is recorded as skipped');
+    assert.strictEqual(r.report.skipped[0].backend, 'traps');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC3 negative: forget with an unknown backend pins the exact error', () => {
+  const root = setupRoot();
+  try {
+    const r = memory.forgetMemory(root, 'any-slug', { backend: 'nope' });
+    assert.strictEqual(r.exit, 1, 'an unknown backend exits non-zero');
+    assert.strictEqual(r.error, 'unknown backend "nope" (expected auto|ws-memo|traps|files|all)');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC3 consumer: queryTraps omits a forgotten trap (sdw-run Step 8 consumer)', () => {
+  const root = setupRoot();
+  try {
+    const rec = memory.recordMemory(root,
+      { kind: 'trap', title: 'Step eight retires this trap', avoid: 'Stale consult noise', action: 'Forget on delivery' },
+      { backend: 'traps' });
+    assert.strictEqual(rec.exit, 0);
+    const before = memory.queryTraps({ root, slug: 'Step eight retires' });
+    assert.ok(before.some((h) => h.slug === rec.report.slug), 'queryTraps finds the trap before forget');
+
+    const r = memory.forgetMemory(root, rec.report.slug, { backend: 'traps' });
+    assert.strictEqual(r.exit, 0);
+    const after = memory.queryTraps({ root, slug: 'Step eight retires' });
+    assert.strictEqual(after.filter((h) => h.slug === rec.report.slug).length, 0,
+      'queryTraps omits the forgotten trap so Step 8 reconciliation stops returning it');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC3 vault: ws-memo forget soft-archives through the vault executor and never purges', () => {
+  const root = setupRoot();
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-memo-bin-'));
+  const logFile = path.join(root, 'memo-argv.log');
+  try {
+    fs.writeFileSync(path.join(binDir, 'memo'),
+      '#!/bin/sh\nif [ "$1" = "--help" ]; then echo "memo mock"; exit 0; fi\nprintf \'%s\\n\' "$*" >> "$MEMO_ARGV_LOG"\necho \'{"ok":true}\'\nexit 0\n', 'utf8');
+    fs.chmodSync(path.join(binDir, 'memo'), 0o755);
+
+    const savedNoMemo = process.env.SDW_MEMORY_NO_MEMO;
+    const savedPath = process.env.PATH;
+    delete process.env.SDW_MEMORY_NO_MEMO;
+    process.env.PATH = `${binDir}${path.delimiter}${savedPath}`;
+    process.env.MEMO_ARGV_LOG = logFile;
+    const wsmemoPath = require.resolve('../skills/sdw-memory/scripts/backends/wsmemo.cjs');
+    const memPath = require.resolve('../skills/sdw-memory/scripts/sdw_memory.cjs');
+    delete require.cache[wsmemoPath];
+    delete require.cache[memPath];
+    try {
+      const fresh = require('../skills/sdw-memory/scripts/sdw_memory.cjs');
+      const r = fresh.forgetMemory(root, 'vault-archived-slug', { backend: 'ws-memo' });
+      assert.strictEqual(r.exit, 0, 'vault forget exits 0 on soft-archive');
+      assert.deepStrictEqual(r.report.forgotten, [{ backend: 'ws-memo', slug: 'vault-archived-slug' }]);
+      const log = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '';
+      assert.ok(log.length > 0, 'the vault executor must invoke the memo CLI');
+      assert.ok(/(^|\s)(forget|archive)(\s|$)/m.test(log), `the vault call archives instead of deleting: ${JSON.stringify(log)}`);
+      assert.ok(!/purge/i.test(log), 'vault forget must never purge');
+      assert.ok(log.includes('vault-archived-slug'), 'the slug reaches the vault executor');
+    } finally {
+      if (savedNoMemo === undefined) delete process.env.SDW_MEMORY_NO_MEMO;
+      else process.env.SDW_MEMORY_NO_MEMO = savedNoMemo;
+      process.env.PATH = savedPath;
+      delete process.env.MEMO_ARGV_LOG;
+      delete require.cache[require.resolve('../skills/sdw-memory/scripts/backends/wsmemo.cjs')];
+      delete require.cache[require.resolve('../skills/sdw-memory/scripts/sdw_memory.cjs')];
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(binDir, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC3 CLI: forget removes a traps entry through the command surface', () => {
+  const root = setupRoot();
+  try {
+    const rec = memory.recordMemory(root,
+      { kind: 'trap', title: 'Forget me via CLI', avoid: 'A', action: 'B' },
+      { backend: 'traps' });
+    assert.strictEqual(rec.exit, 0);
+    const r = runForgetCli(root, ['forget', rec.report.slug, '--backend', 'traps', '--json'], { SDW_MEMORY_NO_MEMO: '1' });
+    assert.strictEqual(r.status, 0, `CLI forget exits 0: ${r.stderr}`);
+    assert.strictEqual(trapsHasSlug(root, rec.report.slug), false, 'the CLI forget removes the traps row');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC4: every backend disabled records skipped and exits 0 without blocking', () => {
+  const root = setupRoot();
+  try {
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+      memory: { backends: { wsMemo: false, traps: false, files: false, constitution: false, history: false } }
+    }), 'utf8');
+    const r = memory.forgetMemory(root, 'any-stale-slug', { backend: 'auto' });
+    assert.strictEqual(r.exit, 0, 'forget exits 0 when every backend is disabled');
+    assert.deepStrictEqual(r.report.forgotten, [], 'the exact fallback forgets nothing');
+    assert.ok(Array.isArray(r.report.skipped) && r.report.skipped.length > 0, 'skipped is recorded instead of blocking');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00141 AC4 CLI: forget exits 0 with skipped recorded when backends are disabled', () => {
+  const root = setupRoot();
+  try {
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+      memory: { backends: { wsMemo: false, traps: false, files: false, constitution: false, history: false } }
+    }), 'utf8');
+    const r = runForgetCli(root, ['forget', 'any-stale-slug', '--json'], { SDW_MEMORY_NO_MEMO: '1' });
+    assert.strictEqual(r.status, 0, `CLI forget exits 0 on a fully skipped run: ${r.stderr}`);
+    assert.match(r.stdout, /skipped/, 'the CLI output reports skipped');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
