@@ -466,12 +466,16 @@ const HISTORY_SENSITIVE_KEY = (() => {
   const hex = (ch) => ch.codePointAt(0).toString(16).padStart(4, '0');
   const letter = (ch) => `(?:${ch}|\\\\u${hex(ch)}|\\\\u${hex(ch.toUpperCase())})`;
   const word = (value) => [...value].map(letter).join('');
-  const separator = String.raw`(?:[_-]|\s|\\u005f|\\u002d)?`;
+  const separator = String.raw`(?:\s+|[_-]|\\u005f|\\u002d)?`;
   return `(?:${word('password')}|${word('passwd')}|${word('pwd')}|${word('secret')}|${word('token')}|${word('api')}${separator}${word('key')}|${word('access')}${separator}${word('token')}|${word('authorization')})`;
 })();
-// Assignment separator: one or two ':'/'=' runs (`:`, `=`, `:=`, `::`,
-// `==`, optionally space-separated) so those assignment forms redact.
-const HISTORY_KEY_PREFIX = String.raw`((?:\\*["'\[]){0,2}${HISTORY_KEY_NAME_SEGMENT}${HISTORY_SENSITIVE_KEY}${HISTORY_KEY_NAME_SEGMENT}(?:\\*["'\]]){0,2}(?:\s*[:=]\s*){1,2})`;
+// Assignment separator: a run of ':'/'=' characters (length 1-3)
+// optionally space-separated, with an optional trailing '>' (`:`, `=`,
+// `:=`, `::`,
+// `==`, `::=`, `===`, `=>`, `:=:>`, spaced `::=`/`=>`), so those
+// assignment forms redact as one prefix instead of partial matches.
+const HISTORY_SEPARATOR = String.raw`(?:\s*[:=]){1,3}\s*>*\s*`;
+const HISTORY_KEY_PREFIX = String.raw`((?:\\*["'\[]){0,2}${HISTORY_KEY_NAME_SEGMENT}${HISTORY_SENSITIVE_KEY}${HISTORY_KEY_NAME_SEGMENT}(?:\\*["'\]]){0,2}${HISTORY_SEPARATOR})`;
 
 function redactQuotedHistoryAssignments(text) {
   const keyPattern = new RegExp(HISTORY_KEY_PREFIX, 'gi');
@@ -546,7 +550,7 @@ function scanJsonStringToken(text, start) {
 }
 
 function isSensitiveHistoryKey(decoded) {
-  return /password|passwd|pwd|secret|token|api[\s_-]?key|access[\s_-]?token|authorization/i.test(decoded);
+  return /password|passwd|pwd|secret|token|api(?:\s+|[_-])?key|access(?:\s+|[_-])?token|authorization/i.test(decoded);
 }
 
 // End index of the quote closing a string token that opens at `start`,
@@ -905,10 +909,10 @@ function redactHistorySecretsInternal(text, depth) {
   out = redactJsonStringTokens(out, depth);
   out = out.replace(new RegExp(String.raw`("${HISTORY_SENSITIVE_KEY}"\s*:\s*")(?:\\.|[^"\\])*(")`, 'gi'), '$1[redacted]$2');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
-  out = out.replace(/\bAuthorization(?:\s*[:=]\s*){1,2}(?![\["'{])(?![=:](?=[\s\"'\[\{]|$))[^\s,;"]+/gi, 'Authorization: [redacted]');
+  out = out.replace(new RegExp(String.raw`\bAuthorization${HISTORY_SEPARATOR}(?![\["'{])(?!\s*[:=>](?:\s*[:=>])*(?=[\s\"'\[\{]|$))[^\s,;"]+`, 'gi'), 'Authorization: [redacted]');
   out = redactQuotedHistoryAssignments(out);
   out = redactCompositeHistoryAssignments(out);
-  out = out.replace(new RegExp(String.raw`${HISTORY_KEY_PREFIX}(?!\\*["']?\[redacted\])(?![:=](?=[\s\"'\[\{]|$))(?:\\*["'])?[^\s,;"'\]]+`, 'gi'), '$1[redacted]');
+  out = out.replace(new RegExp(String.raw`${HISTORY_KEY_PREFIX}(?!\\*["']?\[redacted\])(?!\s*[:=>](?:\s*[:=>])*(?=[\s\"'\[\{]|$))(?:\\*["'])?[^\s,;"'\]]+`, 'gi'), '$1[redacted]');
   out = out.replace(/(\/\/[^:\s\/@"'<>]+:)[^\s\/\"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
   out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+/g, '[redacted]');

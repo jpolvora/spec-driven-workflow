@@ -712,6 +712,94 @@ test('00136 CR-002 round-7 regression: multiline-string composites, Authorizatio
   assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
 });
 
+test('00136 CR-002 round-8 regression: multi-whitespace api/access key phrases and 3-char/mixed assignment separator runs (incl. trailing >) redact idempotently without partial fallback mangling', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  // Exact-output cases: whitespace runs (two spaces, space-tab-space,
+  // tab-tab, three spaces) inside the already-claimed api-key and
+  // access-token phrases redact in bare, quoted, composite, JSON-pair
+  // and JSON-note layers; assignment separator runs of up to three
+  // ':'/'=' characters, optionally space-separated and with an optional
+  // trailing '>' (e.g. `::=`, `===`, `=>`, `:=:>`, spaced `::=`/`=>`),
+  // redact as one prefix. The standalone-separator guards are run-aware
+  // so a second pass cannot backtrack to a shorter separator and mangle
+  // an already-redacted output (idempotence asserted per case).
+  const exactCases = [
+    ['api  key: round8secretAlpha1', 'api  key: [redacted]'],
+    ['api \t key: round8secretBravo2', 'api \t key: [redacted]'],
+    ['api\t\tkey: round8secretCharlie3', 'api\t\tkey: [redacted]'],
+    ['api   key=round8secretDelta4', 'api   key=[redacted]'],
+    ['api  key=["round8secretEcho5"]', 'api  key=[redacted]'],
+    ['api \t key: "round8secretFoxtrot6"', 'api \t key: "[redacted]"'],
+    ['{"api  key":"round8secretGolf7"}', '{"api  key":"[redacted]"}'],
+    ['{"api  key":"round8secretHotel8","user":"bob"}', '{"api  key":"[redacted]","user":"bob"}'],
+    ['access  token: round8secretIndia9', 'access  token: [redacted]'],
+    ['{"access  token":"round8secretJuliet0"}', '{"access  token":"[redacted]"}'],
+    [JSON.stringify({ note: 'api  key: round8secretKilo1' }), JSON.stringify({ note: 'api  key: [redacted]' })],
+    [JSON.stringify({ note: 'api \t key: round8secretLima2' }), JSON.stringify({ note: 'api \t key: [redacted]' })],
+    ['password::=["round8secretMike3"]', 'password::=[redacted]'],
+    ['password=>"round8secretNovember4"', 'password=>"[redacted]"'],
+    ['password=> ["round8secretOscar5"]', 'password=> [redacted]'],
+    ['password ::= ["round8secretPapa6"]', 'password ::= [redacted]'],
+    ['password::= round8secretQuebec7', 'password::= [redacted]'],
+    ['password ::= round8secretRomeo8', 'password ::= [redacted]'],
+    ['password=== "round8secretSierra9"', 'password=== "[redacted]"'],
+    ['password:=:> round8secretTango2', 'password:=:> [redacted]'],
+    ['password:=:>"round8secretUniform3"', 'password:=:>"[redacted]"'],
+    ['password :== ["round8secretVictor4"]', 'password :== [redacted]'],
+    ['password : =:> round8secretWhiskey5', 'password : =:> [redacted]'],
+    ['{"password"::="round8secretXray6"}', '{"password"::="[redacted]"}'],
+    ['Authorization::=["round8secretYankee7"]', 'Authorization::=[redacted]'],
+    ['Authorization=>"round8secretZulu8"', 'Authorization=>"[redacted]"'],
+    ['Authorization ::= round8secretAlpha9', 'Authorization: [redacted]'],
+    ['password::=["round8secretBravo0"], user: bob', 'password::=[redacted], user: bob'],
+    ['password=> ["x"\nround8secretCharlie1"]\nuser: bob', 'password=> [redacted]\nuser: bob'],
+    ['token===["round8secretDelta2"]', 'token===[redacted]'],
+    ['api_key ::= "round8secretEcho3"', 'api_key ::= "[redacted]"']
+  ];
+  const secrets = [
+    'round8secretAlpha1', 'round8secretBravo2', 'round8secretCharlie3', 'round8secretDelta4',
+    'round8secretEcho5', 'round8secretFoxtrot6', 'round8secretGolf7', 'round8secretHotel8',
+    'round8secretIndia9', 'round8secretJuliet0', 'round8secretKilo1', 'round8secretLima2',
+    'round8secretMike3', 'round8secretNovember4', 'round8secretOscar5', 'round8secretPapa6',
+    'round8secretQuebec7', 'round8secretRomeo8', 'round8secretSierra9', 'round8secretTango2',
+    'round8secretUniform3', 'round8secretVictor4', 'round8secretWhiskey5', 'round8secretXray6',
+    'round8secretYankee7', 'round8secretZulu8', 'round8secretAlpha9', 'round8secretBravo0',
+    'round8secretCharlie1', 'round8secretDelta2', 'round8secretEcho3'
+  ];
+  for (const [input, expected] of exactCases) {
+    const redacted = memory.redactHistorySecrets(input);
+    assert.strictEqual(redacted, expected, `exact well-formed redaction for: ${input}`);
+    assert.strictEqual(memory.redactHistorySecrets(redacted), redacted, `redaction is idempotent for: ${input}`);
+    for (const secret of secrets) {
+      assert.ok(!redacted.includes(secret), `raw secret never surfaces for: ${input}`);
+    }
+    let inputParses = true;
+    try { JSON.parse(input); } catch (e) { inputParses = false; }
+    if (inputParses) {
+      assert.doesNotThrow(() => JSON.parse(redacted), `JSON-encoded output stays parseable for: ${input}`);
+    }
+  }
+  assert.strictEqual(JSON.parse(memory.redactHistorySecrets(exactCases[10][0])).note, 'api  key: [redacted]');
+  assert.strictEqual(JSON.parse(memory.redactHistorySecrets(exactCases[11][0])).note, 'api \t key: [redacted]');
+
+  // Integration: the same shapes inside a history artifact never surface
+  // raw in returned hints.
+  fs.writeFileSync(path.join(root, RUN_DIR_REL, 'legacy-secret-shapes-round8.md'), [
+    `legacy secret shapes round8 marker-willow-8 for ${SPEC_SLUG}`,
+    ...exactCases.map(([input]) => input),
+    ''
+  ].join('\n'), 'utf8');
+  const result = memory.queryMemory(root, 'marker-willow-8', { backend: 'history' });
+  const hit = assertHistoryHint(result, { pathSuffix: 'legacy-secret-shapes-round8.md', contains: 'marker-willow-8' });
+  const serialized = JSON.stringify(hit);
+  for (const secret of secrets) {
+    assert.ok(!serialized.includes(secret), 'raw round-8 secret shape never surfaces in history hints');
+  }
+  assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
+});
+
 test('00136 CR-005 regression: a consulted backend capped out by the limit reports 0 hints, not consult-skipped', (t) => {
   const root = setupRoot({ constitutionEnabled: true, withConstitution: true });
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
