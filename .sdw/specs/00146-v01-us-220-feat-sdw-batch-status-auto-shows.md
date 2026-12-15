@@ -7,7 +7,7 @@ sourceIssue: 220
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/220
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
 # Specification — feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging)
