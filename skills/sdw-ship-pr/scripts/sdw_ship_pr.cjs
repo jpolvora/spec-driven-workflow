@@ -2059,6 +2059,9 @@ async function runShipPr(options = {}, customExecutor = null) {
         };
         const confirmConverged = async () => {
           await waitForConfirmationSettle();
+          if (rollupFailure) {
+            return { confirmedStatus: null, confirmedThreads: await provider.listReviewThreads(prResult.number), converged: false };
+          }
           const confirmedStatus = await provider.checkPrStatus(prResult.number);
           noteRollupSnapshot(confirmedStatus);
           const confirmedThreads = await provider.listReviewThreads(prResult.number);
@@ -2127,6 +2130,8 @@ async function runShipPr(options = {}, customExecutor = null) {
               boundedRollupError(consecutiveMalformedPolls, 0);
               break;
             }
+            await waitForNextRound();
+            continue;
           }
           let reviewThreads = await provider.listReviewThreads(prResult.number);
 
@@ -2400,7 +2405,7 @@ async function runShipPr(options = {}, customExecutor = null) {
             noteRollupSnapshot(updatedStatus);
             const updatedThreads = await provider.listReviewThreads(prResult.number);
             report.reviewConvergence.activeThreads = updatedThreads.activeCount;
-            if (updatedStatus.allPassed && updatedThreads.activeCount === 0) {
+            if (!rollupFailureOf(updatedStatus) && updatedStatus.allPassed && updatedThreads.activeCount === 0) {
               // Same confirmation gate as the primary path (CR-001): this
               // snapshot can also predate a late-associated check.
               const confirmation = await confirmConverged();

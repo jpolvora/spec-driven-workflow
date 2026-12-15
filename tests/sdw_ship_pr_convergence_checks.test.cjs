@@ -429,3 +429,44 @@ test('00137 AC2/AC5/AC3: a bucket-missing rollup on every poll terminates the wa
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// 00137 review regression: a malformed round snapshot that is still below the
+// bounded-poll cap must gate the round (wait and retry) instead of falling
+// through to the failing-checks fixer on broken data. The snapshot mixes a
+// bucket-missing row with a fail row; the marker reviewFixCommand must never
+// be invoked, and the wait must terminate via the bounded rollup error.
+test('00137 review: sub-cap malformed round snapshot never reaches the failing-checks fixer', async () => {
+  const lintPass = { name: 'lint', state: 'pass', bucket: 'pass', link: 'https://github.com/fake-owner/fake-repo/actions/runs/111/job/1' };
+  const malformedWithFail = [
+    { name: 'test', state: '', bucket: '', link: '' },
+    { name: 'lint', state: 'fail', bucket: 'fail', link: 'https://github.com/fake-owner/fake-repo/actions/runs/111/job/1' }
+  ];
+  const { tmpDir, config, calls, fakeExecutor } = setupScriptedChecksWorkspace([
+    [],                  // checks-start: nothing associated yet
+    [lintPass],          // checks-start detects the fast check
+    malformedWithFail    // round snapshots (clamped): malformed + failing
+  ]);
+  try {
+    const startedAt = Date.now();
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 5,
+      pollIntervalMs: 50,
+      checksStartTimeoutMs: 1000,
+      checksStartIntervalMs: 10,
+      reviewFixCommand: 'MARKER_FIXER_COMMAND'
+    }, fakeExecutor);
+    const elapsedMs = Date.now() - startedAt;
+
+    assert.ok(!calls.includes('MARKER_FIXER_COMMAND'), 'The fixer must never run on a malformed rollup snapshot');
+    assert.ok(elapsedMs < 10000, `The bounded malformed wait terminates (elapsed ${elapsedMs}ms)`);
+    assert.strictEqual(report.reviewConvergence.converged, false);
+    assert.strictEqual(report.success, false);
+    assert.match(report.reviewConvergence.rollupError, /Malformed or empty check rollup after \d+ poll attempt\(s\)/, 'The sub-cap malformed polls exhaust a bounded cap');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
