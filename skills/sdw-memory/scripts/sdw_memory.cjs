@@ -378,7 +378,9 @@ function redactHistorySecrets(text) {
   out = out.replace(/("(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)"\s*:\s*")[^"]*(")/gi, '$1[redacted]$2');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
   out = out.replace(/\bAuthorization\s*[:=]\s*[^\s,;"]+/gi, 'Authorization: [redacted]');
-  out = out.replace(/\b(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)\b(\s*[:=]\s*)([^\s,;"`\]]+)/gi, '$1$2[redacted]');
+  out = out.replace(/(["']?[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*["']?\s*[:=]\s*)("[^"]*"|'[^']*')/gi, '$1"[redacted]"');
+  out = out.replace(/(["']?[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\w.-]*["']?\s*[:=]\s*)["']?[^\s,;"'\]]+/gi, '$1[redacted]');
+  out = out.replace(/(\b[a-z][a-z0-9+.-]*:\/\/[^:\s\/@]+:)[^@\s]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
   out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+/g, '[redacted]');
   return out;
@@ -606,13 +608,37 @@ function queryMemory(root, text, options = {}) {
   if (cfg.error) return { error: cfg.error };
   const only = backendOpt === 'auto' || backendOpt === 'all' ? undefined : [backendOpt];
   const c = consultMemory(root, text, { kind: kindOf(options), limit, backends: only });
-  const hints = [...c.traps.hints, ...c.files.hints, ...c.vault.hints, ...((c.constitution && c.constitution.hints) || []), ...((c.history && c.history.hints) || [])].slice(0, limit);
+  // Interleave one hint per backend first (constitution/history ahead of the
+  // older backends) so no backend is starved out by the cap when earlier
+  // backends fill it, then fill remaining slots in the same round-robin
+  // order. Source counts are recomputed from the returned hints so they
+  // always describe what was actually returned.
+  const queues = [
+    ['constitution', [...((c.constitution && c.constitution.hints) || [])]],
+    ['history', [...((c.history && c.history.hints) || [])]],
+    ['traps', [...(c.traps.hints || [])]],
+    ['files', [...(c.files.hints || [])]],
+    ['vault', [...(c.vault.hints || [])]]
+  ];
+  const hints = [];
+  const returned = { constitution: 0, history: 0, traps: 0, files: 0, vault: 0 };
+  let progressed = true;
+  while (hints.length < limit && progressed) {
+    progressed = false;
+    for (const [name, queue] of queues) {
+      if (queue.length > 0 && hints.length < limit) {
+        hints.push(queue.shift());
+        returned[name] += 1;
+        progressed = true;
+      }
+    }
+  }
   const sources = [
-    c.traps.hints.length > 0 ? `memory-traps:${c.traps.hints.length} hints` : 'memory-traps:consult-skipped',
-    c.files.hints.length > 0 ? `memory-files:${c.files.hints.length} hints` : 'memory-files:consult-skipped',
-    c.vault.skipped ? 'spec-memo:consult-skipped' : `spec-memo:${c.vault.hints.length} hints`,
-    !c.constitution || c.constitution.skipped ? 'constitution:consult-skipped' : `constitution:${c.constitution.hints.length} hints`,
-    !c.history || c.history.skipped ? 'history:consult-skipped' : `history:${c.history.hints.length} hints`
+    returned.traps > 0 ? `memory-traps:${returned.traps} hints` : 'memory-traps:consult-skipped',
+    returned.files > 0 ? `memory-files:${returned.files} hints` : 'memory-files:consult-skipped',
+    c.vault.skipped ? 'spec-memo:consult-skipped' : `spec-memo:${returned.vault} hints`,
+    !c.constitution || c.constitution.skipped ? 'constitution:consult-skipped' : `constitution:${returned.constitution} hints`,
+    !c.history || c.history.skipped ? 'history:consult-skipped' : `history:${returned.history} hints`
   ];
   return { hints, sources };
 }

@@ -148,7 +148,9 @@
     "backends": {
       "wsMemo": true,
       "traps": true,
-      "files": false
+      "files": false,
+      "constitution": true,
+      "history": true
     }
   },
   "harness": {

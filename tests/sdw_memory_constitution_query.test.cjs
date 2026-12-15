@@ -272,3 +272,39 @@ test('00136 AC3: sdw-spec authoring Step 2 consults sdw-memory constitution befo
   assert.ok(doneWhenAt < 0 || consultAt < doneWhenAt,
     'the consult is instructed before the Done-when finalization gate');
 });
+
+test('00136 CR-001 regression: auto query surfaces constitution hints when traps fill the default limit', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  // Enable traps beside constitution; six matching trap rows exceed the
+  // default limit (5), so a traps-first merge would starve constitution.
+  const cfgPath = path.join(root, '.sdw', 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  cfg.memory.backends.traps = true;
+  cfg.memory.backends.history = false;
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+
+  fs.mkdirSync(path.join(root, '.sdw', 'memory'), { recursive: true });
+  const rows = Array.from({ length: 6 }, (_, i) =>
+    `| crowded-trap-${i} | Memory backends degrade frontier ${i} | tests | avoid crowded frontier | do frontier action ${i} | 2026-01-01 |`).join('\n');
+  fs.writeFileSync(path.join(root, '.sdw', 'memory', 'traps.md'),
+    `# Anti-Regression Traps Log\n\n| Slug | Title | Layer | Avoid | Action | Date |\n|---|---|---|---|---|---|\n${rows}\n`, 'utf8');
+
+  const result = memory.queryMemory(root, 'memory backends degrade empty hints', { backend: 'auto' });
+  assert.ok(result && !result.error, `auto query must not error: ${result && result.error}`);
+  assert.ok(result.hints.length <= 5, `default limit still caps the merged hints; got ${result.hints.length}`);
+  assertConstitutionHint(result);
+
+  const trapsReturned = result.hints.filter((h) => h.source === 'traps').length;
+  assert.ok(trapsReturned >= 1, 'traps still surface within the cap alongside constitution');
+  const constitutionReturned = constitutionHints(result).length;
+  assert.ok(
+    result.sources.includes(`constitution:${constitutionReturned} hints`),
+    `constitution source count matches returned hints; got ${JSON.stringify(result.sources)}`
+  );
+  assert.ok(
+    result.sources.includes(`memory-traps:${trapsReturned} hints`),
+    `traps source count matches returned hints; got ${JSON.stringify(result.sources)}`
+  );
+});

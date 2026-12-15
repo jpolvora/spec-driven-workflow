@@ -478,7 +478,7 @@ const DEFAULT_CONFIG = {
     transcripts: []
   },
   memory: {
-    backends: { wsMemo: true, traps: true, files: true }
+    backends: { wsMemo: true, traps: true, files: true, constitution: true, history: true }
   },
   harness: {
     adapter: 'auto',
@@ -915,6 +915,16 @@ const DEFAULT_SCHEMA = {
             "files": {
               "type": "boolean",
               "description": "Search local MEMORY.md and memory/*.md files (read-only).",
+              "default": true
+            },
+            "constitution": {
+              "type": "boolean",
+              "description": "Use the Product Constitution current-state bundle as a read-only sdw-memory backend (also requires constitution.enabled).",
+              "default": true
+            },
+            "history": {
+              "type": "boolean",
+              "description": "Use .sdw/state execution-history artifacts as a read-only sdw-memory backend.",
               "default": true
             }
           },
@@ -1570,7 +1580,7 @@ function validateConfigSchema(config, projectRoot) {
       if (!config.memory.backends || typeof config.memory.backends !== 'object' || Array.isArray(config.memory.backends)) {
         errors.push('Property "memory.backends" must be an object.');
       } else {
-        for (const key of ['wsMemo', 'traps', 'files']) {
+        for (const key of ['wsMemo', 'traps', 'files', 'constitution', 'history']) {
           if (key in config.memory.backends && typeof config.memory.backends[key] !== 'boolean') {
             errors.push(`Property "memory.backends.${key}" must be a boolean.`);
           }

@@ -494,6 +494,16 @@
               "type": "boolean",
               "description": "Search local MEMORY.md and memory/*.md files (read-only).",
               "default": true
+            },
+            "constitution": {
+              "type": "boolean",
+              "description": "Use the Product Constitution current-state bundle as a read-only sdw-memory backend (also requires constitution.enabled).",
+              "default": true
+            },
+            "history": {
+              "type": "boolean",
+              "description": "Use .sdw/state execution-history artifacts as a read-only sdw-memory backend.",
+              "default": true
             }
           },
           "additionalProperties": false

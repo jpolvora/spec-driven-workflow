@@ -296,6 +296,42 @@ test('00136 AC4: history hints redact secrets and never surface the raw values',
   assert.match(serialized, /redacted/i, 'redaction is explicit in the returned hints');
 });
 
+test('00136 CR-002 regression: history redaction covers compound keys, quoted values, and URL userinfo', (t) => {
+  const root = setupRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const unitCases = [
+    ['MY_API_KEY=fakecompoundkeyalpha1', 'fakecompoundkeyalpha1'],
+    ['OPENCODE_API_KEY=fakecompoundkeybravo2', 'fakecompoundkeybravo2'],
+    ['client_secret: fakecompoundsecretcharlie3', 'fakecompoundsecretcharlie3'],
+    ['aws_secret_access_key = fakecompoundsecretdelta4', 'fakecompoundsecretdelta4'],
+    ['password: "fakequotedpasswordecho5"', 'fakequotedpasswordecho5'],
+    [`password: 'fakequotedpasswordfoxtrot6'`, 'fakequotedpasswordfoxtrot6'],
+    ['dial https://svcuser:fakeurlpasswordgold7@example.com/x', 'fakeurlpasswordgold7']
+  ];
+  for (const [text, secret] of unitCases) {
+    const redacted = memory.redactHistorySecrets(text);
+    assert.ok(!redacted.includes(secret), `secret value is redacted from: ${text}`);
+    assert.match(redacted, /\[redacted\]/, `redaction is explicit for: ${text}`);
+  }
+
+  // Integration: the same shapes inside a history artifact never surface raw
+  // in returned hints.
+  const secrets = unitCases.map(([, secret]) => secret);
+  fs.writeFileSync(path.join(root, RUN_DIR_REL, 'legacy-secret-shapes.md'), [
+    `legacy secret shapes marker-crimson-7 for ${SPEC_SLUG}`,
+    ...unitCases.map(([text]) => text),
+    ''
+  ].join('\n'), 'utf8');
+  const result = memory.queryMemory(root, 'marker-crimson-7', { backend: 'history' });
+  const hit = assertHistoryHint(result, { pathSuffix: 'legacy-secret-shapes.md', contains: 'marker-crimson-7' });
+  const serialized = JSON.stringify(hit);
+  for (const secret of secrets) {
+    assert.ok(!serialized.includes(secret), 'raw secret shape never surfaces in history hints');
+  }
+  assert.match(serialized, /redacted/i, 'history hint shows explicit redaction');
+});
+
 test('00136 AC4: repeated queries and re-indexing identical content produce no duplicate records', (t) => {
   const root = setupRoot();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
