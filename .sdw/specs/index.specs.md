@@ -164,7 +164,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00164 | 00164-us-242-fix-sdw-run-test-selection-dynam | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes | completed | medium | github | 2026-12-15 | PASS | - |
 | 00165 | 00165-us-243-fix-sdw-config-publish-retro-can | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | completed | medium | github | 2026-12-15 | PASS | - |
 | 00166 | 00166-us-246-spec-template-full-title-on-top | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent | pending | medium | github | 2026-12-15 | PASS | - |
-| 00167 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity | pending | medium | github | 2026-12-15 | PASS | - |
+| 00167 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity | completed | medium | github | 2026-12-15 | PASS | - |
 | 00168 | 00168-us-251-feat-sdw-run-pre-flight-stalenes | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) | pending | medium | github | 2026-12-15 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)

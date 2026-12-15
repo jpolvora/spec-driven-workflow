@@ -5417,6 +5417,95 @@ function cmdReviewSubmit(options) {
   return 0;
 }
 
+// Spec 00167 AC2: a review-fix delta touching skills, templates, or docs
+// island inputs is shared by definition, so verification widens to the full
+// suite instead of an affected selection.
+function isReviewFixSharedDeltaFile(file) {
+  const rel = normalizeRel(file);
+  if (!rel) return false;
+  if (rel.startsWith('skills/') || rel.startsWith('.agents/skills/')) return true;
+  if (rel.startsWith('templates/') || rel.includes('/templates/')) return true;
+  if (rel === 'scripts/build-site.cjs' || rel.startsWith('docs/')) return true;
+  return false;
+}
+
+function runReviewFixVerification(targetRoot, config, options, state, modifiedFiles) {
+  const verificationConfig = (config && config.verification && typeof config.verification === 'object') ? config.verification : {};
+  const enableTestingFeatures = config && config.enableTestingFeatures !== undefined
+    ? Boolean(config.enableTestingFeatures)
+    : false;
+  if (!enableTestingFeatures) {
+    console.log('[sdw-run review fix-finish] Verification skipped (enableTestingFeatures: false).');
+    return true;
+  }
+  const testCommand = typeof verificationConfig.testCommand === 'string' && verificationConfig.testCommand.trim().length > 0
+    ? verificationConfig.testCommand
+    : 'npm test';
+  const gateTimeoutMs = Number(verificationConfig.timeoutMs) > 0 ? Number(verificationConfig.timeoutMs) : 600000;
+  const wide = (modifiedFiles || []).some(isReviewFixSharedDeltaFile);
+  const recordedFullTests = recordedVerificationOf(state).fullTests;
+  const effectiveScope = (options && options.fullTests) || recordedFullTests || wide
+    ? 'full'
+    : resolveVerificationTestScope(verificationConfig);
+  let command = testCommand;
+  let fallbackReason = null;
+  if (effectiveScope === 'full') {
+    fallbackReason = wide && !((options && options.fullTests) || recordedFullTests) ? 'shared-delta' : 'full-mode';
+  } else {
+    const affectedTestCommand = typeof verificationConfig.affectedTestCommand === 'string' && verificationConfig.affectedTestCommand.trim().length > 0
+      ? verificationConfig.affectedTestCommand
+      : null;
+    if (!affectedTestCommand) {
+      fallbackReason = 'no-affected-command';
+    } else {
+      try {
+        const selection = testSelection.selectAffectedTests({
+          root: targetRoot,
+          changed: modifiedFiles,
+          testPatterns: config.implementation && config.implementation.testPatterns,
+          maxImportDepth: 1
+        });
+        const selected = Array.isArray(selection.selected) ? selection.selected : [];
+        // A known selected subset runs the affected command even when the
+        // selector reports it as too broad to shorten (selection-too-broad):
+        // AC2 requires shared-delta widening only, and a narrow delta's
+        // selected tests are exactly the affected selection. Empty
+        // selections and selector errors still fail closed to the full suite.
+        if (selected.length > 0 && selection.fallbackReason !== 'shared-delta' && selection.fallbackReason !== 'selector-error') {
+          const filesArg = selected.map((s) => quotePath(s.file)).join(' ');
+          // Script-file commands place the first positional at argv[2], but
+          // `node -e` templates place it at argv[1]. Insert one placeholder
+          // slot for eval templates so {files} arguments keep the standard
+          // argv.slice(2) position; non-eval templates (e.g. `node --test`)
+          // are substituted unchanged.
+          const evalTemplate = /\bnode\b[^|&;]*\s--?(?:e|eval)\s/.test(affectedTestCommand);
+          command = affectedTestCommand.replace(/\{files\}/g, evalTemplate ? `sdw-affected-files ${filesArg}` : filesArg);
+        } else {
+          fallbackReason = selection.mode === 'affected' ? 'empty-selection' : (selection.fallbackReason || 'selector-error');
+        }
+      } catch (e) {
+        fallbackReason = 'selector-error';
+      }
+    }
+  }
+  if (fallbackReason) {
+    console.log(`[sdw-run review fix-finish] Verification scope fallback: ${fallbackReason}; running full test command.`);
+  }
+  console.log(`[sdw-run review fix-finish] Executing verification (scope: ${effectiveScope === 'full' || fallbackReason ? 'full' : 'affected'}): "${command}"...`);
+  try {
+    execSync(command, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
+    console.log('[sdw-run review fix-finish] Verification passed.');
+    return true;
+  } catch (err) {
+    const stdout = err && err.stdout ? String(err.stdout) : '';
+    const stderr = err && err.stderr ? String(err.stderr) : '';
+    if (stdout.trim()) console.error(stdout.trim());
+    if (stderr.trim()) console.error(stderr.trim());
+    console.error(`[sdw-run review fix-finish] Verification failed (exit code ${err && err.status ? err.status : 1}): "${command}". Failing test output above; refusing to commit.`);
+    return false;
+  }
+}
+
 function cmdReviewFixFinish(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   let state = null;
@@ -5464,6 +5553,35 @@ function cmdReviewFixFinish(options) {
   const fixerEnvelope = priorOutput.fixerEnvelope || {};
   const targetFiles = fixerEnvelope.targetFiles || [];
 
+  // Spec 00167 AC1: evidence must be bound to the active run and round.
+  // Legacy evidence without runId/iteration is refused and must be regenerated.
+  const bindingRound = codeReviewState.round || 1;
+  if (String(evidence.runId ?? '') !== String(state.runId ?? '')) {
+    console.error(`Error: Fix evidence is not bound to the current run: runId mismatch (evidence runId "${evidence.runId ?? ''}" !== state runId "${state.runId}"); refusing to commit.`);
+    return 1;
+  }
+  if (evidence.iteration === undefined || evidence.iteration === null || Number(evidence.iteration) !== Number(bindingRound)) {
+    console.error(`Error: Fix evidence is not bound to the current round: iteration mismatch (evidence iteration "${evidence.iteration ?? ''}" !== current round "${bindingRound}"); refusing to commit.`);
+    return 1;
+  }
+  const roundFindingIds = new Set();
+  const collectFindingIds = (list) => {
+    if (!Array.isArray(list)) return;
+    for (const finding of list) {
+      const id = typeof finding === 'string' ? finding : (finding && finding.id);
+      if (id) roundFindingIds.add(String(id));
+    }
+  };
+  // Production review-submit stores current-round findings at
+  // priorOutput.findings (spread validation.data); fixtures may nest them
+  // under codeReview.findings. Historical rounds are not consulted.
+  collectFindingIds(priorOutput.findings);
+  collectFindingIds(codeReviewState.findings);
+  if (!Array.isArray(evidence.findingsFixed) || evidence.findingsFixed.some((id) => !roundFindingIds.has(String(id)))) {
+    console.error(`Error: Fix evidence findingsFixed is not a subset of the current round findings (${[...roundFindingIds].join(', ') || 'none'}); refusing to commit.`);
+    return 1;
+  }
+
   let modifiedFiles = Array.isArray(evidence.modifiedFiles) && evidence.modifiedFiles.length > 0
     ? evidence.modifiedFiles
     : getStatusFiles(targetRoot);
@@ -5487,17 +5605,54 @@ function cmdReviewFixFinish(options) {
     }
   }
 
+  // Spec 00167 AC1/AC2: fix-finish executes the configured verification
+  // itself before committing; a red suite (or a selector failure widening
+  // to full and going red) refuses the commit and leaves the round retryable.
+  if (!runReviewFixVerification(targetRoot, config, options, state, modifiedFiles)) {
+    return 1;
+  }
+
   const currentRound = codeReviewState.round || 1;
   const commitMsg = reviewEvaluator.formatFixCommitMessage(state.specSlug, currentRound);
+  // Spec 00167 AC5: capture the stageAndCommitOnly result and advance the
+  // round only after a commit that actually contains at least one listed
+  // modified file (the 00152 incident advanced with no commit at all).
+  // Membership is checked against the recorded commit, not the working
+  // tree or stageAndCommitOnly's stageable list (which includes unchanged
+  // listed files that git did not stage).
+  let commitResult = { committed: false, commitSha: null, files: [] };
   if (modifiedFiles.length > 0) {
     try {
-      stageAndCommitOnly(targetRoot, modifiedFiles, commitMsg);
-      console.log(`[sdw-run review fix-finish] Recorded fix commit: "${commitMsg}"`);
+      commitResult = stageAndCommitOnly(targetRoot, modifiedFiles, commitMsg) || commitResult;
     } catch (err) {
       console.error(`Error committing fix modifications: ${err.message}`);
       return 1;
     }
   }
+  if (!commitResult.committed) {
+    console.error(`Error: Refusing to advance the review round: no fix commit was created containing any listed modified file (modifiedFiles: ${modifiedFiles.map(normalizeRel).join(', ') || 'none'}). The listed files may be unchanged; leave the working tree intact and retry after changing a listed file.`);
+    return 1;
+  }
+  let committedFiles = [];
+  if (commitResult.commitSha && /^[0-9a-f]+$/i.test(String(commitResult.commitSha))) {
+    try {
+      committedFiles = execSync(`git show --pretty=format: --name-only ${commitResult.commitSha}`, { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+    } catch (e) {
+      committedFiles = [];
+    }
+  }
+  if (committedFiles.length === 0) {
+    committedFiles = Array.isArray(commitResult.files) ? commitResult.files : [];
+  }
+  const listedFiles = new Set(modifiedFiles.map((f) => normalizeRel(f)));
+  if (!committedFiles.some((f) => listedFiles.has(normalizeRel(f)))) {
+    console.error(`Error: Refusing to advance the review round: the recorded fix commit contains none of the listed modified files (modifiedFiles: ${[...listedFiles].join(', ') || 'none'}).`);
+    return 1;
+  }
+  console.log(`[sdw-run review fix-finish] Recorded fix commit: "${commitMsg}"`);
 
   const nextRound = currentRound + 1;
   codeReviewState.round = nextRound;

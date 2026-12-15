@@ -105,7 +105,7 @@
 - **Simplicity First (YAGNI):** Enforces writing minimum code required to satisfy ACs. Explicitly rejects speculative abstractions, complex class registries, and unused helper modules.
 - **Surgical Diff Hygiene:** Restricts modifications strictly to files and lines required by the current task, prohibiting adjacent reformatting or unnecessary refactoring.
 - **Empirical Goal-Driven Verification:** Directs multi-step tasks to define clear, verifiable success criteria and tests before declaring completion.
-- **Deterministic Compliance Doctor (`doctor`):** Audits installed skills for context line budgets (≤ 120 lines) and requires every skill except `sdw-rules` to reference it.
+- **Deterministic Compliance Doctor (`doctor`):** Audits installed skills for context line budgets (≤ 120 lines), requires every skill except `sdw-rules` to reference it, and rejects root harness document tokens (`AGENTS.md`, `README.md`, `GLOSSARY.md`, `FEATURES.md`) in `skills/*/SKILL.md` (product-skill purity).
 - **Specification Scope Auditor (`audit-spec`):** Scans specifications for speculative scope creep markers, composite ACs, or missing Out of Scope boundaries.
 - **Anti-Regression Trap Log (`log-trap`):** Records verified friction and overengineering lessons through `sdw-memory` (vault first, local trap table as fallback) at project scope to prevent repeating mistakes.
 

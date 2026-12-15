@@ -7,10 +7,9 @@ sourceIssue: 247
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/247
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity
 
 ## Part 1 — For humans

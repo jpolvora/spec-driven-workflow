@@ -243,3 +243,133 @@ test('Product guarantees: zero dependencies, Node.js 22, and harness agnosticism
   assert.match(guarantees, /Node\.js 22/i);
   assert.match(guarantees, /Harness & agent agnostic/i);
 });
+
+// --- Spec 00167 AC3: sdw-rules doctor product-skill purity scan ---
+// The existing purity test at tests/sdw_rules.test.cjs:74 bans root harness
+// document tokens in every skills/*/SKILL.md. Doctor is the second enforcement
+// point: it must report a VIOLATION (doctor fails) naming the skill file and
+// the 1-based line when any skill carries such a token. Fixtures below are
+// minimal skills trees that pass every existing doctor check (banner,
+// sdw-rules reference, line budget) so only the new purity scan can fail them.
+
+const HARNESS_TOKEN_RE = /\b(AGENTS|README|GLOSSARY|FEATURES)\.md\b/i;
+
+function makeDoctorPurityFixture(root, token, skillName) {
+  const skillDir = path.join(root, 'skills', skillName);
+  fs.mkdirSync(skillDir, { recursive: true });
+  const lines = [
+    '---',
+    `name: ${skillName}`,
+    '---',
+    `# ${skillName}`,
+    `> When this skill is loaded, output "${skillName} loaded."`,
+    'This skill references sdw-rules for its behavior.',
+    `Do not name the consumer ${token} file in product skill prose.`,
+    ''
+  ];
+  fs.writeFileSync(path.join(skillDir, 'SKILL.md'), lines.join('\n'), 'utf8');
+  return { tokenLine: lines.findIndex((line) => HARNESS_TOKEN_RE.test(line)) + 1 };
+}
+
+function doctorPurityViolations(result) {
+  return (result && Array.isArray(result.violations) ? result.violations : []).filter((v) =>
+    /harness/i.test(String((v && v.rule) || '')) || HARNESS_TOKEN_RE.test(String((v && v.message) || ''))
+  );
+}
+
+function doctorNamedLine(violation) {
+  if (violation && violation.line !== undefined && violation.line !== null) return Number(violation.line);
+  const match = String((violation && violation.message) || '').match(/\bline\s+(\d+)\b/i);
+  return match ? Number(match[1]) : NaN;
+}
+
+test('00167 AC3: doctor reports one violation naming skill file and line for AGENTS.md', (t) => {
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sdw-167-doctor-purity-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const skillName = 'purity-fixture';
+  const { tokenLine } = makeDoctorPurityFixture(root, 'AGENTS.md', skillName);
+  assert.ok(tokenLine > 0, 'fixture must place AGENTS.md at a known line');
+
+  const result = sdwRules.cmdDoctor({ root });
+  assert.equal(result.passed, false, 'doctor must fail (violation, not warning) when a skill names AGENTS.md');
+  const purity = doctorPurityViolations(result);
+  assert.equal(purity.length, 1, 'doctor must report exactly one purity violation for the one token occurrence');
+  const violation = purity[0];
+  assert.equal(violation.skill, skillName, 'violation must name the offending skill file');
+  assert.match(String(violation.rule), /harness/i, 'violation must carry a harness-reference rule id such as harness_document_reference');
+  assert.equal(doctorNamedLine(violation), tokenLine, 'violation must name the 1-based line of the token');
+});
+
+test('00167 AC3: doctor purity scan flags each of AGENTS.md, README.md, GLOSSARY.md, FEATURES.md at its line', (t) => {
+  for (const token of ['AGENTS.md', 'README.md', 'GLOSSARY.md', 'FEATURES.md']) {
+    const root = fs.mkdtempSync(path.join(require('os').tmpdir(), `sdw-167-doctor-${token.slice(0, 3)}-`));
+    try {
+      const skillName = 'purity-fixture';
+      const { tokenLine } = makeDoctorPurityFixture(root, token, skillName);
+      const result = sdwRules.cmdDoctor({ root });
+      assert.equal(result.passed, false, `doctor must fail for ${token}`);
+      const purity = doctorPurityViolations(result);
+      assert.equal(purity.length, 1, `doctor must report one purity violation for ${token}`);
+      assert.equal(purity[0].skill, skillName, `violation for ${token} must name the skill file`);
+      assert.equal(doctorNamedLine(purity[0]), tokenLine, `violation for ${token} must name its 1-based line`);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('00167 AC3: doctor purity expression mirrors the named producer purity test in tests/sdw_rules.test.cjs', (t) => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const producerSource = fs.readFileSync(path.join(repoRoot, 'tests', 'sdw_rules.test.cjs'), 'utf8');
+  assert.match(
+    producerSource,
+    /AGENTS\|README\|GLOSSARY\|FEATURES/,
+    'the named producer (tests/sdw_rules.test.cjs purity test) must carry the root harness token list'
+  );
+  assert.match(producerSource, /\\\.md\\b/i, 'the named producer must carry the .md word-boundary expression');
+
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sdw-167-doctor-mirror-'));
+  try {
+    const { tokenLine } = makeDoctorPurityFixture(root, 'GLOSSARY.md', 'purity-fixture');
+    const content = fs.readFileSync(path.join(root, 'skills', 'purity-fixture', 'SKILL.md'), 'utf8');
+    assert.match(content, HARNESS_TOKEN_RE, 'the producer expression must match the fixture token');
+    const result = sdwRules.cmdDoctor({ root });
+    assert.equal(result.passed, false, 'doctor must agree with the named producer that the token is a violation');
+    assert.equal(doctorNamedLine(doctorPurityViolations(result)[0]), tokenLine, 'both enforcement points must name the same line');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00167 AC3: doctor reports no purity violation on a clean skill tree', (t) => {
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sdw-167-doctor-clean-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const skillName = 'clean-fixture';
+  const skillDir = path.join(root, 'skills', skillName);
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(path.join(skillDir, 'SKILL.md'), [
+    '---',
+    `name: ${skillName}`,
+    '---',
+    `# ${skillName}`,
+    `> When this skill is loaded, output "${skillName} loaded."`,
+    'This skill references sdw-rules and describes the consumer agent-instructions file generically.',
+    ''
+  ].join('\n'), 'utf8');
+
+  const result = sdwRules.cmdDoctor({ root });
+  assert.equal(result.passed, true, 'doctor must pass a clean fixture');
+  assert.deepEqual(doctorPurityViolations(result), [], 'exact fallback: no purity violations on a clean skill tree');
+});
+
+test('00167 AC3: doctor keeps unavailable-root behavior when skills/ does not resolve', (t) => {
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sdw-167-doctor-noroot-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const result = sdwRules.cmdDoctor({ root });
+  assert.equal(result.passed, false, 'with no skills root doctor keeps its existing unavailable-root failure');
+  assert.ok(
+    (result.violations || []).some((v) => v && v.rule === 'dir_exists'),
+    'unavailable root keeps the dir_exists violation, never a purity violation'
+  );
+  assert.deepEqual(doctorPurityViolations(result), [], 'no purity violation is reported when there is no skills tree to scan');
+});
