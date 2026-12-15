@@ -1453,3 +1453,188 @@ test('00148 AC9: repeated init attempts without --force each refuse a legacy SDW
     assert.deepEqual(snapshotTree(root), before, `attempt ${attempt + 1}: the tree stays byte-identical`);
   }
 });
+
+// ---------- Spec 00148 AC10-AC12: force overwrite reporting, re-run preservation, write containment ----------
+// AC10 and AC11 drive skills/sdw-project/scripts/sdw_project.cjs `init` as a
+// black box. AC12 asserts write containment both statically (atomic temp-file
+// plus rename, standard-library-only imports, zero network/LLM surface) and
+// behaviorally (a specsDir that escapes the project root must produce no write
+// outside it). Producer/consumer anchors outside this spec's own files:
+// sdw-config init (sole producer of the .sdw/ scaffold init overwrites under
+// --force) and sdw-project check (consumer that must still pass after a re-run).
+
+// A fully scaffolded sdw-project (constitution.enabled true) with user-edited
+// PROJECT.PRD.md and AGENTS.md, ready for force or re-run scenarios.
+function scaffoldWithUserEdits(t, label) {
+  const root = makeRoot(t, label);
+  readInitJson(runInit(root, ['--json']));
+  const prdPath = path.join(root, 'PROJECT.PRD.md');
+  const agentsPath = path.join(root, 'AGENTS.md');
+  const prdEdit = '# User-approved PRD edit\n\nMaintainer prose; do not overwrite without --force.\n';
+  const agentsEdit = '# User-edited AGENTS\n\nLocal autoload rules; do not overwrite without --force.\n';
+  fs.writeFileSync(prdPath, prdEdit, 'utf8');
+  fs.writeFileSync(agentsPath, agentsEdit, 'utf8');
+  return { root, prdPath, agentsPath, prdEdit, agentsEdit };
+}
+
+test('00148 AC10: --force over an sdw-config scaffold reports overwrite semantics in --json and replaces user files', (t) => {
+  const root = makeRoot(t, '148-ac10-json');
+  // Named producer anchor: sdw-config init owns the scaffold init overwrites.
+  const base = spawnSync(process.execPath, [CONFIG_SCRIPT, 'init', '--root', root], { encoding: 'utf8' });
+  assert.equal(base.status, 0, `sdw-config init baseline must succeed: ${output(base)}`);
+  const marker = 'USER-EDITED-PRD-MARKER-AC10\n';
+  fs.writeFileSync(path.join(root, 'PROJECT.PRD.md'), marker, 'utf8');
+  fs.writeFileSync(path.join(root, 'AGENTS.md'), marker, 'utf8');
+
+  const report = readInitJson(runInit(root, ['--force', '--json']));
+  for (const relName of ['PROJECT.PRD.md', 'AGENTS.md', '.sdw/config.json']) {
+    assert.ok(
+      report.overwritten.includes(relName),
+      `--json reports ${relName} as overwritten: ${JSON.stringify(report.overwritten)}`
+    );
+    assert.ok(
+      report.written.includes(relName),
+      `--json written names the overwritten ${relName}: ${JSON.stringify(report.written)}`
+    );
+  }
+  assert.notEqual(fs.readFileSync(path.join(root, 'PROJECT.PRD.md'), 'utf8'), marker, '--force replaced the user-edited PRD');
+  assert.notEqual(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), marker, '--force replaced the user-edited AGENTS.md');
+});
+
+test('00148 AC10: non-JSON --force output names overwritten files while a no-force re-run skips and preserves edits', (t) => {
+  const { root, prdPath, agentsPath, prdEdit, agentsEdit } = scaffoldWithUserEdits(t, '148-ac10-contrast');
+
+  const skip = runInit(root); // no --force
+  assert.equal(skip.status, 0, `no-force re-run must exit 0: ${output(skip)}`);
+  assert.match(output(skip), /^skipped: PROJECT\.PRD\.md$/m, 'no-force re-run records the skip in plain output');
+  assert.match(output(skip), /^skipped: AGENTS\.md$/m, 'no-force re-run records the AGENTS.md skip');
+  assert.equal(fs.readFileSync(prdPath, 'utf8'), prdEdit, 'no-force re-run preserves the user-edited PRD');
+  assert.equal(fs.readFileSync(agentsPath, 'utf8'), agentsEdit, 'no-force re-run preserves the user-edited AGENTS.md');
+
+  const forced = runInit(root, ['--force']);
+  assert.equal(forced.status, 0, `--force re-run must exit 0: ${output(forced)}`);
+  assert.match(output(forced), /^overwritten: PROJECT\.PRD\.md$/m, '--force records the explicit PRD overwrite in plain output');
+  assert.match(output(forced), /^overwritten: AGENTS\.md$/m, '--force records the explicit AGENTS.md overwrite in plain output');
+  assert.notEqual(fs.readFileSync(prdPath, 'utf8'), prdEdit, '--force replaced the previously preserved PRD');
+  assert.notEqual(fs.readFileSync(agentsPath, 'utf8'), agentsEdit, '--force replaced the previously preserved AGENTS.md');
+});
+
+test('00148 AC11: repeated re-runs without --force keep user-edited PRD and AGENTS.md byte-identical', (t) => {
+  const { root, prdPath, agentsPath, prdEdit, agentsEdit } = scaffoldWithUserEdits(t, '148-ac11-repeat');
+  const ideas = [INIT_IDEA, 'a different dashboard idea', 'yet another idea'];
+  for (let attempt = 0; attempt < ideas.length; attempt += 1) {
+    const proc = spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', ideas[attempt], '--root', root, '--json'], {
+      cwd: root,
+      encoding: 'utf8'
+    });
+    assert.equal(proc.status, 0, `attempt ${attempt + 1}: re-run exits 0: ${output(proc)}`);
+    const report = JSON.parse(proc.stdout);
+    assert.ok(report.skipped.includes('PROJECT.PRD.md'), `attempt ${attempt + 1}: PRD is reported skipped`);
+    assert.ok(report.skipped.includes('AGENTS.md'), `attempt ${attempt + 1}: AGENTS.md is reported skipped`);
+    assert.equal(fs.readFileSync(prdPath, 'utf8'), prdEdit, `attempt ${attempt + 1}: a distinct idea never overwrites the PRD`);
+    assert.equal(fs.readFileSync(agentsPath, 'utf8'), agentsEdit, `attempt ${attempt + 1}: AGENTS.md stays byte-identical`);
+  }
+});
+
+test('00148 AC11: re-run stays idempotent with one registry and no duplicate specs, and sdw-project check still passes', (t) => {
+  const { root } = scaffoldWithUserEdits(t, '148-ac11-idempotent');
+  const config = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  const specsDir = path.resolve(root, String(config.specsDir).replace(/\{projectRoot\}\/?/g, ''));
+  const registryPath = path.join(specsDir, 'index.specs.md');
+  const registryBefore = fs.readFileSync(registryPath, 'utf8');
+  const before = snapshotTree(root);
+
+  readInitJson(runInit(root, ['--json']));
+  readInitJson(runInit(root, ['--json']));
+
+  assert.deepEqual(snapshotTree(root), before, 'a re-run leaves the whole tree byte-identical');
+  assert.equal(fs.readFileSync(registryPath, 'utf8'), registryBefore, 'the specs registry is not duplicated or rewritten');
+  assert.equal(fs.existsSync(path.join(specsDir, 'index.specs.md')), true, 'exactly one registry remains');
+  const specFiles = fs.readdirSync(specsDir).filter((name) => /^\d{5}-.*\.md$/.test(name));
+  assert.deepEqual(specFiles, [], 're-runs never append first-spec files (exact fallback [])');
+  // Named consumer anchor: the preserved skeleton must still satisfy sdw-project check.
+  const check = runProject(root, 'check');
+  assert.equal(check.status, 0, `sdw-project check must pass after a preserved re-run: ${output(check)}`);
+});
+
+test('00148 AC11: a failed init after success writes nothing, and a legacy PRD without a marker survives re-runs', (t) => {
+  const { root, prdPath, agentsPath, prdEdit, agentsEdit } = scaffoldWithUserEdits(t, '148-ac11-after-success');
+  const before = snapshotTree(root);
+
+  // Failure-after-success: a rejected invocation (missing idea) writes nothing.
+  const bad = spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', '--root', root], {
+    cwd: root,
+    encoding: 'utf8'
+  });
+  assert.notEqual(bad.status, 0, 'a missing idea is rejected non-zero');
+  assert.match(output(bad), /Usage:.*init "<idea>"/, 'the rejection prints the init usage message');
+  assert.deepEqual(snapshotTree(root), before, 'the failed invocation leaves the successful scaffold byte-identical');
+  assert.equal(fs.readFileSync(prdPath, 'utf8'), prdEdit, 'the PRD edit survives the failed invocation');
+  assert.equal(fs.readFileSync(agentsPath, 'utf8'), agentsEdit, 'the AGENTS.md edit survives the failed invocation');
+
+  // Legacy record predating any stub marker is read-only input on re-run.
+  const legacyPrd = '# Approved PRD (legacy, no stub marker)\n\n## Goal\n\nUser prose already approved.\n';
+  fs.writeFileSync(prdPath, legacyPrd, 'utf8');
+  readInitJson(runInit(root, ['--json']));
+  assert.equal(fs.readFileSync(prdPath, 'utf8'), legacyPrd, 'a legacy PRD without a stub marker survives a re-run intact');
+});
+
+test('00148 AC12: init writes atomically with standard-library-only code and no network or LLM surface', () => {
+  const scriptSource = fs.readFileSync(PROJECT_SCRIPT, 'utf8');
+  const required = [...scriptSource.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
+  assert.deepEqual(
+    [...new Set(required)].sort(),
+    ['child_process', 'crypto', 'fs', 'path'],
+    `init's script requires only Node.js builtins: ${required.join(', ')}`
+  );
+  assert.equal(/fetch\s*\(/.test(scriptSource), false, 'no fetch() call (exact fallback false)');
+  assert.equal(/https?:\/\//.test(scriptSource), false, 'no http(s) URL (exact fallback false)');
+  assert.equal(/require\(\s*['"](net|tls|dgram|dns|http2|ws|websocket)['"]\s*\)/.test(scriptSource), false, 'no socket module (exact fallback false)');
+  assert.equal(/openai|anthropic|claude|gpt-|llm[_-]?api|api[_-]?key|bearer/i.test(scriptSource), false, 'no LLM/API surface (exact fallback false)');
+  assert.match(scriptSource, /\.tmp-\$\{process\.pid\}/, 'atomic writes use a pid-scoped temp file');
+  assert.match(scriptSource, /renameSync\(\s*tempPath\s*,\s*filePath\s*\)/, 'the temp file is renamed into place atomically');
+});
+
+test('00148 AC12: a completed init leaves no half-written temp files', (t) => {
+  const root = makeRoot(t, '148-ac12-atomic');
+  readInitJson(runInit(root, ['--json']));
+  const temps = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.tmp-/.test(entry.name)) temps.push(path.relative(root, full));
+    }
+  };
+  walk(root);
+  assert.deepEqual(temps, [], 'atomic writes leave no temp files behind (exact fallback [])');
+});
+
+test('00148 AC12: init never writes outside the project root even when specsDir escapes it', (t) => {
+  const root = makeRoot(t, '148-ac12-contained');
+  const escapeName = `escape-specs-${process.pid}-${Date.now()}`;
+  const outsideSpecs = path.resolve(root, '..', escapeName);
+  assert.equal(fs.existsSync(outsideSpecs), false, 'the escape target must not pre-exist');
+  writeJson(path.join(root, '.sdw', 'config.json'), {
+    specsDir: `{projectRoot}/../${escapeName}`,
+    constitution: {
+      enabled: true,
+      file: '{projectRoot}/.sdw/specs/constitution.md',
+      areasDir: '{projectRoot}/.sdw/specs/constitution'
+    }
+  });
+  try {
+    spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', INIT_IDEA, '--root', root], {
+      cwd: root,
+      encoding: 'utf8'
+    });
+    assert.equal(fs.existsSync(outsideSpecs), false, 'init must not create a specs directory outside the project root');
+    assert.equal(
+      fs.existsSync(path.join(outsideSpecs, 'index.specs.md')),
+      false,
+      'init must not write the specs registry outside the project root'
+    );
+  } finally {
+    fs.rmSync(outsideSpecs, { recursive: true, force: true });
+  }
+});
