@@ -58,11 +58,10 @@ artifacts, and named transcripts.
 
 ## Requirements
 
-- `skills/sdw-orch/scripts/sdw_orch.cjs`: completion hook that runs the retrospective and records `state.retro`; the start guard in the `run` path.
+- Tests: `tests/sdw_retro_discovery.test.cjs`.
 - `skills/sdw-retro/scripts/find_session_transcript.cjs` (new).
 - `skills/sdw-retro/references/retro_protocol.md`: transcript provenance in the input section.
 - `skills/sdw-config/references/config_spec.md`, `.sdw/config.json`, `.sdw/config.schema.json`: `retro.enabled` and `retro.transcripts`.
-- Tests: `tests/sdw_retro_discovery.test.cjs`.
 - DeepSeek Harness stores `%DSH_HOME%\sessions\--<project>--\session-<DSH_SESSION_ID>\session.v4.jsonl.zstd`, compressed.
 - Claude Code stores `~/.claude/projects/<slug>/<sessionId>.jsonl`.
 - Codex stores `~/.codex/sessions/<date>/rollout-*.jsonl`.
@@ -127,7 +126,6 @@ artifacts, and named transcripts.
 - AC1: The system shall deliver requirements for remote work item #148: Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change)
 - AC1: The system shall deliver requirements for remote work item #149: Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols
 - AC1: The system shall deliver requirements for remote work item #170: Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs
-- Producers: name every known producer of each touched field, symbol, or state file (including other skills), or state `n/a because...` when none applies.
 - Consumers: name every known consumer of each touched field, symbol, or state file (including other skills), or state `n/a because...` when none applies.
 - Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state `n/a because...`.
 - Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state `n/a because...`.
@@ -139,11 +137,10 @@ artifacts, and named transcripts.
 - AC2: When the current OpenCode session transcript exists under the searched roots, the system shall return found:true with its path, source, sessionId, and score, and shall print no transcript content.
 - AC3: When no transcript matches within the configured bounds, the system shall return found:false with roots, entriesScanned, and elapsedMs, and shall write no files.
 - Producers: host-fact and root discovery in `skills/sdw-retro/scripts/find_session_transcript.cjs` produces the ordered root list; the OpenCode data directory is a producer input added by this change.
-- Consumers: `sdw-retro` Step 2 transcript location and the `sdw-run` automatic retro after delivery consume `found`, `path`, `source`, and `score` only.
+- Known consumers (retro hint): sdw-retro Step 2 transcript location
 - Ordering keys: root preference order (preferred platform roots first, then the rest, sliced to MAX_ROOTS) and candidate score decide ties; no timestamp or mtime selection is introduced.
 - Legacy data: existing captured-mode fallback files (`.sdw/state/retro-session-{runId}.md`) keep working unchanged; the finder stays read-only and writes nothing in either outcome.
 - Invariants touched (retro hint): Transcript discovery must never print transcript content, only paths and scores
-- Known consumers (retro hint): sdw-retro Step 2 transcript location
 - Known consumers (retro hint): sdw-run automatic retro after delivery when retro.enabled is true
 
 ## Architecture & stack

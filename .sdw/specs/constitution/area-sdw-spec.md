@@ -58,7 +58,7 @@ synchronization, status transitions, import, archival, and drift repair.
 - AC9: When the `validate` subcommand is executed, the system shall verify YAML frontmatter, required section hierarchy, EARS pattern conformance for all acceptance criteria, and authoring closure tables.
 - AC10: If any acceptance criterion in a validated specification violates EARS syntax, then the system shall report the offending criterion identifier and exit with a non-zero code.
 - AC11: When the `new` subcommand is executed with free-text input, the system shall reformulate the input into a canonical specification conforming to all required sections and EARS patterns.
-- AC12: When a new specification is generated via the `new` subcommand, the system shall register the specification with status `pending` in `{specsDir}/index.specs.md`.
+- AC20: Where untracked specification files exist in `{specsDir}`, the `sync` subcommand shall register them in `index.specs.md` with status `pending`.
 - AC13: The system shall define a unified SCM provider contract enforcing identical fetch and query operations across GitHub and Azure DevOps integrations.
 - AC14: When the `import` subcommand is executed with a valid provider and item identifier, the system shall retrieve the remote work item using the SCM client contract.
 - AC15: When a remote work item is retrieved via the `import` subcommand, the system shall transform it into a canonical specification with the appropriate source attribute, autoincremented prefix, and EARS acceptance criteria.
@@ -66,7 +66,6 @@ synchronization, status transitions, import, archival, and drift repair.
 - AC17: If an imported work item already has an existing specification in `{specsDir}`, then the system shall reject overwriting the existing specification unless the `--force` flag is provided.
 - AC18: When the `sync` subcommand is executed, the system shall reconcile `{specsDir}/index.specs.md` against specification files on disk and orchestrator run state files.
 - AC19: When a specification has completed orchestrator execution state or delivery commit evidence, the `sync` subcommand shall update the specification status to `completed` in `index.specs.md`.
-- AC20: Where untracked specification files exist in `{specsDir}`, the `sync` subcommand shall register them in `index.specs.md` with status `pending`.
 - AC21: Where a dry-run flag is provided to the `sync` subcommand via `--dry-run`, the system shall preview all proposed status transitions without modifying `index.specs.md`.
 - AC22: If a specification listed in `index.specs.md` is not found on disk, then the `sync` subcommand shall flag the entry as missing without deleting historical audit rows.
 - AC23: When `sdw-orch` initiates execution for a specification, the system shall update or verify the specification status as `pending` in `index.specs.md`.
@@ -98,13 +97,12 @@ synchronization, status transitions, import, archival, and drift repair.
 - AC3: When refine authoring completes for a prepared specification, the system shall pass authoring validation before the registry records a PASS validation status.
 - AC4: When refine authoring is unavailable, the system shall preserve the source checklist verbatim and leave fabricated acceptance criteria absent from the prepared specification.
 - Producers: deterministic preparation in `skills/sdw-spec/scripts/spec_creator.cjs` (fetch, template, frontmatter, index plumbing) and content authoring by the `llmConfig.refine` model dispatched under `sdw-spec` skill instructions. This spec changes the preparation output and the skill instructions; it adds no synthesis heuristics.
-- Consumers: `validate_spec.cjs` EARS patterns gate registration (`PASS` only after authoring validation); the existing grilling workflow is unchanged and still owns refining imported wording for meaning.
+- Known consumers (retro hint): validate_spec.cjs EARS patterns
 - Ordering keys: acceptance criteria keep checklist order; no timestamp, mtime, or sequence-field selection changes.
 - Legacy data: previously imported specs (00127, 00129-00132) are unaffected; the preparation change is forward-only for new imports and new specifications.
 - Multi-attempt and failure-after-success sequences: re-preparation from identical source is deterministic; failure-after-success is n/a because preparation writes a new draft file and records no completion state.
 - Invariants touched (retro hint): Imported acceptance criteria are LLM-authored to the EARS standard and pass authoring validation before the registry records PASS; unvalidated drafts preserve the source checklist verbatim with no fabricated ACs.
 - Known consumers (retro hint): sdw_spec.cjs import and new synthesis paths
-- Known consumers (retro hint): validate_spec.cjs EARS patterns
 - AC1: When import prepares a specification from an issue whose body contains an acceptance criteria section, the prepared file shall contain that list in exactly one canonical location.
 - AC2: When a checklist item begins with an `-eed` base verb such as proceed or succeed, the system shall preserve the item verbatim in the Acceptance sketch and shall emit no ensure-wrapped criterion from it.
 - AC3: If a checklist response head is unlisted or unknown, then the system shall treat it as unknown scaffold content and shall not present absence from a verb lexicon as noun-phrase proof.

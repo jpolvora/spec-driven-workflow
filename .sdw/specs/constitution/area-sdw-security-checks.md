@@ -33,12 +33,10 @@ secrets, credentials, and PII, run before delivery and review-fix commits when e
 
 ## Acceptance criteria
 
-- AC1: The system shall provide a canonical security checks skill at `skills/sdw-security-checks/` following the three-tier progressive disclosure layout.
 - AC2: When the `sdw-security-checks` skill is loaded, the system shall output "sdw-security-checks loaded."
 - AC3: The system shall support an optional `securityChecksEnabled` boolean property in `.sdw/config.json` that defaults to `false`.
 - AC4: If `securityChecksEnabled` holds a non-boolean value, then the system shall fail configuration validation with a non-zero exit code.
 - AC5: While `securityChecksEnabled` is `false`, the system shall skip the pre-commit security gate without interrupting the workflow.
-- AC6: When the orchestrator reaches the delivery commit step while `securityChecksEnabled` is `true`, the system shall run the leak scan before staging or committing.
 - AC7: When the orchestrator creates a review-fix commit while `securityChecksEnabled` is `true`, the system shall run the leak scan before staging or committing.
 - AC8: If the leak scan reports HIGH severity findings, then the system shall block the commit and return a non-zero exit code.
 - AC9: If the leak scanner cannot execute, then the system shall block the commit instead of reporting a clean result.

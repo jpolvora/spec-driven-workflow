@@ -35,7 +35,6 @@ IDE.
 - AC7: Where release or review workflows execute, the system shall defer all workflow definitions to spec 011 (github-actions-integration).
 - AC1: The system shall support a {skillsRoot} token in.sdw/config.json and runtime path resolution that resolves to the active skills installation directory.
 - AC2: When resolving the skills root directory, the system shall inspect explicit CLI or environment overrides, project-local canonical and consumer skills directories, the enclosing directory of the executing script, and the global user directory in strict order.
-- AC3: While executing within a project containing local skills, the system shall resolve cross-skill references to the project-local skills root.
 - AC4: While executing within a project lacking local skills, the system shall resolve cross-skill references to the global user skills root in $HOME/.agents/skills.
 - AC5: When sdw-config init executes in a project under hybrid mode, the system shall generate local.sdw configuration defaults without polluting the global skills directory.
 - AC6: When sdw-config check executes, the system shall validate and report the resolved skills root path and active deployment mode.

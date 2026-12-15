@@ -35,19 +35,15 @@ tracker items close through the delivering pull request.
 ## Requirements
 
 - `none` (default): SCM integration is disabled. Every SCM-dependent operation is skipped or ignored where applicable, and the skip is reported to the user. The workflow proceeds with local-only behavior; no CLI is probed for execution beyond the capability report.
-- `ado`: only the Azure DevOps implementation of the unified SCM contract is used, exclusively through the `az` CLI — importing and fetching issues/user stories (`az boards`) and polling pull request review comments (`az repos`). The `gh` CLI is never invoked.
 - `github`: only the GitHub implementation is used, exclusively through the `gh` CLI — importing and loading specifications from issues and querying pull request results. The `az` CLI is never invoked.
-- `skills/sdw-spec/scripts/spec_creator.cjs` (`importRemoteSpec`, `synthesizeCanonicalSpec`)
-- `skills/sdw-spec/scripts/providers/github.cjs` and `providers/ado.cjs` (normalized item)
+- `skills/sdw-spec/scripts/spec_creator.cjs` `importRemoteSpec` writes `id: String(item.id)` and `source: item.source`, and deduplicates imports by `id`.
+- `skills/sdw-spec/scripts/providers/github.cjs` already returns `url`; `providers/ado.cjs` returns `data.url` or `_links.html.href`, from which organization and project are derivable.
 - `skills/sdw-spec/scripts/validate_spec.cjs` (optional frontmatter keys)
 - `skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs` (`resolveIssueLink`, `ISSUE_CLOSING_KEYWORDS`, `CLOSING_KEYWORD_LINE`, `buildPrBody`, `appendClosingKeyword`, pre-PR gate board)
 - `skills/sdw-spec/references/scm_contract.md` and `skills/sdw-ship-pr/references/ship_protocol.md`
-- `tests/sdw_scm_provider.test.cjs`, `tests/sdw_spec.test.cjs`, `tests/sdw_ship_pr.test.cjs`
-- `skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs` lines 89-97 hold the keyword map and the matcher; lines 112-130 read `id`/`source`; line 186 returns an explicit `--body` unchanged; lines 1155-1156 throw pre-PR gate failures before push.
-- `skills/sdw-spec/scripts/spec_creator.cjs` `importRemoteSpec` writes `id: String(item.id)` and `source: item.source`, and deduplicates imports by `id`.
-- `skills/sdw-spec/scripts/providers/github.cjs` already returns `url`; `providers/ado.cjs` returns `data.url` or `_links.html.href`, from which organization and project are derivable.
-- Vault traps applied: `closing-keyword-needs-default-branch` (a closing reference is inert unless the pull request targets the default branch, so the gate reasons about presence, not merge outcome) and `spec-id-collides-with-issue-number` (`id` must stay the provider item id).
 - `tests/sdw_ship_pr.test.cjs` already covers same-repo `Closes #N`; `tests/sdw_scm_provider.test.cjs` covers normalized provider output.
+- `skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs` lines 89-97 hold the keyword map and the matcher; lines 112-130 read `id`/`source`; line 186 returns an explicit `--body` unchanged; lines 1155-1156 throw pre-PR gate failures before push.
+- Vault traps applied: `closing-keyword-needs-default-branch` (a closing reference is inert unless the pull request targets the default branch, so the gate reasons about presence, not merge outcome) and `spec-id-collides-with-issue-number` (`id` must stay the provider item id).
 
 ## Acceptance criteria
 
@@ -74,13 +70,11 @@ tracker items close through the delivering pull request.
 - AC1: The system shall support the `scmProvider` property in `.sdw/config.json` with allowed values `none`, `ado`, and `github`, defaulting to `none`.
 - AC2: If `scmProvider` holds a value outside the allowed set, then the system shall reject configuration validation with a non-zero exit code.
 - AC3: While `scmProvider` is `none`, the system shall skip SCM-dependent operations and report the skip to the user.
-- AC4: When `scmProvider` is `github`, the system shall route all issue and pull request operations exclusively through the `gh` CLI.
 - AC5: When `scmProvider` is `ado`, the system shall route all work item and pull request operations exclusively through the `az` CLI.
 - AC6: The system shall never invoke an SCM CLI that does not match the configured `scmProvider`.
 - AC7: When `sdw-spec import` executes without an explicit provider argument, the system shall resolve the provider from the `scmProvider` configuration value.
 - AC8: Where an explicit provider argument is supplied to import, the system shall reject values outside the allowed set with a non-zero exit code.
 - AC9: While `scmProvider` is `none`, the system shall reject SCM import operations with an actionable message instructing how to enable a provider.
-- AC10: If the configured provider CLI is not installed, then the system shall report an actionable error and skip the SCM operation.
 - AC11: If the configured provider CLI is not authenticated, then the system shall report an actionable error and skip the SCM operation.
 - AC12: The system shall never install, authenticate, or reconfigure an SCM CLI on behalf of the user.
 - AC13: If the configured provider is unavailable, then the system shall not fall back to another provider.
@@ -93,7 +87,6 @@ tracker items close through the delivering pull request.
 - AC20: When an auxiliary SCM step is skipped due to provider unavailability, the system shall continue the workflow while recording the reason in the run state.
 - AC1: The system shall persist the imported tracker item id in the specification frontmatter `id` field and the provider in the `source` field.
 - AC2: When `sdw-spec import` writes a specification, the system shall render one line naming the provider and item id under `## Notes`.
-- AC3: When `sdw-ship-pr` assembles a pull request body for a specification whose `id` is not null and whose `source` is `github`, the system shall include `Closes #<id>` in the body.
 - AC4: When `sdw-ship-pr` assembles a pull request body for a specification whose `id` is not null and whose `source` is `azure-devops`, the system shall include `Fixes AB#<id>` in the body.
 - AC5: When the specification `id` is null or the `source` is `local`, the system shall omit the closing keyword and every placeholder for it.
 - AC6: When `sdw-ship-pr` reuses an existing open pull request, the system shall ensure the closing keyword appears exactly once in the body.
@@ -105,7 +98,6 @@ tracker items close through the delivering pull request.
 - AC1: When the GitHub provider imports an issue, the system shall persist `sourceRepo` as `<owner>/<repo>` and `sourceIssue` as the item number in the specification frontmatter.
 - AC2: When the Azure DevOps provider imports a work item, the system shall persist `sourceOrg`, `sourceProject`, and `sourceIssue` in the specification frontmatter.
 - AC3: When any provider import succeeds, the system shall persist `sourceUrl` with the item URL returned by the provider.
-- AC4: Where a specification declares `source: github` and `sourceRepo`, the system shall render the closing reference as `Closes <owner>/<repo>#<sourceIssue>`.
 - AC5: If a GitHub specification has no `sourceRepo`, then the system shall fall back to the `Closes #<id>` closing reference.
 - AC6: Where a specification declares `source: azure-devops`, the system shall render the closing reference as `Fixes AB#<sourceIssue>`.
 - AC7: When `--body` supplies the pull request body, the system shall append the resolved closing reference to that body.

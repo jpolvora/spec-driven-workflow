@@ -89,9 +89,8 @@ handoff.
 - AC4: When `--ack-prepare "<note>"` is supplied, the system shall allow shipping despite discovery rows, recording the note with its UTC timestamp as `prepareAck` in the report.
 - AC5: When `prePrDiscovery` is `warn`, the system shall print the discovery rows, record them, and continue the ship.
 - AC6: When `prePrDiscovery` is `off`, the system shall skip the discovery scan and record `prepareDiscovery: "off"` in the report.
-- AC7: When `--run-id` is supplied, the system shall load `.sdw/state/{runId}.state.json` and shall refuse the push and pull request creation unless Step 4 and Step 6 are `completed`.
-- AC8: When `--run-id` is supplied and `scoreMin` is set, the system shall refuse the push and pull request creation when the run score is null or lower than `scoreMin`.
 - AC9: When `--run-id` is supplied and `scmCodeReviewEnabled` is `true`, the system shall refuse the push and pull request creation unless Step 7 is `completed`.
+- AC8: When `--run-id` is supplied and `scoreMin` is set, the system shall refuse the push and pull request creation when the run score is null or lower than `scoreMin`.
 - AC10: If the run state named by `--run-id` is missing or unreadable, then the system shall fail closed with exit code `1` before any push or pull request creation.
 - AC11: The system shall record a `prePrBoard` array in the JSON report with one row per evaluated check, each row carrying `check`, `status` (`pass`, `fail`, or `skipped`), and `evidence`.
 - AC12: When `--json` is not supplied, the system shall print the `prePrBoard` as a Markdown table before executing the push.
@@ -99,7 +98,6 @@ handoff.
 - AC14: The system shall document `prePrDiscovery`, `--ack-prepare`, and the run-state gate in `references/ship_protocol.md` and `SKILL.md`.
 - AC15: The system shall cover the discovery modes, the acknowledgement, the run-state gate, and the board rows with tests.
 - AC1: When `list-threads` prints a thread, the system shall print every comment of that thread with its complete body, preserving the body's line breaks.
-- AC2: The system shall print each comment with its author and its creation timestamp.
 - AC3: When `--json` is supplied, the system shall emit every comment with its complete body, author, and timestamp for each thread.
 - AC4: The system shall not truncate a comment body and shall not reduce a thread to its first comment in either output mode.
 - AC5: When a thread carries no comments, the system shall print a placeholder line for that thread and shall still exit `0`.

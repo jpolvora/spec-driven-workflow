@@ -119,7 +119,6 @@ review, and pull-request shipping.
 - AC11: While executing a batch item, the system shall fence subagent context to the current specification without leaking transcripts from preceding batch items.
 - AC12: While executing a multi-specification batch queue, the system shall run continuously in unattended mode from first to last specification without conversational check-ins or user confirmation between specifications.
 - AC13: While executing a batch queue, the system shall auto-resolve specification decision gaps using recommended defaults.
-- AC1: The system shall support the optional `useWorktrees` boolean property in `.sdw/config.json` that defaults to `false`.
 - AC2: The system shall support the optional `useFeatureBranches` boolean property in `.sdw/config.json` that defaults to `false`.
 - AC3: If `useWorktrees` or `useFeatureBranches` hold non-boolean values, then the system shall fail configuration validation with a non-zero exit code.
 - AC4: The system shall register both properties in `.sdw/config.schema.json` and in the configuration reference documentation.
@@ -133,7 +132,7 @@ review, and pull-request shipping.
 - AC12: When `useWorktrees` is `true` and the plan contains multiple tasks, the system shall create one exclusive git worktree per dispatched task under `.sdw/worktrees/{runId}/`.
 - AC13: When the plan contains a single low-complexity task, the system shall skip worktree creation and record the skip reason in the run state.
 - AC14: The system shall record each worktree path, task branch, and resulting commit sha in the run state.
-- AC12: When a task commit is created in worktree mode, the system shall integrate that commit into the primary working tree via cherry-pick.
+- AC13: When a task commit is integrated via cherry-pick in worktree mode, the system shall remove the task worktree and its task branch.
 - AC16: If worktree integration produces conflicts, then the system shall halt with a non-zero exit code and preserve the conflicted worktree for inspection.
 - AC17: The system shall remove task worktrees with `git worktree remove` only after confirming the worktree is clean and its commit is integrated.
 - AC18: The system shall add `.sdw/worktrees/` to the repository `.gitignore` and document the directory in `.sdw/directory-structure.md`.
@@ -146,7 +145,6 @@ review, and pull-request shipping.
 - AC2: When Step 2 executes, the system shall record a structured refinement output in run state containing resolved decision gaps and a technical blueprint with target files, architectural approach, and verification strategy.
 - AC3: When Step 3 generates DAG tasks, the system shall ingest the technical blueprint from Step 2 to determine target files and task decomposition.
 - AC4: The system shall support `requiredBuild` (boolean, default `false`) and `runAllTests` (boolean, default `false`) properties in `.sdw/config.json`.
-- AC5: Where `requiredBuild` is set to `true`, the system shall execute the configured build command as a mandatory prerequisite in Step 8 before creating the PR or pushing to remote.
 - AC6: Where `runAllTests` is set to `true`, the system shall execute the configured test command as a mandatory prerequisite in Step 8 before creating the PR or pushing to remote.
 - AC7: While `requiredBuild` and `runAllTests` are both set to `false`, the system shall skip build and test verification in Step 8.
 - AC8: If a build or test execution fails during Step 8 verification, then the system shall attempt automated surgical fixes up to a configured iteration limit.
@@ -175,17 +173,15 @@ review, and pull-request shipping.
 - AC3: When Step 4 starts in `handoff` mode, the system shall write one prompt file per DAG task to `{stateDir}/{slug}/{runId}/task-{taskId}.prompt.md`.
 - AC4: When Step 4 starts in `handoff` mode, the system shall set Step 4 status to `awaiting_implementation`.
 - AC30: While Step 4 status is `awaiting_implementation`, the system shall keep the run status `paused`.
-- AC4: The system shall provide a `task next` subcommand accepting `--run-id` and `--json`.
+- AC11: The system shall provide a `task abandon` subcommand accepting `--run-id`, `--task`, and `--reason`.
 - AC7: When `task finish` executes, the system shall validate the evidence file against the task evidence schema.
 - AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a `..` traversal, or a path through the linked `node_modules` junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.
 - AC9: If a DAG task has uncompleted dependencies, then the system shall reject the task completion with a non-zero exit code.
 - AC10: When a task worktree is created in worktree mode, the system shall branch it from the latest integrated commit of the primary working tree.
 - AC11: When `task finish` accepts evidence in worktree mode, the system shall commit the task changes inside the task worktree.
-- AC13: When a task commit is integrated via cherry-pick in worktree mode, the system shall remove the task worktree and its task branch.
 - AC14: If worktree mode is active and the task working tree contains no changes when `task finish` executes, then the system shall reject the task completion.
 - AC15: If worktree mode is inactive and none of the files listed in `filesChanged` contain modifications in the primary working tree, then the system shall reject the task completion.
 - AC16: Where a task covers non-testable criteria, the system shall accept an empty `tests` array in the evidence file.
-- AC17: When every DAG task has accepted evidence, the system shall run the configured build command if `requiredBuild` is true.
 - AC18: When every DAG task has accepted evidence, the system shall run the configured test command if `runAllTests` is true.
 - AC19: If a required build or test command fails, then the system shall keep Step 4 incomplete.
 - AC21: The system shall mark Step 4 completed only when every DAG task has accepted evidence.
@@ -194,9 +190,8 @@ review, and pull-request shipping.
 - AC24: The system shall record per-criterion evidence links in the run state and the Step 5 score report.
 - AC25: If Step 4 is not completed, then the system shall refuse to create a delivery commit.
 - AC26: When `implementation.mode` is `command`, the system shall execute `implementation.command` once per DAG task with `{promptFile}`, `{taskId}`, `{cwd}`, `{slug}`, and `{evidenceFile}` substitutions.
-- AC27: If the implementation command exits non-zero, then the system shall mark the task failed.
-- AC28: If the implementation command exceeds `implementation.timeoutMs`, then the system shall terminate the process.
 - AC29: If the implementation command exceeds `implementation.timeoutMs`, then the system shall mark the task failed.
+- AC28: If the implementation command exceeds `implementation.timeoutMs`, then the system shall terminate the process.
 - AC30: The system shall pass only environment variables listed in `implementation.envAllowlist` to the implementation command.
 - AC31: When a batch queue specification run exits with code 4, the system shall record `awaiting_implementation` in the batch manifest.
 - AC32: While a batch specification status is `awaiting_implementation`, the system shall pause the batch queue.
@@ -206,19 +201,16 @@ review, and pull-request shipping.
 - AC36: The system shall document the execution modes, state transitions, evidence schema, and exit codes in the `sdw-orch` skill documentation and orchestrator protocol reference.
 - AC3: If `implementation.mode` is `handoff`, then the system shall fail configuration validation with a remediation message naming `subagent`.
 - AC5: When `task next` executes, the system shall mark exactly one ready DAG task `dispatched` and record its sequence number and dispatch timestamp.
-- AC6: If another DAG task is already `dispatched`, then the system shall reject `task next` with a non-zero exit code naming the active task.
 - AC7: If no DAG task is dispatchable while tasks remain, then the system shall reject `task next` with a non-zero exit code naming the blocking dependency.
 - AC8: When every DAG task is `completed`, the system shall report dispatch exhaustion by printing the `resume` command.
 - AC9: If the task named by `task finish` is not the dispatched task, then the system shall reject the completion with a non-zero exit code naming the active task.
 - AC10: When `task finish` accepts the dispatched task, the system shall record it `completed` and clear the active dispatch.
-- AC11: The system shall provide a `task abandon` subcommand accepting `--run-id`, `--task`, and `--reason`.
 - AC12: When `task abandon` executes against the dispatched task, the system shall return it to `pending` and record the abandonment reason.
 - AC14: When a task is dispatched, the system shall render `task-{taskId}.prompt.md` under `{stateDir}/{slug}/{runId}/` before marking the task `dispatched`.
 - AC15: When a task is dispatched, the system shall emit an envelope containing the task id, prompt path, evidence path, specification path, assigned criteria, dependencies, and finish command.
 - AC16: The system shall include in every dispatch envelope a subagent brief instructing the host agent to spawn exactly one worker for that envelope.
 - AC17: The system shall include in every task prompt the verbatim text of its assigned acceptance criteria and the ids of every unassigned criterion.
 - AC18: The system shall include in every task prompt a scope fence naming both the permitted and the forbidden modification targets.
-- AC19: The system shall include in every task prompt an explicit prohibition on `git commit`, `git push`, `git branch`, and worktree operations.
 - AC20: The system shall include in every task prompt an explicit prohibition on spawning further subagents.
 - AC21: When a dispatched task depends on accepted tasks, the system shall include those tasks' summaries and changed files in its prompt.
 - AC22: The system shall omit pre-filled test results from the evidence template embedded in each task prompt.
@@ -241,14 +233,12 @@ review, and pull-request shipping.
 - AC40: The system shall remove `handoff` mode references from skill documentation, configuration, and tests.
 - AC1: When `run` executes with `--dry-run`, the system shall validate the target specification and print the execution plan without executing any step.
 - AC2: When `run` executes with `--dry-run`, the system shall create no run state file, no step artifact, no branch, no worktree, and no clone.
-- AC13: When the two doctor commands run after the rename, the system shall exit 0 for both.
-- AC4: If `--dry-run` and `--sandbox` are both provided, then the system shall reject the invocation with a non-zero exit code naming both flags.
-- AC5: If the project root is not a git repository, then the system shall reject `--sandbox` with a non-zero exit code.
+- AC32: If `--sandbox` and `--push` are both provided, then the system shall reject the invocation with a non-zero exit code naming both flags.
+- AC10: If the resolved project root already contains a sandbox marker, then the system shall reject nested `--sandbox` execution with a non-zero exit code.
 - AC6: When `run` executes with `--sandbox`, the system shall create a local clone of the committed `HEAD` at `{sandboxDir}/{runId}/repo`.
 - AC11: When promotion is eligible, the system shall resolve the corresponding feature branch (`<featurePrefix><specSlug>`) from branching configuration, create it from the configured local work lane or current `HEAD` when absent, check it out, fetch `sdw-sandbox/{runId}` without overwriting a divergent branch of that name, and merge it into the feature branch.
 - AC8: When the sandbox clone is created, the system shall remove its `origin` remote.
 - AC9: When `--sandbox` executes on a dirty source working tree, the system shall warn that uncommitted changes are excluded and record `baselineDirty: true` in the sandbox metadata.
-- AC10: If the resolved project root already contains a sandbox marker, then the system shall reject nested `--sandbox` execution with a non-zero exit code.
 - AC5: While a run executes in a sandbox clone, the system shall include `--root "<clonePath>"` in every follow-up command emitted in envelopes and printed instructions, including `score submit`, `review submit`, and `review fix-finish`.
 - AC12: While a sandbox run is active, the system shall force remote delivery off and shall not push any branch.
 - AC13: While a sandbox run is active, the system shall resolve the SCM provider as `none` and shall not create, poll, or update a pull request.
@@ -259,7 +249,6 @@ review, and pull-request shipping.
 - AC18: When a sandbox is created, the system shall write `{sandboxDir}/{runId}/sandbox.json` in the source root containing the run id, sandbox path, branch, base commit, creation time, and baseline dirty flag.
 - AC19: When a sandbox run reaches a terminal or paused state, the system shall write `{sandboxDir}/{runId}/report.md` in the source root.
 - AC20: The sandbox report shall include per-step status, per-task status, verification gates, conformance score, recorded errors, commits since the base commit, and changed-file statistics.
-- AC21: The system shall provide a `sandbox list` subcommand that prints every known sandbox with its run id, status, branch, and age.
 - AC22: The system shall provide a `sandbox report --run-id` subcommand that regenerates and prints the report for a known sandbox.
 - AC23: The system shall provide a `sandbox clean --run-id` subcommand that deletes the sandbox clone and preserves its metadata and report.
 - AC3: If `sandbox promote` names an unknown run id, a missing clone, or a cleaned sandbox, then the system shall exit non-zero with a message naming the run id.
@@ -269,8 +258,6 @@ review, and pull-request shipping.
 - AC28: The system shall update `.gitignore` to exclude `.sdw/sandbox/`.
 - AC29: The system shall document plan-only dry-run, sandbox lifecycle, report contents, and cleanup in the skill documentation and orchestrator protocol.
 - AC30: The system shall cover plan-only execution, clone creation, remote removal, report generation, cleanup, conflicting flags, dirty baseline, nested rejection, and absolute dispatch paths with tests.
-- AC31: If `--sandbox` is provided with a batch execution, then the system shall reject the invocation with a non-zero exit code.
-- AC32: If `--sandbox` and `--push` are both provided, then the system shall reject the invocation with a non-zero exit code naming both flags.
 - AC33: Where the target specification file is absent from the sandbox clone, the system shall copy the resolved specification into the clone and record `specCopied: true` in the sandbox metadata.
 - AC34: When the source `HEAD` is attached to a branch, the system shall clone only that branch with depth one and single-branch refs.
 - AC35: If a shallow single-branch clone does not reproduce the source `HEAD` commit, then the system shall fall back to a full local clone checked out at that commit and record `clone.fallback: true`.
@@ -302,9 +289,8 @@ review, and pull-request shipping.
 - AC2: The system shall `npm test` passes after normalization (no content changes beyond EOL).
 - AC3: The system shall multi task DAG run shows one commit per accepted task plus final delivery state, and kill plus resume between tasks recovers file content.
 - AC4: The system shall docs updated: `orchestrator_protocol.md`, no duplicate spec of behavior in `AGENTS.md`
-- AC2: The system shall expose the pipeline CLI at `skills/sdw-run/scripts/sdw_run.cjs`.
-- AC3: When `node skills/sdw-run/scripts/sdw_run.cjs status` runs in this repository, the system shall exit 0.
 - AC4: When a related skill delegates to the pipeline, the system shall invoke `skills/sdw-run/scripts/sdw_run.cjs`.
+- AC3: When `node skills/sdw-run/scripts/sdw_run.cjs status` runs in this repository, the system shall exit 0.
 - AC5: The system shall list `sdw-run` in the `sdw-doctor` expected and core skill sets.
 - AC6: The system shall route pipeline intents to `sdw-run` in the routing table and the known-skill list.
 - AC7: The system shall match the DAG fallback bucket on `sdw-run` slugs and name only files under `skills/sdw-run/`.
@@ -312,6 +298,7 @@ review, and pull-request shipping.
 - AC10: The `sdw-run` skill frontmatter shall declare no invocation name containing `orch`.
 - AC11: When the full suite runs, the system shall pass every `tests/sdw_run*.test.cjs` file with no `tests/sdw_orch*.test.cjs` file present.
 - AC12: If a live repository file still contains `sdw-orch`, `sdw_orch`, or `sdwOrch`, then the rename guard test shall fail.
+- AC13: When the two doctor commands run after the rename, the system shall exit 0 for both.
 - AC14: The documentation set shall name `sdw-run` in `AGENTS.md`, `README.md`, `FEATURES.md`, `GLOSSARY.md`, `.sdw/directory-structure.md`, and `.github/agentic-code-reviewers-prompt.md`.
 - AC1: When Step 5 scoring meets the configured minimum score, the orchestrator shall write the specification header status `implemented` and the registry row `completed` before creating the delivery commit.
 - AC2: The delivery commit shall include the specification header change and the `.sdw/ change together with the accepted implementation files.
@@ -347,7 +334,6 @@ review, and pull-request shipping.
 - AC8: The sdw-run test suites shall cover printed model/effort visibility, persisted dispatch fields, `subagentBrief` model instruction, and sandbox `--root` presence on judge, review, and fix commands with non-sandbox omission, and the full `npm test` suite shall pass.
 - AC1: The system shall deliver requirements for remote work item #130: sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run)
 - AC1: The system shall deliver requirements for remote work item #171: Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs
-- Producers: name every known producer of each touched field, symbol, or state file (including other skills), or state `n/a because...` when none applies.
 - Consumers: name every known consumer of each touched field, symbol, or state file (including other skills), or state `n/a because...` when none applies.
 - Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state `n/a because...`.
 - Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state `n/a because...`.
@@ -370,11 +356,10 @@ review, and pull-request shipping.
 - AC9: The implementation report shall state the measured net line delta for `skills/sdw-run` (scripts, templates, and references counted separately) from `git diff --stat` and line counts; no net-decrease threshold applies.
 - AC10: The dispatch-prompt contract documentation in `orchestrator_protocol.md` shall name the `templates/` location, the loader and its fail-closed behavior, and the split-judge stub link, so executing agents can locate every prompt text without reading builder source.
 - Producers: `renderTaskPrompt` in `skills/sdw-run/scripts/implementation_runner.cjs`, `buildJudgePrompt` and `buildSupplementaryJudgePrompt` in `skills/sdw-run/scripts/score_evaluator.cjs`, and `buildReviewerPrompt` and `buildFixerPrompt` in `skills/sdw-run/scripts/review_evaluator.cjs` produce rendered prompt text; the new loader module in `skills/sdw-run/scripts/` produces template fragment text from `skills/sdw-run/templates/*.md`; `worker_environment.cjs` continues to export the shared worker-environment block consumed by all four builders.
-- Consumers: `skills/sdw-run/scripts/sdw_run.cjs` dispatch envelopes (`task next`, judge, reviewer, fixer, score/review submit paths) persist and hand off the rendered prompts; dispatched worker, judge, reviewer, and fixer subagents read them; prompt-pinning test suites and `tests/sdw_run_prompt_templates.test.cjs` consume rendered output.
+- Known consumers (retro hint): skills/sdw-run/scripts/sdw_run.cjs dispatch envelopes (task next, score submit, review submit)
 - Ordering keys: rendered prompt section order is contractual (see `orchestrator_protocol.md` dispatch prompt contract) and is preserved by construction; no timestamp, mtime, or sequence-based selection is added or altered, because template loading is by fixed fragment name only.
 - Legacy data: prompt artifacts already rendered under `.sdw/state/` are plain files and remain valid; post-refactor renders are byte-identical, so no migration applies. A partially updated installed skill copy missing `templates/` fails closed at render time naming the missing file (AC4) instead of emitting an empty or partial prompt.
 - Invariants touched (retro hint): Rendered dispatch prompts remain byte-identical for identical inputs across checkout roots after path normalization
-- Known consumers (retro hint): skills/sdw-run/scripts/sdw_run.cjs dispatch envelopes (task next, score submit, review submit)
 - Known consumers (retro hint): tests/sdw_run_prompt_templates.test.cjs hash pins
 - AC1: When prompt hash pins are computed in tests, the system shall normalize checkout-absolute paths, including the rendered finish-command script path, before hashing.
 - AC2: When the same fixture renders from two different checkout roots, the system shall produce identical normalized hashes for implementation, judge, reviewer, and fixer prompts.
