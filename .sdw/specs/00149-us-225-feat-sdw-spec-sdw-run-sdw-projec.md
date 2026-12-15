@@ -7,7 +7,7 @@ sourceIssue: 225
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/225
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
 # Specification — feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing
