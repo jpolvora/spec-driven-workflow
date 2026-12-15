@@ -154,7 +154,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00154 | 00154-sdw-config-optional-harness-autoload-pla | sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215) | pending | medium | local | 2026-12-15 | PASS | - |
 | 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | pending | medium | local | 2026-12-15 | PASS | - |
 | 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init optional autoload hint plan ranked confirmation and skip fallback (split 00154-a of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
-| 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | pending | medium | local | 2026-12-15 | PASS | - |
+| 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
