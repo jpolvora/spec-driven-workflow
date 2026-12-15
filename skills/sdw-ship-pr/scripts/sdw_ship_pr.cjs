@@ -1428,7 +1428,7 @@ async function runShipPr(options = {}, customExecutor = null) {
       const testCmd = (config.verification && config.verification.testCommand) || 'npm test';
       log(`[sdw-ship-pr] Running runAllTests test gate (${testCmd}); expected duration up to ${verificationTimeoutMs}ms (timeout budget).`);
       try {
-        executor(testCmd, { timeout: verificationTimeoutMs });
+        executor(testCmd, { timeout: verificationTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
         boardRow('tests', 'pass', `${testCmd} exited 0`);
       } catch (testErr) {
         failGate('tests', `runAllTests failed: ${testErr.message}`);
@@ -2219,7 +2219,7 @@ async function runShipPr(options = {}, customExecutor = null) {
               log(`[sdw-ship-pr] ${failingChecks.length} failing check(s); applying reviewFixCommand...`);
               const beforeCheckFix = listChangedPaths(executor);
               executor(reviewFixCommand);
-              if (config.runAllTests && config.enableTestingFeatures !== false) executor(testCommand);
+              if (config.runAllTests && config.enableTestingFeatures !== false) executor(testCommand, { maxBuffer: 64 * 1024 * 1024 });
               runReviewSecurityGate();
               const changed = stageChangedSince(executor, beforeCheckFix, projectRoot);
               if (changed.length > 0) {
@@ -2299,7 +2299,7 @@ async function runShipPr(options = {}, customExecutor = null) {
 
               if (config.runAllTests && config.enableTestingFeatures !== false) {
                 log(`[sdw-ship-pr] Verifying review fixes with test command: ${testCommand}`);
-                executor(testCommand);
+                executor(testCommand, { maxBuffer: 64 * 1024 * 1024 });
               }
 
               runReviewSecurityGate();
