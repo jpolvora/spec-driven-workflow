@@ -2143,6 +2143,121 @@ test('00155 AC3: consumer_agents_setup.md links to the canonical snippet and dro
   assert.ok(/sdw-router\/SKILL\.md/.test(text), 'guide still routes readers to the router skill itself');
 });
 
+// ---------------------------------------------------------------------------
+// 00155-task-2-test (split 00145-b, Task 2): AC4 install-docs order/skip and
+// AC5 glossary + Tier 1 budget + zero runtime deps. TDD-red: the README
+// Quickstart, README section 5 sdw-config usage, docs/index.html install
+// section, and FEATURES.md sdw-config entry do not yet show the optional
+// autoload step, and GLOSSARY.md does not yet define the new terms, so the
+// order/skip and glossary assertions below must fail until the
+// implementation lands. The Tier 1 budget and zero-dependency guards pass
+// now and pin the constraint for the implementer.
+// Named consumer outside the spec's own files: a consumer reader following
+// the install docs top to bottom (init -> optional autoload -> check), and
+// the consumer harness loading the instruction file at session start.
+// ---------------------------------------------------------------------------
+
+function sliceBetween00155Task2(text, startRe, endRe) {
+  const start = text.search(startRe);
+  assert.ok(start !== -1, 'section start marker must exist');
+  const rest = text.slice(start);
+  if (!endRe) return rest;
+  const endRel = rest.slice(1).search(endRe);
+  return endRel === -1 ? rest : rest.slice(0, 1 + endRel);
+}
+
+function assertInstallOrder00155Task2(region, label) {
+  const initAt = region.search(/sdw-config init|sdw_config\.cjs init/);
+  const autoloadAt = region.search(/autoload-plan|autoload-apply|autoload/);
+  const checkAt = region.search(/sdw-doctor[\s\S]{0,160}?check|sdw_doctor\.cjs check/);
+  assert.ok(initAt !== -1, `${label} shows the init step`);
+  assert.ok(autoloadAt !== -1, `${label} shows the optional autoload step`);
+  assert.ok(checkAt !== -1, `${label} shows the sdw-doctor check step`);
+  assert.ok(initAt < autoloadAt,
+    `${label} lists the optional autoload step strictly after init`);
+  assert.ok(autoloadAt < checkAt,
+    `${label} lists the optional autoload step strictly before sdw-doctor check`);
+  assert.ok(/skip/i.test(region),
+    `${label} states that skipping the optional step is supported`);
+}
+
+test('00155 AC4: README Quickstart shows the optional autoload step after init and before sdw-doctor check with skip support', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const readme = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
+  const quickstart = sliceBetween00155Task2(readme, /^## Quickstart/m, /^## /m);
+  assertInstallOrder00155Task2(quickstart, 'README Quickstart');
+});
+
+test('00155 AC4: README section 5 sdw-config usage shows the optional autoload step after init and before sdw-doctor check with skip support', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const readme = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
+  const section = sliceBetween00155Task2(
+    readme, /### Using `sdw-config`/, /### Using `sdw-doctor`/
+  );
+  const doctorSection = sliceBetween00155Task2(readme, /### Using `sdw-doctor`/, /^## /m);
+  assertInstallOrder00155Task2(`${section}\n${doctorSection}`, 'README section 5 sdw-config usage');
+});
+
+test('00155 AC4: FEATURES.md sdw-config entry shows the optional autoload step after init and before sdw-doctor check with skip support', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const features = fs.readFileSync(path.join(repoRoot, 'FEATURES.md'), 'utf8');
+  const entry = sliceBetween00155Task2(features, /^### 4\./m, /^### 5\./m);
+  assertInstallOrder00155Task2(entry, 'FEATURES.md sdw-config entry');
+});
+
+test('00155 AC4 sequence: every install surface carries the same ordered optional step (cross-surface consistency, repeated reads stable)', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const readAll = () => ({
+    readme: fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8'),
+    features: fs.readFileSync(path.join(repoRoot, 'FEATURES.md'), 'utf8'),
+    site: fs.readFileSync(path.join(repoRoot, 'docs', 'index.html'), 'utf8')
+  });
+  const first = readAll();
+  const second = readAll();
+  assert.deepEqual(second, first, 'repeated reads are byte-stable (no timestamp ordering)');
+  const quickstart = sliceBetween00155Task2(first.readme, /^## Quickstart/m, /^## /m);
+  const entry = sliceBetween00155Task2(first.features, /^### 4\./m, /^### 5\./m);
+  const installStart = first.site.search(/id=["']install["']/);
+  assert.ok(installStart !== -1, 'website install section must exist');
+  const installSection = first.site.slice(installStart, first.site.search(/id=["']faq["']/));
+  for (const [surface, region] of [['README Quickstart', quickstart], ['FEATURES.md entry', entry], ['website install section', installSection]]) {
+    assertInstallOrder00155Task2(region, surface);
+  }
+});
+
+test('00155 AC5: GLOSSARY.md defines "harness instruction file" and "autoload block"', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const glossary = fs.readFileSync(path.join(repoRoot, 'GLOSSARY.md'), 'utf8');
+  assert.ok(/harness instruction file/i.test(glossary),
+    'GLOSSARY.md defines "harness instruction file" exactly, not a vague instruction-file mention');
+  assert.ok(/autoload block/i.test(glossary),
+    'GLOSSARY.md defines "autoload block" exactly, not a vague autoload mention');
+});
+
+test('00155 AC5: sdw-config Tier 1 stays within its 120-line budget and references sdw-rules', () => {
+  const skillPath = path.join(__dirname, '..', 'skills', 'sdw-config', 'SKILL.md');
+  const text = fs.readFileSync(skillPath, 'utf8');
+  const lines = text.split('\n').length;
+  assert.ok(lines <= 120, `sdw-config SKILL.md Tier 1 stays within its 120-line budget, found ${lines} lines`);
+  assert.ok(text.includes('sdw-rules'), 'sdw-config Tier 1 references sdw-rules');
+});
+
+test('00155 AC5: zero runtime dependencies on Node 22 standard library only', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  assert.deepEqual(pkg.dependencies || {}, {}, 'package.json carries no runtime dependencies: exact empty fallback');
+  const { builtinModules } = require('node:module');
+  const builtins = new Set(builtinModules.map((name) => name.replace(/^node:/, '')));
+  const script = fs.readFileSync(
+    path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'utf8');
+  for (const match of script.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    const required = match[1];
+    if (required.startsWith('.') || required.startsWith('/')) continue;
+    assert.ok(builtins.has(required.replace(/^node:/, '')),
+      `sdw_config.cjs uses Node standard library only; found non-stdlib require: ${required}`);
+  }
+});
+
 
 
 
