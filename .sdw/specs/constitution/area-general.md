@@ -431,6 +431,19 @@ dispatch, and model configuration.
 - Legacy data: pre-00134 constitutions (summary-only prose) still convert; missing detail surfaces as marked gaps per AC6 rather than failure. Inline (unsplit) bundles convert from the router file alone.
 - Multi-attempt and failure-after-success sequences: a repeated run without `--force` refuses untouched; `--force` generation builds off to the side and swaps only on success, so a failed forced regeneration leaves the previous directory intact; failure-after-success in the bundle read (broken link) degrades to marked gaps, never to silent omission.
 - Invariants touched (retro hint): Reverse-specs reading is bundle-only (never specs, registry, or code); writes are fenced to `reverse- and never touch originals or `index.specs.md`.
+- AC1: When each of the eight remaining trap slugs is verified, the system shall record a falsified or confirmed verdict with current code or test evidence.
+- AC2: If a trap describes a defect already fixed in code, then the system shall forget the trap by soft-archive only after its verification verdict passes.
+- AC3: If a trap describes a defect still live in code, then the system shall link a covering fix specification or issue and shall not forget the trap before that fix delivers.
+- AC4: While spec 00137 has not landed, the system shall keep `gh-pr-checks-wait-empty-bucket-loop` active and shall exclude it from removal.
+- AC5: When cleanup completes, the system shall show in an active-trap rank listing none of the verified slugs active, except the gated `gh-pr-checks-wait-empty-bucket-loop` row.
+- Producers: current code on `develop` and its tests are the evidence producers; `memo forget` soft-archive is the only removal producer, routed through `sdw-memory` once spec 00141 lands.
+- Consumers: `memo bootstrap` and `sdw-memory query` consumers stop receiving retired traps; future specs under 00141 reconcile their own lists.
+- Ordering keys: per-trap order is mandatory: verify first, fix if live, only then forget; the gated gh row additionally orders after spec 00137 delivery.
+- Legacy data: the 17 traps archived at filing time stay archived and are out of scope here; archived records are soft-archived and reversible, never purged.
+- Multi-attempt and failure-after-success sequences: a verification that fails or a fix that regresses leaves the trap active for the next attempt; no partial bulk removal is performed.
+- A trap whose defect reproduces on current code: expect the trap to stay active with a linked fix, not removal.
+- The gated gh trap before spec 00137 lands: expect it to remain active.
+- A rank listing still showing a forgotten slug: expect cleanup to be reported incomplete.
 
 ## Architecture & stack
 
@@ -516,4 +529,5 @@ dispatch, and model configuration.
 | 00137 | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded |
 | 00134 | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution |
 | 00135 | feat: experimental reverse-specs generated only from constitution |
+| 00140 | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) |
 <!-- /sdw-constitution:managed -->
