@@ -1,6 +1,6 @@
 # Product Constitution format
 
-The constitution is wholly managed between markers; manual edits inside managed sections may be overwritten by the next update, except agent-state blocks (below), which `update` and non-force `bootstrap` preserve verbatim. Content derives only from implemented specification files.
+The constitution is wholly managed between markers; manual edits inside managed sections may be overwritten by the next update, except agent-state blocks (below), which `update` and non-force `bootstrap` preserve verbatim. Content derives only from implemented specification files; delivered code named by a specification only confirms its declared concrete surfaces and never originates features.
 
 ## Router file
 
@@ -23,7 +23,7 @@ Written at `constitution.file` (default `{specsDir}/constitution.md`), wholly ma
 <!-- /sdw-constitution:managed -->
 ```
 
-Below `constitution.splitLines` the router carries the full area sections inline (`### <area>` followed by its current-state prose or agent-state block) instead of the split table, and no area subfiles exist.
+Below `constitution.splitLines` the router carries the full area sections inline (`### <area>` followed by its current-state prose or agent-state block and its reconstructive detail as `####` subsections) instead of the split table, and no area subfiles exist.
 
 ## Area subfiles
 
@@ -37,6 +37,16 @@ Written at `{areasDir}/area-<slug>.md` (default `{fileDir}/constitution/area-<sl
 <!-- synthesized-through: 12 -->
 <synthesized prose>
 <!-- /sdw-constitution:agent-state -->
+## Requirements
+- <folded requirement bullets, supersession applied>
+## Acceptance criteria
+- <folded acceptance bullets, including invariants and failure cases>
+## Configuration
+- <folded config-key bullets confirmed in named delivered code>
+## Interfaces
+- <folded interface, CLI, and exit-code bullets confirmed in named delivered code>
+## Target files
+- `<named target file that exists in delivered code>`
 ## Delivered features
 | Prefix | Feature |
 |---|---|
@@ -50,16 +60,23 @@ When split, the router keeps only the one-line area summary, the specification c
 
 - Area prose may live in a marked block inside *Current state*, in area subfiles and in inline router sections alike: `<!-- sdw-constitution:agent-state area:<slug> -->` ... `<!-- /sdw-constitution:agent-state -->`. The block may carry a first line `<!-- synthesized-through: <order> -->` recording the highest ledger order folded into the prose when it was written.
 - Preservation: `update` and non-force `bootstrap` extract existing agent blocks per area and re-emit them verbatim, markers included; unmarked prose is script-owned draft text and is regenerated. `bootstrap --force` discards agent prose and ledger assignments and resets to the mechanical draft.
-- Fallback prose (no agent block): a capped lead paragraph from the newest specification in the area, derived from its Summary lead text only, never its full Description section verbatim. Earlier specifications remain visible through the *Delivered features* table and the ledger.
+- Fallback prose (no agent block): a capped lead paragraph from the newest specification in the area, derived from its Summary lead text only, never its full Description section verbatim. Earlier specifications remain visible through the *Delivered features* table and the ledger. Reconstructive detail sections (next section) are folded separately after *Current state* from structured bullets only, so the fallback rule for *Current state* prose is unchanged.
 - Synthesis is incremental supersession. Worked example: spec A delivers a save button in popup XYZ labeled "Gravar" that submits on click; spec B renames the label to "Armazenar" with click behavior unchanged. After both fold into the same coarse area, *Current state* prose states only today's truth ("button labeled Armazenar; clicking submits"), with the superseded "Gravar" wording rewritten out, never appended as history. History survives only in *Delivered features* / ledger rows. Preserved agent prose is emitted verbatim, so the script never resurrects superseded wording from earlier spec summaries.
 - The host agent folds specifications one by one in registry order, merges or reassigns areas through the ledger `Area` column, refreshes an area's prose and its `synthesized-through` marker in the same delivery that folds a new spec into it, and verifies with `check`.
+
+## Reconstructive detail and code evidence
+
+- Folded buckets, taken from structured bullets only (never narrative paragraphs from sections such as Motivation or Proposal, and never a verbatim Description dump): requirement bullets from *Description*, acceptance bullets from *Acceptance Criteria* (positive, invariant, and failure/negative cases as written), config-key bullets from *Configuration*, interface/CLI/exit-code bullets from *Interfaces*, and path bullets from *Target Files*. Bullets referencing an original specification file are dropped, and markdown links or spec-file paths in folded text are stripped, so descriptive content stands alone with the originals absent; only the ledger and *Delivered features* rows retain specification history.
+- Supersession within an area, in registry order: a requirement or acceptance bullet replaces an older bullet on a shared requirement id (`REQ_...`), on an explicit supersedes/replaces signal with topic overlap, or on strong topic overlap; distinct bullets are preserved. Config keys merge by key, interfaces by interface name, CLI flag, or exit-code number, and target files by path; the newest bullet for a surface wins.
+- Code evidence (spec 00134): only target files a specification names are read. A declared config key folds only when the key string appears in those named files, an interface or CLI bullet only when its name or flag appears there, an exit-code bullet only when that number appears there, and a target file only when it exists inside the project root. Unconfirmed surfaces are omitted from the folded detail and `check` reports each one as a `spec-vs-code discrepancy:` line naming the surface; code-only behavior with no implemented specification is never scanned for, folded, or flagged.
+- A failed fold writes nothing: `update --spec` with no slug value (or an empty `--spec=`/`--root` value) is rejected with a descriptive `--spec requires a slug value` style error before any constitution file is written.
 
 ## Ledger and ordering
 
 - The `Implemented specs` ledger records processing order, prefix, slug, title, and area for every folded specification. Its `Area` column is the persistent, agent-editable assignment register (precedence level 1): editing a ledger `Area` cell reassigns that specification on the next `update`/`bootstrap` without modifying the specification file.
 - `bootstrap` processes every implemented specification in `index.specs.md` row order restricted to `completed` rows; without a registry it falls back to `specDate` ascending, then prefix ascending.
 - `update --spec <slug>` keeps prior ledger entries and appends the folded specification; `update` without `--spec` folds every implemented specification missing from the ledger in registry order.
-- Unknown or non-implemented slugs are rejected: exit `1`, write nothing.
+- Unknown or non-implemented slugs, and a `--spec` flag with no slug value, are rejected: exit `1`, write nothing.
 - Identical output writes nothing and reports `skipped: unchanged`; writes are atomic (temp file plus rename).
 
 ## Area model

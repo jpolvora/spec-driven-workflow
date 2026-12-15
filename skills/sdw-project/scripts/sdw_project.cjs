@@ -58,16 +58,35 @@ function findProjectRoot(startDir) {
 }
 
 function parseArgs(argv) {
-  const result = { subcommand: null, root: null, spec: null, force: false, json: false };
+  const result = { subcommand: null, root: null, spec: null, force: false, json: false, argErrors: [] };
   const positional = [];
+  const takeValue = (flag, index) => {
+    const next = argv[index + 1];
+    if (next === undefined || next.startsWith('--')) {
+      result.argErrors.push(`${flag} requires a value (missing slug/path after ${flag}).`);
+      return { value: null, consumed: 0 };
+    }
+    return { value: next, consumed: 1 };
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--root') result.root = argv[++i];
-    else if (arg.startsWith('--root=')) result.root = arg.slice('--root='.length);
-    else if (arg === '--spec') result.spec = argv[++i];
-    else if (arg.startsWith('--spec=')) result.spec = arg.slice('--spec='.length);
-    else if (arg === '--force') result.force = true;
+    if (arg === '--root') {
+      const taken = takeValue('--root', i);
+      result.root = taken.value;
+      i += taken.consumed;
+    } else if (arg.startsWith('--root=')) {
+      result.root = arg.slice('--root='.length) || null;
+      if (!result.root) result.argErrors.push('--root requires a value (missing path after --root=).');
+    } else if (arg === '--spec') {
+      const taken = takeValue('--spec', i);
+      result.spec = taken.value;
+      i += taken.consumed;
+    } else if (arg.startsWith('--spec=')) {
+      result.spec = arg.slice('--spec='.length) || null;
+      if (!result.spec) result.argErrors.push('--spec requires a slug value (missing slug after --spec=).');
+    } else if (arg === '--force') result.force = true;
     else if (arg === '--json') result.json = true;
+    else if (arg === '--strict') result.strict = true;
     else if (!arg.startsWith('-')) positional.push(arg);
   }
   result.subcommand = positional[0] || null;
@@ -203,6 +222,300 @@ function extractSectionText(content, headingPrefix) {
   return collected.join('\n').trim();
 }
 
+// --- Spec 00134 reconstructive detail extraction -------------------------
+// Only structured bullets under whitelisted headings are folded: Description
+// requirement bullets, Acceptance Criteria bullets (positive, invariant and
+// failure cases as written), Configuration / Interfaces / Target Files
+// bullets. Narrative sections (Motivation, Proposal, Problem, ...) and
+// Description paragraphs are never copied, which keeps the existing
+// Summary-lead-only fallback contract for Current state intact (00090 AC7)
+// while the folded detail lives in its own sections after Current state.
+// Bullets that reference an original specification file are dropped so the
+// descriptive content stands alone without the originals (AC3); history
+// surfaces (ledger / Delivered features) are excepted by existing design.
+
+function hasSpecReference(text) {
+  return /\[([^\]]*)\]\(([^)]*)\)/.test(text) && /\d{5}-[a-z0-9-]+\.md|specs\/|index\.specs\.md/i.test(text)
+    || /\b\d{5}-[a-z0-9][a-z0-9-]*\.md\b/i.test(text)
+    || /(?:^|[\s(])\.{0,2}\/?specs\/[^\s)]*\.md/i.test(text);
+}
+
+function sanitizeDetailText(text) {
+  let out = String(text || '')
+    .replace(/\[([^\]]*)\]\(([^)]*)\)/g, (match, label, href) => {
+      if (/\d{5}-[a-z0-9-]+\.md|specs\/|index\.specs\.md/i.test(`${label} ${href}`)) return '';
+      return label;
+    })
+    .replace(/\b\d{5}-[a-z0-9][a-z0-9-]*\.md\b/gi, '')
+    .replace(/(?:\.\.\/|\.\/)?specs\/[^\s)|\]]*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  out = out.replace(/\s+([.,;:])/g, '$1').trim();
+  return out;
+}
+
+function classifyDetailHeading(heading) {
+  const h = String(heading || '').trim().toLowerCase();
+  if (h.includes('acceptance criteria')) return 'acceptance';
+  if (h.includes('target file')) return 'targets';
+  if (h.startsWith('configuration') || h === 'config' || h.includes('configuration surface')) return 'config';
+  if (h.includes('interface')) return 'interfaces';
+  if (h.includes('invariant') || h.includes('failure case') || h.includes('negative case') || h.includes('error case')) return 'acceptance';
+  if (h.startsWith('description') || h.startsWith('requirement') || h.startsWith('purpose') || h.includes('business rule')) return 'requirements';
+  return null;
+}
+
+function backtickedTokens(text) {
+  return [...String(text || '').matchAll(/`([^`]+)`/g)].map((m) => m[1].trim()).filter(Boolean);
+}
+
+function configKeyOf(text) {
+  const ticked = backtickedTokens(text);
+  const dotted = ticked.find((token) => /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/.test(token));
+  if (dotted) return dotted;
+  if (ticked.length > 0) return ticked[0];
+  const match = String(text || '').match(/\b([A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)+)\b/);
+  return match ? match[1] : null;
+}
+
+function interfaceItemOf(text) {
+  const ticked = backtickedTokens(text);
+  const exitMatch = String(text || '').match(/exit code[^0-9`]*`?\s*(\d+)/i);
+  if (exitMatch) {
+    return { key: `exit:${exitMatch[1]}`, text, tokens: [exitMatch[1]], display: exitMatch[1] };
+  }
+  const flagMatch = String(text || '').match(/--[a-z][a-z0-9-]*/i);
+  if (flagMatch && /\bcli\b/i.test(text)) {
+    return { key: `cli:${flagMatch[0]}`, text, tokens: [flagMatch[0], ...ticked], display: flagMatch[0] };
+  }
+  if (ticked.length > 0) {
+    return { key: ticked[0], text, tokens: [...ticked], display: ticked[0] };
+  }
+  const ident = String(text || '').match(/\b([A-Za-z_][A-Za-z0-9_]*)\b/);
+  const token = ident ? ident[1] : text;
+  return { key: token, text, tokens: ident ? [token] : [], display: token };
+}
+
+function targetPathsOf(text) {
+  const paths = [];
+  const push = (candidate) => {
+    const cleaned = String(candidate || '').trim().replace(/^`|`$/g, '').replace(/[.,;:]$/, '');
+    if (cleaned && !paths.includes(cleaned)
+      && (/^[^\s|]+\/[^\s|]+$/.test(cleaned) || /\.(cjs|js|mjs|ts|tsx|json|md|py|sh|html|css)$/i.test(cleaned))) {
+      paths.push(cleaned);
+    }
+  };
+  for (const token of backtickedTokens(text)) push(token);
+  if (paths.length === 0) {
+    for (const token of String(text || '').split(/\s+/)) push(token);
+  }
+  return paths;
+}
+
+function extractSpecDetail(content) {
+  const detail = { requirements: [], acceptance: [], config: [], interfaces: [], targets: [] };
+  let category = null;
+  for (const line of String(content || '').split(/\r?\n/)) {
+    const heading = line.match(/^##\s+(.*)$/);
+    if (heading) {
+      category = classifyDetailHeading(heading[1]);
+      continue;
+    }
+    if (!category || /^#{3,}\s/.test(line)) continue;
+    const bullet = line.match(/^\s*-\s+(.*\S)\s*$/);
+    if (!bullet) continue;
+    const raw = bullet[1].trim();
+    if (hasSpecReference(raw)) continue;
+    const text = sanitizeDetailText(raw);
+    if (!text) continue;
+    if (category === 'requirements' && !detail.requirements.includes(text)) detail.requirements.push(text);
+    else if (category === 'acceptance' && !detail.acceptance.includes(text)) detail.acceptance.push(text);
+    else if (category === 'config') {
+      const key = configKeyOf(text);
+      const item = { key: key || text, text };
+      if (!detail.config.some((existing) => existing.key === item.key && existing.text === item.text)) detail.config.push(item);
+    } else if (category === 'interfaces') {
+      const item = interfaceItemOf(text);
+      if (!detail.interfaces.some((existing) => existing.key === item.key && existing.text === item.text)) detail.interfaces.push(item);
+    } else if (category === 'targets') {
+      for (const target of targetPathsOf(text)) {
+        if (!detail.targets.includes(target)) detail.targets.push(target);
+      }
+    }
+  }
+  return detail;
+}
+
+const DETAIL_STOP_TOKENS = new Set([
+  'the', 'and', 'for', 'with', 'system', 'shall', 'will', 'must', 'requirement',
+  'acceptance', 'criteria', 'that', 'this', 'from', 'into', 'when', 'then', 'are', 'its'
+]);
+
+function significantTokens(text) {
+  const tokens = String(text || '').toLowerCase().match(/[a-z0-9]+/g) || [];
+  return new Set(tokens.filter((token) => token.length >= 3 && !DETAIL_STOP_TOKENS.has(token) && !/^ac\d+$/.test(token)));
+}
+
+function overlapRatio(a, b) {
+  if (!a.size || !b.size) return 0;
+  let hits = 0;
+  for (const token of a) if (b.has(token)) hits += 1;
+  return hits / Math.min(a.size, b.size);
+}
+
+function detailRequirementId(text) {
+  const match = String(text || '').match(/\b(REQ_[A-Z0-9_]+)\b/);
+  return match ? match[1] : null;
+}
+
+// Merges one specification's requirement/acceptance bullets into the
+// accumulated area list. A bullet from the incoming spec replaces an older
+// bullet only on a shared requirement id, an explicit supersedes/replaces
+// signal with topic overlap, or strong topic overlap; distinct bullets are
+// preserved. Matching is against the pre-spec snapshot so bullets from the
+// same spec never replace each other.
+function mergeTextDetail(accumulated, incoming) {
+  const merged = [...accumulated];
+  const snapshot = [...merged];
+  const used = new Set();
+  for (const item of incoming) {
+    const id = detailRequirementId(item);
+    const tokens = significantTokens(item);
+    const superseding = /\b(supersed\w*|replac\w*|renam\w*)\b/i.test(item);
+    let replaceIndex = -1;
+    for (let i = 0; i < snapshot.length; i++) {
+      if (used.has(i)) continue;
+      const old = snapshot[i];
+      if (id && detailRequirementId(old) === id) { replaceIndex = i; break; }
+      const ratio = overlapRatio(significantTokens(old), tokens);
+      if (superseding ? ratio >= 0.3 : ratio >= 0.65) { replaceIndex = i; break; }
+    }
+    if (replaceIndex >= 0) {
+      // snapshot and merged share initial indices; mark the slot consumed.
+      used.add(replaceIndex);
+      merged[replaceIndex] = item;
+    } else {
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
+function mergeKeyedDetail(accumulated, incoming) {
+  const merged = [...accumulated];
+  const used = new Set();
+  for (const item of incoming) {
+    let replaceIndex = -1;
+    for (let i = 0; i < accumulated.length; i++) {
+      if (used.has(i) || accumulated[i].key !== item.key) continue;
+      replaceIndex = i;
+      break;
+    }
+    if (replaceIndex >= 0) {
+      merged[replaceIndex] = item;
+      used.add(replaceIndex);
+    } else if (!merged.some((existing) => existing.key === item.key && existing.text === item.text)) {
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
+// Code evidence for one specification: the contents of its named target
+// files that exist inside the project root. Only named files are read, so
+// code-only behavior with no implemented specification can never originate
+// a feature (AC2); it can only confirm a surface the spec already declares.
+function specCodeEvidence(root, spec) {
+  if (!root || !spec) return null;
+  if (spec._codeEvidence) return spec._codeEvidence;
+  const targets = (spec.detail && spec.detail.targets) || [];
+  const existing = new Set();
+  const chunks = [];
+  for (const target of targets) {
+    const absolute = path.resolve(root, target);
+    if (!isInsideRoot(root, absolute)) continue;
+    try {
+      if (fs.statSync(absolute).isFile()) {
+        existing.add(normalizePath(target));
+        chunks.push(fs.readFileSync(absolute, 'utf8'));
+      }
+    } catch {
+      // A missing target file is discrepancy evidence, handled by check.
+    }
+  }
+  const evidence = { existingTargets: existing, corpus: chunks.join('\n') };
+  spec._codeEvidence = evidence;
+  return evidence;
+}
+
+function tokenInCorpus(token, corpus) {
+  if (!token || !corpus) return false;
+  if (/^\d+$/.test(token)) {
+    return new RegExp(`(?<![0-9])${token}(?![0-9])`).test(corpus);
+  }
+  return corpus.includes(token);
+}
+
+function surfaceConfirmed(item, evidence) {
+  if (!evidence) return true;
+  const tokens = item.tokens && item.tokens.length > 0 ? item.tokens : [item.key];
+  return tokens.some((token) => tokenInCorpus(token, evidence.corpus));
+}
+
+function mergedAreaDetail(areaSpecs, root) {
+  let requirements = [];
+  let acceptance = [];
+  let config = [];
+  let interfaces = [];
+  const targets = [];
+  for (const spec of areaSpecs) {
+    const detail = spec.detail || { requirements: [], acceptance: [], config: [], interfaces: [], targets: [] };
+    requirements = mergeTextDetail(requirements, detail.requirements);
+    acceptance = mergeTextDetail(acceptance, detail.acceptance);
+    const evidence = root ? specCodeEvidence(root, spec) : null;
+    const confirmedConfig = evidence
+      ? detail.config.filter((item) => surfaceConfirmed({ tokens: [item.key] }, evidence))
+      : detail.config;
+    config = mergeKeyedDetail(config, confirmedConfig);
+    const confirmedInterfaces = evidence
+      ? detail.interfaces.filter((item) => surfaceConfirmed(item, evidence))
+      : detail.interfaces;
+    interfaces = mergeKeyedDetail(interfaces, confirmedInterfaces);
+    for (const target of detail.targets) {
+      const normalized = normalizePath(target);
+      const exists = !evidence || evidence.existingTargets.has(normalized);
+      if (exists && !targets.includes(normalized)) targets.push(normalized);
+    }
+  }
+  return { requirements, acceptance, config, interfaces, targets };
+}
+
+// Spec-vs-code discrepancies for one implemented specification (AC2). Only
+// surfaces the spec concretely declares are checked: config keys and
+// interface/exit-code tokens must appear in the named target files, and
+// named target files must exist. Undeclared code is never flagged.
+function specDiscrepancies(root, spec) {
+  if (!root || !spec || !spec.detail) return [];
+  const evidence = specCodeEvidence(root, spec);
+  const lines = [];
+  for (const target of spec.detail.targets) {
+    if (!evidence.existingTargets.has(normalizePath(target))) {
+      lines.push(`spec-vs-code discrepancy: target file ${target} declared by ${spec.slug} does not exist in delivered code`);
+    }
+  }
+  for (const item of spec.detail.config) {
+    if (!surfaceConfirmed({ tokens: [item.key] }, evidence)) {
+      lines.push(`spec-vs-code discrepancy: config key ${item.key} declared by ${spec.slug} is not read in its named delivered code files`);
+    }
+  }
+  for (const item of spec.detail.interfaces) {
+    if (!surfaceConfirmed(item, evidence)) {
+      lines.push(`spec-vs-code discrepancy: interface ${item.display || item.key} declared by ${spec.slug} is not exposed in its named delivered code files (${item.text})`);
+    }
+  }
+  return lines;
+}
+
 // Spec 00090 coarse area detection. The retired legacy token is built
 // dynamically so this file carries no literal retired name (rename guard).
 const LEGACY_TOKEN = ['sdw', 'orch'].join('-');
@@ -301,6 +614,7 @@ function parseSpecFile(filePath) {
     area: specArea(content, slug, title),
     summary,
     currentState: summary,
+    detail: extractSpecDetail(content),
     filePath
   };
 }
@@ -479,7 +793,25 @@ function summaryLead(areaSpecs) {
   const latest = areaSpecs[areaSpecs.length - 1];
   if (!latest) return '';
   const lead = String(latest.summary || latest.currentState || '').trim().split(/\n\s*\n/)[0].trim();
-  return lead || escapeCell(latest.title || latest.slug);
+  const cleaned = sanitizeDetailText(lead);
+  return cleaned || escapeCell(latest.title || latest.slug);
+}
+
+function areaDetailLines(areaSpecs, root, headingPrefix) {
+  const detail = mergedAreaDetail(areaSpecs, root);
+  const lines = [];
+  const section = (heading, items) => {
+    if (items.length === 0) return;
+    lines.push(`${headingPrefix} ${heading}`, '');
+    for (const item of items) lines.push(`- ${item}`);
+    lines.push('');
+  };
+  section('Requirements', detail.requirements);
+  section('Acceptance criteria', detail.acceptance);
+  section('Configuration', detail.config.map((item) => item.text));
+  section('Interfaces', detail.interfaces.map((item) => item.text));
+  section('Target files', detail.targets.map((target) => `\`${target}\``));
+  return lines;
 }
 
 // Preserved agent prose is emitted verbatim, markers included, so the
@@ -489,7 +821,7 @@ function areaProse(area, areaSpecs, agentBlocks) {
   return summaryLead(areaSpecs);
 }
 
-function areaContent(area, areaSpecs, agentBlocks) {
+function areaContent(area, areaSpecs, agentBlocks, root) {
   const lines = [
     `# Area — ${area}`,
     `<!-- sdw-constitution:managed area:${area} -->`,
@@ -497,6 +829,7 @@ function areaContent(area, areaSpecs, agentBlocks) {
     ''
   ];
   lines.push(areaProse(area, areaSpecs, agentBlocks), '');
+  lines.push(...areaDetailLines(areaSpecs, root, '##'));
   lines.push('## Delivered features', '', '| Prefix | Feature |', '|---|---|');
   for (const spec of areaSpecs) {
     lines.push(`| ${escapeCell(spec.prefix)} | ${escapeCell(spec.title)} |`);
@@ -535,6 +868,7 @@ function buildRouter({ root, orderedSpecs, areas, file, areasDir, split, agentBl
     for (const [area, areaSpecs] of areas) {
       lines.push('', `### ${area}`, '');
       lines.push(areaProse(area, areaSpecs, agentBlocks), '');
+      lines.push(...areaDetailLines(areaSpecs, root, '####'));
     }
   }
   lines.push('', '## Implemented specs', '', '| Order | Prefix | Slug | Title | Area |', '|---|---|---|---|---|');
@@ -554,7 +888,7 @@ function buildConstitution({ root, paths, orderedSpecs, agentBlocks }) {
   const files = new Map();
   if (split) {
     for (const [area, areaSpecs] of areas) {
-      files.set(path.join(paths.areasDir, `area-${area}.md`), areaContent(area, areaSpecs, agentBlocks));
+      files.set(path.join(paths.areasDir, `area-${area}.md`), areaContent(area, areaSpecs, agentBlocks, root));
     }
     files.set(paths.file, buildRouter({ root, orderedSpecs, areas, file: paths.file, areasDir: paths.areasDir, split: true, agentBlocks }));
   } else {
@@ -721,11 +1055,26 @@ function cmdCheck(root, paths) {
     const highest = highestOrderByArea.get(area);
     if (highest !== undefined && through < highest) drift.push(`stale area prose: ${area}`);
   }
+  // Spec 00134 AC2: declared concrete surfaces cross-checked against the
+  // delivered code named by each implemented specification.
+  const seenDiscrepancies = new Set();
+  for (const spec of implemented) {
+    for (const line of specDiscrepancies(root, spec)) {
+      if (!seenDiscrepancies.has(line)) {
+        seenDiscrepancies.add(line);
+        drift.push(line);
+      }
+    }
+  }
   return { code: drift.length > 0 ? 1 : 0, written: [], unchanged: [], drift };
 }
 
 function main(argv) {
   const options = parseArgs(argv);
+  if (options.argErrors && options.argErrors.length > 0) {
+    for (const error of options.argErrors) console.error(`sdw-project: ${error}`);
+    return 1;
+  }
   if (!['update', 'bootstrap', 'check'].includes(options.subcommand)) {
     console.error('Usage: sdw_project.cjs <update|bootstrap|check> [--spec <slug>] [--root <path>] [--force] [--json]');
     return 1;
@@ -798,5 +1147,8 @@ module.exports = {
   listImplementedSpecs,
   parseLedger,
   buildConstitution,
+  extractSpecDetail,
+  mergedAreaDetail,
+  specDiscrepancies,
   main
 };

@@ -28,7 +28,7 @@ Resolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-con
    node skills/sdw-project/scripts/sdw_project.cjs update --spec <slug> [--root <path>] [--json]
    ```
 
-   Appends the spec to the ledger and rewrites only its coarse area; agent-state prose in every area is preserved verbatim, and the spec folds mechanically when no agent prose exists. Unknown or non-implemented slug: exit `1`, write nothing.
+   Appends the spec to the ledger and rewrites only its coarse area; agent-state prose in every area is preserved verbatim, and the spec folds mechanically when no agent prose exists. The fold captures the spec's structured detail (requirements, acceptance criteria including invariants and failure cases, config keys, interfaces, named target files). Unknown or non-implemented slug, or a `--spec` with no slug value: exit `1`, write nothing.
    - Done when: the command exits `0` and the area section and ledger entry record the spec.
 
 2. **Rebuild the complete constitution**
@@ -46,21 +46,23 @@ Resolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-con
    node skills/sdw-project/scripts/sdw_project.cjs check [--root <path>] [--json]
    ```
 
-   Reports implemented specs missing from the ledger, ledger entries without a specification file, orphan area files, and `stale area prose: <area>` when a `synthesized-through` marker is lower than the highest ledger order folded into that area (a missing marker or unmarked draft prose never flags). Exit `1` on drift or invalid config, `0` when clean or disabled.
+   Reports implemented specs missing from the ledger, ledger entries without a specification file, orphan area files, `stale area prose: <area>` when a `synthesized-through` marker is lower than the highest ledger order folded into that area (a missing marker or unmarked draft prose never flags), and `spec-vs-code discrepancy:` lines for declared surfaces (interfaces, config keys, target files, exit codes) that the delivered code named by the spec does not confirm. Exit `1` on drift or invalid config, `0` when clean or disabled.
    - Done when: the exit code reflects the drift state.
 
 ## Agent synthesis (Current state)
 
 - Fold specifications one by one in registry order, merge or reassign areas through the ledger `Area` column, synthesize each area's current state inside agent-state markers with a `synthesized-through` line, and verify with `check` until clean; a final non-force `bootstrap` prunes superseded area files.
-- Area prose lives in `<!-- sdw-constitution:agent-state area:<slug> -->` ... `<!-- /sdw-constitution:agent-state -->` (optionally starting with `<!-- synthesized-through: <order> -->`) inside the area subfile or inline router section. The script preserves that block verbatim across `update` and non-force `bootstrap`; unmarked prose is script-owned draft regenerated from the newest spec's Summary lead only.
+- Area prose lives in `<!-- sdw-constitution:agent-state area:<slug> -->` ... `<!-- /sdw-constitution:agent-state -->` (optionally starting with `<!-- synthesized-through: <order> -->`) inside the area subfile or inline router section. The script preserves that block verbatim across `update` and non-force `bootstrap`; unmarked Current state prose is script-owned draft regenerated from the newest spec's Summary lead only, followed by separately folded reconstructive detail sections (Requirements, Acceptance criteria, Configuration, Interfaces, Target files) built from structured bullets, never narrative paragraphs.
 - Synthesis is incremental supersession: write only today's truth. Worked example: spec A delivers a save button in popup XYZ labeled "Gravar" that submits on click; spec B renames the label to "Armazenar" with click behavior unchanged. After both fold into the same coarse area, Current state states only "save button labeled Armazenar; clicking it submits"; the superseded "Gravar" wording is rewritten out, never appended as history. History survives only in the *Delivered features* table and ledger rows, and preserved agent prose must be emitted verbatim so the script never resurrects superseded wording from earlier spec summaries.
 - When an agent folds a spec into an area carrying agent prose, refresh that prose and its `synthesized-through` marker in the same delivery; `check` flags the area as stale until then.
+- Code evidence confirms and concretes, never originates: only files a spec names as targets are read, and a declared config key, interface, or exit code folds only when that named delivered code confirms it; unconfirmed surfaces are reported by `check` as spec-vs-code discrepancies instead of being silently folded, and code-only behavior with no implemented spec stays absent.
+- Descriptive content stands alone: folded detail carries no copied narrative passages and no references to original specification files, so the bundle remains readable with the originals absent; history survives only in the ledger and Delivered features rows.
 
 ## Format and area model
 
 - Router and area templates, managed markers, ledger and ordering rules: [`references/constitution_format.md`](references/constitution_format.md).
 - Each spec belongs to exactly one coarse area by precedence: existing ledger assignment, then Notes `- Area: <slug>` hint, then subsystem directory, then `sdw-*` token alias resolution over slug and title, then ordered keyword families over the exact tokens of the leading slug/title phrase (incidental trailing-clause or in-token substrings do not count), then `general`; the slug suffix is never used as an area. Area slugs are kebab-case and stable.
-- Each area serializes as a *Current state* section followed by a *Delivered features* table of prefix and spec title; the router area table shows the spec count per area and the ledger retains prefix, slug, title, processing order, and area for every folded spec.
-- Content derives only from implemented specification files; code-only or prose-only features stay absent.
+- Each area serializes as a *Current state* section, any reconstructive detail sections that apply, then a *Delivered features* table of prefix and spec title; the router area table shows the spec count per area and the ledger retains prefix, slug, title, processing order, and area for every folded spec.
+- Content derives only from implemented specification files; code named by a specification only confirms its declared surfaces, and code-only or prose-only features stay absent.
 - Above `constitution.splitLines` the router keeps only summaries, counts, and relative links; full area content lives in `{areasDir}/area-<slug>.md` subfiles.
 - Writes are atomic (temp file plus rename), standard library only; identical output writes nothing and reports `skipped: unchanged`.
