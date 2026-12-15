@@ -1754,6 +1754,163 @@ function loadConfig(targetRoot, options = {}) {
   };
 }
 
+// Spec 00156 (00154-a): optional session-start autoload discovery. `init`
+// never writes a harness instruction file; `autoload-plan` is read-only and
+// reports the resolved skills root/mode, the topology-rendered snippet from
+// the single fail-closed store at templates/autoload-block.md, and per-
+// candidate marker/semantic/none state. Existing unconfigured candidates
+// beat to-be-created ones; root candidates beat nested variants.
+const AUTOLOAD_HINT = 'Optional: run autoload-plan to route skills at session start (skippable).';
+
+function autoloadCandidatePaths(root) {
+  const rels = ['AGENTS.md', '.agents/AGENTS.md', 'CLAUDE.md'];
+  try {
+    const cursorRulesDir = path.join(root, '.cursor', 'rules');
+    if (fs.existsSync(cursorRulesDir) && fs.statSync(cursorRulesDir).isDirectory()) {
+      fs.readdirSync(cursorRulesDir)
+        .filter((name) => name.endsWith('.mdc'))
+        .sort()
+        .forEach((name) => rels.push(`.cursor/rules/${name}`));
+    }
+  } catch (_) { /* no Cursor rules directory: no .mdc candidates */ }
+  rels.push('.cursorrules', '.windsurfrules', 'GEMINI.md', '.github/muse-instructions.md');
+  return rels;
+}
+
+function scanAutoloadCandidate(root, rel) {
+  const abs = path.join(root, rel);
+  let exists = false;
+  try { exists = fs.existsSync(abs); } catch (_) { exists = false; }
+  if (!exists) return { path: rel, exists: false, alreadyConfigured: 'none', lineNumbers: [] };
+  let content;
+  try {
+    content = fs.readFileSync(abs, 'utf8');
+  } catch (_) {
+    return { path: rel, exists: true, alreadyConfigured: 'none', lineNumbers: [] };
+  }
+  const markerLines = [];
+  const semanticLines = [];
+  content.split('\n').forEach((line, index) => {
+    const norm = line.replace(/\\/g, '/');
+    if (/sdw-autoload:(start|end)/.test(norm)) markerLines.push(index + 1);
+    else if (/sdw-(router|rules)\/SKILL\.md/.test(norm)) semanticLines.push(index + 1);
+  });
+  if (markerLines.length > 0) {
+    return { path: rel, exists: true, alreadyConfigured: 'marker', lineNumbers: markerLines };
+  }
+  if (semanticLines.length > 0) {
+    return { path: rel, exists: true, alreadyConfigured: 'semantic', lineNumbers: semanticLines };
+  }
+  return { path: rel, exists: true, alreadyConfigured: 'none', lineNumbers: [] };
+}
+
+// AC1 gate for the init hint: any candidate already referencing sdw-router
+// (marker block or router path) silences the hint. Read-only.
+function candidateReferencesRouter(root) {
+  for (const rel of autoloadCandidatePaths(root)) {
+    const abs = path.join(root, rel);
+    try {
+      if (!fs.existsSync(abs)) continue;
+      const norm = fs.readFileSync(abs, 'utf8').replace(/\\/g, '/');
+      if (norm.includes('sdw-router')) return true;
+    } catch (_) { /* unreadable candidate: treat as no reference */ }
+  }
+  return false;
+}
+
+function renderAutoloadSnippet(skillsRoot, skillsMode) {
+  const templateAbs = path.join(__dirname, '..', 'templates', 'autoload-block.md');
+  let raw;
+  try {
+    raw = fs.readFileSync(templateAbs, 'utf8');
+  } catch (err) {
+    throw new Error(`sdw-config autoload snippet template missing or unreadable (fail-closed): ${normalizePath(templateAbs)} (${err.code || err.message})`);
+  }
+  const prefix = skillsMode === 'global' ? '~/.agents/skills' : normalizePath(skillsRoot);
+  const snippet = raw.replace(/\r\n/g, '\n').replace(/\n$/, '')
+    .split('{{SKILLS_ROOT}}').join(prefix);
+  const leftover = snippet.match(/\{\{[A-Z][A-Z0-9_]*\}\}/);
+  if (leftover) {
+    throw new Error(`sdw-config autoload snippet template has unresolved placeholder ${leftover[0]} (fail-closed)`);
+  }
+  return snippet;
+}
+
+function buildAutoloadPlan(options) {
+  const targetRoot = options.root ? path.resolve(options.root) : findProjectRoot(process.cwd());
+  const skillsInfo = resolveSkillsRoot({ root: targetRoot, ...options });
+  const skillsRoot = skillsInfo ? skillsInfo.skillsRoot : normalizePath(path.join(targetRoot, '.agents', 'skills'));
+  const skillsMode = skillsInfo ? skillsInfo.mode : 'local';
+  const snippet = renderAutoloadSnippet(skillsRoot, skillsMode);
+  const candidates = autoloadCandidatePaths(targetRoot).map((rel) => scanAutoloadCandidate(targetRoot, rel));
+  const configured = candidates.filter((c) => c.alreadyConfigured !== 'none');
+  const duplicateWarning = configured.length > 1;
+  let recommendation = null;
+  if (duplicateWarning) {
+    recommendation = {
+      file: configured[0].path,
+      path: configured[0].path,
+      reason: `Duplicate sdw-router references across ${configured.length} files; keep ${configured[0].path} as the single primary file.`
+    };
+  } else if (configured.length === 0) {
+    const existing = candidates.find((c) => c.exists);
+    const target = existing ? existing.path : 'AGENTS.md';
+    recommendation = {
+      file: target,
+      path: target,
+      reason: existing
+        ? 'No candidate references sdw-router yet; the existing candidate file is the recommended placement.'
+        : 'No candidate file exists; root AGENTS.md is the recommended new instruction file.'
+    };
+  }
+  return {
+    success: true,
+    root: normalizePath(targetRoot),
+    skillsRoot,
+    skillsMode,
+    snippet,
+    candidates,
+    duplicateWarning,
+    recommendation
+  };
+}
+
+function cmdAutoloadPlan(options) {
+  let plan;
+  try {
+    plan = buildAutoloadPlan(options);
+  } catch (err) {
+    console.error(`[sdw-config autoload-plan] ${err.message}`);
+    if (options.json) {
+      const root = options.root ? normalizePath(path.resolve(options.root)) : normalizePath(findProjectRoot(process.cwd()));
+      console.log(JSON.stringify({ success: false, root, error: err.message }, null, 2));
+    }
+    return 1;
+  }
+  if (options.json) {
+    console.log(JSON.stringify(plan, null, 2));
+  } else {
+    console.log(`[sdw-config autoload-plan] skillsRoot: ${plan.skillsRoot} (Mode: ${plan.skillsMode})`);
+    console.log('Snippet:');
+    console.log(plan.snippet);
+    console.log('Candidates:');
+    for (const candidate of plan.candidates) {
+      const state = candidate.exists ? candidate.alreadyConfigured : 'none (missing)';
+      const lines = candidate.lineNumbers.length > 0 ? ` lines ${candidate.lineNumbers.join(', ')}` : '';
+      console.log(`  ${candidate.path}: ${state}${lines}`);
+    }
+    if (plan.duplicateWarning) {
+      console.log('Warning: duplicate sdw-router references across files; keep one primary file.');
+    }
+    if (plan.recommendation) {
+      console.log(`Recommendation: ${plan.recommendation.file} (${plan.recommendation.reason})`);
+    } else {
+      console.log('Recommendation: none (already configured; no second block proposed).');
+    }
+  }
+  return 0;
+}
+
 function cmdInit(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   const sdwDir = path.join(targetRoot, '.sdw');
@@ -1810,13 +1967,17 @@ function cmdInit(options) {
   }
 
   const skillsInfo = resolveSkillsRoot({ root: targetRoot, ...options });
+  // AC1: init never writes a harness instruction file; the optional hint is
+  // printed only when no candidate already references sdw-router.
+  const autoloadHint = candidateReferencesRouter(targetRoot) ? null : AUTOLOAD_HINT;
   const result = {
     success: true,
     root: normalizePath(targetRoot),
     skillsRoot: skillsInfo ? skillsInfo.skillsRoot : null,
     skillsMode: skillsInfo ? skillsInfo.mode : null,
     created,
-    skipped
+    skipped,
+    autoloadHint
   };
 
   if (options.json) {
@@ -1833,6 +1994,9 @@ function cmdInit(options) {
     if (skipped.length > 0) {
       console.log('Skipped (use --force to overwrite):');
       skipped.forEach(f => console.log(`  = ${f}`));
+    }
+    if (autoloadHint) {
+      console.log(autoloadHint);
     }
   }
 
@@ -2488,10 +2652,11 @@ function showHelp() {
   console.log(`Usage: node sdw_config.cjs <subcommand> [options]
 
 Subcommands:
-  init     Scaffold .sdw directory and default files in project root
-  sync     Add absent schema-defaulted configuration keys without overwriting values
-  check    Verify .sdw directory structure, config syntax, and paths
-  parse    Parse and resolve .sdw/config.json with {projectRoot} and {skillsRoot} tokens
+  init           Scaffold .sdw directory and default files in project root
+  sync           Add absent schema-defaulted configuration keys without overwriting values
+  check          Verify .sdw directory structure, config syntax, and paths
+  parse          Parse and resolve .sdw/config.json with {projectRoot} and {skillsRoot} tokens
+  autoload-plan  Read-only scan of harness instruction files for sdw-router autoload state
 
 Options:
   --root <path>        Explicit project root directory (default: auto-detected)
@@ -2527,8 +2692,11 @@ function main() {
     case 'parse':
       exitCode = cmdParse(options);
       break;
+    case 'autoload-plan':
+      exitCode = cmdAutoloadPlan(options);
+      break;
     default:
-      console.error(`Unknown subcommand: "${options.subcommand}". Available: init, sync, check, parse`);
+      console.error(`Unknown subcommand: "${options.subcommand}". Available: init, sync, check, parse, autoload-plan`);
       showHelp();
       exitCode = 1;
       break;
@@ -2546,6 +2714,7 @@ module.exports = {
   cmdSync,
   cmdCheck,
   cmdParse,
+  cmdAutoloadPlan,
   loadConfig,
   validateConfigSchema,
   resolveBranching,
