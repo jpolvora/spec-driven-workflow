@@ -141,6 +141,12 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00141 | 00141-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | pending | medium | github | 2026-12-14 | PASS | - |
 | 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained | completed | medium | local | 2026-12-14 | PASS | - |
 | 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | completed | medium | github | 2026-12-15 | PASS | - |
+| 00145 | 00145-us-215-feat-sdw-config-optional-harness | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00146 | 00146-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00147 | 00147-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00148 | 00148-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | pending | medium | github | 2026-12-15 | PASS | - |
+| 00150 | 00150-us-226-chore-scripts-spike-checkjs-typi | chore(scripts): spike checkJs typing and per-entry bundle to evaluate a TypeScript migration | pending | medium | github | 2026-12-15 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
