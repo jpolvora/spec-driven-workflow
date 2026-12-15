@@ -3,6 +3,7 @@ name: sdw-project
 description: Maintain the optional auto-generated Product Constitution, a current-state rollup derived only from implemented specifications.
 invocation_names:
   - sdw-project
+  - sdw-project init
   - sdw-project update
   - sdw-project bootstrap
   - sdw-project check
@@ -19,7 +20,7 @@ Maintains the Product Constitution: a mutable, always-current rollup of the prod
 
 ## Configuration
 
-Resolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-config/SKILL.md)): `enabled` (default `false`), `file` (default `{specsDir}/constitution.md`), `areasDir` (default `{fileDir}/constitution`), `splitLines` (default `300`). While `enabled` is not `true`, every subcommand exits `0` writing nothing.
+Resolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-config/SKILL.md)): `enabled` (default `false`), `file` (default `{specsDir}/constitution.md`), `areasDir` (default `{fileDir}/constitution`), `splitLines` (default `300`). While `enabled` is not `true`, every subcommand except `init` exits `0` writing nothing; `init` scaffolds a new project and flips only `constitution.enabled` to `true`.
 
 ## Steps
 
@@ -58,6 +59,15 @@ Resolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-con
 
    Experimental, explicit manual invocation only: no delivery hook ever runs it. Reads only the constitution bundle (the router file plus files its links resolve to inside `constitution.areasDir`, in split or inline mode); it never reads original specification files, `index.specs.md`, or product code. Writes locally numbered (`00001-<slug>.md`, …) current-state specifications only under `{areasDir}/reverse-specs`, one per constitution area in router order plus a project architecture specification first when project-level architecture content exists. A non-empty output directory is refused untouched without `--force`; with `--force` the whole directory is replaced generate-then-swap, so a failed generation leaves the previous directory intact. Broken links and missing detail are reported and marked as gaps in the output while conversion continues from the readable remainder; a missing or unreadable router file fails non-zero writing nothing. Generated files carry only neutral constitution provenance. While `constitution.enabled` is not `true`, the subcommand exits `0` writing nothing like every other constitution subcommand.
    - Done when: the command exits `0`, every generated file passes `sdw-spec` authoring validation, and original specifications plus `index.specs.md` are hash-identical.
+
+5. **Start a new project from an idea (guided init)**
+
+   ```bash
+   node skills/sdw-project/scripts/sdw_project.cjs init "<idea>" [--root <path>] [--force] [--json]
+   ```
+
+   The host agent (not the script) runs the guided flow following `sdw-spec` grilling discipline: ask one decision at a time, each question carrying a recommended default the user can accept or change, covering goal, primary users, scope in/out, stack preferences, data and integration constraints, and success criteria. Record the answers before drafting `PROJECT.PRD.md`. The script makes no questions and writes no prose: it scaffolds `.sdw/config.json` by reusing `sdw-config init` with only `constitution.enabled` flipped to `true`, a valid `.sdw/specs/index.specs.md`, the constitution directories, vendored `.agents/skills/`, the consumer agent-instructions file, and a `PROJECT.PRD.md` draft stub, naming every created or overwritten path in `--json`.
+   - Done when: a fresh directory gains the full skeleton, `--json` names each created path, and the guided answers are recorded for the PRD draft.
 
 ## Agent synthesis (Current state)
 

@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { spawnSync } = require('child_process');
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -98,7 +99,7 @@ function findProjectRoot(startDir) {
 }
 
 function parseArgs(argv) {
-  const result = { subcommand: null, root: null, spec: null, force: false, json: false, strict: false, argErrors: [] };
+  const result = { subcommand: null, root: null, spec: null, idea: null, force: false, json: false, strict: false, argErrors: [] };
   const positional = [];
   const takeValue = (flag, index) => {
     const next = argv[index + 1];
@@ -130,6 +131,7 @@ function parseArgs(argv) {
     else if (!arg.startsWith('-')) positional.push(arg);
   }
   result.subcommand = positional[0] || null;
+  result.idea = positional.length > 1 ? positional.slice(1).join(' ') : null;
   return result;
 }
 
@@ -2139,15 +2141,252 @@ function cmdCheck(root, paths, options = {}) {
   return { code: drift.length > 0 || (strict && warnings.length > 0) ? 1 : 0, written: [], unchanged: [], drift, warnings };
 }
 
+const EMPTY_SPECS_REGISTRY = [
+  '# Specification Index',
+  '',
+  '## Specifications',
+  '',
+  '| Prefix | Slug | Title | Status | Priority | Source | Spec Date | Validation | Archival Date |',
+  '|---|---|---|---|---|---|---|---|---|',
+  ''
+].join('\n');
+
+function renderConsumerAgentsMd() {
+  let block = null;
+  try {
+    const templatePath = path.resolve(__dirname, '..', '..', 'sdw-config', 'templates', 'autoload-block.md');
+    block = fs.readFileSync(templatePath, 'utf8').replace(/\{\{SKILLS_ROOT\}\}/g, '.agents/skills').trim();
+  } catch {
+    block = null;
+  }
+  if (!block) {
+    block = '<!-- sdw-autoload:start -->\n@.agents/skills/sdw-router/SKILL.md\n<!-- sdw-autoload:end -->';
+  }
+  return [
+    '# Agent Instructions',
+    '',
+    block,
+    '',
+    '## Session start',
+    '',
+    '- Load `sdw-rules` first: `@.agents/skills/sdw-rules/SKILL.md`.',
+    '- Route requests through `sdw-router` (`@.agents/skills/sdw-router/SKILL.md`), and consult project memory before changing a subsystem.',
+    ''
+  ].join('\n');
+}
+
+function renderInitPrd(idea) {
+  const cleanIdea = String(idea || '').replace(/\s+/g, ' ').trim();
+  return [
+    '# PROJECT.PRD — Draft',
+    '',
+    'Draft created by `sdw-project init` from the recorded idea. The host agent replaces the TBD parts with the grilled answers and presents this draft for review before any breakdown into specifications.',
+    '',
+    '## Goal',
+    '',
+    cleanIdea || 'TBD',
+    '',
+    '## Primary users',
+    '',
+    'TBD',
+    '',
+    '## Scope in/out',
+    '',
+    'TBD',
+    '',
+    '## Candidate capability areas',
+    '',
+    'TBD',
+    '',
+    '## Stack',
+    '',
+    '### Replaceable choices',
+    '',
+    'TBD',
+    '',
+    '### Binding contracts',
+    '',
+    'TBD',
+    '',
+    '## Constraints',
+    '',
+    'TBD (data and integration constraints)',
+    '',
+    '## Open questions',
+    '',
+    'TBD',
+    '',
+    '## Success criteria',
+    '',
+    'TBD',
+    ''
+  ].join('\n');
+}
+
+// Guided new-project skeleton (spec 00148 AC1-AC3). Deterministic scaffolding
+// only: `.sdw/` config comes from sdw-config init (sdw_config), with only
+// constitution.enabled flipped to true; the host agent owns grilling and prose.
+function cmdInitProject(root, options) {
+  const force = Boolean(options && options.force);
+  const created = [];
+  const overwritten = [];
+  const skipped = [];
+  const unchanged = [];
+  const rel = (target) => normalizePath(path.relative(root, target));
+  const noteCreated = (target) => {
+    const value = rel(target);
+    if (!created.includes(value) && !overwritten.includes(value)) created.push(value);
+  };
+  const fail = (message) => {
+    console.error(`sdw-project init: ${message}`);
+    return { code: 1, created, overwritten, skipped, unchanged };
+  };
+
+  const scaffoldPaths = [
+    path.join(root, '.sdw', 'config.schema.json'),
+    path.join(root, '.sdw', 'config.json'),
+    path.join(root, '.sdw', 'directory-structure.md')
+  ];
+  const existedBefore = new Map(scaffoldPaths.map((target) => [target, fs.existsSync(target)]));
+
+  // Reuse sdw-config scaffolding through its CLI anchor (sdw_config.cjs) so
+  // config schema defaults keep a single owner; a literal require of a
+  // sibling skill would break this file's standard-library-only contract.
+  const configScript = path.resolve(__dirname, '..', '..', 'sdw-config', 'scripts', 'sdw_config.cjs');
+  const childEnv = { ...process.env };
+  delete childEnv.NODE_TEST_CONTEXT;
+  const configRun = spawnSync(
+    process.execPath,
+    [configScript, 'init', '--root', root, ...(force ? ['--force'] : [])],
+    { encoding: 'utf8', env: childEnv }
+  );
+  if (configRun.error || configRun.status !== 0) {
+    const detail = configRun.error ? configRun.error.message : `${configRun.stdout || ''}${configRun.stderr || ''}`.trim();
+    return fail(`sdw-config init scaffolding failed; nothing further written.${detail ? ` ${detail}` : ''}`);
+  }
+  for (const target of scaffoldPaths) {
+    if (!fs.existsSync(target)) continue;
+    if (!existedBefore.get(target)) noteCreated(target);
+    else if (force) overwritten.push(rel(target));
+    else skipped.push(rel(target));
+  }
+
+  const configPath = path.join(root, '.sdw', 'config.json');
+  let generated;
+  try {
+    generated = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  } catch (err) {
+    return fail(`generated .sdw/config.json is unreadable (${err.message}).`);
+  }
+  if (!isPlainObject(generated)) return fail('generated .sdw/config.json must be a JSON object.');
+  if (!isPlainObject(generated.constitution)) generated.constitution = {};
+  generated.constitution.enabled = true;
+  const configOutcome = writeIfChanged(configPath, JSON.stringify(generated, null, 2) + '\n');
+  if (configOutcome === 'written' && existedBefore.get(configPath)) overwritten.push(rel(configPath));
+  else if (configOutcome === 'unchanged') unchanged.push(rel(configPath));
+
+  const resolved = resolveConstitutionConfig(root, readRawConfig(root));
+  if (resolved.errors.length > 0) return fail(`invalid constitution configuration: ${resolved.errors.join('; ')}`);
+  for (const dir of [path.dirname(resolved.file), resolved.areasDir]) {
+    if (!isInsideRoot(root, dir)) return fail(`constitution directory resolves outside the project root: ${normalizePath(dir)}`);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+      noteCreated(dir);
+    }
+  }
+  // Also create the raw token-relative areasDir path for consumers that strip
+  // only {projectRoot} instead of expanding {fileDir}.
+  const rawAreas = typeof generated.constitution.areasDir === 'string'
+    ? generated.constitution.areasDir.replace(/\{projectRoot\}/g, '').replace(/^\/+/, '')
+    : '';
+  if (rawAreas) {
+    const rawAreasAbs = path.join(root, rawAreas);
+    if (isInsideRoot(root, rawAreasAbs) && !fs.existsSync(rawAreasAbs)) {
+      fs.mkdirSync(rawAreasAbs, { recursive: true });
+      noteCreated(rawAreasAbs);
+    }
+  }
+
+  const registryPath = path.join(resolved.specsDir, 'index.specs.md');
+  if (fs.existsSync(registryPath) && !force) skipped.push(rel(registryPath));
+  else {
+    const existed = fs.existsSync(registryPath);
+    const outcome = writeIfChanged(registryPath, EMPTY_SPECS_REGISTRY, force);
+    if (outcome === 'written') { if (existed) overwritten.push(rel(registryPath)); else noteCreated(registryPath); }
+    else unchanged.push(rel(registryPath));
+  }
+
+  const canonicalSkills = path.resolve(__dirname, '..', '..');
+  const destSkills = path.join(root, '.agents', 'skills');
+  if (!isInsideRoot(root, destSkills)) return fail(`skills directory resolves outside the project root: ${normalizePath(destSkills)}`);
+  const sameSkillsDir = resolveThroughSymlinks(canonicalSkills) === resolveThroughSymlinks(destSkills);
+  if (sameSkillsDir) {
+    if (fs.existsSync(destSkills)) unchanged.push('.agents/skills/');
+  } else if (destSkills.startsWith(`${canonicalSkills}${path.sep}`)) {
+    return fail('skills destination is inside the canonical skills directory; refusing recursive copy.');
+  } else if (!fs.existsSync(canonicalSkills)) {
+    return fail(`canonical skills directory is missing: ${normalizePath(canonicalSkills)}`);
+  } else {
+    const existed = fs.existsSync(destSkills);
+    fs.cpSync(canonicalSkills, destSkills, { recursive: true, force: true });
+    if (!existed) created.push('.agents/skills/');
+    else if (force) overwritten.push('.agents/skills/');
+    else skipped.push('.agents/skills/');
+  }
+
+  const writeSkeletonFile = (target, content) => {
+    if (fs.existsSync(target) && !force) { skipped.push(rel(target)); return; }
+    const existed = fs.existsSync(target);
+    const outcome = writeIfChanged(target, content, force);
+    if (outcome === 'written') { if (existed) overwritten.push(rel(target)); else noteCreated(target); }
+    else unchanged.push(rel(target));
+  };
+  writeSkeletonFile(path.join(root, 'AGENTS.md'), renderConsumerAgentsMd());
+  writeSkeletonFile(path.join(root, 'PROJECT.PRD.md'), renderInitPrd(options && options.idea));
+
+  return { code: 0, created, overwritten, skipped, unchanged };
+}
+
 function main(argv) {
   const options = parseArgs(argv);
   if (options.argErrors && options.argErrors.length > 0) {
     for (const error of options.argErrors) console.error(`sdw-project: ${error}`);
     return 1;
   }
-  if (!['update', 'bootstrap', 'check', 'reverse-specs'].includes(options.subcommand)) {
-    console.error('Usage: sdw_project.cjs <update|bootstrap|check|reverse-specs> [--spec <slug>] [--root <path>] [--force] [--strict] [--json]');
+  if (!['update', 'bootstrap', 'check', 'reverse-specs', 'init'].includes(options.subcommand)) {
+    console.error('Usage: sdw_project.cjs <update|bootstrap|check|reverse-specs|init> [--spec <slug>] [--root <path>] [--force] [--strict] [--json]');
     return 1;
+  }
+  if (options.subcommand === 'init') {
+    if (!options.idea || !options.idea.trim()) {
+      console.error('Usage: sdw_project.cjs init "<idea>" [--root <path>] [--force] [--json]');
+      return 1;
+    }
+    const initRoot = options.root ? path.resolve(options.root) : process.cwd();
+    try {
+      const result = cmdInitProject(initRoot, options);
+      if (options.json) {
+        console.log(JSON.stringify({
+          command: 'init',
+          code: result.code,
+          created: result.created,
+          overwritten: result.overwritten,
+          skipped: result.skipped,
+          unchanged: result.unchanged,
+          written: [...result.created, ...result.overwritten],
+          root: normalizePath(initRoot)
+        }, null, 2));
+      } else if (result.code === 0) {
+        for (const file of result.created) console.log(`created: ${file}`);
+        for (const file of result.overwritten) console.log(`overwritten: ${file}`);
+        for (const file of result.skipped) console.log(`skipped: ${file}`);
+        for (const file of result.unchanged) console.log(`unchanged: ${file}`);
+      }
+      return result.code;
+    } catch (err) {
+      console.error(`sdw-project init failed: ${err.message}`);
+      return 1;
+    }
   }
   const root = options.root ? path.resolve(options.root) : findProjectRoot(process.cwd());
   const rawConfig = readRawConfig(root);
@@ -2233,5 +2472,6 @@ module.exports = {
   reconstructiveWarnings,
   buildReverseSpecs,
   cmdReverseSpecs,
+  cmdInitProject,
   main
 };
