@@ -610,6 +610,14 @@ function redactJsonStringTokens(text, depth) {
           i = valueEnd + 1;
           continue;
         }
+        if (valueEnd === -1) {
+          // Unbalanced composite (truncated fragment): redact the
+          // composite tail so no secret survives on this line or on
+          // continuation lines of the same fragment.
+          out += keyToken + text.slice(end + 1, valueStart) + '"[redacted]"';
+          i = unbalancedCompositeEnd(text, valueStart);
+          continue;
+        }
       }
       else {
         // JSON scalar values (number/boolean/null) redact quoted so the
@@ -631,6 +639,138 @@ function redactJsonStringTokens(text, depth) {
   return out;
 }
 
+// End index of a balanced [...]/ {...} composite at `start`, skipping
+// double-quoted JSON string tokens and single-quoted tokens whole, or -1
+// when unbalanced. Unlike scanJsonCompositeValue this sits at the bare
+// (unquoted-key) layer, where single-quoted members are common.
+function scanBareCompositeValue(text, start) {
+  let depth = 0;
+  for (let j = start; j < text.length; j += 1) {
+    const ch = text[j];
+    if (ch === '"') {
+      const tokenEnd = scanJsonStringToken(text, j);
+      if (tokenEnd === -1) return -1;
+      j = tokenEnd;
+      continue;
+    }
+    if (ch === "'") {
+      let k = j + 1;
+      let closed = false;
+      while (k < text.length) {
+        const c = text[k];
+        if (c === '\n' || c === '\r') break;
+        if (c === '\\') { k += 2; continue; }
+        if (c === "'") { closed = true; break; }
+        k += 1;
+      }
+      if (!closed) return -1;
+      j = k;
+      continue;
+    }
+    if (ch === '{' || ch === '[') depth += 1;
+    else if (ch === '}' || ch === ']') {
+      depth -= 1;
+      if (depth === 0) return j;
+      if (depth < 0) return -1;
+    }
+  }
+  return -1;
+}
+
+function lineEndIndex(text, from) {
+  let end = text.length;
+  for (const sep of ['\n', '\r']) {
+    const idx = text.indexOf(sep, from);
+    if (idx !== -1 && idx < end) end = idx;
+  }
+  return end;
+}
+
+// Exclusive end of an unbalanced composite starting at `start`. A loose
+// scan (string tokens may run to end-of-line instead of failing the whole
+// scan) first looks for a later closer across lines; when none exists,
+// consumption extends past end-of-line only over continuation lines of
+// the same fragment (indented lines, lines opening with a quote/bracket/
+// comma, or following a line that ends mid-value), stopping at the first
+// unrelated line so same-line and next-line siblings survive.
+function unbalancedCompositeEnd(text, start) {
+  let depth = 0;
+  for (let j = start; j < text.length; j += 1) {
+    const ch = text[j];
+    if (ch === '"' || ch === "'") {
+      let k = j + 1;
+      while (k < text.length && text[k] !== '\n' && text[k] !== '\r') {
+        if (text[k] === '\\') { k += 2; continue; }
+        if (text[k] === ch) { k += 1; break; }
+        k += 1;
+      }
+      j = k - 1;
+      continue;
+    }
+    if (ch === '{' || ch === '[') depth += 1;
+    else if (ch === '}' || ch === ']') {
+      depth -= 1;
+      if (depth === 0) return j + 1;
+      if (depth < 0) return j + 1;
+    }
+  }
+  let end = lineEndIndex(text, start);
+  while (end < text.length) {
+    let nextStart = end;
+    if (text[nextStart] === '\r') nextStart += 1;
+    if (text[nextStart] === '\n') nextStart += 1;
+    if (nextStart >= text.length) break;
+    const nextEnd = lineEndIndex(text, nextStart);
+    const nextLine = text.slice(nextStart, nextEnd);
+    if (!nextLine.trim()) break;
+    const prevStart = text.lastIndexOf('\n', Math.max(start, end - 1)) + 1;
+    const prevTrimmed = text.slice(Math.max(start, prevStart), end).trimEnd();
+    const nextFirst = nextLine.trimStart()[0];
+    const indented = nextLine[0] === ' ' || nextLine[0] === '\t';
+    const opensValue = nextFirst === '"' || nextFirst === "'" || nextFirst === '['
+      || nextFirst === '{' || nextFirst === ']' || nextFirst === '}' || nextFirst === ',';
+    const prevIncomplete = /[[{,:\\]$/.test(prevTrimmed);
+    if (!indented && !opensValue && !prevIncomplete) break;
+    end = nextEnd;
+  }
+  return end;
+}
+
+// Redact balanced [...]/{...} values following a sensitive key whose key
+// itself is unquoted (bare `password: ["S"]`, `api_key={...}`, bracketed
+// or single-quoted keys, and the same shapes decoded from JSON-note
+// strings by the token pass). The char-class fallback below would stop
+// at the first inner quote and leak the composite tail, so consume the
+// whole composite here; unbalanced composites redact to end-of-line. A
+// composite that is exactly [redacted] is the fallback's own marker and
+// is left untouched so redaction stays idempotent.
+function redactCompositeHistoryAssignments(text) {
+  const keyPattern = new RegExp(HISTORY_KEY_PREFIX, 'gi');
+  let out = '';
+  let cursor = 0;
+  let match;
+  while ((match = keyPattern.exec(text)) !== null) {
+    const afterKey = match.index + match[0].length;
+    let valueStart = afterKey;
+    while (text[valueStart] === '\\') valueStart += 1;
+    if (text[valueStart] !== '[' && text[valueStart] !== '{') continue;
+    const valueEnd = scanBareCompositeValue(text, valueStart);
+    if (valueEnd === -1) {
+      const lineEnd = unbalancedCompositeEnd(text, valueStart);
+      out += text.slice(cursor, afterKey) + '[redacted]';
+      cursor = lineEnd;
+      keyPattern.lastIndex = lineEnd;
+      continue;
+    }
+    if (text.slice(valueStart, valueEnd + 1) === '[redacted]') continue;
+    out += text.slice(cursor, afterKey) + '[redacted]';
+    cursor = valueEnd + 1;
+    keyPattern.lastIndex = valueEnd + 1;
+  }
+  out += text.slice(cursor);
+  return out;
+}
+
 function redactHistorySecretsInternal(text, depth) {
   let out = String(text || '');
   out = redactJsonStringTokens(out, depth);
@@ -638,6 +778,7 @@ function redactHistorySecretsInternal(text, depth) {
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
   out = out.replace(/\bAuthorization\s*[:=]\s*[^\s,;"]+/gi, 'Authorization: [redacted]');
   out = redactQuotedHistoryAssignments(out);
+  out = redactCompositeHistoryAssignments(out);
   out = out.replace(new RegExp(String.raw`${HISTORY_KEY_PREFIX}(?!\\*["']?\[redacted\])(?:\\*["'])?[^\s,;"'\]]+`, 'gi'), '$1[redacted]');
   out = out.replace(/(\/\/[^:\s\/@"'<>]+:)[^\s\/\"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
