@@ -87,8 +87,13 @@ function main(argv) {
         const config = queue.loadConfig(options.root);
         const manifest = queue.loadManifest(config, options.batchId);
         if (!manifest) {
-          console.error('No batch manifest found.');
-          return 1;
+          if (options.batchId) {
+            console.error(`Error: No batch manifest found for batch "${options.batchId}".`);
+            return 1;
+          }
+          console.log('No batch running');
+          console.log('Start one with: sdw-batch run <specPath...>');
+          return 0;
         }
         console.log(options.json ? JSON.stringify(manifest, null, 2) : queue.formatStatus(manifest));
         return 0;
