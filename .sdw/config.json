@@ -76,6 +76,8 @@
   "verification": {
     "buildCommand": null,
     "testCommand": "npm test",
+    "testScope": "affected",
+    "affectedTestCommand": "node --test {files}",
     "timeoutMs": 600000
   },
   "requiredBuild": false,

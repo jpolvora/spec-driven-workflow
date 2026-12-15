@@ -2136,6 +2136,41 @@ async function runShipPr(options = {}, customExecutor = null) {
         };
         const reviewFixCommand = options.reviewFixCommand || config.reviewFixCommand || null;
         const testCommand = (config.verification && config.verification.testCommand) || 'npm test';
+        const resolveReviewFixTestCommand = (beforeSet) => {
+          const verification = (config && config.verification) || {};
+          const affectedCommand = typeof verification.affectedTestCommand === 'string' && verification.affectedTestCommand.trim().length > 0
+            ? verification.affectedTestCommand
+            : null;
+          if (!affectedCommand) return testCommand;
+          const scope = verification.testScope === undefined || verification.testScope === null ? 'affected' : verification.testScope;
+          if (scope !== 'affected') return testCommand;
+          let changed = [];
+          try {
+            const afterSet = listChangedPaths(executor);
+            changed = [...afterSet].filter(file => !(beforeSet && beforeSet.has(file)));
+          } catch (e) {}
+          let selector = null;
+          try { selector = require('../../sdw-run/scripts/test_selection.cjs'); } catch (e) {}
+          if (!selector || typeof selector.selectAffectedTests !== 'function') {
+            return affectedCommand.replace(/\{files\}/g, changed.map(file => shellQuote(file)).join(' '));
+          }
+          const selection = selector.selectAffectedTests({
+            root: projectRoot,
+            changed,
+            testPatterns: config.implementation && config.implementation.testPatterns,
+            maxImportDepth: 1
+          });
+          if (selection && selection.mode === 'affected') {
+            return affectedCommand.replace(/\{files\}/g, (selection.selected || []).map(s => shellQuote(s.file)).join(' '));
+          }
+          if (selection && selection.fallbackReason === 'selection-too-broad' && Array.isArray(selection.selected) && selection.selected.length > 0) {
+            return affectedCommand.replace(/\{files\}/g, selection.selected.map(s => shellQuote(s.file)).join(' '));
+          }
+          if (selection && selection.fallbackReason) {
+            log(`[sdw-ship-pr] Review-fix test scope fallback: ${selection.fallbackReason}; running full test command.`);
+          }
+          return testCommand;
+        };
         const runReviewSecurityGate = () => {
           if (!config.securityChecksEnabled || dryRun) return;
           let securityScanner = null;
@@ -2280,7 +2315,7 @@ async function runShipPr(options = {}, customExecutor = null) {
               log(`[sdw-ship-pr] ${failingChecks.length} failing check(s); applying reviewFixCommand...`);
               const beforeCheckFix = listChangedPaths(executor);
               executor(reviewFixCommand);
-              if (config.runAllTests && config.enableTestingFeatures !== false) executor(testCommand, { maxBuffer: 64 * 1024 * 1024 });
+              if (config.runAllTests && config.enableTestingFeatures !== false) executor(resolveReviewFixTestCommand(beforeCheckFix), { maxBuffer: 64 * 1024 * 1024 });
               runReviewSecurityGate();
               const changed = stageChangedSince(executor, beforeCheckFix, projectRoot);
               if (changed.length > 0) {
@@ -2359,8 +2394,9 @@ async function runShipPr(options = {}, customExecutor = null) {
               executor(effectiveFixCommand);
 
               if (config.runAllTests && config.enableTestingFeatures !== false) {
-                log(`[sdw-ship-pr] Verifying review fixes with test command: ${testCommand}`);
-                executor(testCommand, { maxBuffer: 64 * 1024 * 1024 });
+                const reviewTestCommand = resolveReviewFixTestCommand(beforeReviewFix);
+                log(`[sdw-ship-pr] Verifying review fixes with test command: ${reviewTestCommand}`);
+                executor(reviewTestCommand, { maxBuffer: 64 * 1024 * 1024 });
               }
 
               runReviewSecurityGate();

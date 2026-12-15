@@ -14,6 +14,7 @@ const artifactWriter = require('./artifact_writer.cjs');
 const implementationRunner = require('./implementation_runner.cjs');
 const evidenceValidator = require('./evidence_validator.cjs');
 const sandbox = require('./sandbox.cjs');
+const testSelection = require('./test_selection.cjs');
 const reviewEvaluator = require('./review_evaluator.cjs');
 const harnessAdapters = require('./harness_adapters.cjs');
 const { assertNodeVersion } = require('./node_version_check.cjs');
@@ -759,6 +760,15 @@ function runSecurityGate(targetRoot, options = {}) {
   };
 }
 
+function quotePath(value) {
+  const str = String(value);
+  if (process.platform === 'win32') {
+    if (/["\r\n]/.test(str)) throw new Error(`Unsafe path for command substitution: ${str}`);
+    return `"${str}"`;
+  }
+  return `'${str.replace(/'/g, "'\\''")}'`;
+}
+
 function runVerificationGates(targetRoot, config, options = {}) {
   assertNodeVersion();
   const gates = {};
@@ -843,7 +853,13 @@ function runVerificationGates(targetRoot, config, options = {}) {
     console.log('[Step 4: Verification Gate] Test execution skipped (enableTestingFeatures: false).');
   } else if (reqTests && passed) {
     const testCmd = (config.verification && config.verification.testCommand) || 'npm test';
-    console.log(`[Step 4: Verification Gate] Executing test command: "${testCmd}"...`);
+    const resolvedScope = testSelection.resolveTestScope(verificationConfig);
+    const affectedTestCmd = typeof verificationConfig.affectedTestCommand === 'string' && verificationConfig.affectedTestCommand.trim().length > 0
+      ? verificationConfig.affectedTestCommand
+      : null;
+    const cumulativeChanged = new Set();
+    let cumulativeInitialized = false;
+    console.log(`[Step 4: Verification Gate] Executing test command (scope: ${resolvedScope}): "${resolvedScope === 'affected' && affectedTestCmd ? affectedTestCmd : testCmd}"...`);
     const start = Date.now();
     let testPassed = false;
     let testAttempts = 0;
@@ -851,11 +867,54 @@ function runVerificationGates(targetRoot, config, options = {}) {
     let lastErr = null;
 
     while (!testPassed && testAttempts <= maxFixAttempts) {
+      let attemptCmd = testCmd;
+      let attemptFallbackReason = null;
+      let attemptSelected = [];
+      let attemptTotal = 0;
+      let attemptSelectorMs = 0;
+      if (resolvedScope === 'full') {
+        attemptFallbackReason = 'full-mode';
+      } else if (!affectedTestCmd) {
+        attemptFallbackReason = 'no-affected-command';
+      } else {
+        const selectorStart = Date.now();
+        try {
+          if (!cumulativeInitialized) {
+            for (const f of testSelection.computeChangedFiles(targetRoot)) cumulativeChanged.add(f);
+            cumulativeInitialized = true;
+          }
+          for (const f of getStatusFiles(targetRoot)) cumulativeChanged.add(f);
+          const selection = testSelection.selectAffectedTests({
+            root: targetRoot,
+            changed: [...cumulativeChanged],
+            testPatterns: config.implementation && config.implementation.testPatterns,
+            maxImportDepth: 1
+          });
+          attemptSelected = Array.isArray(selection.selected) ? selection.selected : [];
+          attemptTotal = typeof selection.total === 'number' ? selection.total : 0;
+          if (selection.mode === 'affected') {
+            attemptCmd = affectedTestCmd.replace(/\{files\}/g, attemptSelected.map(s => quotePath(s.file)).join(' '));
+          } else {
+            attemptFallbackReason = selection.fallbackReason || 'selector-error';
+            if (attemptFallbackReason === 'selection-too-broad' && testAttempts > 0 && attemptSelected.length > 0) {
+              attemptCmd = affectedTestCmd.replace(/\{files\}/g, attemptSelected.map(s => quotePath(s.file)).join(' '));
+            }
+          }
+        } catch (e) {
+          attemptFallbackReason = 'selector-error';
+          attemptSelected = [];
+          attemptTotal = 0;
+        }
+        attemptSelectorMs = Date.now() - selectorStart;
+      }
+      if (attemptFallbackReason) {
+        console.log(`[Step 4: Verification Gate] Test scope fallback: ${attemptFallbackReason}.`);
+      }
       try {
-        execSync(testCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
+        execSync(attemptCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
         testPassed = true;
         const durationMs = Date.now() - start;
-        gates.test = { status: 'passed', exitCode: 0, durationMs };
+        gates.test = { status: 'passed', exitCode: 0, durationMs, scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs };
         console.log(`[Step 4: Verification Gate] Tests passed (${durationMs}ms).`);
       } catch (err) {
         lastErr = err;
@@ -865,7 +924,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
           const errMsg = maxFixAttempts > 0
             ? `Test verification failed after ${maxFixAttempts} attempt(s): ${err.message}`
             : `Test verification failed: ${err.message}`;
-          gates.test = { status: 'failed', exitCode: err.status || 1, durationMs, error: errMsg };
+          gates.test = { status: 'failed', exitCode: err.status || 1, durationMs, error: errMsg, scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs };
           console.error(`[Step 4: Verification Gate] ${errMsg}`);
           if (runId) {
             stateManager.recordError(targetRoot, runId, 4, errMsg);
@@ -880,6 +939,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
           options.testFixer(targetRoot, testAttempts);
         }
         const testFixDelta = diffSinceSnapshot(targetRoot, testFixBefore);
+        for (const f of testFixDelta) cumulativeChanged.add(f);
         if (testFixDelta.length > 0) {
           if (Boolean(config.securityChecksEnabled) && !options.skipSecurity) {
             const sec = runSecurityGate(targetRoot, { staged: false });
@@ -889,7 +949,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
                 stateManager.recordError(targetRoot, runId, 4, 'Fix commit rejected: secret leak detected');
               }
               passed = false;
-              gates.test = { status: 'failed', exitCode: 1, durationMs: Date.now() - start, error: 'Fix commit rejected: secret leak detected' };
+              gates.test = { status: 'failed', exitCode: 1, durationMs: Date.now() - start, error: 'Fix commit rejected: secret leak detected', scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs };
               break;
             }
           }
@@ -946,6 +1006,11 @@ function loadProjectConfig(targetRoot, options = {}) {
         testPatterns: ['tests/**', '**/*.test.*', '**/*.spec.*'],
         envAllowlist: ['PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'LANG', 'LC_ALL'],
         ...((resolved && resolved.implementation) || {})
+      },
+      verification: {
+        testScope: 'affected',
+        affectedTestCommand: null,
+        ...((resolved && resolved.verification) || {})
       }
     };
   }

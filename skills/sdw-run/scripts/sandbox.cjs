@@ -678,6 +678,15 @@ function readPromoteSpecAcs(sourceRoot, cloneRoot, slug, config) {
   return [];
 }
 
+function quotePathForCommand(value) {
+  const str = String(value);
+  if (process.platform === 'win32') {
+    if (/["\r\n]/.test(str)) throw new Error(`Unsafe path for command substitution: ${str}`);
+    return `"${str}"`;
+  }
+  return `'${str.replace(/'/g, "'\\''")}'`;
+}
+
 function runPromoteGateCommand(sourceRoot, command) {
   return spawnSync(command, {
     cwd: sourceRoot,
@@ -695,7 +704,54 @@ function evaluatePromotedResult(ctx) {
   const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));
   const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));
   if (reqBuild) gateSpecs.push(['build', (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build']);
-  if (reqTests) gateSpecs.push(['test', (typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test']);
+  const fullTestCommand = (typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test';
+  const resolvePromoteTestSelection = () => {
+    const result = { command: fullTestCommand, scope: 'affected', fallbackReason: null, selected: [], total: 0, selectorMs: 0 };
+    let selector = null;
+    try { selector = require('./test_selection.cjs'); } catch (e) {}
+    const scope = selector && typeof selector.resolveTestScope === 'function'
+      ? selector.resolveTestScope(verification)
+      : (verification.testScope === 'full' ? 'full' : 'affected');
+    result.scope = scope;
+    if (scope === 'full') { result.fallbackReason = 'full-mode'; return result; }
+    if (ctx.fullTests === true || (ctx.state && ctx.state.verification && ctx.state.verification.fullTests === true)) {
+      result.fallbackReason = 'full-mode';
+      return result;
+    }
+    const affectedCommand = typeof verification.affectedTestCommand === 'string' && verification.affectedTestCommand.trim().length > 0
+      ? verification.affectedTestCommand
+      : null;
+    if (!affectedCommand) { result.fallbackReason = 'no-affected-command'; return result; }
+    if (!selector || typeof selector.selectAffectedTests !== 'function') {
+      result.fallbackReason = 'selector-error';
+      return result;
+    }
+    let changed = null;
+    if (ctx.prePromoteTip) {
+      const diffOut = tryGit(sourceRoot, ['diff', '--name-only', ctx.prePromoteTip]);
+      if (diffOut === null) { result.fallbackReason = 'selector-error'; return result; }
+      changed = diffOut ? diffOut.split(/\r?\n/).map(line => normalizePath(line.trim())).filter(Boolean) : [];
+    }
+    const selectorStart = Date.now();
+    const selection = selector.selectAffectedTests({
+      root: sourceRoot,
+      changed,
+      testPatterns: config && config.implementation && config.implementation.testPatterns,
+      maxImportDepth: 1
+    });
+    result.selectorMs = Date.now() - selectorStart;
+    result.selected = Array.isArray(selection.selected) ? selection.selected : [];
+    result.total = typeof selection.total === 'number' ? selection.total : 0;
+    if (selection.mode === 'affected') {
+      result.command = affectedCommand.replace(/\{files\}/g, result.selected.map(s => quotePathForCommand(s.file)).join(' '));
+      return result;
+    }
+    result.fallbackReason = selection.fallbackReason || 'selector-error';
+    if (result.fallbackReason === 'selection-too-broad' && result.selected.length > 0) {
+      result.command = affectedCommand.replace(/\{files\}/g, result.selected.map(s => quotePathForCommand(s.file)).join(' '));
+    }
+    return result;
+  };
   // Gates run at the top of every evaluation attempt: when the review step
   // moves the tip (fixer commits), the retry loop re-judges and re-reviews
   // the new tip, and it must also re-run the gates on it before ship-ready
@@ -712,6 +768,25 @@ function evaluatePromotedResult(ctx) {
         throw promoteEvalError(`verification gate "${gateName}" failed on the merged feature branch (gate ${gateName}): ${detail || 'command exited non-zero'}`, facts);
       }
       facts.gates[gateName] = { status: 'passed', exitCode: 0, durationMs };
+    }
+    if (reqTests) {
+      const testSelectionResult = resolvePromoteTestSelection();
+      const manifest = {
+        scope: testSelectionResult.scope,
+        fallbackReason: testSelectionResult.fallbackReason,
+        selected: testSelectionResult.selected,
+        total: testSelectionResult.total,
+        selectorMs: testSelectionResult.selectorMs
+      };
+      const started = Date.now();
+      const proc = runPromoteGateCommand(sourceRoot, testSelectionResult.command);
+      const durationMs = Date.now() - started;
+      if (proc.status !== 0) {
+        facts.gates.test = { status: 'failed', exitCode: proc.status || 1, durationMs, error: String(proc.stderr || proc.stdout || '').trim(), ...manifest };
+        const detail = String(proc.stderr || proc.stdout || '').trim().split(/\r?\n/).slice(-3).join(' ');
+        throw promoteEvalError(`verification gate "test" failed on the merged feature branch (gate test): ${detail || 'command exited non-zero'}`, facts);
+      }
+      facts.gates.test = { status: 'passed', exitCode: 0, durationMs, ...manifest };
     }
   };
 

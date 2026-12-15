@@ -423,6 +423,23 @@
           "default": null,
           "description": "Command executed for test verification gate. null keeps the gate disabled until runAllTests or an explicit command is configured."
         },
+        "testScope": {
+          "type": "string",
+          "enum": [
+            "affected",
+            "full"
+          ],
+          "default": "affected",
+          "description": "Scope of during-run test gates: affected runs only tests selected for the changed delta, full runs the whole suite. Absent resolves to affected. The Step 8 ship gate always runs the full suite regardless of this setting."
+        },
+        "affectedTestCommand": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "Command executed for affected-scope during-run test gates; {files} is replaced with the quotePath-quoted selected test files. Required when runAllTests is true, testing features are on, and testScope resolves to affected."
+        },
         "timeoutMs": {
           "type": "integer",
           "default": 600000,
@@ -438,7 +455,7 @@
     },
     "runAllTests": {
       "type": "boolean",
-      "description": "Enforce passing all test suites before creating delivery commit or PR.",
+      "description": "Master switch for test gates. When true, test gates run: during-run gates use verification.testScope (affected selection when configured), and the Step 8 ship gate always runs the full suite once.",
       "default": false
     },
     "prePrCommand": {

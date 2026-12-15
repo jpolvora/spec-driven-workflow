@@ -460,6 +460,8 @@ const DEFAULT_CONFIG = {
   verification: {
     buildCommand: null,
     testCommand: null,
+    testScope: 'affected',
+    affectedTestCommand: null,
     timeoutMs: 600000
   },
   requiredBuild: false,
@@ -812,6 +814,17 @@ const DEFAULT_SCHEMA = {
           "default": null,
           "description": "Command executed for test verification gate. null keeps the gate disabled until runAllTests or an explicit command is configured."
         },
+        "testScope": {
+          "type": "string",
+          "enum": ["affected", "full"],
+          "default": "affected",
+          "description": "Scope of during-run test gates: affected runs only tests selected for the changed delta, full runs the whole suite. Absent resolves to affected. The Step 8 ship gate always runs the full suite regardless of this setting."
+        },
+        "affectedTestCommand": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Command executed for affected-scope during-run test gates; {files} is replaced with the quotePath-quoted selected test files. Required when runAllTests is true, testing features are on, and testScope resolves to affected."
+        },
         "timeoutMs": {
           "type": "integer",
           "default": 600000,
@@ -827,7 +840,7 @@ const DEFAULT_SCHEMA = {
     },
     "runAllTests": {
       "type": "boolean",
-      "description": "Enforce passing all test suites before creating delivery commit or PR.",
+      "description": "Master switch for test gates. When true, test gates run: during-run gates use verification.testScope (affected selection when configured), and the Step 8 ship gate always runs the full suite once.",
       "default": false
     },
     "prePrCommand": {
@@ -1430,6 +1443,17 @@ function validateConfigSchema(config, projectRoot) {
           errors.push('Property "verification.testCommand" must be a string or null.');
         }
       }
+      if ('testScope' in config.verification) {
+        const allowedTestScopes = ['affected', 'full'];
+        if (typeof config.verification.testScope !== 'string' || !allowedTestScopes.includes(config.verification.testScope)) {
+          errors.push(`Property "verification.testScope" must be one of: ${allowedTestScopes.join(', ')}.`);
+        }
+      }
+      if ('affectedTestCommand' in config.verification && config.verification.affectedTestCommand !== null) {
+        if (typeof config.verification.affectedTestCommand !== 'string') {
+          errors.push('Property "verification.affectedTestCommand" must be a string or null.');
+        }
+      }
       if ('timeoutMs' in config.verification) {
         if (typeof config.verification.timeoutMs !== 'number' || config.verification.timeoutMs <= 0) {
           errors.push('Property "verification.timeoutMs" must be a positive integer.');
@@ -1535,6 +1559,14 @@ function validateConfigSchema(config, projectRoot) {
       const testCmd = config.verification && config.verification.testCommand;
       if (!testCmd || typeof testCmd !== 'string' || testCmd.trim().length === 0) {
         errors.push('Missing required test command: "runAllTests" is true but "verification.testCommand" is not specified.');
+      }
+      const verificationCfg = config.verification || {};
+      const resolvesToAffected = verificationCfg.testScope === undefined
+        || verificationCfg.testScope === null
+        || verificationCfg.testScope === 'affected';
+      const affectedCmd = verificationCfg.affectedTestCommand;
+      if (resolvesToAffected && !(typeof affectedCmd === 'string' && affectedCmd.trim().length > 0)) {
+        errors.push('Missing required affected test command: "runAllTests" is true but "verification.affectedTestCommand" is not specified.');
       }
     }
   }
