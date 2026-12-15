@@ -980,6 +980,67 @@ function constitutionDeliveryFiles(projectRoot, config = {}) {
   return files;
 }
 
+// Step 8 memory reconciliation (spec 00141 AC5/AC6): forget only traps the
+// delivering run lists as fixed with non-empty run evidence, in the fixed
+// list's declared order, through sdw-memory's forgetMemory. Fail open: a
+// backend failure is recorded in `failed` and the call always exits 0, so
+// delivery continues with its outcome unchanged. A listed slug without
+// evidence is recorded as skipped and stays active (never topic similarity).
+function reconcileStep8Memory(projectRoot, options = {}) {
+  const backend = options && options.backend !== undefined && options.backend !== null
+    ? String(options.backend)
+    : 'auto';
+  const fixed = options && Array.isArray(options.fixed) ? options.fixed : [];
+  const memoryReconciliation = { forgotten: [], skipped: [], failed: [] };
+  let sdwMemory = null;
+  let loadError = null;
+  try {
+    sdwMemory = require('../../sdw-memory/scripts/sdw_memory.cjs');
+    if (!sdwMemory || typeof sdwMemory.forgetMemory !== 'function') {
+      throw new Error('sdw-memory forgetMemory surface unavailable');
+    }
+  } catch (e) {
+    loadError = e;
+  }
+  for (const entry of fixed) {
+    const slug = entry && typeof entry === 'object'
+      ? String(entry.slug || '').trim()
+      : String(entry || '').trim();
+    const evidence = entry && typeof entry === 'object' ? entry.evidence : undefined;
+    if (typeof evidence !== 'string' || !evidence.trim()) {
+      memoryReconciliation.skipped.push({ backend, reason: `no run evidence for slug "${slug}"` });
+      continue;
+    }
+    if (loadError) {
+      memoryReconciliation.failed.push({ backend, slug, reason: loadError.message });
+      continue;
+    }
+    let result;
+    try {
+      result = sdwMemory.forgetMemory(projectRoot, slug, { backend });
+    } catch (e) {
+      memoryReconciliation.failed.push({ backend, slug, reason: e.message });
+      continue;
+    }
+    if (!result || result.exit !== 0) {
+      memoryReconciliation.failed.push({
+        backend,
+        slug,
+        reason: (result && result.error) || 'sdw-memory forget failed'
+      });
+      continue;
+    }
+    const report = result.report || {};
+    for (const forgotten of report.forgotten || []) {
+      memoryReconciliation.forgotten.push({ backend: forgotten.backend, slug: forgotten.slug });
+    }
+    for (const skipped of report.skipped || []) {
+      memoryReconciliation.skipped.push({ backend: skipped.backend, reason: skipped.reason });
+    }
+  }
+  return { exit: 0, memoryReconciliation };
+}
+
 // Files the current run actually produced, used as the conservative default
 // when the host agent has not produced an approved dirty-file list.
 function collectRunFiles(projectRoot, options = {}, config = {}) {
@@ -3170,6 +3231,7 @@ module.exports = {
   commitDirtyWorktree,
   collectRunFiles,
   constitutionDeliveryFiles,
+  reconcileStep8Memory,
   cmdDirtyPlan,
   GH_CHECK_BUCKETS,
   GH_PASS_BUCKETS,
