@@ -4,10 +4,9 @@ slug: 00156-sdw-config-init-optional-autoload-hint-p
 title: "sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215)"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215)
 
 ## Part 1 — For humans
