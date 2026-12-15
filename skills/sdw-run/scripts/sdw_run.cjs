@@ -2001,6 +2001,8 @@ function cmdRun(options) {
   // guardrail against Step 2-resolved counts before any dispatch. An
   // explicit single run refuses; a batch-auto item falls back to full; a
   // forced batch item records the exceedance as a bypassed warning.
+  // Spec 00162 AC6: dag thresholds are intentionally not consulted under
+  // locked turbo, because Step 3 is skipped with reason turbo here.
   if (turboMode && startStep <= 3 && state.steps[3].status !== 'completed' && state.steps[3].status !== 'skipped') {
     const turboAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
     const turboTargetFiles = dagPlanner.resolveDeclaredTargetFiles(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot });
