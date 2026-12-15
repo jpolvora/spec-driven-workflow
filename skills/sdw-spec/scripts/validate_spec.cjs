@@ -349,6 +349,32 @@ const SCAFFOLD_PROMPTS = [
   /describe multi-attempt sequences/,
 ];
 
+const MEMORY_RECONCILIATION_HEADING = '## Memory Reconciliation';
+
+// Spec 00141 AC2 scoping (spec Assumptions chosen default + the Invariants
+// gate precedent above): hard authoring failure only for tracker specs
+// still being authored (draft/awaiting-approval) in dual-layer format.
+// Local specs (treatment unsettled in the spec assumptions, outside the
+// import gate as with Invariants), legacy single-layer specs (which
+// validate exactly as today per spec_standard section 3), and frozen
+// approved (ready-to-implement)/implemented/abandoned history stay
+// outside the hard gate. Awaiting-approval is still authoring, mirroring
+// invariantsApplicable; ready-to-implement is the approved state AC2
+// exempts alongside implemented.
+function memoryReconciliationApplicable(fm, isDualLayer) {
+  if (!fm || !isDualLayer) return false;
+  if (!['github', 'azure-devops'].includes(fm.source)) return false;
+  return ['draft', 'awaiting-approval'].includes(fm.status);
+}
+
+function memoryReconciliationFindings(text) {
+  if (headingPresent(text, MEMORY_RECONCILIATION_HEADING)) return [];
+  return [{
+    code: 'memory-reconciliation',
+    message: `Required final section is missing: ${MEMORY_RECONCILIATION_HEADING} (Consulted, Fixed by this spec, Not fixed).`,
+  }];
+}
+
 function invariantsWarnings(text) {
   if (!headingPresent(text, INVARIANTS_HEADING)) return [];
   const body = sectionBody(text, INVARIANTS_HEADING);
@@ -642,6 +668,12 @@ function validate(text, options) {
   const dual = dualLayerFindings(normalizedText, mode);
   const isDualLayer = dual.format === 'dual-layer';
   errors.push(...dual.errors);
+
+  // Spec 00141 AC2: authoring-mode Memory Reconciliation gate, scoped by
+  // memoryReconciliationApplicable (tracker, dual-layer, still authoring).
+  if (mode === 'authoring' && memoryReconciliationApplicable(fm, isDualLayer)) {
+    errors.push(...memoryReconciliationFindings(normalizedText));
+  }
 
   if (!isDualLayer) {
     for (const heading of ['## Description', '## Acceptance Criteria']) {

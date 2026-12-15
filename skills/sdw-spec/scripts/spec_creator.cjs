@@ -266,6 +266,12 @@ ${importNote}- All helper scripts and tooling anchors must use Node.js CommonJS 
 ### Negative & Failing Test Scenarios
 
 - Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.
+
+## Memory Reconciliation
+
+- Consulted: name the memory traps consulted while authoring this specification, or state \`n/a because <reason>\` when none applies.
+- Fixed by this spec: name each consulted trap this specification fixes and will forget at delivery on run evidence, or state \`n/a because <reason>\` when none applies.
+- Not fixed: name each consulted trap this specification does not fix, or state \`n/a because <reason>\` when none applies.
 `;
 }
 
