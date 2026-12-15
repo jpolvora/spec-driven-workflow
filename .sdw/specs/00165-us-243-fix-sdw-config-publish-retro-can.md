@@ -7,10 +7,9 @@ sourceIssue: 243
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/243
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer
 
 ## Part 1 — For humans
