@@ -1788,14 +1788,22 @@ function scanAutoloadCandidate(root, rel) {
   } catch (_) {
     return { path: rel, exists: true, alreadyConfigured: 'none', lineNumbers: [] };
   }
-  const markerLines = [];
+  const markerStartLines = [];
+  const markerEndLines = [];
   const semanticLines = [];
   content.split('\n').forEach((line, index) => {
     const norm = line.replace(/\\/g, '/');
-    if (/sdw-autoload:(start|end)/.test(norm)) markerLines.push(index + 1);
-    else if (/sdw-(router|rules)\/SKILL\.md/.test(norm)) semanticLines.push(index + 1);
+    const marker = norm.match(/^\s*<!--\s*sdw-autoload:(start|end)\s*-->\s*$/);
+    if (marker) {
+      (marker[1] === 'start' ? markerStartLines : markerEndLines).push(index + 1);
+    } else if (/sdw-(router|rules)\/SKILL\.md/.test(norm)) semanticLines.push(index + 1);
   });
-  if (markerLines.length > 0) {
+  // AC3 counts only a paired marker block (start line plus a later end
+  // line) as configured. A lone marker line or a prose substring such as
+  // 'sdw-autoload:started' is not a block and falls through below.
+  const paired = markerStartLines.some((start) => markerEndLines.some((end) => end > start));
+  if (paired) {
+    const markerLines = [...markerStartLines, ...markerEndLines].sort((a, b) => a - b);
     return { path: rel, exists: true, alreadyConfigured: 'marker', lineNumbers: markerLines };
   }
   if (semanticLines.length > 0) {
@@ -1836,6 +1844,43 @@ function renderAutoloadSnippet(skillsRoot, skillsMode) {
   return snippet;
 }
 
+// Spec 00156 ordering keys for placement ranking: demonstrable
+// current-harness evidence in the repo (.claude/ config, .cursor/ rules
+// dir) beats generic candidates, and root files beat nested variants.
+// Deterministic: harness evidence, then path depth, then stable
+// candidate-list order. No timestamp or mtime ordering is used.
+function autoloadEvidenceRoots(targetRoot) {
+  let hasClaude = false;
+  let hasCursor = false;
+  try { hasClaude = fs.existsSync(path.join(targetRoot, '.claude')); } catch (_) { hasClaude = false; }
+  try { hasCursor = fs.existsSync(path.join(targetRoot, '.cursor')); } catch (_) { hasCursor = false; }
+  return { hasClaude, hasCursor };
+}
+
+function autoloadHarnessBoost(evidence, rel) {
+  const norm = rel.replace(/\\/g, '/');
+  if (evidence.hasClaude && norm === 'CLAUDE.md') return true;
+  if (evidence.hasCursor && (norm === '.cursorrules' || norm.startsWith('.cursor/rules/'))) return true;
+  return false;
+}
+
+function rankAutoloadCandidates(candidates, targetRoot) {
+  const evidence = autoloadEvidenceRoots(targetRoot);
+  return candidates
+    .map((candidate, index) => ({ candidate, index }))
+    .sort((a, b) => {
+      if (a.candidate.exists !== b.candidate.exists) return a.candidate.exists ? -1 : 1;
+      const aBoost = autoloadHarnessBoost(evidence, a.candidate.path) ? 0 : 1;
+      const bBoost = autoloadHarnessBoost(evidence, b.candidate.path) ? 0 : 1;
+      if (aBoost !== bBoost) return aBoost - bBoost;
+      const aDepth = a.candidate.path.replace(/\\/g, '/').split('/').length;
+      const bDepth = b.candidate.path.replace(/\\/g, '/').split('/').length;
+      if (aDepth !== bDepth) return aDepth - bDepth;
+      return a.index - b.index;
+    })
+    .map((entry) => entry.candidate);
+}
+
 function buildAutoloadPlan(options) {
   const targetRoot = options.root ? path.resolve(options.root) : findProjectRoot(process.cwd());
   const skillsInfo = resolveSkillsRoot({ root: targetRoot, ...options });
@@ -1847,19 +1892,23 @@ function buildAutoloadPlan(options) {
   const duplicateWarning = configured.length > 1;
   let recommendation = null;
   if (duplicateWarning) {
+    const rankedConfigured = rankAutoloadCandidates(configured, targetRoot);
     recommendation = {
-      file: configured[0].path,
-      path: configured[0].path,
-      reason: `Duplicate sdw-router references across ${configured.length} files; keep ${configured[0].path} as the single primary file.`
+      file: rankedConfigured[0].path,
+      path: rankedConfigured[0].path,
+      reason: `Duplicate sdw-router references across ${configured.length} files; keep ${rankedConfigured[0].path} as the single primary file.`
     };
   } else if (configured.length === 0) {
-    const existing = candidates.find((c) => c.exists);
+    const ranked = rankAutoloadCandidates(candidates, targetRoot);
+    const existing = ranked.find((c) => c.exists);
     const target = existing ? existing.path : 'AGENTS.md';
+    const evidence = autoloadEvidenceRoots(targetRoot);
+    const boosted = !!existing && autoloadHarnessBoost(evidence, target);
     recommendation = {
       file: target,
       path: target,
       reason: existing
-        ? 'No candidate references sdw-router yet; the existing candidate file is the recommended placement.'
+        ? `No candidate references sdw-router yet; ${target} is the recommended placement (existing file${boosted ? ', current-harness evidence' : ''}, root over nested).`
         : 'No candidate file exists; root AGENTS.md is the recommended new instruction file.'
     };
   }
@@ -2715,6 +2764,7 @@ module.exports = {
   cmdCheck,
   cmdParse,
   cmdAutoloadPlan,
+  rankAutoloadCandidates,
   loadConfig,
   validateConfigSchema,
   resolveBranching,

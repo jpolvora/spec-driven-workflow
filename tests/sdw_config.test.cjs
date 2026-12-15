@@ -989,3 +989,129 @@ test('00106 AC4: repository .sdw/config.json sets scoreMin to exactly 9 (named c
   assert.equal(sdwRun.loadProjectConfig(repoRoot, {}).scoreMin, 9, 'sdw-run loadProjectConfig resolves the repository config to exactly 9');
 });
 
+// ---------------------------------------------------------------------------
+// Step-7 fix round 1 regression tests (spec 00156 review CR-001, CR-002).
+// Add-only: existing assertions above are untouched.
+// ---------------------------------------------------------------------------
+
+test('00156 fix CR-001: root candidate beats nested .agents variant without harness evidence', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-rank1-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, '.agents', 'AGENTS.md'), '# nested\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'CLAUDE.md'), '# root\n', 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const recFile = plan.recommendation && (plan.recommendation.file || plan.recommendation.path);
+    assert.equal(recFile, 'CLAUDE.md', 'root CLAUDE.md beats nested .agents/AGENTS.md');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-001: root .cursorrules beats nested .cursor/rules/*.mdc', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-rank2-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.mkdirSync(path.join(tmpDir, '.cursor', 'rules'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, '.cursor', 'rules', 'x.mdc'), '# nested\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, '.cursorrules'), '# root\n', 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const recFile = plan.recommendation && (plan.recommendation.file || plan.recommendation.path);
+    assert.equal(recFile, '.cursorrules', 'root .cursorrules beats nested .cursor/rules/x.mdc');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-001: .claude/ evidence ranks CLAUDE.md over root AGENTS.md', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-rank3-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.mkdirSync(path.join(tmpDir, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# agents\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'CLAUDE.md'), '# claude\n', 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const recFile = plan.recommendation && (plan.recommendation.file || plan.recommendation.path);
+    assert.equal(recFile, 'CLAUDE.md', '.claude/ evidence selects CLAUDE.md as the harness match');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-001: duplicate primary follows the same ranked order', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-rank4-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.mkdirSync(path.join(tmpDir, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), MARKER_FIXTURE_00156, 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'CLAUDE.md'), `${SEMANTIC_FIXTURE_00156}\n`, 'utf8');
+    const plan = runPlan00156(tmpDir);
+    assert.equal(plan.duplicateWarning, true, 'duplicate warning still raised');
+    const recFile = plan.recommendation && (plan.recommendation.file || plan.recommendation.path);
+    assert.equal(recFile, 'CLAUDE.md', 'duplicate primary is the ranked harness match, not list order');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-002: lone start marker without an end line is not marker', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-mark1-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# x\n<!-- sdw-autoload:start -->\nno end marker\n', 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const agents = plan.candidates.find((c) => c.path === 'AGENTS.md');
+    assert.equal(agents.alreadyConfigured, 'none', 'lone start marker falls through to none');
+    assert.deepEqual(agents.lineNumbers, [], 'lone start marker reports no matching lines');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-002: prose containing sdw-autoload:started is not marker', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-mark2-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# x\nthe sdw-autoload:started flag is unrelated\n', 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const agents = plan.candidates.find((c) => c.path === 'AGENTS.md');
+    assert.equal(agents.alreadyConfigured, 'none', 'prose substring falls through to none');
+    assert.deepEqual(agents.lineNumbers, [], 'prose substring reports no matching lines');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-002: lone end marker and reversed end-before-start are not marker', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-mark3-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, '# x\n<!-- sdw-autoload:end -->\nno start marker\n', 'utf8');
+    let plan = runPlan00156(tmpDir);
+    assert.equal(plan.candidates.find((c) => c.path === 'AGENTS.md').alreadyConfigured, 'none',
+      'lone end marker falls through to none');
+    fs.writeFileSync(agentsPath, '# x\n<!-- sdw-autoload:end -->\n<!-- sdw-autoload:start -->\n', 'utf8');
+    plan = runPlan00156(tmpDir);
+    assert.equal(plan.candidates.find((c) => c.path === 'AGENTS.md').alreadyConfigured, 'none',
+      'end-before-start without a later end is not a paired block');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00156 fix CR-002: genuine indented marker block still reports marker with line numbers', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00156-fix-mark4-'));
+  try {
+    makeLocalSkills00156(tmpDir);
+    const content = '# x\n  <!-- sdw-autoload:start -->\n@.agents/skills/sdw-router/SKILL.md\n  <!-- sdw-autoload:end -->\n';
+    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), content, 'utf8');
+    const plan = runPlan00156(tmpDir);
+    const agents = plan.candidates.find((c) => c.path === 'AGENTS.md');
+    assert.equal(agents.alreadyConfigured, 'marker', 'indented paired block still reports marker');
+    assert.deepEqual(agents.lineNumbers, [2, 4], 'marker reports the 1-based start and end lines');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
