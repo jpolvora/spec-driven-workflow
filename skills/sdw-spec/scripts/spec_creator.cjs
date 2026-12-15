@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { resolvePaths, registerSpec, readIndex, parseFrontmatter, findSpecGroupFiles, versionedFilename } = require('./spec_index.cjs');
-const { createScmProvider, resolveScmProvider, checkScmCapability } = require('./scm_provider_contract.cjs');
+const { createScmProvider, resolveScmProvider, checkScmCapability, extractAcceptanceCriteria } = require('./scm_provider_contract.cjs');
 const { validateFile, SPEC_TYPES, DEFAULT_TYPE, normalizeType } = require('./validate_spec.cjs');
 
 function getNextPrefix(specsDir) {
@@ -66,6 +66,37 @@ function sketchItems(acceptanceCriteria) {
   return items;
 }
 
+// Spec 00139 AC1: a tracker body may carry its own acceptance-criteria
+// section, which the SCM providers already extract into acceptanceCriteria
+// via extractAcceptanceCriteria (providers/base.cjs). Preparation must not
+// embed that same section again in the Description. The heading and
+// next-heading boundary below mirror that extractor exactly, so import and
+// extraction cannot disagree about what the section is; the extractor
+// itself is reused to lift the items when no explicit criteria were given.
+const TRACKER_AC_HEADING_RE = /^#+\s*acceptance\s*criteria\b/i;
+const TRACKER_NEXT_HEADING_RE = /^#+\s+[a-z0-9]/i;
+
+function hasTrackerAcSection(text) {
+  return String(text || '').split('\n').some((line) => TRACKER_AC_HEADING_RE.test(line.trim()));
+}
+
+function stripTrackerAcSection(description) {
+  const text = String(description || '');
+  if (!hasTrackerAcSection(text)) return text;
+  const kept = [];
+  let inAcSection = false;
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (TRACKER_AC_HEADING_RE.test(trimmed)) {
+      inAcSection = true;
+      continue;
+    }
+    if (inAcSection && TRACKER_NEXT_HEADING_RE.test(trimmed)) inAcSection = false;
+    if (!inAcSection) kept.push(line);
+  }
+  return kept.join('\n').trim();
+}
+
 // Spec 00105 AC5: retro invariant/consumer hints are optional arrays of
 // non-empty strings; anything else contributes no hint lines.
 function hintLines(value, label) {
@@ -95,7 +126,18 @@ function synthesizeCanonicalSpec(options) {
     isTracker = false
   } = options;
 
-  const sketchLines = sketchItems(acceptanceCriteria).map((item) => `- ${item}`);
+  // Spec 00139 AC1: the tracker list's one canonical home at preparation
+  // time is the Acceptance sketch. Strip the body's own acceptance section
+  // from the embedded Description so the list is not duplicated there; when
+  // no explicit criteria were supplied, lift the section's items into the
+  // sketch with the shared extractor instead of losing them with the strip.
+  const rawDescription = description || `Implementation and lifecycle specification for ${title}.`;
+  const embeddedDescription = stripTrackerAcSection(rawDescription);
+  const explicitSketch = sketchItems(acceptanceCriteria);
+  const sketchSource = explicitSketch.length > 0 || !hasTrackerAcSection(rawDescription)
+    ? explicitSketch
+    : sketchItems(extractAcceptanceCriteria(rawDescription));
+  const sketchLines = sketchSource.map((item) => `- ${item}`);
 
   const priorWorkSweep = isTracker
     ? `\n### Prior Work Sweep\n\nReviewed existing workspace implementations and tracker references prior to specification formulation.\n`
@@ -153,7 +195,7 @@ specDate: ${specDate}
 
 ## Description
 
-${description || `Implementation and lifecycle specification for ${title}.`}
+${embeddedDescription || `Implementation and lifecycle specification for ${title}.`}
 
 ### Design Intent
 
