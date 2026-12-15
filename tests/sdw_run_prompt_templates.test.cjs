@@ -111,7 +111,7 @@ test('AC3: fixer prompt hash matches the pre-refactor golden', () => {
     }],
     targetFiles: ['lib/a.cjs', 'lib/b.cjs']
   });
-  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), '96878a7574ccadaedf46dfabfe8ad5e8d1861c2ed837d78b6f21f8a8140db531');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), '24fdf1c699b04b43932ecef7f4af594c37e30396c99ea60e9d4f652dffc4cd1e');
 });
 
 test('AC1: template inventory present under skills/sdw-run/templates/', () => {

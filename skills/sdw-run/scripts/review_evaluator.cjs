@@ -549,6 +549,8 @@ function buildFixerPrompt(options = {}) {
   lines.push('');
   const exampleFindingIds = findings.map(f => f.id).filter(Boolean);
   const evidenceExample = {
+    runId,
+    iteration,
     modifiedFiles: ['path/to/modified-file.js'],
     findingsFixed: exampleFindingIds.length > 0 ? exampleFindingIds : ['CR-001'],
     verification: {

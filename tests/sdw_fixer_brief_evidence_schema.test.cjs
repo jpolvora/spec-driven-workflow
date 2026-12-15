@@ -12,13 +12,14 @@ try {
   reviewEvaluator = null;
 }
 
-function buildFixerPrompt() {
+function buildFixerPrompt(overrides = {}) {
   assert.ok(reviewEvaluator, 'review_evaluator module must exist');
   assert.equal(typeof reviewEvaluator.buildFixerPrompt, 'function', 'buildFixerPrompt must be exported');
   return reviewEvaluator.buildFixerPrompt({
     slug: '00103-us-133-fixer-brief-omits-verification-p',
     runId: 'run-test-00103',
     iteration: 1,
+    ...overrides,
     findings: [
       {
         id: 'CR-001',
@@ -63,6 +64,33 @@ test('AC1: fixer brief documents modifiedFiles and findingsFixed fields', () => 
   assert.ok(
     prompt.includes('findingsFixed'),
     'AC1: fixer brief must name the exact "findingsFixed" field of the fix-evidence schema'
+  );
+});
+
+test('AC1: embedded fix-evidence example binds runId and iteration to the active run and round', () => {
+  const prompt = buildFixerPrompt({ runId: 'run-test-binding-00167', iteration: 2 });
+
+  const jsonBlocks = [...prompt.matchAll(/```json\s*\n([\s\S]*?)```/g)].map((m) => m[1]);
+  const example = jsonBlocks
+    .map((block) => {
+      try {
+        return JSON.parse(block);
+      } catch (_) {
+        return null;
+      }
+    })
+    .find((parsed) => parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.modifiedFiles !== undefined);
+
+  assert.ok(example, 'AC1: fixer brief must embed a parseable fix-evidence JSON example');
+  assert.equal(
+    example.runId,
+    'run-test-binding-00167',
+    'AC1: embedded example must set runId to the active run id so review fix-finish accepts the evidence'
+  );
+  assert.equal(
+    example.iteration,
+    2,
+    'AC1: embedded example must set iteration to the current review round so review fix-finish accepts the evidence'
   );
 });
 
