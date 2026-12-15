@@ -1037,9 +1037,14 @@ test('00148 AC1: sdw-project init creates the full skeleton in an empty director
   const configPath = path.join(root, '.sdw', 'config.json');
   const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const specsDirAbs = path.resolve(root, config.specsDir.replace('{projectRoot}/', '').replace('{projectRoot}', ''));
+  const fileDirAbs = path.dirname(path.resolve(specsDirAbs, 'constitution.md'));
   const areasDirAbs = path.resolve(
     root,
-    String(config.constitution.areasDir || '').replace('{projectRoot}/', '').replace('{projectRoot}', '')
+    String(config.constitution.areasDir || '')
+      .replace('{projectRoot}/', '')
+      .replace('{projectRoot}', '')
+      .replace(/\{fileDir\}/g, fileDirAbs)
+      .replace(/\{specsDir\}/g, specsDirAbs)
   );
 
   const expected = [
@@ -1801,4 +1806,94 @@ test('00148 AC15: router skill docs describe project-creation routing to sdw-pro
 
   const projectSkill = fs.readFileSync(PROJECT_SKILL, 'utf8');
   assert.match(projectSkill, /sdw-project init/, 'sdw-project advertises the init invocation');
+});
+
+// ---------- Spec 00148 review round 1 remediation regressions (CR-001..CR-005) ----------
+
+test('00148 fix CR-001: existing enabled SDW project without own-scaffold marker refuses non-destructively', (t) => {
+  const root = makeRoot(t, '148-fix-cr001');
+  const base = spawnSync(process.execPath, [CONFIG_SCRIPT, 'init', '--root', root], { encoding: 'utf8' });
+  assert.equal(base.status, 0, `sdw-config init baseline must succeed: ${output(base)}`);
+  const configPath = path.join(root, '.sdw', 'config.json');
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  config.constitution = { ...(config.constitution || {}), enabled: true };
+  writeJson(configPath, config);
+  const before = snapshotTree(root);
+
+  const proc = runInit(root);
+  assert.equal(proc.status, 1, `init must refuse an existing enabled SDW project without --force: ${output(proc)}`);
+  assert.match(output(proc), /check|doctor/i, 'the refusal names the doctor/check path');
+  assert.deepEqual(snapshotTree(root), before, 'the existing tree stays byte-identical after refusal');
+
+  const fresh = makeRoot(t, '148-fix-cr001-marker');
+  readInitJson(runInit(fresh, ['--json']));
+  assert.equal(fs.existsSync(path.join(fresh, '.sdw', '.sdw-project-init')), true, 'a completed init writes its own-scaffold marker');
+});
+
+test('00148 fix CR-002: fresh init creates no literal token directory and reports only resolved paths', (t) => {
+  const root = makeRoot(t, '148-fix-cr002');
+  const report = readInitJson(runInit(root, ['--json']));
+  const reported = [...report.created, ...report.overwritten];
+  assert.equal(reported.some((entry) => /[{}]/.test(entry)), false, `no token-like path is reported: ${JSON.stringify(reported)}`);
+  const entries = fs.readdirSync(root);
+  assert.equal(entries.some((entry) => entry.includes('{')), false, `no literal token directory exists at root: ${JSON.stringify(entries)}`);
+  assert.ok(report.created.includes('.sdw/specs/constitution'), 'the resolved constitution areas directory is reported once');
+});
+
+test('00148 fix CR-003: .sdw/config.json appears in exactly one reporting bucket on re-run', (t) => {
+  const root = makeRoot(t, '148-fix-cr003');
+  readInitJson(runInit(root, ['--json']));
+  const buckets = ['created', 'overwritten', 'skipped', 'unchanged'];
+  const assertSingleBucket = (report, label) => {
+    const hits = buckets.filter((bucket) => report[bucket].includes('.sdw/config.json'));
+    assert.equal(hits.length, 1, `${label}: config appears in exactly one bucket: ${JSON.stringify(report)}`);
+    for (let i = 0; i < buckets.length; i += 1) {
+      for (let j = i + 1; j < buckets.length; j += 1) {
+        const overlap = report[buckets[i]].filter((entry) => report[buckets[j]].includes(entry));
+        assert.deepEqual(overlap, [], `${label}: ${buckets[i]} and ${buckets[j]} must be disjoint: ${JSON.stringify(overlap)}`);
+      }
+    }
+  };
+
+  assertSingleBucket(readInitJson(runInit(root, ['--json'])), 'identical re-run');
+  const configPath = path.join(root, '.sdw', 'config.json');
+  const crlf = fs.readFileSync(configPath, 'utf8').replace(/\n/g, '\r\n');
+  fs.writeFileSync(configPath, crlf, 'utf8');
+  assertSingleBucket(readInitJson(runInit(root, ['--json'])), 'CRLF-touched re-run');
+});
+
+test('00148 fix CR-004: no-force re-run preserves user edits under vendored .agents/skills', (t) => {
+  const root = makeRoot(t, '148-fix-cr004');
+  readInitJson(runInit(root, ['--json']));
+  const target = path.join(root, '.agents', 'skills', 'sdw-rules', 'SKILL.md');
+  fs.appendFileSync(target, '\nUSER EDIT LINE\n', 'utf8');
+  const edited = fs.readFileSync(target, 'utf8');
+
+  const report = readInitJson(runInit(root, ['--json']));
+  assert.equal(fs.readFileSync(target, 'utf8'), edited, 'user-edited vendored skill content survives a no-force re-run');
+  assert.ok(report.skipped.includes('.agents/skills/'), 'the preserved skills directory is reported skipped');
+  assert.equal(report.overwritten.includes('.agents/skills/'), false, 'the preserved skills directory is not reported overwritten');
+
+  const forced = readInitJson(runInit(root, ['--force', '--json']));
+  assert.ok(forced.overwritten.includes('.agents/skills/'), '--force reports the skills overwrite');
+  assert.equal(fs.readFileSync(target, 'utf8').includes('USER EDIT LINE'), false, '--force replaces the user-edited vendored skill');
+});
+
+test('00148 fix CR-005: no-force re-run leaves user-edited llmConfig bytes in .sdw/config.json untouched', (t) => {
+  const root = makeRoot(t, '148-fix-cr005');
+  readInitJson(runInit(root, ['--json']));
+  const configPath = path.join(root, '.sdw', 'config.json');
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  config.llmConfig = {
+    ...(config.llmConfig || {}),
+    orch: { model: 'current', effort: 'high' },
+    retro: { model: 'opencode-go/hy4-flash', effort: 'xhigh' }
+  };
+  config.availableModels = [...(config.availableModels || []), 'opencode-go/claude-haiku-5-5'];
+  const custom = `${JSON.stringify(config, null, 2).replace(/\n/g, '\r\n')}\r\n`;
+  fs.writeFileSync(configPath, custom, 'utf8');
+
+  const report = readInitJson(runInit(root, ['--json']));
+  assert.equal(fs.readFileSync(configPath, 'utf8'), custom, 'no-force re-run does not rewrite or reformat user config');
+  assert.ok(report.unchanged.includes('.sdw/config.json'), 'the untouched config is reported unchanged');
 });
