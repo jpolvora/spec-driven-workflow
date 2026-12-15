@@ -2524,6 +2524,11 @@ async function runShipPr(options = {}, customExecutor = null) {
           let mergeLastFailure = null;
           let mergeLastRaw = '';
           let mergeLastStderr = '';
+          // Latched at settle entry (convergence snapshot) and on any non-empty
+          // settle poll: an empty poll must not erase the evidence that real
+          // checks were observed, or the latching empty-rollup failure below
+          // would reset after a single poll.
+          let mergeSawChecks = Array.isArray(lastChecksSnapshot) && lastChecksSnapshot.length > 0;
           while (true) {
             let status = null;
             let thrownFailure = null;
@@ -2538,7 +2543,18 @@ async function runShipPr(options = {}, customExecutor = null) {
               }
             }
             if (status && Array.isArray(status.checks)) lastChecksSnapshot = status.checks;
-            const failure = thrownFailure || rollupFailureOf(status);
+            if (status && Array.isArray(status.checks) && status.checks.length > 0) mergeSawChecks = true;
+            const hadChecksBeforePoll = mergeSawChecks;
+            // 00137 review: on GitHub, an empty rollup after convergence already
+            // observed real checks is anomalous (checks vanishing mid-settle), so
+            // count it as a rollup failure under the same bounded cap instead of
+            // vacuously settling. A genuinely checkless PR (snapshot always
+            // empty) and ADO zero-policy sets (CR-201) keep the vacuous settle.
+            const emptyAfterChecks = isGitHubProvider && hadChecksBeforePoll && status
+              && Array.isArray(status.checks) && status.checks.length === 0
+              ? 'empty check rollup: no checks reported after checks were observed'
+              : null;
+            const failure = thrownFailure || rollupFailureOf(status) || emptyAfterChecks;
             if (failure) {
               mergeMalformedPolls += 1;
               mergeLastFailure = failure;

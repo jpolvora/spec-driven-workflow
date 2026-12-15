@@ -37,8 +37,8 @@ const GH_KNOWN_CHECK_VALUES = new Set([
   ...GH_CHECK_BUCKET_CLASS.keys(),
   'passed', 'success', 'successful', 'succeeded', 'neutral', 'skipped',
   'approved', 'notapplicable', 'failure', 'failed', 'cancelled',
-  'timed_out', 'action_required', 'startup_failure', 'rejected', 'broken',
-  'in_progress', 'queued', 'waiting', 'running'
+  'timed_out', 'action_required', 'startup_failure', 'rejected', 'broken', 'stale',
+  'in_progress', 'queued', 'waiting', 'running', 'requested', 'expected', 'error'
 ]);
 
 class GitHubProvider extends ScmProvider {
@@ -320,11 +320,11 @@ class GitHubProvider extends ScmProvider {
           const bucketOf = (c) => {
             const conclusion = String(c.conclusion || '').trim().toUpperCase();
             if (conclusion === 'SUCCESS') return 'pass';
-            if (conclusion === 'FAILURE' || conclusion === 'TIMED_OUT' || conclusion === 'STARTUP_FAILURE' || conclusion === 'ACTION_REQUIRED') return 'fail';
+            if (conclusion === 'FAILURE' || conclusion === 'TIMED_OUT' || conclusion === 'STARTUP_FAILURE' || conclusion === 'ACTION_REQUIRED' || conclusion === 'STALE') return 'fail';
             if (conclusion === 'CANCELLED') return 'cancel';
             if (conclusion === 'SKIPPED' || conclusion === 'NEUTRAL') return 'skipping';
             const running = String(c.status || c.state || '').trim().toUpperCase();
-            if (running === 'IN_PROGRESS' || running === 'QUEUED' || running === 'PENDING' || running === 'WAITING' || running === 'EXPECTED') return 'pending';
+            if (running === 'IN_PROGRESS' || running === 'QUEUED' || running === 'PENDING' || running === 'WAITING' || running === 'EXPECTED' || running === 'REQUESTED') return 'pending';
             if (running === 'SUCCESS') return 'pass';
             if (running === 'FAILURE' || running === 'ERROR') return 'fail';
             if (running === 'COMPLETED') return 'pending';
@@ -399,7 +399,9 @@ class GitHubProvider extends ScmProvider {
         'cancel',
         'timed_out',
         'action_required',
-        'startup_failure'
+        'startup_failure',
+        'error',
+        'stale'
       ]);
       // Only known terminal pass states count as passed (spec 00099): an
       // unknown/non-terminal state is pending, never a pass. Skipped and

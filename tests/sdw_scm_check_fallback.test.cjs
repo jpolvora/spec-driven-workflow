@@ -64,3 +64,33 @@ test('GitHub checkPrStatus maps in-progress CheckRun status to pending, not malf
   assert.equal(status.allPassed, false);
   assert.equal(status.completed, false);
 });
+
+test('GitHub checkPrStatus maps REQUESTED to pending and STALE/ERROR conclusions to failed (00137 review)', async () => {
+  const provider = createScmProvider('github', {
+    executor: (cmd) => {
+      if (cmd.includes('gh pr checks')) {
+        const err = new Error('unknown flag: --json');
+        err.stderr = 'unknown flag: --json';
+        throw err;
+      }
+      if (cmd.includes('gh pr view')) {
+        return JSON.stringify({
+          statusCheckRollup: [
+            { __typename: 'CheckRun', name: 'queued-check', status: 'REQUESTED', conclusion: '', detailsUrl: 'https://example.test/1' },
+            { __typename: 'CheckRun', name: 'stale-check', status: 'COMPLETED', conclusion: 'STALE', detailsUrl: 'https://example.test/2' },
+            { __typename: 'StatusContext', context: 'errored-check', state: 'ERROR', targetUrl: 'https://example.test/3' }
+          ]
+        });
+      }
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+
+  const status = await provider.checkPrStatus(42);
+  assert.equal(status.rollupMalformed, false);
+  assert.deepEqual(status.checks.map(c => c.bucket), ['pending', 'fail', 'fail']);
+  assert.equal(status.pendingCount, 1);
+  assert.equal(status.failedCount, 2);
+  assert.equal(status.allPassed, false);
+  assert.equal(status.completed, false);
+});

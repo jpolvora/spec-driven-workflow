@@ -470,6 +470,41 @@ test('00108 CR-201: ADO merge gate treats zero policies as settled and completes
   }
 });
 
+// 00137 review regression: on GitHub, an empty rollup at merge settle after
+// convergence already observed real checks is anomalous, not a vacuous
+// settle. It must exhaust the bounded malformed-poll cap and never merge,
+// while a genuinely checkless PR (CR-201 ADO shape) still settles vacuously.
+test('00137 review: GitHub merge gate fails loudly on empty rollup after checks were observed', { timeout: 30000 }, async () => {
+  const script = [
+    [LINT_PASS], // convergence round
+    [LINT_PASS], // confirmation snapshot -> converged
+    []           // merge gate: checks vanish (clamped empty thereafter)
+  ];
+  const { tmpDir, config, mergeEvents, fakeExecutor } = setupScriptedWorkspace(script, { prState: 'OPEN' });
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master',
+      maxIterations: 1,
+      pollIntervalMs: 0,
+      merge: true,
+      mergePollIntervalMs: 5,
+      mergeSettleTimeoutMs: 8000
+    }, fakeExecutor);
+
+    assert.strictEqual(mergeEvents.length, 0, 'No merge is attempted on an empty rollup after checks were observed');
+    assert.strictEqual(report.merge.settled, false, 'The settle gate does not report settled');
+    assert.strictEqual(report.merge.status, 'awaiting_merge');
+    assert.strictEqual(report.shipStatus, 'awaiting_merge');
+    assert.strictEqual(report.success, false);
+    assert.match(String(report.merge.rollupError || report.merge.error || ''), /empty check rollup/i, 'The bounded empty-rollup failure is reported');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 // CR-202 + CR-203 regression: a non-GitHub PR whose required checks are still
 // pending at the settle bound never issues a merge command, so the audit
 // record must say `attempted: false`. With `--run-id` and an active PR, the
