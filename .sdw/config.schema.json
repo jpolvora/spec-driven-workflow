@@ -140,6 +140,29 @@
           "default": "queue",
           "description": "sdw-batch policy for the retrospective candidates of a completed item: queue (create draft specs for critical/high candidates and append them to the batch queue), record (write .sdw/state/batch-{batchId}.followups.md and create nothing), or none (read no report). Follow-up items (followUpDepth 1) still record their candidate summary but never queue more specifications."
         },
+        "candidateMode": {
+          "type": "string",
+          "enum": [
+            "subagent",
+            "command",
+            "none"
+          ],
+          "default": "none"
+        },
+        "candidateModel": {
+          "type": ["string", "null"],
+          "default": null
+        },
+        "candidateEffort": {
+          "type": ["string", "null"],
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            null
+          ],
+          "default": null
+        },
         "transcripts": {
           "type": "array",
           "items": {
