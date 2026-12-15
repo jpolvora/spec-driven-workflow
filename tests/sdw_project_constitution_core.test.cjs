@@ -1280,3 +1280,176 @@ test('00148 AC3: init script makes no LLM or network calls and AGENTS.md follows
     'the read-only idea argument is never written back into .sdw/config.json (exact fallback false)'
   );
 });
+
+// ---------- Spec 00148 AC7-AC9: draft-only first specs, no implementation, refusal ----------
+// AC7 and AC8 are host-agent protocol rules: the init script writes zero first
+// specs, so they are asserted over skills/sdw-project/SKILL.md plus the sdw-spec
+// authoring validator the protocol names as the readiness gate. AC9 is a script
+// behavior: init in an existing SDW project without --force must refuse
+// untouched. Producer/consumer anchors outside this spec's own files: the
+// sdw-spec validator (first-spec readiness gate) and the sdw-config init
+// scaffold (an existing SDW project that init must refuse to upgrade). TDD red:
+// the protocol text and the refusal guard are not present yet.
+
+const VALIDATOR_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-spec', 'scripts', 'validate_spec.cjs');
+
+// A minimal authoring-valid first-spec draft that traces to a PRD section.
+const AC7_VALID_DRAFT = `---
+id: "90001"
+slug: 90001-first-dashboard-spec
+title: First dashboard spec
+source: local
+status: draft
+specDate: 2026-12-15
+---
+
+# Specification — First dashboard spec
+
+## Description
+
+Dashboard stock capability traced to the PROJECT.PRD.md Goal section.
+
+## Acceptance Criteria
+
+- AC1: The system shall display the product stock dashboard.
+
+## Out of Scope
+
+| Feature | Reason |
+|---|---|
+| Hosting | Not part of init |
+
+## Assumptions & Open Questions
+
+| Assumption | Chosen default | Rationale | Confirmed |
+|---|---|---|---|
+| Storage | Local file | Simple | n |
+
+## Definition of Ready (DoR)
+
+| Readiness item | Requirement | Verification Method |
+|---|---|---|
+| Schema | Valid frontmatter | validate_spec.cjs authoring mode |
+
+## Validation & Observation Notes
+
+### Negative & Failing Test Scenarios
+
+- A draft that fails authoring validation is not presented as ready.
+`;
+
+function runAuthoringValidator(specPath) {
+  return spawnSync(process.execPath, [VALIDATOR_SCRIPT, '--mode=authoring', specPath], { encoding: 'utf8' });
+}
+
+// Byte-for-byte snapshot of a directory tree: relative path -> base64 content.
+// Used to prove a refused init leaves an existing project untouched.
+function snapshotTree(root) {
+  const entries = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path.join(dir, entry.name);
+      const rel = path.relative(root, full);
+      if (entry.isDirectory()) {
+        entries.push([`${rel}/`, 'dir']);
+        walk(full);
+      } else {
+        entries.push([rel, fs.readFileSync(full).toString('base64')]);
+      }
+    }
+  };
+  walk(root);
+  return entries;
+}
+
+test('00148 AC7: the init protocol presents only authoring-valid drafts traced to a PRD section', () => {
+  assert.match(INIT_SKILL_SECTION, /validate_spec\.cjs/i, 'the protocol names validate_spec.cjs as the draft gate');
+  assert.match(INIT_SKILL_SECTION, /--mode=authoring/i, 'the protocol requires authoring-mode validation');
+  assert.match(INIT_SKILL_SECTION, /drafts?/i, 'the protocol presents first specs only as drafts');
+  assert.match(INIT_SKILL_SECTION, /pass/i, 'the protocol requires drafts to pass the gate before being presented');
+  assert.match(
+    INIT_SKILL_SECTION,
+    /PRD section|trace[sd]?\s+to\s+(?:a\s+)?PRD|PRD[^\n]*section/i,
+    'the protocol requires each draft to trace to a PRD section'
+  );
+});
+
+test('00148 AC7: the sdw-spec authoring gate accepts a PRD-traced draft and rejects an invalid draft', (t) => {
+  // Consumer anchor outside this spec's own files: validate_spec.cjs owns readiness.
+  const root = makeRoot(t, '148-ac7-gate');
+  const validPath = path.join(root, '90001-first-dashboard-spec.md');
+  fs.writeFileSync(validPath, AC7_VALID_DRAFT, 'utf8');
+  const good = runAuthoringValidator(validPath);
+  assert.equal(good.status, 0, `a PRD-traced draft passes authoring validation: ${output(good)}`);
+
+  const invalidPath = path.join(root, 'invalid-draft.md');
+  fs.writeFileSync(invalidPath, '# Not a spec\n\nNo frontmatter and no acceptance criteria.\n', 'utf8');
+  const bad = runAuthoringValidator(invalidPath);
+  assert.equal(bad.status, 1, 'a draft that fails authoring validation is rejected (exact fallback 1), never presented as ready');
+});
+
+test('00148 AC8: the init protocol keeps first specs as drafts and defers implementation to an explicit sdw-run order', () => {
+  assert.match(INIT_SKILL_SECTION, /drafts?/i, 'first specs stay drafts after init');
+  assert.match(
+    INIT_SKILL_SECTION,
+    /explicit\s+sdw-run\s+order|separate\s+explicit\s+sdw-run|only\s+on\s+a\s+separate\s+explicit/i,
+    'implementation requires a separate explicit sdw-run order'
+  );
+  assert.match(
+    INIT_SKILL_SECTION,
+    /no\s+application\s+code|implement(?:s|ing)?\s+no\s+(?:specification|application)|never\s+implement/i,
+    'init implements no specification and no application code'
+  );
+});
+
+test('00148 AC8: init creates no first-spec file, no application code, and reports none in --json', (t) => {
+  const root = makeRoot(t, '148-ac8');
+  const report = readInitJson(runInit(root, ['--json']));
+  const config = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  const specsDirAbs = path.resolve(root, config.specsDir.replace('{projectRoot}/', '').replace('{projectRoot}', ''));
+  const specFiles = fs.existsSync(specsDirAbs)
+    ? fs.readdirSync(specsDirAbs).filter((name) => name.endsWith('.md') && name !== 'index.specs.md')
+    : [];
+  assert.deepEqual(specFiles, [], 'init creates no first-spec files (exact fallback [])');
+  assert.equal(fs.existsSync(path.join(root, 'src')), false, 'init creates no application code directory (exact fallback false)');
+  const specWrites = (report.written || []).filter(
+    (p) => /(?:^|\/)specs\//.test(p) && /\.md$/.test(p) && !/index\.specs\.md$/.test(p)
+  );
+  assert.deepEqual(specWrites, [], 'init --json reports no first-spec file written (exact fallback [])');
+});
+
+test('00148 AC9: init in an existing sdw-config scaffold without --force refuses non-destructively and names the doctor/check path', (t) => {
+  const root = makeRoot(t, '148-ac9-refuse');
+  // An sdw-config init-only scaffold counts as an existing SDW project (legacy-data invariant).
+  const base = spawnSync(process.execPath, [CONFIG_SCRIPT, 'init', '--root', root], { encoding: 'utf8' });
+  assert.equal(base.status, 0, `sdw-config init baseline must succeed: ${output(base)}`);
+  const before = snapshotTree(root);
+
+  const proc = runInit(root); // no --force
+  assert.equal(proc.status, 1, `init must refuse an existing SDW project without --force (exact fallback 1): ${output(proc)}`);
+  const message = output(proc);
+  assert.match(message, /check|doctor/i, 'the refusal names the doctor/check path to inspect the existing project');
+  assert.deepEqual(snapshotTree(root), before, 'the existing tree is byte-identical after the refusal');
+});
+
+test('00148 AC9: repeated init attempts without --force each refuse a legacy SDW project untouched', (t) => {
+  const root = makeRoot(t, '148-ac9-repeat');
+  // A legacy .sdw/config.json predating any init marker is still an existing SDW project.
+  writeJson(path.join(root, '.sdw', 'config.json'), { specsDir: '{projectRoot}/.sdw/specs', constitution: { enabled: false } });
+  const before = snapshotTree(root);
+
+  const ideas = [INIT_IDEA, 'a different dashboard idea'];
+  for (let attempt = 0; attempt < ideas.length; attempt += 1) {
+    const proc = spawnSync(process.execPath, [PROJECT_SCRIPT, 'init', ideas[attempt], '--root', root], {
+      cwd: root,
+      encoding: 'utf8'
+    });
+    assert.equal(
+      proc.status,
+      1,
+      `attempt ${attempt + 1}: a legacy SDW project is refused without --force (exact fallback 1): ${output(proc)}`
+    );
+    assert.match(output(proc), /check|doctor/i, `attempt ${attempt + 1}: the refusal names the doctor/check path`);
+    assert.deepEqual(snapshotTree(root), before, `attempt ${attempt + 1}: the tree stays byte-identical`);
+  }
+});
