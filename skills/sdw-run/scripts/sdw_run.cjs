@@ -791,7 +791,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
 
     while (!buildPassed && buildAttempts <= maxFixAttempts) {
       try {
-        execSync(buildCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs });
+        execSync(buildCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
         buildPassed = true;
         const durationMs = Date.now() - start;
         gates.build = { status: 'passed', exitCode: 0, durationMs };
@@ -852,7 +852,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
 
     while (!testPassed && testAttempts <= maxFixAttempts) {
       try {
-        execSync(testCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs });
+        execSync(testCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
         testPassed = true;
         const durationMs = Date.now() - start;
         gates.test = { status: 'passed', exitCode: 0, durationMs };
@@ -3255,7 +3255,7 @@ function cmdRun(options) {
 
           while (!buildPassed && buildAttempts <= maxFixAttempts) {
             try {
-              execSync(buildCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: gateTimeoutMs });
+              execSync(buildCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
               buildPassed = true;
             } catch (buildErr) {
               buildAttempts++;
@@ -3307,7 +3307,7 @@ function cmdRun(options) {
 
           while (!testPassed && testAttempts <= maxFixAttempts) {
             try {
-              execSync(testCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: gateTimeoutMs });
+              execSync(testCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
               testPassed = true;
             } catch (testErr) {
               testAttempts++;
