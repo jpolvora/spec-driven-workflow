@@ -25,6 +25,29 @@ const DEFAULT_TYPE = 'feature';
 const AREA1_HEADING = '## Part 1 — For humans';
 const AREA2_HEADING = '## Part 2 — For the implementing agent';
 
+// Near-miss area markers (AC6): a heading line that attempts a pinned area
+// heading but deviates from it (ASCII hyphen or en dash for the em dash, a
+// colon, a missing separator, different case) reads as dual-layer and fails
+// closed instead of falling back to a silent legacy read. Requiring the
+// pinned trailing phrases keeps unrelated legacy headings such as
+// "## Part 1: <task>" single-layer.
+const AREA1_NEAR_MISS_RE = /^##\s+Part\s+1\s*(?:[-–—]{1,2}|:)?\s+For\s+humans\b.*$/i;
+const AREA2_NEAR_MISS_RE = /^##\s+Part\s+2\s*(?:[-–—]{1,2}|:)?\s+For\s+the\s+implementing\s+agent\b.*$/i;
+
+function nearMissAreaMarker(text) {
+  for (const line of String(text || '').split('\n')) {
+    const trimmed = line.trimEnd();
+    if (trimmed === AREA1_HEADING || trimmed === AREA2_HEADING) continue;
+    if (!/^##\s+/.test(line)) continue;
+    const area1 = AREA1_NEAR_MISS_RE.test(line);
+    const area2 = AREA2_NEAR_MISS_RE.test(line);
+    if (area1 || area2) {
+      return { area: area1 ? 1 : 2, heading: area1 ? AREA1_HEADING : AREA2_HEADING, line: trimmed };
+    }
+  }
+  return null;
+}
+
 function normalizeType(value) {
   const normalized = String(value === undefined || value === null ? '' : value).trim();
   return SPEC_TYPES.includes(normalized) ? normalized : DEFAULT_TYPE;
@@ -465,6 +488,16 @@ function dualLayerFindings(text, mode) {
   const idx2 = headingLineIndex(text, AREA2_HEADING);
   const has1 = idx1 >= 0;
   const has2 = idx2 >= 0;
+  const malformed = nearMissAreaMarker(text);
+  if (malformed) {
+    return {
+      format: 'dual-layer',
+      errors: [{
+        code: 'area-malformed',
+        message: `area-malformed: malformed area marker "${malformed.line}" - Area ${malformed.area} must use the pinned heading "${malformed.heading}" exactly.`,
+      }],
+    };
+  }
   if (!has1 && !has2) return { format: 'single-layer', errors: [] };
   const errors = [];
   if (has1 !== has2) {
@@ -728,6 +761,7 @@ if (require.main === module) {
 module.exports = {
   AREA1_HEADING,
   AREA2_HEADING,
+  nearMissAreaMarker,
   dualLayerFindings,
   EARS_PATTERNS,
   SPEC_STATUSES,

@@ -341,6 +341,125 @@ function createNewSpec(inputText, options = {}) {
   };
 }
 
+// Spec 00149 AC7 area rewrites. `pinnedHeadingIndex` mirrors the validator's
+// exact-heading lookup so creators and validators locate the same lines.
+function pinnedHeadingIndex(text, heading) {
+  const lines = String(text || '').split('\n');
+  let offset = 0;
+  for (const line of lines) {
+    if (line === heading || (line.startsWith(heading) && /^\s*$/.test(line.slice(heading.length)))) return offset;
+    offset += line.length + 1;
+  }
+  return -1;
+}
+
+function areaReplacementBody(value, label) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`${label} rewrite requires a non-empty string body.`);
+  }
+  return value.trim();
+}
+
+// Replace only the Area 2 body (everything after its pinned heading). The
+// prefix through the heading is preserved byte for byte, so Area 1 in the
+// new revision is identical to Area 1 in the source.
+function replaceArea2Body(content, area2Body) {
+  const text = String(content || '');
+  const idx2 = pinnedHeadingIndex(text, AREA2_HEADING);
+  if (idx2 < 0) {
+    throw new Error(`area2 rewrite requires a dual-layer specification with the pinned heading "${AREA2_HEADING}".`);
+  }
+  const body = areaReplacementBody(area2Body, 'area2');
+  return `${text.slice(0, idx2 + AREA2_HEADING.length)}\n\n${body}\n`;
+}
+
+// Replace only the Area 1 body (between the two pinned headings). Area 2
+// from its heading onward is preserved byte for byte.
+function replaceArea1Body(content, area1Body) {
+  const text = String(content || '');
+  const idx1 = pinnedHeadingIndex(text, AREA1_HEADING);
+  const idx2 = pinnedHeadingIndex(text, AREA2_HEADING);
+  if (idx1 < 0 || idx2 < 0 || idx2 < idx1) {
+    throw new Error(`area1 rewrite requires a dual-layer specification with the pinned headings "${AREA1_HEADING}" before "${AREA2_HEADING}".`);
+  }
+  const body = areaReplacementBody(area1Body, 'area1');
+  return `${text.slice(0, idx1 + AREA1_HEADING.length)}\n\n${body}\n\n${text.slice(idx2)}`;
+}
+
+function descriptionLead(text) {
+  const lines = String(text || '').split('\n');
+  const start = lines.findIndex((line) => /^##\s+Description\s*$/.test(line));
+  if (start < 0) return '';
+  const collected = [];
+  for (let i = start + 1; i < lines.length; i += 1) {
+    if (/^#{1,6}\s+/.test(lines[i])) break;
+    if (!lines[i].trim()) {
+      if (collected.length) break;
+      continue;
+    }
+    collected.push(lines[i].trim());
+  }
+  return collected.join(' ');
+}
+
+// Spec 00149 AC7 legacy-to-dual-layer migration on explicit request: keep
+// the frontmatter and the title preamble, synthesize the Area 1 summary and
+// the Area 2 executor scaffold, and preserve every legacy section verbatim
+// under Area 2 so no authored content is lost. Already dual-layer content
+// is returned unchanged.
+function migrateLegacyToDualLayer(content) {
+  const text = String(content || '');
+  if (pinnedHeadingIndex(text, AREA1_HEADING) >= 0 || pinnedHeadingIndex(text, AREA2_HEADING) >= 0) {
+    return text;
+  }
+  const fmMatch = text.match(/^---\s*\n[\s\S]*?\n---\s*\n?/);
+  const fmBlock = fmMatch ? fmMatch[0] : '';
+  const rest = text.slice(fmBlock.length);
+  const firstSection = rest.search(/^##\s+/m);
+  const preamble = (firstSection >= 0 ? rest.slice(0, firstSection) : rest).replace(/\s+$/, '');
+  const legacySections = firstSection >= 0 ? rest.slice(firstSection).replace(/\s+$/, '') : '';
+  const fm = parseFrontmatter(text) || {};
+  const title = fm.title || (preamble.match(/^#\s+(.+)$/m) || [])[1] || 'this specification';
+  const lead = descriptionLead(rest) || title;
+  const area1 = [
+    `Goal: ${lead}`,
+    'Why: This revision rewrites a legacy single-layer specification into dual-layer format on explicit user request, leaving the original file untouched.',
+    'User-visible change: Reviewers read Area 1 first; implementers follow the executor brief in Area 2.',
+    'Scope: The subject matter carried over from the legacy specification into this revision.',
+    'Out of scope: Forced migration of other files.',
+    'Human-owned decisions: Confirm the Area 1 prose and migration scope before implementation proceeds.',
+  ].join('\n');
+  const area2Scaffold = [
+    '### Steps',
+    '',
+    '1. Refine the migrated executor brief, replacing scaffold wording with exact instructions for this specification.',
+    '   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` passes on this revision.',
+    '2. Reconcile the preserved sections further below with the Area 1 summary.',
+    '   Done when: authoring validation passes and every preserved section remains present.',
+    '',
+    'Exact files and symbols: skills/sdw-spec/scripts/spec_creator.cjs `createSpecRevision()`, skills/sdw-spec/scripts/validate_spec.cjs `validate()`.',
+    '',
+    'Invariants & edge cases and negative scenarios: refine the preserved sections below in place; they carry the original wording until refine authoring replaces it.',
+    '',
+    '### Validation commands',
+    '',
+    '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
+  ].join('\n');
+  const head = `${fmBlock}${preamble ? `${preamble}\n\n` : ''}${AREA1_HEADING}\n\n${area1}\n\n${AREA2_HEADING}\n\n${area2Scaffold}`;
+  return legacySections ? `${head}\n\n${legacySections}\n` : `${head}\n`;
+}
+
+// Apply the explicit AC7 options in composition order: migration first (so
+// an area body can land on a just-migrated legacy spec), then the drifted
+// area replacement. Throws before any file is written on invalid input.
+function applyRevisionAreaOptions(content, options = {}) {
+  let next = String(content || '');
+  if (options.toDualLayer) next = migrateLegacyToDualLayer(next);
+  if (options.area1 !== undefined) next = replaceArea1Body(next, options.area1);
+  if (options.area2 !== undefined) next = replaceArea2Body(next, options.area2);
+  return next;
+}
+
 // Write a new versioned revision (`000NN-vNN-slug.md`) for an existing spec.
 // The original file (and all prior revisions) stay untouched on disk; the
 // registry row is repointed at the new latest file. With `force`, the latest
@@ -354,6 +473,10 @@ function createSpecRevision(key, options = {}) {
   const latest = group.files[group.files.length - 1];
 
   if (options.force) {
+    if (options.toDualLayer || options.area1 !== undefined || options.area2 !== undefined) {
+      const current = fs.readFileSync(latest.fullPath, 'utf8');
+      fs.writeFileSync(latest.fullPath, applyRevisionAreaOptions(current, options), 'utf8');
+    }
     let validation = 'PASS';
     try {
       validation = validateFile(latest.fullPath, { mode: 'authoring' }).ok ? 'PASS' : 'FAIL';
@@ -408,9 +531,10 @@ function createSpecRevision(key, options = {}) {
       return `---\n${nextBody}\n---\n`;
     }
   );
-  fs.writeFileSync(targetFile, revisedContent, 'utf8');
+  const nextContent = applyRevisionAreaOptions(revisedContent, options);
+  fs.writeFileSync(targetFile, nextContent, 'utf8');
 
-  const fm = parseFrontmatter(revisedContent);
+  const fm = parseFrontmatter(nextContent);
   let validation = 'PASS';
   try {
     validation = validateFile(targetFile, { mode: 'authoring' }).ok ? 'PASS' : 'FAIL';
@@ -594,5 +718,9 @@ module.exports = {
   synthesizeCanonicalSpec,
   createNewSpec,
   createSpecRevision,
+  migrateLegacyToDualLayer,
+  replaceArea1Body,
+  replaceArea2Body,
+  applyRevisionAreaOptions,
   importRemoteSpec
 };
