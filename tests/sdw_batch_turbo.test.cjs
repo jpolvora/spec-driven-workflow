@@ -903,7 +903,7 @@ test('00176 AC4: declared targets count as four and a spec-00175 shape stays tur
     );
     assert.equal(decision.mode, 'turbo', 'validation commands and scripts do not inflate the count past 6');
     assert.equal(decision.basis, 'config-auto');
-    assert.equal(content.includes('`scripts/build-site.cjs`'), true, 'fixture still names the regeneration script');
+    assert.equal(content.includes('`node scripts/build-site.cjs`'), true, 'fixture still names the regeneration script');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -969,4 +969,88 @@ test('00176 AC4: spec 00175 stays turbo-eligible at default limits despite its v
   assert.ok(decision.targetFileCount < 9, 'validation commands, scripts and the spec path are not counted');
   assert.equal(decision.mode, 'turbo', 'the one-script-plus-one-test-shaped item stays on the turbo path');
   assert.equal(content.includes('`node scripts/build-site.cjs`'), true, 'the producer still names regeneration in validation');
+});
+
+// ---------------------------------------------------------------------------
+// 00176 AC5 (Task 3): the turbo auto count excludes validation-command
+// arguments, regeneration script paths, and the specification file itself
+// unless a declaration names them. These paths are created on disk and named
+// inside acceptance criteria, so a whole-spec backtick scan would count them;
+// the declared count must be exactly zero (or exactly the declared subset).
+// TDD-red for the task-3-impl-owned extraction behavior.
+// ---------------------------------------------------------------------------
+
+const AC5_COMMAND_PATHS = [
+  'tests/sdw_site.test.cjs',
+  'scripts/build-site.cjs',
+  '.sdw/specs/ac5-command-paths.md'
+];
+
+function writeAcCommandSpec(root, options = {}) {
+  const slug = options.slug || 'ac5-command-paths';
+  const spec = writeDeclaredTargetSpec(root, {
+    slug,
+    acs: [
+      '- AC1: The system shall validate with `node --test tests/sdw_site.test.cjs` and keep behaviour.',
+      '- AC2: The system shall regenerate with `node scripts/build-site.cjs`.',
+      `- AC3: The system shall preserve the source at \`.sdw/specs/${slug}.md\`.`
+    ],
+    orderedSteps: [],
+    exactLine: options.exactLine === undefined ? '' : options.exactLine,
+    newFile: ''
+  });
+  return spec;
+}
+
+test('00176 AC5: command arguments, regeneration scripts and the spec path named in ACs count as exactly zero', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeAcCommandSpec(root);
+    const content = fs.readFileSync(spec, 'utf8');
+    for (const file of AC5_COMMAND_PATHS) {
+      assert.equal(fs.existsSync(path.join(root, file)), true, `${file} exists, so exclusion is not a missing file`);
+      assert.equal(content.includes(file), true, `fixture names ${file}`);
+    }
+    const decision = autoDecision(root, spec);
+    assert.equal(decision.targetFileCount, 0, 'none of the command, script, or spec paths is a declared target');
+    assert.equal(decision.mode, 'turbo', 'the empty declared count stays turbo-eligible');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC5: command/script paths count only when declared, and the spec path stays excluded unless declared', () => {
+  const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
+  const cases = [
+    {
+      slug: 'ac5-declared-scripts',
+      exactLine: 'Exact files and symbols: `scripts/build-site.cjs`, `tests/sdw_site.test.cjs`.',
+      expected: ['scripts/build-site.cjs', 'tests/sdw_site.test.cjs']
+    },
+    {
+      slug: 'ac5-declared-spec',
+      exactLine: 'Exact files and symbols: `.sdw/specs/ac5-declared-spec.md`.',
+      expected: ['.sdw/specs/ac5-declared-spec.md']
+    }
+  ];
+  for (const scenario of cases) {
+    const root = setupRoot();
+    try {
+      const spec = writeAcCommandSpec(root, { slug: scenario.slug, exactLine: scenario.exactLine });
+      const resolved = dagPlanner.resolveDeclaredTargetFiles(fs.readFileSync(spec, 'utf8'), {
+        targetRoot: root,
+        slug: scenario.slug
+      });
+      assert.deepEqual(
+        [...resolved].sort(),
+        [...scenario.expected].sort(),
+        'only the declared subset counts; command and spec paths are otherwise excluded'
+      );
+      const decision = autoDecision(root, spec);
+      assert.equal(decision.targetFileCount, scenario.expected.length, 'the batch count matches the declared subset exactly');
+      assert.equal(decision.mode, 'turbo', 'the declared subset stays under the default 6-file guardrail');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
 });

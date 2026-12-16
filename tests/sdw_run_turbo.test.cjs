@@ -1039,3 +1039,154 @@ test('00176 AC4: Step 3 counts a declared new file before it exists', () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00176 AC5 (Task 3): the Step 3 turbo guardrail excludes validation-command
+// arguments, regeneration script paths, and the specification file itself when
+// they appear inside acceptance criteria but are not declared targets. TDD-red
+// for the task-3-impl-owned extraction behavior.
+// ---------------------------------------------------------------------------
+
+test('00176 AC5: Step 3 excludes command/script/spec paths named in ACs, counting exactly zero', () => {
+  const root = setupRepo(declaredTargetSpec({
+    acs: [
+      '- AC1: The system shall validate with `node --test tests/sdw_site.test.cjs` and keep behaviour.',
+      '- AC2: The system shall regenerate with `node scripts/build-site.cjs`.',
+      '- AC3: The system shall preserve the source at `.sdw/specs/turbo-demo.md`.'
+    ],
+    steps: [],
+    exactLine: '',
+    newFile: ''
+  }));
+  try {
+    writeDeclaredTurboFiles(root);
+    const { result } = runDeclaredTurbo(root);
+    assert.equal(result, 4, 'an empty declared count stays turbo-eligible and dispatches');
+    const output = stateManager.findLatestRunState(root).steps[3].output;
+    assert.equal(output.guardrail, 'pass');
+    assert.equal(output.targetFileCount, 0, 'no command argument, script, or spec path is declared');
+    assert.deepEqual(output.targetFiles, [], 'the exact fallback is an empty target set');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00176 AC6: batch preflight and the sdw-run Step 3 guardrail resolve the same
+// declared target-file count, so an item judged turbo-eligible by the batch
+// does not fall back to full when the delegated run reaches Step 3.
+// ---------------------------------------------------------------------------
+
+function writeBatchAgreementRepo(root) {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const files = [
+    'src/app.cjs',
+    'tests/widget.test.cjs',
+    'tests/sdw_site.test.cjs',
+    'tests/sdw_site_interactions.test.cjs',
+    'scripts/build-site.cjs',
+    'skills/sdw-rules/scripts/sdw_rules.cjs',
+    'skills/sdw-spec/scripts/validate_spec.cjs'
+  ];
+  for (const file of files) {
+    const absolute = path.join(root, file);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, `// fixture ${file}\n`, 'utf8');
+  }
+  const spec = path.join(specsDir, '00176-batch-agree.md');
+  fs.writeFileSync(spec, [
+    '---',
+    'slug: 00176-batch-agree',
+    '---',
+    '# 00176-batch-agree',
+    '',
+    'Declared count fixture for batch/Step 3 agreement.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Acceptance Criteria',
+    '- AC1: The system shall add the widget in `src/app.cjs`.',
+    '- AC2: The system shall add exact-text tests in `tests/widget.test.cjs`.',
+    '- AC3: The system shall preserve the disclosure.',
+    '',
+    '### Validation commands',
+    '',
+    '- `node scripts/build-site.cjs`',
+    '- `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`',
+    '- `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`',
+    '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00176-batch-agree.md`',
+    ''
+  ].join('\n'), 'utf8');
+  fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({ turboBatch: 'auto' }, null, 2), 'utf8');
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+  execSync('git add -A', { cwd: root, stdio: 'ignore' });
+  execSync('git commit -qm "baseline"', { cwd: root, stdio: 'ignore' });
+  return spec;
+}
+
+test('00176 AC6: batch auto and Step 3 share the declared count and the item does not fall back to full', () => {
+  const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ac6-agree-'));
+  try {
+    const spec = writeBatchAgreementRepo(root);
+    const contentBefore = fs.readFileSync(spec, 'utf8');
+    const code = queue.runBatch([spec], { root, noSync: true });
+    assert.equal(code, 4, 'the delegated auto item pauses at dispatch on the turbo short path');
+
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    const item = manifest.queue[0];
+    assert.equal(item.modeDecision.mode, 'turbo', 'batch preflight judges the item turbo-eligible');
+    assert.equal(item.modeDecision.basis, 'config-auto');
+    assert.equal(item.modeDecision.acCount, 3);
+    assert.equal(item.modeDecision.targetFileCount, 2, 'only the two AC-declared files count at preflight');
+
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.mode, 'turbo', 'the delegated run stays in turbo mode');
+    assert.equal(state.steps[3].status, 'skipped');
+    const output = state.steps[3].output;
+    assert.equal(output.guardrail, 'pass');
+    assert.equal(output.targetFileCount, 2, 'validation-command and script paths do not inflate Step 3');
+    assert.deepEqual(
+      [...(output.targetFiles || [])].sort(),
+      ['src/app.cjs', 'tests/widget.test.cjs'],
+      'the same declared target set is recorded at Step 3'
+    );
+    assert.equal(
+      output.targetFileCount,
+      item.modeDecision.targetFileCount,
+      'the batch count and the Step 3 guardrail count are identical for the same specification'
+    );
+    assert.ok(!state.turboFallback, 'a turbo-eligible item does not fall back to full at Step 3');
+    assert.equal(fs.readFileSync(spec, 'utf8'), contentBefore, 'the read-only specification is unchanged by both decisions');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC6: the batch count and Step 3 count both equal the shared declared resolver count', () => {
+  const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+  const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ac6-resolver-'));
+  try {
+    const spec = writeBatchAgreementRepo(root);
+    const content = fs.readFileSync(spec, 'utf8');
+    const declared = dagPlanner.resolveDeclaredTargetFiles(content, {
+      targetRoot: root,
+      slug: '00176-batch-agree'
+    });
+    assert.equal(declared.length, 2, 'the shared resolver returns exactly the declared files');
+    assert.equal(queue.countNamedExistingTargetFiles(content, root), declared.length, 'batch delegates to the shared resolver');
+    const decision = queue.resolveBatchTurboDecision({
+      config: { root },
+      manifest: { policy: { turboBatch: 'auto', turboBatchPresent: true } },
+      item: { spec: path.relative(root, spec) }
+    });
+    assert.equal(decision.targetFileCount, declared.length, 'the batch decision reports the shared count');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
