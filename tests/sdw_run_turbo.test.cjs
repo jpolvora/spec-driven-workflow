@@ -13,6 +13,7 @@ const { execSync } = require('child_process');
 
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
 const { installJudgeEnv } = require('./fixtures/judge_env.cjs');
 
@@ -467,6 +468,24 @@ test('00170 AC3: --turbo-forced bypasses the configured guardrail and records co
     assert.match(warning, /21/, 'the warning records the actual AC count');
     assert.match(warning, /20/, 'the warning records the configured AC limit');
     assert.match(warning, /4/, 'the warning records the configured target-file limit');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CR-003: degraded loadProjectConfig fallback omits guardrail literals and resolver defaults 15/6', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    // Legacy flat verification keys make sdw-config loadConfig throw, forcing
+    // loadProjectConfig's degraded fallback.
+    writeGuardrailConfig(root, { testCommand: 'node -e "process.exit(0)"' });
+    const config = sdwRun.loadProjectConfig(root, {});
+    assert.equal(Object.prototype.hasOwnProperty.call(config, 'turboGuardrailMaxAcs'), false,
+      'degraded fallback carries no turboGuardrailMaxAcs literal');
+    assert.equal(Object.prototype.hasOwnProperty.call(config, 'turboGuardrailMaxTargetFiles'), false,
+      'degraded fallback carries no turboGuardrailMaxTargetFiles literal');
+    assert.deepEqual(sdwConfig.resolveTurboGuardrailLimits(config), { acLimit: 15, targetFileLimit: 6 },
+      'absent keys resolve through the single shared resolver to 15/6');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

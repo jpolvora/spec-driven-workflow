@@ -1136,10 +1136,6 @@ function loadProjectConfig(targetRoot, options = {}) {
       autoResolveGaps: false,
       securityChecksEnabled: false,
       useWorktrees: false,
-      // Degraded-branch mirror of DEFAULT_CONFIG only (spec 00170): the
-      // shared resolver in sdw-config remains the authority when it loads.
-      turboGuardrailMaxAcs: 15,
-      turboGuardrailMaxTargetFiles: 6,
       useFeatureBranches: false,
       scmProvider: 'none',
       ...resolved,
