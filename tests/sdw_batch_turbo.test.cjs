@@ -1054,3 +1054,134 @@ test('00176 AC5: command/script paths count only when declared, and the spec pat
     }
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00176 AC7: a multi-subsystem specification whose declared targets exceed
+// turboGuardrailMaxTargetFiles keeps the item on the full path under turbo auto.
+// AC8: the spec-00175 shape (one script plus one test, six ACs, validation
+// commands naming site tests and scripts) stays turbo-eligible at default
+// limits. These fixtures declare targets through exact-file lines so the count
+// is driven by declarations, not by whole-spec backtick scans.
+// ---------------------------------------------------------------------------
+
+function writeMultiSubsystemSpec(root, declaredCount, options = {}) {
+  const slug = options.slug || '00001-multi-subsystem';
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const files = Array.from({ length: declaredCount }, (_, i) => `src/subsystem-${i + 1}.cjs`);
+  for (const file of files) {
+    const absolute = path.join(root, file);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, `// fixture ${file}\n`, 'utf8');
+  }
+  const acs = Array.from(
+    { length: options.acCount || 4 },
+    (_, i) => `- AC${i + 1}: The system shall handle subsystem case ${i + 1}.`
+  );
+  const exactLine = 'Exact files and symbols: ' + files.map((file) => `\`${file}\``).join(', ') + '.';
+  const spec = path.join(specsDir, `${slug}.md`);
+  fs.writeFileSync(spec, [
+    '---',
+    `slug: ${slug}`,
+    '---',
+    `# ${slug}`,
+    '',
+    'Fixture specification for a multi-subsystem change.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Acceptance Criteria',
+    ...acs,
+    '',
+    exactLine,
+    ''
+  ].join('\n'), 'utf8');
+  return spec;
+}
+
+test('00176 AC7: an over-limit multi-subsystem spec stays full under turbo auto', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeMultiSubsystemSpec(root, 7);
+    const decision = autoDecision(root, spec);
+    assert.equal(decision.acCount, 4);
+    assert.equal(decision.acLimit, 15, 'default AC guardrail limit');
+    assert.equal(decision.targetFileCount, 7, 'all seven declared subsystem files count');
+    assert.equal(decision.targetFileLimit, 6, 'default target-file guardrail limit');
+    assert.equal(decision.mode, 'full', 'an over-limit auto item keeps the full path');
+    assert.equal(decision.basis, 'config-auto');
+    assert.equal(decision.forced, false, 'the full decision is not a forced path');
+    assert.equal(decision.auto, true);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC7: the exact 6-file boundary stays turbo while 7 goes full', () => {
+  const root = setupRoot();
+  try {
+    const atLimit = writeMultiSubsystemSpec(root, 6, { slug: '00001-at-limit' });
+    const overLimit = writeMultiSubsystemSpec(root, 7, { slug: '00002-over-limit' });
+    const at = autoDecision(root, atLimit);
+    const over = autoDecision(root, overLimit);
+    assert.equal(at.targetFileCount, 6);
+    assert.equal(at.mode, 'turbo', 'exactly six declared files fit the default guardrail');
+    assert.equal(over.targetFileCount, 7);
+    assert.equal(over.mode, 'full', 'seven declared files exceed it');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC7: a raised target limit admits the over-limit spec under auto while forced paths still turbo', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeMultiSubsystemSpec(root, 7);
+    const raised = queue.resolveBatchTurboDecision({
+      config: { root },
+      manifest: { policy: { turboBatch: 'auto', turboBatchPresent: true, targetFileLimit: 9, acLimit: 15 } },
+      item: { spec: path.relative(root, spec) }
+    });
+    assert.equal(raised.targetFileCount, 7);
+    assert.equal(raised.targetFileLimit, 9);
+    assert.equal(raised.mode, 'turbo', 'a raised declared target limit admits the same spec under auto');
+    const forced = queue.resolveBatchTurboDecision({
+      config: { root },
+      manifest: { policy: { turboBatch: 'on', turboBatchPresent: true } },
+      item: { spec: path.relative(root, spec) }
+    });
+    assert.equal(forced.mode, 'turbo', 'a forced path bypasses the guardrail');
+    assert.equal(forced.forced, true);
+    assert.equal(forced.basis, 'config-on');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation commands stays turbo', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root, {
+      slug: '00175-one-script-one-test',
+      orderedSteps: [],
+      exactLine: 'Exact files and symbols: `skills/widget/scripts/widget.cjs`, `tests/widget.test.cjs`.',
+      newFile: ''
+    });
+    const content = fs.readFileSync(spec, 'utf8');
+    assert.equal(queue.countSpecAcceptanceCriteria(content), 6, 'the pinned shape has six criteria');
+    for (const named of [
+      'tests/sdw_site.test.cjs',
+      'tests/sdw_site_interactions.test.cjs',
+      'scripts/build-site.cjs'
+    ]) {
+      assert.equal(content.includes(named), true, `validation commands name ${named}`);
+    }
+    const decision = autoDecision(root, spec);
+    assert.equal(decision.acCount, 6);
+    assert.equal(decision.targetFileCount, 2, 'only the one script and one test are declared targets');
+    assert.equal(decision.mode, 'turbo', 'the spec-00175 shape stays under the default guardrail');
+    assert.equal(decision.basis, 'config-auto');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

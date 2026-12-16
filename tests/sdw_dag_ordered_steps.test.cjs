@@ -507,3 +507,37 @@ test('AC3: an unmapped-ordered-step refusal prints the notice and dispatches no 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00176 AC8: pin the spec 00175 shape from the named producer file: six
+// acceptance criteria whose ordered documentation steps (step 5) yield
+// covering DAG tasks rather than being silently dropped until judge or review.
+// ---------------------------------------------------------------------------
+
+test('00176 AC8: the six-criterion spec 00175 shape maps every ordered documentation step to a covering task', () => {
+  const content = fs.readFileSync(SPEC_00175, 'utf8');
+  assert.equal(dagPlanner.parseAcceptanceCriteria(content).length, 6, 'the pinned producer has six criteria');
+
+  const plan = planFor(content, {
+    slug: '00175-us-265-feat-sdw-ship-pr-include-a-spec',
+    blueprint: { targetFiles: ['skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs'] }
+  });
+
+  assert.notEqual(plan.refused, true, 'the six-criterion spec plans without refusal');
+  const coverage = coverageWithSteps(plan, 5);
+  assert.deepEqual(coverage.map(stepNumberOf), [1, 2, 3, 4, 5], 'coverage names all five ordered steps');
+  for (const entry of coverage) {
+    const disposition = dispositionOf(entry);
+    assert.equal(disposition.kind, 'task', `ordered step ${stepNumberOf(entry)} maps to a covering task`);
+    assert.ok(plan.tasks.find((task) => task.id === disposition.id), 'the covering task is present in the plan');
+  }
+
+  const step5Task = plan.tasks.find((task) => task.id === dispositionOf(coverage[4]).id);
+  for (const file of [
+    'skills/sdw-ship-pr/references/ship_protocol.md',
+    'FEATURES.md',
+    'docs/index.html'
+  ]) {
+    assert.ok(step5Task.targetFiles.includes(file), `the ordered documentation step owns ${file}`);
+  }
+});

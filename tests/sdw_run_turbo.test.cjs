@@ -1190,3 +1190,52 @@ test('00176 AC6: the batch count and Step 3 count both equal the shared declared
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00176 AC7: the sdw-run Step 3 turbo guardrail consumes the same declared
+// target-file count as the batch auto decision. When declared targets exceed
+// the default 6, a batch-auto item falls back to the full path instead of
+// running the turbo short path.
+// ---------------------------------------------------------------------------
+
+test('00176 AC7: Step 3 batch-auto falls back to full when declared targets exceed the default 6', () => {
+  const files = Array.from({ length: 7 }, (_, i) => `src/subsystem-${i + 1}.cjs`);
+  const exactLine = 'Exact files and symbols: ' + files.map((file) => `\`${file}\``).join(', ') + '.';
+  const content = declaredTargetSpec({
+    acs: Array.from({ length: 4 }, (_, i) => `- AC${i + 1}: The system shall handle subsystem case ${i + 1}.`),
+    steps: [],
+    exactLine,
+    newFile: ''
+  });
+  const root = setupRepo(content);
+  try {
+    for (const file of files) {
+      const absolute = path.join(root, file);
+      fs.mkdirSync(path.dirname(absolute), { recursive: true });
+      fs.writeFileSync(absolute, `// fixture ${file}\n`, 'utf8');
+    }
+    const { result, logs } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      turboAuto: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, 'an over-limit auto item proceeds on the full path to dispatch');
+    assert.match(logs.join('\n'), /falling back to the full path/);
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.mode, 'full', 'the recorded mode is full after the auto fallback');
+    assert.ok(state.turboFallback, 'a fallback record explains the full-path decision');
+    assert.equal(state.turboFallback.basis, 'auto-fallback');
+    assert.equal(state.turboFallback.acCount, 4);
+    assert.equal(state.turboFallback.targetFileCount, 7, 'all seven declared targets count at Step 3');
+    assert.equal(state.turboFallback.targetFileLimit, 6, 'the default target-file limit caused the fallback');
+    assert.equal(
+      (state.dagTasks || []).some((task) => task.id === 'task-turbo'),
+      false,
+      'no synthetic turbo task is dispatched after the fallback'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
