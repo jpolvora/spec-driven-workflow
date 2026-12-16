@@ -858,6 +858,8 @@ function evaluatePromotedResult(ctx) {
       diff: judgeDiff,
       criticity: judgeConfig.criticity,
       judge: judgeConfig,
+      config,
+      llmConfig: config && config.llmConfig,
       diffFileName: 'promote-judge.diff.txt',
       uncappedDiffFileName: 'promote-judge-uncapped.diff.txt',
       uncappedDiffBaseLabel: 'prePromoteTip',
@@ -1010,7 +1012,10 @@ function evaluatePromotedResult(ctx) {
           diff: judgeDiff,
           touchedFiles: judgeDiff.files,
           acs,
-          iteration: attempt + 1
+          iteration: attempt + 1,
+          config,
+          llmConfig: config && config.llmConfig,
+          reviewConfig
         });
         fs.writeFileSync(reviewPromptFile, reviewPrompt, 'utf8');
       } catch (e) {}

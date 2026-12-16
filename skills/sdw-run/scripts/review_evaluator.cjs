@@ -6,7 +6,7 @@ const os = require('os');
 const { followUpRootFlag } = require('./harness_adapters.cjs');
 const { DEFAULT_TEST_PATTERNS, isTestFile } = require('./evidence_validator.cjs');
 const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
-const { renderTemplate } = require('./prompt_templates.cjs');
+const { renderTemplate, resolveDispatchIdentity, prependRoleBrief } = require('./prompt_templates.cjs');
 
 // Spec 00102 (#132): regression test files added by the fixer for a finding
 // fix are omitted from the fixer envelope targetFiles (derived from finding
@@ -301,7 +301,19 @@ function buildReviewerPrompt(options = {}) {
   lines.push('');
   lines.push(renderTemplate('reviewer-output-contract'));
 
-  return lines.join('\n');
+  const identity = resolveDispatchIdentity('code_reviewer', {
+    config: options.config,
+    llmConfig: options.llmConfig,
+    reviewConfig: options.reviewConfig,
+    model: options.model,
+    effort: options.effort,
+    requestedEffort: options.requestedEffort,
+    effectiveEffort: options.effectiveEffort,
+    provider: options.provider,
+    harness: options.harness || options.harnessAdapter,
+    env: options.env
+  });
+  return prependRoleBrief(lines.join('\n'), identity);
 }
 
 /**
@@ -561,7 +573,18 @@ function buildFixerPrompt(options = {}) {
   };
   lines.push(renderTemplate('fixer-evidence-schema', { EVIDENCE_JSON: JSON.stringify(evidenceExample, null, 2) }));
 
-  return lines.join('\n');
+  const identity = resolveDispatchIdentity('review_fixer', {
+    config: options.config,
+    llmConfig: options.llmConfig,
+    model: options.model,
+    effort: options.effort,
+    requestedEffort: options.requestedEffort,
+    effectiveEffort: options.effectiveEffort,
+    provider: options.provider,
+    harness: options.harness || options.harnessAdapter,
+    env: options.env
+  });
+  return prependRoleBrief(lines.join('\n'), identity);
 }
 
 /**

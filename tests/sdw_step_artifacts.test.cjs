@@ -353,7 +353,7 @@ test('00126 US-185 AC1: numeric-prefixed slug renders heading as <specNumber>-<t
       targetFiles: ['skills/example/fixture.cjs']
     }
   });
-  const heading = prompt.split('\n')[0];
+  const heading = (prompt.match(/^# Implementation Task Prompt: .*$/m) || [])[0];
   assert.strictEqual(
     heading,
     '# Implementation Task Prompt: 00124-task-1-impl (00124-us-179-llmconfig-xhigh-max-default-effort)',
@@ -397,7 +397,7 @@ test('00126 US-185 AC3: slug without a leading numeric segment renders the bare 
       targetFiles: ['tests/sdw_step_artifacts.test.cjs']
     }
   });
-  const heading = prompt.split('\n')[0];
+  const heading = (prompt.match(/^# Implementation Task Prompt: .*$/m) || [])[0];
   // Exact fallback values, pinned:
   assert.strictEqual(heading, `# Implementation Task Prompt: task-1-test (${specSlug})`);
   assert.match(prompt, /^- \*\*Task ID:\*\* task-1-test$/m);
@@ -530,7 +530,8 @@ test('00126 US-185 AC5: numeric-prefixed slug renders the Step 3 Context Prompt 
 
     // The dispatched prompt is the reference identifier.
     const prompt = renderPromptText({ specSlug: slug, task });
-    const headingId = (prompt.split('\n')[0].match(/^# Implementation Task Prompt: (\S+) \(/) || [])[1];
+    const headingLine = (prompt.match(/^# Implementation Task Prompt: .*$/m) || [])[0] || '';
+    const headingId = (headingLine.match(/^# Implementation Task Prompt: (\S+) \(/) || [])[1];
     assert.strictEqual(headingId, '00126-task-1-impl', 'dispatched prompt heading id is the prefixed identifier');
 
     const rel = artifactWriter.writeStep3Artifact({

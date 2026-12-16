@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const { spawnSync, execSync } = require('child_process');
 const stateManager = require('./state_manager.cjs');
 const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
-const { renderTemplate } = require('./prompt_templates.cjs');
+const { renderTemplate, resolveDispatchIdentity, prependRoleBrief } = require('./prompt_templates.cjs');
 
 function normalizePath(p) {
   return p.replace(/\\/g, '/');
@@ -76,6 +76,16 @@ function normalizePromptPaths(text, checkoutRoot) {
     }
   }
   return normalizedText;
+}
+
+function resolveTaskBriefRole(task, refineMode) {
+  if (refineMode) return 'refiner';
+  const declared = task && (task.role || task.type);
+  if (typeof declared === 'string' && declared.trim()) return declared.trim();
+  const taskId = task && typeof task.id === 'string' ? task.id : '';
+  if (taskId.endsWith('-test')) return 'test_author';
+  if (taskId.endsWith('-impl')) return 'implementation';
+  return null;
 }
 
 /**
@@ -328,6 +338,20 @@ function renderTaskPrompt(options) {
   prompt += `\`\`\`bash\n`;
   prompt += `node "${normalizePath(path.join(__dirname, 'sdw_run.cjs'))}" task finish --run-id ${runId} --task ${task.id} --evidence ${absolutePaths ? `"${evidenceDisplay}"` : evidenceFileRel}${absolutePaths ? ` --root "${normalizePath(root)}"` : ''}\n`;
   prompt += `\`\`\`\n`;
+
+  const briefRole = resolveTaskBriefRole(task, refineMode);
+  const identity = resolveDispatchIdentity(briefRole, {
+    config: options.config,
+    llmConfig: options.llmConfig,
+    model: (task && task.model) || options.model,
+    effort: (task && task.effort) || options.effort,
+    requestedEffort: options.requestedEffort,
+    effectiveEffort: options.effectiveEffort,
+    provider: options.provider,
+    harness: options.harness || options.harnessAdapter,
+    env: options.env
+  });
+  prompt = prependRoleBrief(prompt, identity);
 
   fs.writeFileSync(promptFileAbs, prompt, 'utf8');
 

@@ -2312,6 +2312,8 @@ function cmdRun(options) {
           taskWorktreeRel: wtInfo ? wtInfo.worktreeRel : null,
           testPatterns: (config.implementation && config.implementation.testPatterns) || undefined,
           config,
+          model: task.model,
+          effort: task.effort,
           projectContext: buildProjectContextSection(targetRoot, [specSlug, task.id, task.title, ...(Array.isArray(task.targetFiles) ? task.targetFiles : [])].join(' '))
         });
 
@@ -2716,6 +2718,8 @@ function cmdRun(options) {
         criticity: judgeConfig.criticity,
         judge: judgeConfig,
         skillsRoot: resolvedSkillsRoot,
+        config,
+        llmConfig: config.llmConfig,
         ...sandboxFenceOptionsFor(targetRoot, options)
       });
 
@@ -3255,20 +3259,6 @@ function cmdRun(options) {
         }
       } catch (e) {}
 
-      const promptText = reviewEvaluator.buildReviewerPrompt({
-        slug: specSlug,
-        runId: state.runId,
-        skillsRoot: resolvedSkillsRoot,
-        diff: reviewDiff,
-        touchedFiles,
-        acs: specAcs,
-        instructions,
-        traps,
-        iteration: currentRound,
-        ...sandboxFenceOptionsFor(targetRoot, options)
-      });
-      fs.writeFileSync(reviewPaths.promptFileAbs, promptText, 'utf8');
-
       const envelope = reviewEvaluator.buildReviewerEnvelope({
         slug: specSlug,
         runId: state.runId,
@@ -3282,6 +3272,25 @@ function cmdRun(options) {
         availableModels: options.availableModels || config.availableModels,
         ...sandboxFenceOptionsFor(targetRoot, options)
       });
+
+      const promptText = reviewEvaluator.buildReviewerPrompt({
+        slug: specSlug,
+        runId: state.runId,
+        skillsRoot: resolvedSkillsRoot,
+        diff: reviewDiff,
+        touchedFiles,
+        acs: specAcs,
+        instructions,
+        traps,
+        iteration: currentRound,
+        config,
+        llmConfig: config.llmConfig,
+        reviewConfig,
+        model: envelope.model,
+        effort: envelope.effort,
+        ...sandboxFenceOptionsFor(targetRoot, options)
+      });
+      fs.writeFileSync(reviewPaths.promptFileAbs, promptText, 'utf8');
 
       codeReviewState.mode = 'subagent';
       codeReviewState.round = currentRound;
@@ -4033,6 +4042,8 @@ function dispatchNextTask(context) {
     refineMode: Boolean(state.refineMode),
     testPatterns,
     config,
+    model: ready.model,
+    effort: ready.effort,
     projectContext: buildProjectContextSection(targetRoot, [specSlug, ready.id, ready.title, ...(Array.isArray(ready.targetFiles) ? ready.targetFiles : [])].join(' '))
   });
 
@@ -5455,6 +5466,10 @@ function cmdReviewSubmit(options) {
     traps,
     testPatterns: config.implementation && config.implementation.testPatterns,
     projectContext: buildProjectContextSection(targetRoot, [state.specSlug, ...(fixerEnvelope.targetFiles || []), ...((validation.data && validation.data.findings) || []).map(f => f.file)].join(' ')),
+    config,
+    llmConfig: config.llmConfig,
+    model: fixerEnvelope.model,
+    effort: fixerEnvelope.effort,
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
@@ -5792,6 +5807,11 @@ function cmdReviewFixFinish(options) {
     instructions,
     traps,
     iteration: nextRound,
+    config,
+    llmConfig: config.llmConfig,
+    reviewConfig,
+    model: nextEnvelope.model,
+    effort: nextEnvelope.effort,
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 

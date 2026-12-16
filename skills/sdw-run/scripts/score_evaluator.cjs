@@ -6,7 +6,7 @@ const { execSync, spawnSync } = require('child_process');
 const { parseAcceptanceCriteria } = require('./dag_planner.cjs');
 const { followUpRootFlag } = require('./harness_adapters.cjs');
 const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
-const { renderTemplate, loadJsonTemplate } = require('./prompt_templates.cjs');
+const { renderTemplate, loadJsonTemplate, resolveDispatchIdentity, prependRoleBrief } = require('./prompt_templates.cjs');
 
 const CRITICITY_LEVELS = ['permissive', 'strict', 'perfectionist'];
 const DEFAULT_CRITICITY = 'strict';
@@ -521,8 +521,20 @@ function buildJudgePrompt(options) {
   if (judge && judge.effort) judgeMeta.push(`effort=${judge.effort}`);
   if (judge && judge.apiEndpoint) judgeMeta.push(`endpoint=${judge.apiEndpoint}`);
 
+  const identity = resolveDispatchIdentity('conformance_judge', {
+    config: options.config,
+    llmConfig: options.llmConfig,
+    model: options.model || (judge && judge.model),
+    effort: options.effort || (judge && judge.effort),
+    requestedEffort: options.requestedEffort,
+    effectiveEffort: options.effectiveEffort,
+    provider: options.provider || (judge && judge.provider),
+    harness: options.harness || options.harnessAdapter,
+    env: options.env
+  });
+
   return {
-    prompt: lines.join('\n'),
+    prompt: prependRoleBrief(lines.join('\n'), identity),
     criteriaText: criteriaBlock(acs) + '\n',
     criticity: criticityLevel,
     judgeMeta,
@@ -628,8 +640,21 @@ function buildSupplementaryJudgePrompt(options) {
   }));
   lines.push('');
 
+  const briefRole = typeof opts.role === 'string' && opts.role.trim() ? opts.role.trim() : 'conformance_judge';
+  const identity = resolveDispatchIdentity(briefRole, {
+    config: opts.config,
+    llmConfig: opts.llmConfig,
+    model: opts.model,
+    effort: opts.effort,
+    requestedEffort: opts.requestedEffort,
+    effectiveEffort: opts.effectiveEffort,
+    provider: opts.provider,
+    harness: opts.harness || opts.harnessAdapter,
+    env: opts.env
+  });
+
   return {
-    prompt: lines.join('\n'),
+    prompt: prependRoleBrief(lines.join('\n'), identity),
     criteriaText: criteriaBlock(acs) + '\n',
     criticity: criticityLevel,
     totalAcs: acs.length,
@@ -721,6 +746,16 @@ function buildSplitSubsetArtifacts(options) {
     diff: { text: cappedSubset.text, files: visibleFiles, bytes: cappedSubset.bytes, truncated: cappedSubset.truncated },
     criticity: opts.criticity,
     skillsRoot: opts.skillsRoot,
+    role: typeof opts.role === 'string' && opts.role.trim() ? opts.role.trim() : 'split_judge',
+    config: opts.config,
+    llmConfig: opts.llmConfig,
+    model: opts.model,
+    effort: opts.effort,
+    requestedEffort: opts.requestedEffort,
+    effectiveEffort: opts.effectiveEffort,
+    provider: opts.provider,
+    harness: opts.harness || opts.harnessAdapter,
+    env: opts.env,
     ...((opts.fenceRoot || opts.cloneRoot || opts.sandboxRoot) ? { fenceRoot: opts.fenceRoot, cloneRoot: opts.cloneRoot, sandboxRoot: opts.sandboxRoot, sourceRoot: opts.sourceRoot } : {})
   });
   const names = subsetArtifactNames(label);
