@@ -1385,3 +1385,99 @@ test('00173 AC4: FEATURES.md and docs/index.html describe the active-run default
   assert.match(html, /fall\s?back/i, 'docs/index.html must describe the unavailable-SCM fallback');
   assert.match(html, /unconfigured|unauthenticated|not authenticated|disabled/i, 'docs/index.html must name the unavailable-SCM reason');
 });
+
+// ---------------------------------------------------------------------------
+// 00174-task-1-test (AC1-AC3): every dispatched role gets a short capability
+// brief from one catalog keyed by role id, placed at the top of the prompt
+// before the environment and scope sections, with a rendered dispatch identity
+// (provider, model, effective effort, harness) that states the effort deviation.
+// TDD red: no role brief catalog or contract documentation exists yet. The
+// implementation creates skills/sdw-run/references/role_briefs.md, documents
+// the contract in orchestrator_protocol.md / SKILL.md / FEATURES.md / site
+// copy, and regenerates the skills-data island via scripts/build-site.cjs.
+// ---------------------------------------------------------------------------
+
+const ROLE_BRIEF_IDS = [
+  'planner', 'test_author', 'implementation', 'conformance_judge',
+  'code_reviewer', 'review_fixer', 'ship', 'retro', 'refiner', 'split_judge'
+];
+
+const ROLE_BRIEF_DOC_SURFACES = [
+  'skills/sdw-run/references/orchestrator_protocol.md',
+  'skills/sdw-run/SKILL.md',
+  'FEATURES.md',
+  'docs/index.html'
+];
+
+function assertRoleCatalogCoversAllIds(text, label) {
+  for (const id of ROLE_BRIEF_IDS) {
+    assert.ok(new RegExp(`\\b${id}\\b`).test(text), `${label} must key a brief by role id "${id}"`);
+  }
+  const keyLines = text.split(/\r?\n/).filter((line) =>
+    ROLE_BRIEF_IDS.some((id) => new RegExp(`\\b${id}\\b`).test(line))
+  );
+  assert.ok(
+    keyLines.length >= ROLE_BRIEF_IDS.length,
+    `${label} must hold at least one line per role id (found ${keyLines.length})`
+  );
+}
+
+test('00174 AC1: a single role brief catalog exists at the documented path and is keyed by all ten dispatch role ids', () => {
+  const catalogPath = path.join(repoRoot, 'skills', 'sdw-run', 'references', 'role_briefs.md');
+  assert.ok(fs.existsSync(catalogPath), 'skills/sdw-run/references/role_briefs.md must exist (single role brief catalog)');
+  assertRoleCatalogCoversAllIds(fs.readFileSync(catalogPath, 'utf8'), 'skills/sdw-run/references/role_briefs.md');
+
+  const protocol = readRequired(
+    path.join(repoRoot, 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md'),
+    'skills/sdw-run/references/orchestrator_protocol.md (00174 AC1)'
+  );
+  assert.ok(/role_briefs\.md/.test(protocol), 'orchestrator_protocol.md must point at the single role brief catalog role_briefs.md');
+});
+
+function assertBriefPlacementContract(text, label) {
+  assert.ok(/role[\s-]?brief|brief/i.test(text), `${label} must describe the role brief`);
+  assert.ok(
+    /(?:opens|opening|top|front|start|beginning|first|prepend|precede)[^\n]{0,140}(?:brief|prompt)|(?:brief|prompt)[^\n]{0,140}(?:opens|top|front|start|first|prepend)/i.test(text),
+    `${label} must state the brief is placed at the top of the prompt`
+  );
+  assert.ok(
+    /(?:before|precedes|ahead of|prior to)[^\n]{0,140}(?:environment|scope)|(?:environment|scope)[^\n]{0,140}(?:after|follow)/i.test(text),
+    `${label} must state the brief precedes the environment and scope sections`
+  );
+}
+
+function assertDispatchIdentityContract(text, label) {
+  for (const [re, requirement] of [
+    [/provider/i, 'the resolved provider'],
+    [/model/i, 'the resolved model'],
+    [/effort/i, 'the resolved effort'],
+    [/harness/i, 'the harness'],
+    [/effective/i, 'the effective effort'],
+    [/requested/i, 'the requested effort'],
+    [/deviat|differ/i, 'the deviation when effective effort differs from requested effort']
+  ]) {
+    assert.ok(re.test(text), `${label} must name ${requirement}`);
+  }
+}
+
+test('00174 AC2: the brief-placement contract is documented across sdw-run protocol, skill, FEATURES, and site copy', () => {
+  for (const rel of ROLE_BRIEF_DOC_SURFACES) {
+    assertBriefPlacementContract(readRequired(path.join(repoRoot, rel), rel), rel);
+  }
+});
+
+test('00174 AC3: the dispatch-identity contract is documented across sdw-run protocol, skill, FEATURES, and site copy', () => {
+  for (const rel of ROLE_BRIEF_DOC_SURFACES) {
+    assertDispatchIdentityContract(readRequired(path.join(repoRoot, rel), rel), rel);
+  }
+});
+
+test('00174 AC2/AC3: the committed skills-data island embeds the brief-placement and dispatch-identity contract for sdw-run', () => {
+  const islandMatch = readRequired(indexPath, 'docs/index.html (00174 AC2/AC3 island)')
+    .match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must contain the skills-data island (00174 AC2/AC3)');
+  const island = JSON.parse(islandMatch[1].trim());
+  assert.ok(island['sdw-run'], 'skills-data island must embed sdw-run (the brief contract producer)');
+  assertBriefPlacementContract(island['sdw-run'], 'docs/index.html skills-data island sdw-run entry');
+  assertDispatchIdentityContract(island['sdw-run'], 'docs/index.html skills-data island sdw-run entry');
+});
