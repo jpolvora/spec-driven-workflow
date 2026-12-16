@@ -59,14 +59,17 @@ status: draft
 specDate: 2026-10-19
 ---
 
-# Specification — Test Feature ${slug}
+# Test Feature ${slug}
 
-## Description
+Goal: Architectural intent for test feature ${slug}.
+
 This is a test feature specification for verification testing.
 Affects file: skills/${slug}/scripts/worker.cjs
 
 ### Design Intent
 Architectural intent for test feature ${slug}.
+
+## Implementation Plan
 
 ## Acceptance Criteria
 - AC1: The system shall execute primary verification logic.

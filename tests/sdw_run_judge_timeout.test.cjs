@@ -14,6 +14,11 @@ const SAMPLE_SPEC = `---
 slug: sample-judge-timeout-spec
 ---
 # Sample Judge Timeout Spec
+
+Fixture specification for judge timeouts.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall record run state.
 - AC2: The system shall accept a fresh judge verdict.

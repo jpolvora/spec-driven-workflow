@@ -118,13 +118,13 @@ When the specification selected by `--spec` declares a supported tracker `source
 
 When `sdw-ship-pr` generates a pull-request body from `--spec` without an explicit `--body`, it renders a `## Delivery summary` section between `## Summary` and `## Commits`. The section is derived deterministically from the selected specification text:
 
-- **Goal:** the `### Goal` prose from Part 1, limited to the first two sentences.
+- **Goal:** the `### Goal` prose from the human area beneath the title, limited to the first two sentences.
 - **User-visible change:** up to five bullets from `### User-visible change`.
 - **Acceptance criteria:** the acceptance-criteria count with a compact list or contiguous range from `### Acceptance Criteria` (for example `6 (AC1-AC6)`).
 - **Tracker item:** the resolved tracker item id when the specification declares a supported `source` and issue id.
-- **Split provenance:** when a split child names its parent specification and delivered range in Part 1, the parent specification and parent acceptance-criteria range (for example `00888-normal-spec (delivered parent AC3-AC7)`).
+- **Split provenance:** when a split child names its parent specification and delivered range in the human area beneath the title, the parent specification and parent acceptance-criteria range (for example `00888-normal-spec (delivered parent AC3-AC7)`).
 
-The rendered delivery summary is bounded to at most 12 lines and 800 characters; overflow is trimmed while the commit list remains complete. Absent or unreadable specifications and missing Part 1 sections are omitted without leaving an empty `## Delivery summary` heading, so the remaining generated body stays unchanged. When a caller supplies an explicit pull-request body, it is preserved verbatim apart from the resolved closing keyword and the turbo disclosure, and never gains a generated delivery summary.
+The rendered delivery summary is bounded to at most 12 lines and 800 characters; overflow is trimmed while the commit list remains complete. Absent or unreadable specifications and missing human-area sections are omitted without leaving an empty `## Delivery summary` heading, so the remaining generated body stays unchanged. When a caller supplies an explicit pull-request body, it is preserved verbatim apart from the resolved closing keyword and the turbo disclosure, and never gains a generated delivery summary.
 
 ---
 

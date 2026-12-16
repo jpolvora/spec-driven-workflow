@@ -1816,6 +1816,22 @@ function cmdRun(options) {
     console.log(`[sdw-run] Second pass mode: refining the delivered implementation${refineBaseCommit ? ` (base ${refineBaseCommit})` : ''}.`);
   }
 
+  const startStep = options.startStep || (options.step ? options.step : 1);
+
+  // Spec 00166 AC8: a non-canonical specification stops before planning or
+  // blueprint creation, naming the rewrite instruction. Gate only
+  // canonical-format findings when the run is about to enter planning;
+  // unrelated validation findings keep existing behavior, and preflight
+  // refusals or runs entering past planning keep their contracts.
+  if (startStep <= 3) {
+    const canonicalFormatError = specDerivation.canonicalFormatError(rawSpecContent);
+    if (canonicalFormatError) {
+      console.error(`[sdw-run] Error: ${canonicalFormatError}`);
+      options._runResult = { error: canonicalFormatError };
+      return 1;
+    }
+  }
+
   // Resolve feature branches and worktrees settings (AC1, AC2, AC21)
   let useFeatureBranches = Boolean(config.useFeatureBranches);
   let featureBranchSource = 'config';
@@ -2000,7 +2016,6 @@ function cmdRun(options) {
   const baseCommit = options.refineMode && refineBaseCommit
     ? refineBaseCommit
     : (options.baseCommit || getBaseCommit(targetRoot));
-  const startStep = options.startStep || (options.step ? options.step : 1);
 
   const scmProvider = config.scmProvider || 'none';
   const scmState = {

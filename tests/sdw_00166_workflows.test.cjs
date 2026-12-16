@@ -18,6 +18,8 @@ const SDW_SPEC_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-spec', 'scripts', 's
 const SPEC_CREATOR = path.join(REPO_ROOT, 'skills', 'sdw-spec', 'scripts', 'spec_creator.cjs');
 const SDW_SPEC_SKILL = path.join(REPO_ROOT, 'skills', 'sdw-spec', 'SKILL.md');
 const SPEC_STANDARD = path.join(REPO_ROOT, 'skills', 'sdw-spec', 'references', 'spec_standard.md');
+const SCM_CONTRACT = path.join(REPO_ROOT, 'skills', 'sdw-spec', 'references', 'scm_contract.md');
+const SHIP_PROTOCOL = path.join(REPO_ROOT, 'skills', 'sdw-ship-pr', 'references', 'ship_protocol.md');
 const GLOSSARY = path.join(REPO_ROOT, 'GLOSSARY.md');
 
 const sdwSpec = require(SDW_SPEC_SCRIPT);
@@ -90,8 +92,16 @@ test('AC13: spec_standard.md documents the one canonical format and drops retire
 test('AC13: GLOSSARY.md uses title-led and ## Implementation Plan vocabulary for the spec areas', () => {
   const glossary = read(GLOSSARY);
   assert.ok(glossary.includes(PLAN_HEADING), 'GLOSSARY.md must name ## Implementation Plan as the agent area');
+  assert.ok(glossary.includes(REWRITE), `GLOSSARY.md must name the explicit rewrite instruction "${REWRITE}"`);
   assert.ok(!glossary.includes(RETIRED_A1), 'GLOSSARY.md must not define Area 1 by the retired Part 1 heading');
   assert.ok(!glossary.includes(RETIRED_A2), 'GLOSSARY.md must not define Area 2 by the retired Part 2 heading');
+});
+
+test('AC13: SCM contract and ship protocol use canonical area vocabulary, not retired Part headings', () => {
+  for (const [label, file] of [['scm_contract.md', SCM_CONTRACT], ['ship_protocol.md', SHIP_PROTOCOL]]) {
+    const doc = read(file);
+    assert.ok(!doc.includes('Part 1') && !doc.includes('Part 2'), `${label} must not present retired Part 1/Part 2 headings as current format`);
+  }
 });
 
 test('AC13: sdw-spec/SKILL.md no longer describes spec authoring via retired Part headings', () => {

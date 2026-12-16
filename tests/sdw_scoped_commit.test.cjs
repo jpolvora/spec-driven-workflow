@@ -47,8 +47,11 @@ slug: ${slug}
 title: Dummy ${slug} Spec
 ---
 # Dummy ${slug} Spec
-## Description
+
 Scoped commit test spec.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall pass standard execution.
 ## Notes

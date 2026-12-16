@@ -22,6 +22,7 @@ const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
 const { installJudgeEnv } = require('./fixtures/judge_env.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 
 installJudgeEnv();
 
@@ -43,10 +44,11 @@ function buildSpec(acCount, filesPerAc) {
     '---',
     `slug: ${SLUG}`,
     '---',
-    '# Specification',
+    `# ${SLUG}`,
     '',
-    '## Description',
     'Exercises the turbo short path against configured DAG thresholds. This fixture names a command, persists state, uses git, opens a pull request, and renders a component.',
+    '',
+    '## Implementation Plan',
     '',
     '## Acceptance Criteria',
     ...acLines(acCount, filesPerAc),
@@ -264,7 +266,16 @@ test('AC6: a legacy turbo record without a dag snapshot marker stays skipped whe
 
 // --- Named consumer outside the spec file: --dry-run plan output ---
 
-test('AC6: the --dry-run consumer names Step 3 as skipped and prints no dag threshold', () => {
+test('AC6: the --dry-run consumer names Step 3 as skipped and prints no dag threshold', (t) => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-162-dry-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+  const spec = path.join(tmpRoot, '.sdw', 'specs', '00142-feat-sdw-run-turbo-short-path-skips-dag-.md');
+  fs.mkdirSync(path.dirname(spec), { recursive: true });
+  fs.writeFileSync(spec, canonicalSpec({
+    slug: '00142-feat-sdw-run-turbo-short-path-skips-dag-',
+    title: 'Turbo short path fixture',
+    acs: Array.from({ length: 18 }, (_, i) => `The system shall satisfy turbo criterion ${i + 1}.`),
+  }), 'utf8');
   const logs = [];
   const orig = console.log;
   const origErr = console.error;
@@ -272,8 +283,8 @@ test('AC6: the --dry-run consumer names Step 3 as skipped and prints no dag thre
   console.error = (...args) => logs.push(args.join(' '));
   try {
     const code = sdwRun.printRunDryRunPlan({
-      targetRoot: REPO_ROOT,
-      resolvedSpec: path.join(REPO_ROOT, '.sdw', 'specs', '00142-feat-sdw-run-turbo-short-path-skips-dag-.md'),
+      targetRoot: tmpRoot,
+      resolvedSpec: spec,
       specSlug: '00142-feat-sdw-run-turbo-short-path-skips-dag-',
       config: { dag: { maxUnits: 1, maxAcsPerUnit: 1, maxFilesPerUnit: 1 } },
       options: { turbo: true }
@@ -288,8 +299,6 @@ test('AC6: the --dry-run consumer names Step 3 as skipped and prints no dag thre
   assert.match(text, /Mode: turbo/);
   assert.doesNotMatch(text, /split-required|tasks-needed=\d+ cap=\d+/, 'the turbo plan never evaluates a dag cap');
 });
-
-// --- Named producer outside the spec file: sdw_run.cjs Step 3 wiring ---
 
 test('AC6: sdw_run.cjs keeps every generateDagPlan call behind the !turboMode guard', () => {
   const source = fs.readFileSync(SDW_RUN_PATH, 'utf8');

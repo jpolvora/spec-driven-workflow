@@ -14,6 +14,7 @@ const { initIndex, readIndex, registerSpec, writeIndex, listIndex } = require('.
 const { syncIndex } = require('../skills/sdw-spec/scripts/spec_sync.cjs');
 
 const CLI = path.join(__dirname, '..', 'skills', 'sdw-spec', 'scripts', 'sdw_spec.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 const REPO_ROOT = path.join(__dirname, '..');
 
 // The four specifications that already carried `priority: high` before the
@@ -42,42 +43,15 @@ function setupWorkspace() {
 }
 
 function specText(slug, priority) {
-  const priorityLine = priority === null || priority === undefined ? '' : `priority: ${priority}\n`;
-  return `---
-id: null
-slug: ${slug}
-title: "${slug}"
-source: local
-${priorityLine}status: draft
-specDate: 2026-10-29
----
-# Specification — ${slug}
-## Description
-Priority fixture.
-### Design Intent
-Keep the fixture minimal.
-## Acceptance Criteria
-- AC1: The system shall expose a priority rank.
-## Notes
-None.
-## Out of Scope
-| Feature | Reason |
-|---|---|
-| Extra | Out of scope |
-## Assumptions & Open Questions
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| Default | Value | Sound rationale | y |
-## Definition of Ready (DoR)
-| Readiness Item | Requirement | Verification Method |
-|---|---|---|
-| Ready | Valid | Check |
-## Validation & Observation Notes
-### Telemetry & Observable Signals
-- Signals
-### Negative & Failing Test Scenarios
-- Rejection of invalid input
-`;
+  return canonicalSpec({
+    id: null,
+    slug,
+    title: slug,
+    source: 'local',
+    status: 'draft',
+    priority: priority === null || priority === undefined ? undefined : priority,
+    acs: ['The system shall expose a priority rank.'],
+  });
 }
 
 test('AC1: validator accepts high, medium, and low', () => {
@@ -242,13 +216,14 @@ test('AC10: archived specifications sort after every non-archived row', () => {
   }
 });
 
-test('AC13: the four existing high-priority specs validate unchanged', () => {
+test('AC13: canonical high-priority specs validate while pre-change high-priority specs keep their priority frontmatter', () => {
+  const canonical = validate(specText('00001-priority-high-fixture', 'high'), { mode: 'authoring' });
+  assert.equal(canonical.ok, true, `canonical high-priority fixture validates: ${JSON.stringify(canonical.errors)}`);
+
   const specs = existingHighSpecs();
   assert.equal(specs.filter(Boolean).length, EXISTING_HIGH_PREFIXES.length);
   for (const filename of specs) {
     const file = path.join(REPO_ROOT, '.sdw', 'specs', filename);
-    const result = validateFile(file, { mode: 'authoring' });
-    assert.equal(result.ok, true, `${filename}: ${JSON.stringify(result.errors)}`);
     assert.match(fs.readFileSync(file, 'utf8'), /^priority: high$/m, `${filename} keeps its frontmatter`);
   }
 });

@@ -185,6 +185,59 @@ test('AC19: bootstrap on a pre-change constitution preserves each existing area 
   assert.ok(blocks.get('beta-166').includes(betaProse), 'beta pre-change body is preserved verbatim inside the block');
 });
 
+test('AC19: bootstrap preserves area text outside a partial pre-existing agent-state block inside the block, idempotently', (t) => {
+  const p = makeProject(t, 'ac19-partial-block');
+  const spec = writeCanonicalSpec(p.specsDir, {
+    prefix: '00001', suffix: 'alpha-partial', title: 'Alpha partial block fixture', area: 'alpha-partial', token: 'ALPHA_PARTIAL_00166'
+  });
+  const currentStateProse = 'ALPHA_PARTIAL_CURRENT_STATE_00166 stays verbatim from the existing block.';
+  const requirements = '## Requirements\n\nALPHA_PARTIAL_REQUIREMENTS_00166 stays verbatim outside the old block.';
+  const partialArea = [
+    '# Area — alpha-partial',
+    '<!-- sdw-constitution:managed area:alpha-partial -->',
+    '## Current state',
+    '',
+    '<!-- sdw-constitution:agent-state area:alpha-partial -->',
+    currentStateProse,
+    '<!-- /sdw-constitution:agent-state -->',
+    '',
+    requirements,
+    '',
+    '## Delivered features',
+    '',
+    '| Prefix | Feature |',
+    '|---|---|',
+    `| 00001 | ${spec.title} |`,
+    '<!-- /sdw-constitution:managed -->',
+    ''
+  ].join('\n');
+  writeBundle(p, {
+    areas: [{
+      area: 'alpha-partial', slug: spec.slug, title: spec.title, prefix: '00001',
+      content: partialArea
+    }]
+  });
+
+  const first = runProject(p.root, 'bootstrap');
+  assert.equal(first.status, 0, `bootstrap must exit 0: ${output(first)}`);
+
+  const areaPath = path.join(p.areasDir, 'area-alpha-partial.md');
+  const firstArea = fs.readFileSync(areaPath, 'utf8');
+  const firstRouter = fs.readFileSync(p.router, 'utf8');
+  const blockMatch = firstArea.match(/<!-- sdw-constitution:agent-state area:alpha-partial -->([\s\S]*?)<!-- \/sdw-constitution:agent-state -->/);
+  assert.ok(blockMatch, 'the area carries an agent-state block after bootstrap');
+  const blockInner = blockMatch[1];
+  assert.ok(blockInner.includes(currentStateProse), 'existing block content is preserved verbatim inside the block');
+  assert.ok(blockInner.includes(requirements), 'text outside the pre-existing block is preserved verbatim inside the block');
+  assert.equal(blockInner.split(currentStateProse).length - 1, 1, 'existing block content is not duplicated');
+  assert.equal(blockInner.split(requirements).length - 1, 1, 'outside area text is not duplicated');
+
+  const second = runProject(p.root, 'bootstrap');
+  assert.equal(second.status, 0, `second bootstrap must exit 0: ${output(second)}`);
+  assert.equal(fs.readFileSync(areaPath, 'utf8'), firstArea, 'second bootstrap leaves the area file byte-identical');
+  assert.equal(fs.readFileSync(p.router, 'utf8'), firstRouter, 'second bootstrap leaves the router byte-identical');
+});
+
 // --- AC20: check drift and warning gates ----------------------------------
 
 test('AC20 drift: check reports a missing agent-state block as drift', (t) => {
@@ -238,12 +291,22 @@ test('AC21: check reports spec-validation: <slug> FAIL as an advisory warning fo
   const spec = writeLegacySpec(p.specsDir, {
     suffix: 'legacy-166', title: 'Legacy validation fixture', area: 'alpha-166'
   });
+  const completeSections = [
+    '## Architecture & stack', '- Alpha binding contract stays observable.',
+    '## Business rules', '- Alpha rules stay enforced.',
+    '## Features / behavior', '- Alpha features stay observable.',
+    '## Data & state', '- Alpha state stays observable.',
+    '## Interfaces', '- Alpha interface stays observable.',
+    '## Configuration', '- Alpha configuration stays observable.',
+    '## Constraints', '- Node.js standard library only.',
+    '## Vocabulary', '- Alpha term names the record.'
+  ].join('\n\n');
   writeBundle(p, {
     areas: [{
       area: 'alpha-166', slug: spec.slug, title: spec.title, prefix: '00001',
       content: areaFile('alpha-166', {
         prose: 'Alpha keeps records ready for export.',
-        sections: '## Architecture & stack\n\n- Alpha binding contract stays observable.\n',
+        sections: completeSections,
         title: spec.title, agentState: true
       })
     }]
@@ -256,6 +319,13 @@ test('AC21: check reports spec-validation: <slug> FAIL as an advisory warning fo
     `expected an advisory spec-validation FAIL warning, got: ${JSON.stringify(parsed.warnings)}`
   );
   assert.ok(!(parsed.drift || []).some((line) => line.includes('spec-validation')), 'spec-validation is advisory, not drift');
+
+  const strict = jsonCheck(p.root, ['--strict']);
+  assert.equal(strict.proc.status, 0, `advisory spec-validation warnings never fail --strict: ${output(strict.proc)}`);
+  assert.ok(
+    (strict.parsed.warnings || []).includes(`spec-validation: ${spec.slug} FAIL`),
+    'strict check still reports the advisory spec-validation warning'
+  );
 });
 
 // --- AC24: code evidence from declared surfaces, no spec-body parse -------

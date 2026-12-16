@@ -17,6 +17,11 @@ const SAMPLE_SPEC = `---
 slug: sample-judge-spec
 ---
 # Sample Judge Spec
+
+Fixture specification for fresh-context judging.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall record run state.
 - AC2: The system shall provide fresh-context evaluation.

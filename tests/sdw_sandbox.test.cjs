@@ -15,6 +15,7 @@ const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
 const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
 const evidenceValidator = require('../skills/sdw-run/scripts/evidence_validator.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 
 function createRepo(options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sandbox-'));
@@ -305,26 +306,26 @@ test('AC4/AC32: conflicting --dry-run/--sandbox and --sandbox/--push are rejecte
   }
 });
 
-test('AC1-AC3: plan-only dry run prints the plan and returns 0', () => {
+test('AC1-AC3: plan-only dry run prints the plan and returns 0', (t) => {
   const root = path.resolve(__dirname, '..');
-  const specDir = path.join(root, '.sdw', 'specs');
-  const specFile = fs.readdirSync(specDir).find((name) => name.startsWith('00029-') && name.endsWith('.md'));
-  const spec = path.join(specDir, specFile);
+  const spec = path.join(os.tmpdir(), `sdw-plan-only-${process.pid}-${Date.now()}.md`);
+  fs.writeFileSync(spec, canonicalSpec({ slug: '00029-plan-only-fixture', title: 'Plan-only fixture' }), 'utf8');
+  t.after(() => fs.rmSync(spec, { force: true }));
   const code = sdwRun.printRunDryRunPlan({
     targetRoot: root,
     resolvedSpec: spec,
-    specSlug: specFile.replace(/\.md$/, ''),
+    specSlug: '00029-plan-only-fixture',
     config: { scoreMin: 8, pushDelivery: true, scmProvider: 'github' },
     options: {}
   });
   assert.equal(code, 0);
 });
 
-test('00106 AC2/AC3: dry-run settings and loadProjectConfig resolve absent scoreMin to exactly 9 and preserve explicit values', () => {
+test('00106 AC2/AC3: dry-run settings and loadProjectConfig resolve absent scoreMin to exactly 9 and preserve explicit values', (t) => {
   const root = path.resolve(__dirname, '..');
-  const specDir = path.join(root, '.sdw', 'specs');
-  const specFile = fs.readdirSync(specDir).find((name) => name.startsWith('00029-') && name.endsWith('.md'));
-  const spec = path.join(specDir, specFile);
+  const spec = path.join(os.tmpdir(), `sdw-scorecfg-spec-${process.pid}-${Date.now()}.md`);
+  fs.writeFileSync(spec, canonicalSpec({ slug: '00029-plan-only-fixture', title: 'Plan-only fixture' }), 'utf8');
+  t.after(() => fs.rmSync(spec, { force: true }));
   const runPlan = (config) => {
     const lines = [];
     const originalLog = console.log;
@@ -333,7 +334,7 @@ test('00106 AC2/AC3: dry-run settings and loadProjectConfig resolve absent score
       const code = sdwRun.printRunDryRunPlan({
         targetRoot: root,
         resolvedSpec: spec,
-        specSlug: specFile.replace(/\.md$/, ''),
+        specSlug: '00029-plan-only-fixture',
         config,
         options: { json: true }
       });

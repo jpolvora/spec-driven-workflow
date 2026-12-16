@@ -222,8 +222,11 @@ slug: dummy-sec
 title: Dummy Sec Spec
 ---
 # Dummy Sec Spec
-## Description
+
 Spec for testing security checks gate.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall pass.
 ## Notes

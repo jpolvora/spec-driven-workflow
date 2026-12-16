@@ -12,6 +12,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const specDerivation = require('../skills/sdw-run/scripts/spec_derivation.cjs');
+const { canonicalSpec: sharedCanonicalSpec } = require('./fixtures/canonical_spec.cjs');
 
 const REWRITE = 'rewrite the spec using the dual-layer spec format';
 
@@ -206,4 +208,104 @@ test('00166 AC8 stateful: an old spec fails, then a rewrite of the same file pas
   const second = captureDryRun(specFile, root);
   assert.equal(second.result, 0, `the rewritten spec must pass on retry (exact fallback 0), got: ${second.output}`);
   assert.ok(second.output.includes('No steps executed'), 'the retry reaches planning');
+});
+
+const RUN_CONFIG = {
+  scmProvider: 'none',
+  useFeatureBranches: false,
+  useWorktrees: false,
+  runAllTests: false,
+  requiredBuild: false,
+  securityChecksEnabled: false,
+  pushDelivery: false,
+  implementation: { mode: 'subagent', segregateTests: false }
+};
+
+function canonicalRunSpec() {
+  return sharedCanonicalSpec({ slug: '00166-run-old', title: 'Canonical run fixture' });
+}
+
+function titleMismatchSpec() {
+  return canonicalRunSpec().replace('# Canonical run fixture', '# A different run title');
+}
+
+function titleNotFirstSpec() {
+  return canonicalRunSpec().replace('\n# Canonical run fixture\n', '\nPreface before the H1.\n\n# Canonical run fixture\n');
+}
+
+function makeRunProject(t, specContent, label) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `00166-run-${label}-`));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(RUN_CONFIG, null, 2) + '\n', 'utf8');
+  const specFile = path.join(specsDir, '00166-run-old.md');
+  fs.writeFileSync(specFile, specContent, 'utf8');
+  return { root, specFile };
+}
+
+function captureCmdRun(root, specFile) {
+  const logs = [];
+  const origLog = console.log;
+  const origWarn = console.warn;
+  const origError = console.error;
+  const sink = (...parts) => logs.push(parts.join(' '));
+  console.log = sink;
+  console.warn = sink;
+  console.error = sink;
+  const options = {
+    root,
+    specPath: path.relative(root, specFile),
+    skipReview: true,
+    skipPr: true,
+    runId: 'run-00166-cmdrun-fixture'
+  };
+  let result;
+  try {
+    result = sdwRun.cmdRun(options);
+  } finally {
+    console.log = origLog;
+    console.warn = origWarn;
+    console.error = origError;
+  }
+  return { result, output: logs.join('\n'), options };
+}
+
+test('00166 AC8: spec_derivation treats title-mismatch and title-not-first specs as not agent-ready', () => {
+  assert.equal(specDerivation.isAgentReadySpec(titleMismatchSpec()), false, 'title-mismatch is non-canonical');
+  assert.equal(specDerivation.isAgentReadySpec(titleNotFirstSpec()), false, 'title-not-first is non-canonical');
+  assert.equal(specDerivation.isAgentReadySpec(canonicalRunSpec()), true, 'canonical spec remains agent-ready');
+});
+
+for (const [label, buildSpec] of [['title-mismatch', titleMismatchSpec], ['title-not-first', titleNotFirstSpec]]) {
+  test(`00166 AC8: non-dry-run cmdRun stops before planning for ${label} with the rewrite instruction`, (t) => {
+    const { root, specFile } = makeRunProject(t, buildSpec(), label);
+    const { result, output, options } = captureCmdRun(root, specFile);
+    assert.equal(result, 1, `a ${label} spec must stop the run before planning (exact fallback 1)`);
+    assert.ok(output.includes(REWRITE), `the failure must name "${REWRITE}", got: ${output}`);
+    assert.ok(options._runResult.error.includes(REWRITE), 'the run result error names the rewrite instruction');
+    assert.ok(!output.includes('[Step 2: Refinement]'), 'the run must stop before Step 2 planning');
+    assert.ok(!output.includes('Blueprint generated'), 'no blueprint is generated');
+    const stateDir = path.join(root, '.sdw', 'state');
+    const stateEntries = fs.existsSync(stateDir) ? fs.readdirSync(stateDir) : [];
+    assert.deepEqual(stateEntries, [], 'no run state or blueprint artifact is created');
+  });
+}
+
+test('00166 AC8: non-dry-run cmdRun proceeds to the usual pause for a canonical spec', (t) => {
+  const { root, specFile } = makeRunProject(t, canonicalRunSpec(), 'canonical');
+  const { result, output, options } = captureCmdRun(root, specFile);
+  assert.equal(result, 4, `a canonical spec reaches the normal Step 4 dispatch pause, got: ${output}`);
+  assert.equal(options._runResult.status, 'awaiting_implementation', 'the usual Step 4 pause is reported');
+  assert.ok(output.includes('[Step 2: Refinement] Refinement complete. Blueprint generated'), 'planning runs for a canonical spec');
+  assert.ok(!output.includes(REWRITE), 'a canonical spec never reports the rewrite instruction');
+});
+
+test('00166 AC8: non-dry-run cmdRun gates only canonical-format findings, not unrelated validation findings', (t) => {
+  const spec = canonicalRunSpec().replace('source: local', 'source: github');
+  const { root, specFile } = makeRunProject(t, spec, 'unrelated-validation');
+  const { result, output, options } = captureCmdRun(root, specFile);
+  assert.equal(result, 4, `an unrelated validation finding keeps existing behavior and reaches the usual pause, got: ${output}`);
+  assert.equal(options._runResult.status, 'awaiting_implementation');
+  assert.ok(!output.includes(REWRITE), 'unrelated validation findings do not emit the canonical-format rewrite error');
 });

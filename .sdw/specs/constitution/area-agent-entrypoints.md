@@ -1,9 +1,9 @@
 # Area — agent-entrypoints
 <!-- sdw-constitution:managed area:agent-entrypoints -->
-## Current state
-
 <!-- sdw-constitution:agent-state area:agent-entrypoints -->
 <!-- synthesized-through: 7 -->
+## Current state
+
 `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each
 prompt to the one skill it needs, and `sdw-rules` supplies the product rules every skill
 applies.
@@ -25,7 +25,6 @@ applies.
 - The router routing matrix and routing table carry the constitution intent for
   `sdw-project` alongside the other skill dispatch rows, so project-rollup requests
   reach the owning skill directly.
-<!-- /sdw-constitution:agent-state -->
 
 ## Acceptance criteria
 
@@ -57,6 +56,44 @@ applies.
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Business rules
+
+Local project skills under `.agents/skills/` take priority over globally installed skills with the same name.
+Every product skill applies `sdw-rules`; routing honors an explicit skill invocation name directly.
+Ambiguous matches ask the user with a recommended default, and unmatched prompts pass through without interception.
+
+## Features / behavior
+
+Scans canonical `skills/` and installed `.agents/skills/` trees and matches prompt intent against the routing matrix.
+Routes project-creation prompts to `sdw-project init`, specification authoring to `sdw-spec`, and implementation to `sdw-run`.
+Audits skill line budgets, cross-references, and scope discipline through `sdw-rules` subcommands.
+
+## Data & state
+
+Reads `skills/*/SKILL.md` frontmatter and routing tables; reads `.sdw/state` only to detect active runs or batches and writes no state.
+
+## Configuration
+
+Uses the shared `.sdw/config.json` (`skillsRoot`, `scmProvider`, active run/batch state discovery); the area adds no dedicated keys.
+
+## Interfaces
+
+`node skills/sdw-router/scripts/sdw_router.cjs scan|route "<prompt>" [--root <path>] [--json]`
+`node skills/sdw-rules/scripts/sdw_rules.cjs doctor|audit-spec <spec>|log-trap ...`
+
+## Constraints
+
+Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+Zero runtime npm dependencies; routing and rules remain harness-agnostic and file-based.
+
+## Vocabulary
+
+- **Entrypoint**: always-loaded skill routing each prompt to the matching skill.
+- **Dispatch table**: deterministic mapping from prompt intent to skill invocation.
+- **Local skill priority**: project `.agents/skills/` copy overrides the global install.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

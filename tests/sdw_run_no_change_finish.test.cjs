@@ -193,8 +193,11 @@ const E2E_SPEC = `---
 slug: no-change-demo
 ---
 # No Change Demo
-## Description
+
 A specification whose criteria are already satisfied.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall read the input.
 - AC2: The system shall report the result.

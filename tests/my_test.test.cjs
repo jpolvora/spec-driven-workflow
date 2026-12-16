@@ -29,9 +29,11 @@ function buildSpec(slug, criteria = []) {
     'status: draft',
     'specDate: 2026-11-20',
     '---',
-    `# Specification ${slug}`,
-    '## Description',
+    `# ${slug}`,
     'Test specification for segregation.',
+    '',
+    '## Implementation Plan',
+    '',
     '## Acceptance Criteria',
     ...acs,
     ''
@@ -661,8 +663,11 @@ slug: ${slug}
 title: Command Checkpoint Spec
 ---
 # Command Checkpoint Spec
-## Description
+
 Test command mode checkpointing for test author tasks.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall checkpoint test author tasks.
 ## Notes

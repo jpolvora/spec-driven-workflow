@@ -1,9 +1,9 @@
 # Area — sdw-security-checks
 <!-- sdw-constitution:managed area:sdw-security-checks -->
-## Current state
-
 <!-- sdw-constitution:agent-state area:sdw-security-checks -->
 <!-- synthesized-through: 8 -->
+## Current state
+
 `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for
 secrets, credentials, and PII, run before delivery and review-fix commits when enabled.
 
@@ -29,7 +29,6 @@ secrets, credentials, and PII, run before delivery and review-fix commits when e
   secret` suppression on the line; hardcoded secrets are replaced with environment
   variables or configuration references, and an operator bypass via `--skip-security` is
   recorded in run state.
-<!-- /sdw-constitution:agent-state -->
 
 ## Acceptance criteria
 
@@ -54,6 +53,41 @@ secrets, credentials, and PII, run before delivery and review-fix commits when e
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Business rules
+
+Security scans fail closed on detected secrets or leaks and name the offending file without printing secret values.
+Disabled security checks skip scanning and report the skip without changing unrelated workflow behavior.
+Scans respect git-tracked and explicitly configured paths inside the project root.
+
+## Features / behavior
+
+Provides a deterministic standard-library-only pre-commit scanner for secrets and sensitive leaks.
+Runs as a configurable gate before task acceptance or delivery.
+
+## Data & state
+
+Scans staged diffs and repository paths in memory; persists no security findings state, and honors `securityChecksEnabled` in `.sdw/config.json`.
+
+## Configuration
+
+`securityChecksEnabled` boolean in `.sdw/config.json`; `--skip-security` bypasses the gate for an explicit run.
+
+## Interfaces
+
+`node skills/sdw-security-checks/scripts/sdw_security_checks.cjs` CLI used by the sdw-run security gate.
+
+## Constraints
+
+Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
+Scanning never transmits repository contents off the machine.
+
+## Vocabulary
+
+- **Security check**: deterministic pre-commit scan for secrets and leaks.
+- **Security gate**: refusal path that blocks acceptance or delivery when checks fail.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

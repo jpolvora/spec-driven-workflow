@@ -42,7 +42,7 @@ function writeSpec(root, name, slug) {
   const specsDir = path.join(root, '.sdw', 'specs');
   fs.mkdirSync(specsDir, { recursive: true });
   const file = path.join(specsDir, name);
-  fs.writeFileSync(file, `---\nslug: ${slug}\ntitle: "${slug}"\n---\n# ${slug}\n\n## Acceptance Criteria\n\n- AC1: The system shall exist.\n`, 'utf8');
+  fs.writeFileSync(file, `---\nslug: ${slug}\ntitle: "${slug}"\n---\n# ${slug}\n\nFixture specification.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n- AC1: The system shall exist.\n`, 'utf8');
   return file;
 }
 
@@ -483,14 +483,15 @@ status: draft
 specDate: 2026-12-13
 ---
 
-# Specification — Harness Reload Fixture
+# Harness Reload Fixture ${slug}
 
-## Description
 Fixture specification for the harness-reload run-state contract.
 Affects file: skills/${slug}/scripts/worker.cjs
 
 ### Design Intent
 Verify that a delegated harnessReload record reaches run state and Step 2.
+
+## Implementation Plan
 
 ## Acceptance Criteria
 - AC1: The system shall persist the harness reload record in run state.

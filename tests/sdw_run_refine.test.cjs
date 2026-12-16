@@ -20,8 +20,11 @@ const SPEC = `---
 slug: refine-demo
 ---
 # Refine Demo
-## Description
+
 A specification that has already been delivered.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall read the input.
 - AC2: The system shall report the result.

@@ -285,6 +285,11 @@ slug: ${slug}
 title: SCM None Test
 ---
 # SCM None Test
+
+Fixture specification for SCM polling skip.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall pass.
 ## Notes

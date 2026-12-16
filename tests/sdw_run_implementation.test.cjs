@@ -58,12 +58,13 @@ specDate: 2026-10-19
 
 # Feature ${slug}
 
-## Description
 Implementation test specification for ${slug}.
 Affects file: src/${slug}.cjs
 
 ### Design Intent
 Architectural intent for ${slug}.
+
+## Implementation Plan
 
 ## Acceptance Criteria
 ${acsText}
@@ -235,6 +236,11 @@ test('AC6, AC7, AC8, AC9: task finish subcommand validates evidence schema, reje
 slug: multi-dep
 ---
 # Multi Dep
+
+Fixture specification for dependent tasks.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall run first task.
 - AC2: The system shall run second task.

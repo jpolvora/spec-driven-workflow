@@ -33,7 +33,7 @@ function writeSpec(root, name, slug) {
   const specsDir = path.join(root, '.sdw', 'specs');
   fs.mkdirSync(specsDir, { recursive: true });
   const file = path.join(specsDir, name);
-  fs.writeFileSync(file, `---\nslug: ${slug}\ntitle: "${slug}"\n---\n# ${slug}\n\n## Acceptance Criteria\n\n- AC1: The system shall exist.\n`, 'utf8');
+  fs.writeFileSync(file, `---\nslug: ${slug}\ntitle: "${slug}"\n---\n# ${slug}\n\nFixture specification.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n- AC1: The system shall exist.\n`, 'utf8');
   return file;
 }
 
@@ -966,6 +966,10 @@ test('AC6: sdw-run Step 8 records the ship-pr merge outcome and convergence fact
       `title: ${slug}`,
       '---',
       `# ${slug}`,
+      '',
+      'Fixture specification.',
+      '',
+      '## Implementation Plan',
       '',
       '## Acceptance Criteria',
       '',

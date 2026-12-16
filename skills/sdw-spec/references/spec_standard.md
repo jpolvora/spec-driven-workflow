@@ -72,7 +72,7 @@ The executor brief: ordered steps with `Done when:` gates, exact files and symbo
 - **Single-source rule:** normative acceptance criteria live once, in the agent area. The human area must not duplicate the EARS list (`single-source` defect).
 - **Precedence:** the agent area is normative on conflict. A conflict surfaces as a specification defect (`area-conflict`) in authoring validation rather than passing silently.
 - **Closure sections:** ordered steps with `Done when:` gates, exact files and symbols, `### Prior Work Sweep` for tracker sources (`github` or `azure-devops`), EARS criteria, `### Invariants & Edge Cases` covering producers, consumers, ordering keys, legacy data, and multi-attempt sequences, `### Negative scenarios`, `### Validation commands`, and the final `## Memory Reconciliation` (Consulted / Fixed by this spec / Not fixed, each allowing `n/a because <reason>`) all live inside the agent area.
-- **Scaffolding:** `sdw-spec new` / `import` scaffolds (`spec_creator.cjs` `synthesizeCanonicalSpec()`) emit the canonical shape, ready for refine authoring.
+- **Scaffolding:** `sdw-spec new` / `import` scaffolds (`spec_creator.cjs` `synthesizeCanonicalSpec()`) emit the canonical shape, ready for refine authoring. On `sdw-spec import`, optional retro candidate `invariantsTouched` and `knownConsumers` hints from `--candidate`, the repeated hint flags, or the fetched item are lifted verbatim into the `### Invariants & Edge Cases` section; untouched scaffold prompts are flagged as `invariants-scaffold`.
 
 ### Rewriting a pre-change specification
 

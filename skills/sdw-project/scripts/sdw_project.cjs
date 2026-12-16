@@ -948,6 +948,21 @@ function legacyAreaBody(paths, area) {
   return trimBlankLines(stripDeliveredFeatures(body));
 }
 
+const AGENT_STATE_BLOCK_RE = /<!--\s*sdw-constitution:agent-state\b[^>]*-->[\s\S]*?<!--\s*\/sdw-constitution:agent-state\s*-->/g;
+
+function agentStateBlockBody(block) {
+  return String(block || '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/^\s*<!--\s*sdw-constitution:agent-state\b[^>]*-->[ \t]*\n?/, '')
+    .replace(/\n?[ \t]*<!--\s*\/sdw-constitution:agent-state\s*-->\s*$/, '')
+    .replace(/^\n+/, '')
+    .replace(/\n+$/, '');
+}
+
+function unwrapAgentStateBlocks(text) {
+  return String(text || '').replace(AGENT_STATE_BLOCK_RE, (block) => agentStateBlockBody(block));
+}
+
 function generate(root, paths, orderedSpecs, force = false, agentBlocks = null) {
   const blocks = agentBlocks || (force ? new Map() : readAgentBlocks(paths));
   const { files } = buildConstitution({ root, paths, orderedSpecs, agentBlocks: blocks });
@@ -1051,8 +1066,17 @@ function cmdBootstrap(root, paths, options) {
   const orderedAreas = groupAreas(ordered);
   if (!force) {
     for (const area of orderedAreas.keys()) {
-      if (blocks.has(area)) continue;
       const legacy = legacyAreaBody(paths, area);
+      if (blocks.has(area)) {
+        // Preserve a pre-existing block verbatim when no area body text sits
+        // outside it; otherwise fold all outside sections into the wrapped
+        // block so no area prose is dropped.
+        const outside = legacy.replace(AGENT_STATE_BLOCK_RE, '').trim();
+        if (!outside) continue;
+        const combined = unwrapAgentStateBlocks(legacy);
+        if (combined.trim()) blocks.set(area, wrapLegacyAgentBlock(area, combined));
+        continue;
+      }
       if (legacy.trim()) blocks.set(area, wrapLegacyAgentBlock(area, legacy));
     }
   }
@@ -1935,7 +1959,10 @@ function cmdCheck(root, paths, options = {}) {
     if (!ok) warnings.push(`spec-validation: ${spec.slug} FAIL`);
   }
   const strict = Boolean(options && options.strict);
-  return { code: drift.length > 0 || (strict && warnings.length > 0) ? 1 : 0, written: [], unchanged: [], drift, warnings };
+  // Spec 00166 AC21: spec-validation warnings are advisory and never fail
+  // --strict; the reconstructive completeness warnings still gate --strict.
+  const strictWarnings = warnings.filter((line) => !String(line).startsWith('spec-validation:'));
+  return { code: drift.length > 0 || (strict && strictWarnings.length > 0) ? 1 : 0, written: [], unchanged: [], drift, warnings };
 }
 
 const EMPTY_SPECS_REGISTRY = [

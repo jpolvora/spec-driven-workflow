@@ -78,19 +78,39 @@ status: ${implemented ? 'implemented' : 'draft'}
 specDate: ${specDate}
 ---
 
-# Specification — ${title}
+# ${title}
 
-## Summary
+Goal: ${token} delivers its behavior through the ${area} subsystem.
+Why: The ${area} subsystem records ${token} behavior for the product.
+User-visible change: ${token} requests are handled end to end.
+Scope: ${token} behavior in ${area}.
+Out of scope: Unrelated subsystems.
+Human-owned decisions: ${token} stays the behavior contract.
 
-${token} delivers its behavior through the ${area} subsystem.
+## Implementation Plan
 
-## Description
+### Steps
 
-The ${area} subsystem handles ${token} requests end to end.
+1. Provide ${token} behavior in ${area}.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes.
 
-## Acceptance Criteria
+Exact files and symbols: skills/sdw-project/scripts/sdw_project.cjs.
+
+### Acceptance Criteria
 
 - AC1: The system shall provide ${token} behavior in ${area}.
+
+### Invariants & Edge Cases
+
+n/a because this is a constitution workflow fixture.
+
+### Negative scenarios
+
+- An unregistered spec never folds silently.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
 
 ## Notes
 
@@ -129,19 +149,39 @@ status: ${implemented ? 'implemented' : 'draft'}
 specDate: ${specDate}
 ---
 
-# Specification — ${title}
+# ${title}
 
-## Summary
+Goal: ${summary}
+Why: ${description}
+User-visible change: The specification behavior is tracked by the constitution.
+Scope: ${title} behavior.
+Out of scope: Unrelated behavior.
+Human-owned decisions: Area assignment follows the documented precedence.
 
-${summary}
+## Implementation Plan
 
-## Description
+### Steps
 
-${description}
+1. Provide the behavior described by ${title}.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes.
 
-## Acceptance Criteria
+Exact files and symbols: skills/sdw-project/scripts/sdw_project.cjs.
+
+### Acceptance Criteria
 
 - AC1: The system shall provide the behavior described by ${title}.
+
+### Invariants & Edge Cases
+
+n/a because this is a constitution workflow fixture.
+
+### Negative scenarios
+
+- An unregistered spec never folds silently.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
 
 ## Notes
 
@@ -228,7 +268,15 @@ function agentStateBlock(area, prose, synthesizedThrough = null) {
 function injectAgentStateSplit(areaFile, area, prose, synthesizedThrough = null) {
   const before = fs.readFileSync(areaFile, 'utf8');
   const block = agentStateBlock(area, prose, synthesizedThrough);
-  const after = before.replace(/## Current state\r?\n[\s\S]*?(?=\r?\n## )/, `## Current state\n${block}\n`);
+  const blockPattern = new RegExp(`<!-- sdw-constitution:agent-state area:${area} -->[\\s\\S]*?<!-- \\/sdw-constitution:agent-state -->`);
+  let after;
+  if (blockPattern.test(before)) {
+    after = before.replace(blockPattern, () => block);
+  } else if (/<!-- sdw-constitution:managed area:/.test(before)) {
+    after = before.replace(/<!-- sdw-constitution:managed area:[^>]* -->/, (match) => `${match}\n${block}`);
+  } else {
+    after = before;
+  }
   assert.notEqual(after, before, `agent-state block injected into ${path.basename(areaFile)}`);
   fs.writeFileSync(areaFile, after, 'utf8');
   return block;
@@ -247,6 +295,8 @@ function injectAgentStateInline(routerFile, area, prose, synthesizedThrough = nu
 
 // The *Current state* section of an area subfile (up to the next ## section).
 function currentStateSection(content) {
+  const agent = content.match(/<!-- sdw-constitution:agent-state area:[^>]+ -->([\s\S]*?)<!-- \/sdw-constitution:agent-state -->/);
+  if (agent) return agent[1];
   const match = content.match(/## Current state\r?\n([\s\S]*?)(?=\r?\n## |\r?\n<!-- \/sdw-constitution:managed|$)/);
   return match ? match[1] : '';
 }
@@ -417,6 +467,7 @@ test('AC12: check exits 0 when the constitution is clean and when it is disabled
   });
   writeRegistry(clean.specsDir, [alpha]);
   runBootstrap(clean.root);
+  injectAgentStateInline(path.join(clean.specsDir, 'constitution.md'), 'alpha-chat', 'Alphacharter chat service keeps conversations available.');
 
   const cleanResult = runProject(clean.root, 'check');
   assert.equal(cleanResult.status, 0, `clean check exits 0: ${output(cleanResult)}`);
@@ -762,6 +813,7 @@ test('PR115 thread PRRT_kwDOVPKGU87DAPxV: bootstrap removes stale managed area s
   assert.equal(listAreaFiles(areasDir).length, 0, 'bootstrap removes every stale managed area subfile below the threshold');
   assert.ok(fs.existsSync(unmanaged), 'bootstrap spares unmanaged files in areasDir');
   assert.ok(fs.existsSync(path.join(specsDir, 'constitution.md')), 'bootstrap still writes the router');
+  injectAgentStateInline(path.join(specsDir, 'constitution.md'), 'alpha-chat', 'Alphacharter chat service keeps conversations available.');
 
   const check = runProject(root, 'check');
   assert.equal(check.status, 0, `check is clean after the pruning bootstrap: ${output(check)}`);
@@ -1020,7 +1072,7 @@ test('AC3: after a split-to-inline mode switch via update, an edited inline agen
   assert.ok(!routerAfter.includes('ORPHANED_SUBFILE_PROSE'), 'stale orphan subfile prose never resurrects over the inline edit');
 });
 
-test('AC3: unmarked draft prose is regenerated from the newest specification in the area on update and bootstrap', (t) => {
+test('AC3: an unauthored area keeps an empty agent-state block on update and bootstrap and reports current-state-missing', (t) => {
   const { root, specsDir } = makeProject(t, {
     constitution: { enabled: true, splitLines: 10 },
     label: '90-ac3-unmarked'
@@ -1037,25 +1089,30 @@ test('AC3: unmarked draft prose is regenerated from the newest specification in 
 
   const areaFile = path.join(specsDir, 'constitution', 'area-sdw-run.md');
   assert.ok(fs.existsSync(areaFile), 'bootstrap creates the coarse sdw-run area subfile');
-  const initial = currentStateSection(fs.readFileSync(areaFile, 'utf8'));
-  assert.ok(initial.includes('ORCHTWO_SUMMARY'), 'initial draft prose derives from the newest folded spec (two)');
-  assert.ok(!initial.includes('ORCHONE_SUMMARY'), 'initial draft prose is not the older spec summary lead');
+  const initial = fs.readFileSync(areaFile, 'utf8');
+  assert.ok(initial.includes('<!-- sdw-constitution:agent-state area:sdw-run -->'), 'unauthored area carries an agent-state block');
+  assert.equal(currentStateSection(initial).trim(), '', 'no specification prose is derived for the unauthored area');
+  assert.ok(!initial.includes('ORCHTWO_SUMMARY') && !initial.includes('ORCHONE_SUMMARY'), 'specification summaries stay out of the area');
+  let check = runProject(root, 'check');
+  assert.match(output(check), /current-state-missing:\s*sdw-run/, 'check reports the unauthored area as drift');
 
   const c = mk('00003', `${LEGACY_ORCH_TOKEN}-three`, 'Orchthree service', 'ORCHTHREE_SUMMARY');
   writeRegistry(specsDir, [a, b, c]);
   const update = runProject(root, 'update', ['--spec', c.slug]);
   assert.equal(update.status, 0, `update --spec exits 0: ${output(update)}`);
-  const afterUpdate = currentStateSection(fs.readFileSync(areaFile, 'utf8'));
-  assert.ok(afterUpdate.includes('ORCHTHREE_SUMMARY'), 'update regenerates unmarked draft prose from the newest spec (three)');
-  assert.ok(!afterUpdate.includes('ORCHTWO_SUMMARY'), 'update replaces the superseded unmarked draft prose');
+  const afterUpdate = fs.readFileSync(areaFile, 'utf8');
+  assert.equal(currentStateSection(afterUpdate).trim(), '', 'update invents no prose for an unauthored area');
+  assert.ok(!afterUpdate.includes('ORCHTHREE_SUMMARY'), 'update never copies the newest specification summary');
 
   const d = mk('00004', 'sdw-implement-four', 'Implementfour service', 'IMPLEMENTFOUR_SUMMARY');
   writeRegistry(specsDir, [a, b, c, d]);
   const bootstrap = runProject(root, 'bootstrap');
   assert.equal(bootstrap.status, 0, `non-force bootstrap exits 0: ${output(bootstrap)}`);
-  const afterBootstrap = currentStateSection(fs.readFileSync(areaFile, 'utf8'));
-  assert.ok(afterBootstrap.includes('IMPLEMENTFOUR_SUMMARY'), 'bootstrap regenerates unmarked draft prose from the newest spec (four)');
-  assert.ok(!afterBootstrap.includes('ORCHTHREE_SUMMARY'), 'bootstrap replaces the superseded unmarked draft prose');
+  const afterBootstrap = fs.readFileSync(areaFile, 'utf8');
+  assert.equal(currentStateSection(afterBootstrap).trim(), '', 'non-force bootstrap keeps the area agent-state block empty');
+  assert.ok(!afterBootstrap.includes('IMPLEMENTFOUR_SUMMARY') && !afterBootstrap.includes('ORCHTHREE_SUMMARY'), 'no specification summaries enter the area');
+  check = runProject(root, 'check');
+  assert.match(output(check), /current-state-missing:\s*sdw-run/, 'check keeps reporting current-state-missing until the agent authors prose');
 });
 
 // ---------- Spec 00090 AC4: bootstrap --force reset ----------
@@ -1090,12 +1147,14 @@ test('AC4: bootstrap --force discards agent-state prose and ledger assignments a
 
   const combined = constitutionCombined(specsDir);
   assert.ok(!combined.includes('FORCE_DISCARD_SENTINEL'), '--force discards the agent-state prose everywhere');
-  assert.ok(!combined.includes('<!-- sdw-constitution:agent-state'), '--force leaves no agent-state block behind');
+  assert.ok(combined.includes('<!-- sdw-constitution:agent-state area:sdw-run -->'), '--force resets the area to an empty agent-state block');
+  assert.ok(combined.includes('<!-- /sdw-constitution:agent-state -->'), 'the reset agent-state block is closed');
   const areas = ledgerAreaBySlug(fs.readFileSync(routerFile, 'utf8'));
   assert.equal(areas.get(a.slug), 'sdw-run', '--force regenerates the detected area for the first spec');
   assert.equal(areas.get(b.slug), 'sdw-run', '--force discards the edited ledger assignment and redetects the area');
   const state = currentStateSection(fs.readFileSync(areaFile, 'utf8'));
-  assert.ok(state.includes('ORCHTWO_SUMMARY'), '--force regenerates the purely mechanical draft from the newest spec Summary');
+  assert.equal(state.trim(), '', '--force resets agent-state prose to empty; no mechanical summary is derived');
+  assert.ok(!combined.includes('ORCHTWO_SUMMARY'), 'no specification summary is folded on --force');
 });
 
 // ---------- Spec 00090 AC5: ledger Area reassignment ----------
@@ -1299,13 +1358,13 @@ test('00090 AC8: a missing synthesized-through marker and unmarked draft prose a
   });
   writeRegistry(draft.specsDir, [c, d]);
   runBootstrap(draft.root);
-  assert.ok(
-    !fs.readFileSync(path.join(draft.specsDir, 'constitution.md'), 'utf8').includes('sdw-constitution:agent-state'),
-    'setup: the unmarked draft carries no agent-state block'
-  );
+  const draftRouter = fs.readFileSync(path.join(draft.specsDir, 'constitution.md'), 'utf8');
+  assert.ok(draftRouter.includes('<!-- sdw-constitution:agent-state area:alpha-chat -->'), 'bootstrap emits an empty agent-state block');
+  assert.ok(!draftRouter.includes('ALPHAONE_SUMMARY') && !draftRouter.includes('ALPHATWO_SUMMARY'), 'no specification summary is folded into the draft');
   const unmarked = runProject(draft.root, 'check');
-  assert.equal(unmarked.status, 0, `unmarked draft prose is never flagged stale: ${output(unmarked)}`);
-  assert.ok(!output(unmarked).includes('stale area prose'), 'no stale report for unmarked draft prose');
+  assert.equal(unmarked.status, 1, `an empty agent-state block is current-state-missing drift: ${output(unmarked)}`);
+  assert.ok(output(unmarked).includes('current-state-missing: alpha-chat'), 'drift names the unauthored area');
+  assert.ok(!output(unmarked).includes('stale area prose'), 'no stale report without a synthesized-through marker');
 });
 
 test('00090 AC8: check flags stale prose in an inline router area section', (t) => {
@@ -1517,10 +1576,10 @@ test('00090 AC11: the sdw-project skill and format reference instruct incrementa
   // through the ledger, synthesize inside agent-state markers with a
   // synthesized-through line, and verify with check.
   for (const [label, pattern] of [
-    ['fold one by one in registry order', /fold specifications one by one in registry order/i],
+    ['fold one by one in registry order', /fold\s+(?:implemented\s+)?specifications\s+one by one in registry order/i],
     ['merge or reassign areas through the ledger', /merge or reassign areas through the ledger/i],
-    ['synthesize inside agent-state markers', /synthesize each area's current state inside agent-state markers/i],
-    ['synthesized-through line', /`synthesized-through` line/],
+    ['write agent-state block from whole-spec reading', /write each area's agent-state block from your own reading/i],
+    ['synthesized-through marker', /synthesized-through/i],
     ['verify with check', /verify with `check`/i]
   ]) {
     assert.match(skill, pattern, `SKILL.md instructs the agent to ${label}`);
@@ -1536,7 +1595,7 @@ test('00090 AC11: the sdw-project skill and format reference instruct incrementa
     assert.match(doc, /only today'?s truth|states only/, `${docLabel} states Current state carries only today's truth`);
     assert.match(doc, /History survives only in/, `${docLabel} keeps history only in Delivered features / ledger rows`);
     assert.match(doc, /Delivered features/, `${docLabel} names Delivered features as a history surface`);
-    assert.match(doc, /never resurrects superseded wording/, `${docLabel} forbids resurrecting superseded wording`);
+    assert.match(doc, /rewritten out|never appended as history|never resurrects/i, `${docLabel} forbids resurrecting superseded wording`);
     assert.match(doc, /clicking (it |the button )?submits/, `${docLabel} example keeps the unchanged click behavior as today's truth`);
   }
   assert.match(format, /button labeled Armazenar; clicking submits/, 'format reference states only the current label and behavior');
@@ -1617,8 +1676,18 @@ test('00090 AC12: regenerating this repository\'s implemented specs yields at mo
     `repo-mirrored bootstrap leaves at most 16 area subfiles (saw ${listAreaFiles(areasDir).length})`
   );
   assert.equal(fs.existsSync(superseded), false, 'bootstrap prunes the superseded one-file-per-spec area file');
-  const inlineCheck = runProject(root, 'check');
-  assert.equal(inlineCheck.status, 0, `check passes on the regenerated constitution: ${output(inlineCheck)}`);
+  const inlineCheck = runProject(root, 'check', ['--json']);
+  assert.equal(inlineCheck.status, 1, 'check reports current-state-missing until the agent authors each area block');
+  const inlineReport = JSON.parse(inlineCheck.stdout);
+  assert.ok(inlineReport.drift.length > 0, 'unauthored areas are reported as drift');
+  assert.ok(
+    inlineReport.drift.every((line) => line.startsWith('current-state-missing:')),
+    `only current-state-missing drift appears after regeneration: ${JSON.stringify(inlineReport.drift.slice(0, 5))}`
+  );
+  assert.ok(
+    inlineReport.warnings.every((line) => line.startsWith('spec-validation:') || /reconstructive section|project-level architecture/i.test(line)),
+    'warnings are limited to spec validation and reconstructive completeness'
+  );
 
   // Split mode: the same specs produce exactly one subfile per coarse area.
   writeJson(path.join(root, '.sdw', 'config.json'), {
@@ -1632,8 +1701,11 @@ test('00090 AC12: regenerating this repository\'s implemented specs yields at mo
   assert.ok(areaFiles.length <= 16, `at most 16 area subfiles in split mode (saw ${areaFiles.length})`);
   assert.equal(areaFiles.length, distinctAreas.size, 'one area subfile per coarse area, not one per spec');
   assert.equal(fs.existsSync(superseded), false, 'the superseded area file stays pruned in split mode');
-  const splitCheck = runProject(root, 'check');
-  assert.equal(splitCheck.status, 0, `check passes in split mode: ${output(splitCheck)}`);
+  const splitCheck = runProject(root, 'check', ['--json']);
+  assert.equal(splitCheck.status, 1, 'split check also reports current-state-missing until agent blocks are authored');
+  const splitReport = JSON.parse(splitCheck.stdout);
+  assert.ok(splitReport.drift.length > 0 && splitReport.drift.every((line) => line.startsWith('current-state-missing:')));
+  assert.deepEqual([...new Set(splitReport.drift.map((line) => (line.match(/^current-state-missing:\s*([^\s(]+)/) || [])[1]))].sort(), [...distinctAreas].sort(), 'every coarse area is reported current-state-missing');
 });
 
 // ---------- Spec 00090 AC13: sdw_project suites cover the required areas ----------

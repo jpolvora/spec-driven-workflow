@@ -43,10 +43,11 @@ type: feature
 status: ready-to-implement
 specDate: 2026-12-15
 ---
-# Specification — ${title}
+# ${title}
 
-## Description
 Fixture specification for the pre-flight staleness gate.
+
+## Implementation Plan
 
 ## Acceptance Criteria
 - AC1: ${ac}

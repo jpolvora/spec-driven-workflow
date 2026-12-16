@@ -51,8 +51,8 @@ function issueProviderSpy(calls) {
   };
 }
 
-const AREA1 = '## Part 1 — For humans';
-const AREA2 = '## Part 2 — For the implementing agent';
+const PLAN = '## Implementation Plan';
+const RETIRED = ['## Part 1 — For humans', '## Part 2 — For the implementing agent'];
 
 function frontmatter(slug) {
   return `---\nid: "225"\nslug: ${slug}\ntitle: "Dual layer fixture"\nsource: local\nstatus: draft\nspecDate: 2026-12-15\n---`;
@@ -60,12 +60,12 @@ function frontmatter(slug) {
 
 function area1Prose() {
   return [
-    'Goal: ship dual-layer specs so reviewers decide in minutes.',
-    'Why: one hierarchy serving two opposite readers taxes both.',
-    'User-visible change: reviewers read plain prose; executors read Area 2.',
+    'Goal: ship canonical specs so reviewers decide in minutes.',
+    'Why: one title-led format serves human and implementing readers.',
+    'User-visible change: reviewers read plain prose; executors read the Implementation Plan.',
     'Scope: new and rewritten specs on explicit request.',
     'Out of scope: forced migration of existing specs.',
-    'Human-owned decisions: exact area headings and Area 2 granularity floor.',
+    'Human-owned decisions: the plan heading and Implementation Plan granularity floor.',
   ].join('\n\n');
 }
 
@@ -73,29 +73,29 @@ function area2Brief() {
   return [
     '### Steps',
     '',
-    '1. Pin area headings in spec_standard.md.',
+    '1. Emit the canonical specification shape in spec_standard.md.',
     '   Done when: authoring validation locates both areas deterministically.',
     '2. Enforce per-area required content in validate_spec.cjs.',
-    '   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` fails closed on missing, out-of-order, or empty areas.',
+    '   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` fails closed on missing or empty areas.',
     '',
     'Exact files and symbols: skills/sdw-spec/scripts/validate_spec.cjs `validate()`, skills/sdw-spec/references/spec_standard.md section 3.',
     '',
     '### Acceptance Criteria',
     '',
-    '- AC1: When a specification is newly drafted in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.',
-    '- AC2: While a dual-layer specification is authored, the system shall keep Area 1 free of a duplicated normative EARS list.',
+    '- AC1: When a specification is newly drafted in canonical format, the system shall place the human prose after the H1 and the agent area under ## Implementation Plan in one file.',
+    '- AC2: While a canonical specification is authored, the system shall keep the human area free of a duplicated normative EARS list.',
     '',
     '### Invariants & Edge Cases',
     '',
-    '- Producers: sdw-spec refine authoring; consumers: human reviewer (Area 1), executor implementer (Area 2), validate_spec.cjs format detection.',
-    '- Ordering keys: area order in the file (Area 1 before Area 2) is the format-detection key.',
-    '- Legacy data: pre-change single-layer specs without area markers validate exactly as today.',
-    '- Multi-attempt and failure-after-success sequences: repeated authoring validations report distinct area errors per attempt; a failed rewrite never destroys the prior format.',
+    '- Producers: sdw-spec refine authoring; consumers: human reviewer (human area), implementer (Implementation Plan), validate_spec.cjs format detection.',
+    '- Ordering keys: the H1 title precedes the Implementation Plan heading in the file.',
+    '- Legacy data: pre-change specs fail closed until explicitly rewritten.',
+    '- Multi-attempt and failure-after-success sequences: repeated authoring validations report distinct area errors per attempt; a failed rewrite never destroys the prior file.',
     '',
     '### Negative scenarios',
     '',
-    '- Dual-layer spec with Area 2 missing is rejected with an area-missing error.',
-    '- Areas out of order are rejected with an area-order error.',
+    '- A canonical spec with an empty Implementation Plan is rejected with an area2-empty error.',
+    '- A retired heading is rejected with an area-legacy-heading error.',
     '',
     '### Validation commands',
     '',
@@ -104,241 +104,189 @@ function area2Brief() {
 }
 
 function dualLayerWellFormed() {
-  return `${frontmatter('00149-dual-layer')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n\n${AREA2}\n\n${area2Brief()}\n`;
+  return `${frontmatter('00149-canonical')}\n# Dual layer fixture\n\n${area1Prose()}\n\n${PLAN}\n\n${area2Brief()}\n`;
 }
 
-// Fully valid legacy single-layer spec (predates area markers).
+// Pre-change single-layer spec (retired format; must fail closed).
 function legacyWellFormed() {
-  return `${frontmatter('00149-legacy')}\n# Specification — Legacy\n\n## Description\n\nLegacy prose.\n\n### Design Intent\n\nKeep working.\n\n## Acceptance Criteria\n\n- AC1: The system shall keep legacy specs valid.\n\n## Notes\n\nNone.\n\n## Out of Scope\n\n| Feature | Reason |\n|---|---|---|\n| Extra | Out of scope |\n\n## Assumptions & Open Questions\n\n| Assumption | Chosen default | Rationale | Confirmed |\n|---|---|---|---|\n| Default | Value | Sound rationale | y |\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|---|---|---|\n| Ready | Valid | Check |\n\n## Validation & Observation Notes\n\n### Telemetry & Observable Signals\n\n- Signals\n\n### Negative & Failing Test Scenarios\n\n- Rejection of invalid input\n`;
+  return `${frontmatter('00149-legacy')}\n# Specification — Legacy\n\n## Description\n\nLegacy prose.\n\n### Design Intent\n\nKeep working.\n\n## Acceptance Criteria\n\n- AC1: The system shall keep legacy specs valid.\n`;
 }
 
-function areaBody(content, heading, other) {
-  const start = content.indexOf(heading);
-  assert.ok(start >= 0, `heading present: ${heading}`);
-  const after = content.slice(start + heading.length);
-  const end = after.indexOf(other);
-  return end < 0 ? after : after.slice(0, end);
+function humanArea(content) {
+  const withoutFm = String(content || '').replace(/^---\s*\n[\s\S]*?\n---\s*\n?/, '');
+  const h1 = withoutFm.match(/^#\s+.+$/m);
+  assert.ok(h1, 'canonical H1 title is present');
+  const after = withoutFm.slice(h1.index + h1[0].length);
+  const planIndex = after.indexOf(`\n${PLAN}\n`);
+  assert.ok(planIndex >= 0, 'canonical plan heading is present');
+  return after.slice(0, planIndex);
+}
+
+function planBody(content) {
+  const start = content.indexOf(PLAN);
+  assert.ok(start >= 0, `heading present: ${PLAN}`);
+  return content.slice(start + PLAN.length);
 }
 
 function codesOf(res) {
   return res.errors.map((e) => e.code);
 }
 
-// --- AC5: fail closed in authoring mode ---------------------------------
+// --- canonical validation: fail closed in authoring and compat mode -------
 
-test('00149 AC5: dual-layer spec missing Area 1 fails closed with exact code area-missing', () => {
-  const missing = `${frontmatter('00149-missing-a1')}\n# Specification — Dual layer fixture\n\n${AREA2}\n\n${area2Brief()}\n`;
+test('00166 AC4: canonical spec missing the H1 title fails closed with title-missing', () => {
+  const missing = `${frontmatter('00166-missing-h1')}\n\n${area1Prose()}\n\n${PLAN}\n\n${area2Brief()}\n`;
   const res = validate(missing, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'missing Area 1 must fail closed (exact fallback false)');
-  assert.equal(res.format, 'dual-layer', 'any area marker reads exactly "dual-layer"');
-  const code = codesOf(res).find((c) => c === 'area-missing');
-  assert.equal(code, 'area-missing', 'missing Area 1 pins the exact code "area-missing"');
+  assert.equal(res.ok, false, 'missing H1 must fail closed (exact fallback false)');
+  assert.ok(codesOf(res).includes('title-missing'), `missing H1 pins title-missing, got: ${JSON.stringify(res.errors)}`);
 });
 
-test('00149 AC5: dual-layer spec with Area 2 empty of required content fails closed with exact code area2-empty', () => {
-  const empty = `${frontmatter('00149-empty-a2')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n\n${AREA2}\n\n`;
+test('00166 AC4: canonical spec with an empty Implementation Plan fails closed with area2-empty', () => {
+  const empty = `${frontmatter('00166-empty-plan')}\n# Dual layer fixture\n\n${area1Prose()}\n\n${PLAN}\n\n`;
   const res = validate(empty, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'empty Area 2 must fail closed (exact fallback false)');
-  const code = codesOf(res).find((c) => c === 'area2-empty');
-  assert.equal(code, 'area2-empty', 'empty Area 2 pins the exact code "area2-empty"');
+  assert.equal(res.ok, false, 'empty Implementation Plan must fail closed');
+  assert.ok(codesOf(res).includes('area2-empty'), `empty plan pins area2-empty, got: ${JSON.stringify(res.errors)}`);
 });
 
-test('00149 AC5: Area 1 missing a required topic fails closed with exact code area1-content', () => {
-  const thin = dualLayerWellFormed().replace(
-    'Human-owned decisions: exact area headings and Area 2 granularity floor.',
-    ''
-  );
+test('00166 AC4: human area missing a required topic fails closed with area1-content', () => {
+  const thin = dualLayerWellFormed().replace('Human-owned decisions: the plan heading and Implementation Plan granularity floor.', '');
   const res = validate(thin, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'Area 1 without human-owned decisions must fail closed (exact fallback false)');
+  assert.equal(res.ok, false, 'human area without human-owned decisions must fail closed');
   const code = codesOf(res).find((c) => c === 'area1-content');
-  assert.equal(code, 'area1-content', 'thin Area 1 pins the exact code "area1-content"');
+  assert.equal(code, 'area1-content', 'thin human area pins the exact code "area1-content"');
 });
 
-test('00149 AC5 multi-attempt: missing Area 1 and empty Area 2 report distinct exact codes', () => {
-  const missing = `${frontmatter('00149-missing-a1')}\n# Specification — Dual layer fixture\n\n${AREA2}\n\n${area2Brief()}\n`;
-  const empty = `${frontmatter('00149-empty-a2')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n\n${AREA2}\n\n`;
-  const first = codesOf(validate(missing, { mode: 'authoring' })).find((c) => c === 'area-missing');
-  const second = codesOf(validate(empty, { mode: 'authoring' })).find((c) => c === 'area2-empty');
-  assert.equal(first, 'area-missing', 'first attempt pins exactly "area-missing"');
-  assert.equal(second, 'area2-empty', 'second attempt pins exactly "area2-empty"');
-  assert.notEqual(first, second, 'repeated attempts surface distinct errors, never one blended verdict');
+test('00166 AC4 multi-attempt: missing H1 and empty plan report distinct exact codes', () => {
+  const missing = `${frontmatter('00166-missing-h1')}\n\n${area1Prose()}\n\n${PLAN}\n\n${area2Brief()}\n`;
+  const empty = `${frontmatter('00166-empty-plan')}\n# Dual layer fixture\n\n${area1Prose()}\n\n${PLAN}\n\n`;
+  const first = codesOf(validate(missing, { mode: 'authoring' })).includes('title-missing');
+  const second = codesOf(validate(empty, { mode: 'authoring' })).includes('area2-empty');
+  assert.equal(first, true, 'first attempt pins title-missing');
+  assert.equal(second, true, 'second attempt pins area2-empty');
 });
 
-test('00149 AC5 failure-after-completion: validating an invalid spec is read-only and deterministic across attempts', (t) => {
-  const invalid = `${frontmatter('00149-missing-a2')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n`;
-  const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), '00149-ac5-')), 'invalid.md');
+test('00166 AC4 failure-after-completion: validating an invalid spec is read-only and deterministic across attempts', (t) => {
+  const invalid = `${frontmatter('00166-empty-plan')}\n# Dual layer fixture\n\n${area1Prose()}\n\n${PLAN}\n\n`;
+  const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), '00166-ac4-')), 'invalid.md');
   fs.writeFileSync(tmp, invalid, 'utf8');
   t.after(() => fs.rmSync(path.dirname(tmp), { recursive: true, force: true }));
   const before = fs.readFileSync(tmp, 'utf8');
   const first = validateSpec.validateFile(tmp, { mode: 'authoring' });
   const second = validateSpec.validateFile(tmp, { mode: 'authoring' });
-  assert.equal(first.ok, false, 'invalid dual-layer spec fails (exact fallback false)');
+  assert.equal(first.ok, false, 'invalid canonical spec fails (exact fallback false)');
   assert.equal(second.ok, false, 'repeat validation still fails (exact fallback false)');
   assert.deepEqual(codesOf(second), codesOf(first), 'repeated attempts report identical error codes');
   assert.equal(fs.readFileSync(tmp, 'utf8'), before, 'failed validation leaves the read-only input byte-identical');
 });
 
-// --- AC6: legacy unchanged, partial/malformed fail closed ------------------
+// --- retired markers, near-miss plan headings, fenced headings -------------
 
-test('00149 AC6: legacy single-layer spec validates exactly as today in every mode', () => {
+test('00166 AC5: pre-change single-layer spec fails closed in every mode with no legacy fallback', () => {
   const legacy = legacyWellFormed();
   const authoring = validate(legacy, { mode: 'authoring' });
-  assert.equal(authoring.ok, true, `legacy must pass authoring: ${JSON.stringify(authoring.errors)}`);
-  assert.equal(authoring.format, 'single-layer', 'legacy format fallback reads exactly "single-layer"');
+  assert.equal(authoring.ok, false, `pre-change spec must fail authoring: ${JSON.stringify(authoring.errors)}`);
+  assert.equal(authoring.format, 'canonical', 'validator reports the one canonical format');
+  assert.ok(
+    authoring.errors.some((e) => e.code === 'title-mismatch' || e.code === 'plan-missing' || e.code === 'title-missing'),
+    `pre-change findings name the canonical format defects: ${JSON.stringify(authoring.errors)}`
+  );
   const compat = validate(legacy, { mode: 'compat' });
-  assert.equal(compat.ok, true, `legacy must pass compat: ${JSON.stringify(compat.errors)}`);
-  assert.equal(compat.format, 'single-layer', 'legacy format fallback reads exactly "single-layer" in compat');
+  assert.equal(compat.ok, false, `pre-change spec must fail compat: ${JSON.stringify(compat.errors)}`);
+  assert.equal(compat.format, 'canonical', 'compat mode never changes format detection');
 });
 
-test('00149 AC6: partial markers fail closed in compat mode too, never a silent legacy read', () => {
-  const partial = `${legacyWellFormed()}\n${AREA1}\n\nPartial marker with legacy body.\n`;
-  const res = validate(partial, { mode: 'compat' });
-  assert.equal(res.ok, false, 'partial markers must fail closed in compat (exact fallback false)');
-  assert.equal(res.format, 'dual-layer', 'any marker reads exactly "dual-layer", even in compat');
-  const code = codesOf(res).find((c) => c === 'area-missing');
-  assert.equal(code, 'area-missing', 'partial markers pin the exact code "area-missing"');
+test('00166 AC5: retired Part 1 / Part 2 headings fail closed with area-legacy-heading in compat mode too', () => {
+  for (const heading of RETIRED) {
+    const body = dualLayerWellFormed().replace(PLAN, `${heading}\n\n${PLAN}`);
+    const res = validate(body, { mode: 'compat' });
+    assert.equal(res.ok, false, `${heading} must fail closed in compat mode`);
+    assert.ok(codesOf(res).includes('area-legacy-heading'), `${heading} pins area-legacy-heading, got: ${JSON.stringify(res.errors)}`);
+  }
 });
 
-test('00149 AC6: malformed Area 1 marker (ASCII hyphen for em dash) fails closed instead of a silent legacy read', () => {
-  const malformed = `${legacyWellFormed()}\n## Part 1 - For humans\n\nMalformed marker body.\n`;
-  const res = validate(malformed, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'malformed Area 1 marker must fail closed (exact fallback false)');
-  assert.equal(res.format, 'dual-layer', 'a near-miss area marker reads exactly "dual-layer", never "single-layer"');
-});
-
-test('00149 AC6: malformed Area 2 marker fails closed instead of a silent legacy read', () => {
-  const malformed = `${legacyWellFormed()}\n## Part 2 - For the implementing agent\n\nMalformed marker body.\n`;
-  const res = validate(malformed, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'malformed Area 2 marker must fail closed (exact fallback false)');
-  assert.equal(res.format, 'dual-layer', 'a near-miss area marker reads exactly "dual-layer", never "single-layer"');
-});
-
-test('00149 AC6 CR-001: zero-whitespace-around-separator Area 1 markers fail closed with exact code area-malformed', () => {
-  const shapes = [
-    '## Part 1—For humans',
-    '## Part 1 —For humans',
-    '## Part 1 -For humans',
-    '## Part 1:For humans',
-    '## Part 1 --For humans',
-  ];
+test('00166 AC14: near-miss plan headings fail closed with exact code area-malformed', () => {
+  const shapes = ['## Implementation plan', '## Implementation Details', '## Implementation-Plan'];
   for (const marker of shapes) {
-    const res = validate(`${legacyWellFormed()}\n${marker}\n\nMalformed marker body.\n`, { mode: 'authoring' });
+    const res = validate(dualLayerWellFormed().replace(PLAN, marker), { mode: 'authoring' });
     assert.equal(res.ok, false, `${marker} must fail closed (exact fallback false)`);
-    assert.equal(res.format, 'dual-layer', `${marker} reads exactly "dual-layer", never "single-layer"`);
-    assert.equal(codesOf(res).find((c) => c === 'area-malformed'), 'area-malformed', `${marker} pins the exact code "area-malformed"`);
+    assert.equal(res.format, 'canonical', `${marker} reads exactly "canonical"`);
+    assert.equal(codesOf(res).find((c) => c === 'area-malformed'), 'area-malformed', `${marker} pins area-malformed`);
   }
 });
 
-test('00149 AC6 CR-001: zero-whitespace-around-separator Area 2 markers fail closed with exact code area-malformed', () => {
-  const shapes = [
-    '## Part 2—For the implementing agent',
-    '## Part 2 —For the implementing agent',
-    '## Part 2 -For the implementing agent',
-    '## Part 2:For the implementing agent',
-  ];
-  for (const marker of shapes) {
-    const res = validate(`${legacyWellFormed()}\n${marker}\n\nMalformed marker body.\n`, { mode: 'authoring' });
-    assert.equal(res.ok, false, `${marker} must fail closed (exact fallback false)`);
-    assert.equal(res.format, 'dual-layer', `${marker} reads exactly "dual-layer", never "single-layer"`);
-    assert.equal(codesOf(res).find((c) => c === 'area-malformed'), 'area-malformed', `${marker} pins the exact code "area-malformed"`);
-  }
+test('00166 AC15: a fenced Implementation Plan heading does not create an early plan boundary', () => {
+  const body = dualLayerWellFormed().replace(
+    area1Prose(),
+    `${area1Prose()}\n\n\`\`\`markdown\n${PLAN}\n\`\`\``
+  );
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, true, `fenced heading-like line is ignored: ${JSON.stringify(res.errors)}`);
+  assert.ok(planBody(body).includes('- AC1:'), 'the real plan area follows the real plan heading');
 });
 
-test('00149 AC6 CR-001: unrelated Part headings still read single-layer after the zero-whitespace fix', () => {
-  for (const marker of ['## Part 1: Something else', '## Part 3 — For humans']) {
-    const res = validate(`${legacyWellFormed()}\n${marker}\n\nUnrelated body.\n`, { mode: 'authoring' });
-    assert.equal(res.format, 'single-layer', `${marker} is not an area marker and stays "single-layer"`);
-    assert.equal(res.ok, true, `${marker} must not newly fail closed: ${JSON.stringify(res.errors)}`);
-  }
-});
-
-// --- AC7: drifted-area rewrite + on-request legacy migration -------------
+// --- AC7: drifted-area rewrite preserves the human area ---------------------
 
 function isolatedRoot(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00149-ac7-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00166-area-drift-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
   return root;
 }
 
-test('00149 AC7: on explicit request a legacy spec is rewritten to dual-layer as a new revision leaving the original untouched', (t) => {
+test('00166 AC7: updating a canonical spec rewrites the drifted plan area and leaves the human area byte-identical', (t) => {
   const root = isolatedRoot(t);
   const specsDir = path.join(root, '.sdw', 'specs');
-  const originalFile = path.join(specsDir, '00149-legacy-one.md');
-  fs.writeFileSync(originalFile, legacyWellFormed().replace('slug: 00149-legacy', 'slug: 00149-legacy-one'), 'utf8');
+  const originalFile = path.join(specsDir, '00151-canonical-area-drift.md');
+  fs.writeFileSync(originalFile, dualLayerWellFormed().replace('slug: 00149-canonical', 'slug: 00151-canonical-area-drift'), 'utf8');
   const before = fs.readFileSync(originalFile, 'utf8');
-
-  // Explicit user request for dual-layer rewrite (proposed contract: the
-  // update flow honors `toDualLayer` and preserves the verbatim-copy
-  // guarantee for the original).
-  const revised = creator.createSpecRevision('00149-legacy-one', { root, toDualLayer: true });
-
-  assert.equal(fs.readFileSync(originalFile, 'utf8'), before, 'original stays byte-identical after the requested rewrite');
-  assert.ok(fs.existsSync(revised.filePath), 'requested rewrite writes a new revision file');
-  const next = fs.readFileSync(revised.filePath, 'utf8');
-  assert.ok(next.includes(AREA1), `new revision carries Area 1 heading ${AREA1}`);
-  assert.ok(next.includes(AREA2), `new revision carries Area 2 heading ${AREA2}`);
-  assert.ok(next.indexOf(AREA1) < next.indexOf(AREA2), 'Area 1 precedes Area 2 in the new revision');
-  const res = validate(next, { mode: 'authoring' });
-  assert.equal(res.format, 'dual-layer', 'migrated revision reads exactly "dual-layer"');
-});
-
-test('00149 AC7: updating a dual-layer spec rewrites the drifted area and leaves the other area byte-identical', (t) => {
-  const root = isolatedRoot(t);
-  const specsDir = path.join(root, '.sdw', 'specs');
-  const originalFile = path.join(specsDir, '00151-dual-area-drift.md');
-  fs.writeFileSync(originalFile, dualLayerWellFormed().replace('slug: 00149-dual-layer', 'slug: 00151-dual-area-drift'), 'utf8');
-  const before = fs.readFileSync(originalFile, 'utf8');
-  const area1Before = areaBody(before, AREA1, AREA2);
+  const area1Before = humanArea(before);
 
   const rewrittenArea2 = [
     '### Steps',
     '',
-    '1. Drift fix applied: re-pin the executor brief for the drifted step.',
+    '1. Drift fix applied: re-pin the implementation brief for the drifted step.',
     '   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` passes on the revised file.',
     '',
     'Exact files and symbols: skills/sdw-spec/scripts/validate_spec.cjs `validate()`.',
     '',
     '### Acceptance Criteria',
     '',
-    '- AC1: When a dual-layer specification drifts, the system shall rewrite the drifted area and leave the other area consistent.',
+    '- AC1: When a canonical specification drifts, the system shall rewrite the drifted plan area and leave the human area consistent.',
     '',
     '### Invariants & Edge Cases',
     '',
-    '- Producers: sdw-spec update flow; consumers: executor implementer.',
+    '- Producers: sdw-spec update flow; consumers: implementer.',
     '- Ordering keys: newest revision wins; history stays in prior revisions.',
     '- Legacy data: prior revision files stay on disk untouched.',
     '- Multi-attempt and failure-after-success sequences: a failed rewrite keeps the original byte-identical.',
     '',
     '### Negative scenarios',
     '',
-    '- Rewriting the drifted area must not alter the other area.',
+    '- Rewriting the drifted plan area must not alter the human area.',
     '',
     '### Validation commands',
     '',
     '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
   ].join('\n');
 
-  // Drifted-area-only update (proposed contract: the update flow honors a
-  // replacement Area 2 and preserves Area 1 verbatim).
-  const revised = creator.createSpecRevision('00151-dual-area-drift', { root, area2: rewrittenArea2 });
+  const revised = creator.createSpecRevision('00151-canonical-area-drift', { root, area2: rewrittenArea2 });
 
   assert.equal(fs.readFileSync(originalFile, 'utf8'), before, 'original stays byte-identical after the drifted-area rewrite');
   const next = fs.readFileSync(revised.filePath, 'utf8');
-  assert.ok(next.includes('Drift fix applied'), 'new revision carries the rewritten drifted area');
-  assert.equal(areaBody(next, AREA1, AREA2), area1Before, 'the untouched area stays byte-identical in the new revision');
+  assert.ok(next.includes('Drift fix applied'), 'new revision carries the rewritten drifted plan area');
+  assert.equal(humanArea(next), area1Before, 'the untouched human area stays byte-identical in the new revision');
 });
 
 // --- Consumer derivation: sdw-spec validate subcommand wraps the validator --
 
-test('00149 AC5+AC6 consumer (sdw-spec validate): subcommand exit codes follow area verdicts exactly', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), '00149-consumer-'));
+test('00166 canonical consumer (sdw-spec validate): subcommand exit codes follow canonical verdicts exactly', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), '00166-consumer-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const bad = path.join(dir, 'out-of-order.md');
-  const swapped = dualLayerWellFormed().replace(AREA1, '__A1__').replace(AREA2, AREA1).replace('__A1__', AREA2);
+  const bad = path.join(dir, 'malformed-plan.md');
+  const swapped = dualLayerWellFormed().replace(PLAN, '## Implementation plan');
   fs.writeFileSync(bad, swapped, 'utf8');
-  const good = path.join(dir, 'legacy.md');
-  fs.writeFileSync(good, legacyWellFormed(), 'utf8');
+  const good = path.join(dir, 'canonical.md');
+  fs.writeFileSync(good, dualLayerWellFormed(), 'utf8');
 
   const logs = [];
   const errors = [];
@@ -355,9 +303,9 @@ test('00149 AC5+AC6 consumer (sdw-spec validate): subcommand exit codes follow a
   });
 
   const badCode = sdwSpec.cmdValidate({ target: bad, mode: 'authoring' });
-  assert.equal(badCode, 1, 'out-of-order dual-layer spec exits exactly 1 through the sdw-spec validate consumer');
+  assert.equal(badCode, 1, 'malformed plan heading exits exactly 1 through the sdw-spec validate consumer');
   const goodCode = sdwSpec.cmdValidate({ target: good, mode: 'authoring' });
-  assert.equal(goodCode, 0, 'legacy single-layer spec exits exactly 0 through the sdw-spec validate consumer');
+  assert.equal(goodCode, 0, 'canonical spec exits exactly 0 through the sdw-spec validate consumer');
 });
 
 // --- 00172-a AC2: malformed/partial markers fail closed before remote create -
@@ -372,7 +320,7 @@ async function expectRemoteRefusal(createRemoteIssue, body, codeRe, calls, label
       provider: issueProviderSpy(calls),
     }),
     (err) => {
-      assert.match(err.message, codeRe, `${label} must report the existing dual-layer near-miss error`);
+      assert.match(err.message, codeRe, `${label} must report the canonical validation error`);
       return true;
     }
   );
@@ -380,30 +328,30 @@ async function expectRemoteRefusal(createRemoteIssue, body, codeRe, calls, label
   assert.equal(body, before, `${label} validation is read-only on its input body`);
 }
 
-test('00172 AC2: near-miss "## Part 1: For humans" marker is refused before gh issue create runs', async () => {
+test('00172 AC2: near-miss plan heading is refused before issue create runs', async () => {
   const createRemoteIssue = loadRemoteCreate();
   const calls = [];
-  const nearMiss = dualLayerWellFormed().replace(AREA1, '## Part 1: For humans');
-  await expectRemoteRefusal(createRemoteIssue, nearMiss, /area-malformed/, calls, 'near-miss Area 1 marker');
+  const nearMiss = dualLayerWellFormed().replace(PLAN, '## Implementation plan');
+  await expectRemoteRefusal(createRemoteIssue, nearMiss, /area-malformed/, calls, 'near-miss plan heading');
 });
 
-test('00172 AC2: body missing Area 2 is refused with area-missing before createWorkItem runs', async () => {
+test('00172 AC2: body missing the Implementation Plan is refused with plan-missing before createWorkItem runs', async () => {
   const createRemoteIssue = loadRemoteCreate();
   const calls = [];
-  const missing = `${frontmatter('00172-missing-a2')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n`;
-  await expectRemoteRefusal(createRemoteIssue, missing, /area-missing/, calls, 'missing Area 2');
+  const missing = `${frontmatter('00172-missing-plan')}\n# Dual layer fixture\n\n${area1Prose()}\n`;
+  await expectRemoteRefusal(createRemoteIssue, missing, /plan-missing/, calls, 'missing plan heading');
 });
 
-test('00172 AC2 multi-attempt: distinct near-miss errors refuse twice, then a valid body creates exactly once', async (t) => {
+test('00172 AC2 multi-attempt: distinct canonical errors refuse twice, then a valid body creates exactly once', async (t) => {
   const createRemoteIssue = loadRemoteCreate();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-multi-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const calls = [];
-  const nearMiss = dualLayerWellFormed().replace(AREA1, '## Part 2 - For the implementing agent');
-  const missing = `${frontmatter('00172-missing-a2')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n`;
+  const nearMiss = dualLayerWellFormed().replace(PLAN, RETIRED[1]);
+  const missing = `${frontmatter('00172-missing-plan')}\n# Dual layer fixture\n\n${area1Prose()}\n`;
 
-  await expectRemoteRefusal(createRemoteIssue, nearMiss, /area-malformed/, calls, 'first attempt: malformed marker');
-  await expectRemoteRefusal(createRemoteIssue, missing, /area-missing/, calls, 'second attempt: missing Area 2');
+  await expectRemoteRefusal(createRemoteIssue, nearMiss, /area-legacy-heading/, calls, 'first attempt: retired heading');
+  await expectRemoteRefusal(createRemoteIssue, missing, /plan-missing/, calls, 'second attempt: missing plan heading');
   assert.equal(calls.length, 0, 'neither failed attempt may create a remote issue');
 
   // Failure after completion: the two refusals do not poison a later valid authoring.
@@ -668,22 +616,18 @@ test('00172 CR-004: unparsed create keeps a pending record and retry reconciles 
   assert.strictEqual(noQueryCreates, 1, 'retry without recovery query support must not create a duplicate');
 });
 
-// CR-005: a second occurrence of a pinned area heading fails authoring
-// validation as area-malformed and refuses before any provider call.
-test('00172 CR-005: duplicate pinned area heading is refused as area-malformed before create', async (t) => {
+// CR-005: a second occurrence of the Implementation Plan heading fails
+// authoring validation as area-malformed and refuses before any provider call.
+test('00172 CR-005: duplicate Implementation Plan heading is refused as area-malformed before create', async (t) => {
   const createRemoteIssue = loadRemoteCreate();
   const body = dualLayerWellFormed();
-  const duplicateArea2 = `${body}\n${AREA2}\n`;
-  const result = validate(duplicateArea2, { mode: 'authoring' });
-  assert.equal(result.ok, false, 'duplicate pinned heading must fail authoring validation');
+  const duplicatePlan = `${body}\n${PLAN}\n`;
+  const result = validate(duplicatePlan, { mode: 'authoring' });
+  assert.equal(result.ok, false, 'duplicate plan heading must fail authoring validation');
   assert.ok(
-    result.errors.some((e) => e.code === 'area-malformed' && /duplicate/i.test(e.message)),
+    result.errors.some((e) => e.code === 'area-malformed' && /appears 2 times/i.test(e.message)),
     `duplicate heading must report area-malformed: ${JSON.stringify(result.errors)}`
   );
-  const duplicateArea1 = body.replace(`${AREA1}\n\n${area1Prose()}`, `${AREA1}\n\n${area1Prose()}\n\n${AREA1}`);
-  const result1 = validate(duplicateArea1, { mode: 'authoring' });
-  assert.equal(result1.ok, false, 'duplicate Area 1 heading must fail authoring validation');
-  assert.ok(result1.errors.some((e) => e.code === 'area-malformed' && /duplicate/i.test(e.message)));
 
   const calls = [];
   const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-dup-heading-'));
@@ -692,13 +636,13 @@ test('00172 CR-005: duplicate pinned area heading is refused as area-malformed b
     () => createRemoteIssue({
       root,
       title: 'Duplicate heading fixture',
-      body: duplicateArea2,
+      body: duplicatePlan,
       provider: 'github',
       scmProvider: issueProviderSpy(calls),
     }),
     /area-malformed/
   );
-  assert.equal(calls.length, 0, 'duplicate pinned heading must refuse before createWorkItem runs');
+  assert.equal(calls.length, 0, 'duplicate plan heading must refuse before createWorkItem runs');
 });
 
 // CR-001 (round 9): GitHub recovery runs a title-scoped all-states search.
