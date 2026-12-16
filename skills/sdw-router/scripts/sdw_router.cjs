@@ -445,6 +445,19 @@ function toEarsCriterion(text) {
   return finishSentence(`The system shall ${lowercaseFirst(bare)}`);
 }
 
+const AUTHORING_DIRECTIVE_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b.{0,80}?\b(?:spec|specification|issue)\b.*$/i;
+const REQUIREMENT_CONTENT_RE = /\b(?:must|shall|should|needs?\s+to|has\s+to|have\s+to|required?\s+to|will)\b/i;
+
+// CR-004: an authoring directive that only names the request ("create an issue
+// for X") is not a requirement about the delivered behavior. Treating it as
+// an EARS criterion publishes an invented self-referential requirement.
+function isAuthoringDirectiveOnly(text) {
+  const clause = String(text || '').trim();
+  if (!clause) return false;
+  if (REQUIREMENT_CONTENT_RE.test(clause)) return false;
+  return AUTHORING_DIRECTIVE_RE.test(clause);
+}
+
 // Complete structured content derived from the actual user authoring prompt.
 // The shared builder in spec_creator.cjs renders and authoring-validates the
 // issue body from this input; the router never renders a body itself. Prompt
@@ -456,10 +469,11 @@ function remoteIssueInputFromPrompt(prompt, title) {
   const clauses = extractRequestClauses(requestText);
   const explicitClauses = clauses.filter((clause) => clause.explicit);
   const criteriaClauses = explicitClauses.length > 0 ? explicitClauses : clauses;
+  const substantiveClauses = criteriaClauses.filter((clause) => !isAuthoringDirectiveOnly(clause.text));
   const acceptanceCriteria = [...new Set(
-    criteriaClauses.map((clause) => toEarsCriterion(clause.text)).filter(Boolean)
+    substantiveClauses.map((clause) => toEarsCriterion(clause.text)).filter(Boolean)
   )];
-  const steps = criteriaClauses.map((clause) => ({
+  const steps = substantiveClauses.map((clause) => ({
     text: clause.text,
     doneWhen: `the requested outcome is verified for: ${clause.text}`,
   }));
@@ -1007,5 +1021,6 @@ module.exports = {
   routePrompt,
   doctorCheck,
   isRunOrBatchActive,
+  remoteIssueInputFromPrompt,
   INTENT_RULES
 };

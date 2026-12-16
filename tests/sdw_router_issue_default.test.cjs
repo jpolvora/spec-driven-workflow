@@ -19,7 +19,13 @@ const sdwRouter = require('../skills/sdw-router/scripts/sdw_router.cjs');
 const { validate } = require('../skills/sdw-spec/scripts/validate_spec.cjs');
 
 const FAKE_ISSUE_URL = 'https://github.com/org/repo/issues/4242';
-const PROMPT = 'create a spec for user notifications';
+// CR-004 adjustment: a title-only authoring directive no longer yields an
+// invented criterion, so the fixture carries a real user requirement for the
+// active-routing success assertions.
+const PROMPT = [
+  'create a spec for user notifications',
+  '- The system must show user notifications in a notification center.'
+].join('\n');
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -304,7 +310,9 @@ test('00172 AC5: a paused batch with an in-flight item routes authoring to the r
   writeBatchManifest(ws.stateDir, 'batch-active.json', 'paused', ['in_progress']);
   try {
     withFakeGh(FAKE_ISSUE_URL, () => {
-      const { route, blob } = callRoute(ws, 'author a spec for csv export');
+      // CR-004 adjustment: carry a real requirement so the active batch still
+      // exercises the remote issue route instead of the title-only refusal.
+      const { route, blob } = callRoute(ws, 'author a spec for csv export\n- The export must include a header row.');
       assert.strictEqual(route && route.matched, true);
       assert.ok(isRemoteIssueRoute(route), `an active batch must route to the SCM issue path: ${JSON.stringify(route)}`);
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
@@ -395,6 +403,79 @@ test('00172 CR-003: router carries explicit user requirements into Part 1 and EA
       const res = validate(body, { mode: 'authoring' });
       assert.equal(res.format, 'dual-layer');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-004: a title-only authoring directive must not publish an invented
+// self-referential EARS criterion. With no substantive requirement sentences,
+// structured input carries no criteria and authoring validation refuses the
+// create before the provider CLI is invoked.
+test('00172 CR-004: title-only active authoring prompt is refused with zero provider issue calls and no invented criterion', () => {
+  const ws = setupWorkspace({ active: true });
+  const routedTitleOnlyPrompts = [
+    'create a spec for user notifications',
+    'write a spec for dark mode',
+    '/sdw-spec Create an issue for the export button'
+  ];
+  const bareIssuePrompt = 'Create an issue for the export button';
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const beforeGit = gitSnapshot(ws.tmpDir);
+      const beforeSpecs = snapshotDir(ws.specsDir);
+
+      // The structured input derived from any authoring-verb-only prompt
+      // carries no criteria or steps, so authoring validation refuses it.
+      for (const prompt of [bareIssuePrompt, ...routedTitleOnlyPrompts]) {
+        const input = sdwRouter.remoteIssueInputFromPrompt(prompt, 'Export button');
+        assert.deepEqual(input.acceptanceCriteria, [], `no invented criterion may be derived from ${JSON.stringify(prompt)}`);
+        assert.deepEqual(input.steps, [], `no invented step may be derived from ${JSON.stringify(prompt)}`);
+      }
+
+      for (const prompt of routedTitleOnlyPrompts) {
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(
+          !isRemoteIssueRoute(route),
+          `title-only prompt must not route to a remote issue: ${prompt}: ${JSON.stringify(route)}`
+        );
+        assert.ok(
+          !blob.includes(FAKE_ISSUE_URL),
+          `title-only prompt must not publish an issue URL: ${prompt}: ${blob}`
+        );
+        const reason = String((route && (route.scmFallbackReason || route.notice)) || '');
+        assert.match(
+          reason,
+          /refused|acceptance[\s-]*criteria|criteria/i,
+          `refusal must name the authoring validation failure for ${JSON.stringify(prompt)}: ${JSON.stringify(route)}`
+        );
+        assert.ok(
+          !/The system shall (?:create|author|draft|write|open|file) (?:an? )?(?:issue|spec|specification)/i.test(blob),
+          `invented self-referential criterion must not be published: ${prompt}: ${blob}`
+        );
+      }
+
+      // The bare "Create an issue for X" wording stays a clean pass-through
+      // (no recognized spec intent), and still never publishes a criterion.
+      const bare = callRoute(ws, bareIssuePrompt);
+      assert.ok(!bare.route || !bare.route.hasError);
+      assert.ok(!isRemoteIssueRoute(bare.route), `bare issue wording must not create a remote issue: ${JSON.stringify(bare.route)}`);
+      assert.ok(!bare.blob.includes(FAKE_ISSUE_URL), `bare issue wording must not publish an issue URL: ${bare.blob}`);
+      assert.ok(
+        !/The system shall (?:create|author|draft|write|open|file) (?:an? )?(?:issue|spec|specification)/i.test(bare.blob),
+        `invented self-referential criterion must not be published: ${bare.blob}`
+      );
+
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.doesNotMatch(
+        invocations,
+        /issue create/,
+        `provider issue create must never be invoked for title-only prompts: ${invocations}`
+      );
+      assert.ok(!fs.existsSync(`${logPath}.body`), 'no issue body may be published for title-only prompts');
+      assert.deepStrictEqual(gitSnapshot(ws.tmpDir), beforeGit, 'refusal must leave git byte-identical');
+      assert.deepStrictEqual(snapshotDir(ws.specsDir), beforeSpecs, 'refusal must not write a local spec');
     });
   } finally {
     cleanupWorkspace(ws);
