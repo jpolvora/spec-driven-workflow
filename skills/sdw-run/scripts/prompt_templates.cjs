@@ -154,12 +154,157 @@ function prependRoleBrief(promptBody, options = {}) {
   return body ? `${block}\n\n${body}` : block;
 }
 
+// Prompt role ids map onto the llmConfig role keys used by sdw-config.
+const ROLE_LLM_ROLES = Object.freeze({
+  planner: 'orch',
+  test_author: 'test',
+  implementation: 'implement',
+  conformance_judge: 'judge',
+  split_judge: 'judge',
+  code_reviewer: 'reviewer',
+  review_fixer: 'fixer',
+  ship: 'ship',
+  retro: 'retro',
+  refiner: 'refine'
+});
+
+function identityOption(value) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  return text ? text : null;
+}
+
+function firstIdentityOption(...values) {
+  for (const value of values) {
+    const text = identityOption(value);
+    if (text) return text;
+  }
+  return null;
+}
+
+function hasConfigSource(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+/**
+ * Resolves the dispatch identity for one prompt render from explicit options
+ * and configured role values. Missing or invalid values stay null so the
+ * renderer can emit its named `unresolved` markers instead of throwing.
+ */
+function resolveDispatchIdentity(role, options = {}) {
+  const opts = options || {};
+  const roleId = identityOption(role !== undefined && role !== null ? role : opts.role);
+  const effectiveConfig = {};
+  if (hasConfigSource(opts.config)) Object.assign(effectiveConfig, opts.config);
+  if (hasConfigSource(opts.llmConfig)) effectiveConfig.llmConfig = opts.llmConfig;
+  const configProvided = hasConfigSource(opts.config) || hasConfigSource(opts.llmConfig);
+
+  let cfgModel = null;
+  let cfgEffort = null;
+  const llmRole = roleId ? ROLE_LLM_ROLES[roleId] : null;
+  if (configProvided && llmRole) {
+    try {
+      const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+      if (llmMod && typeof llmMod.resolveLlmConfig === 'function') {
+        const resolved = llmMod.resolveLlmConfig(effectiveConfig, llmRole);
+        if (resolved) {
+          if (resolved.source !== 'current') {
+            cfgModel = identityOption(resolved.model);
+            cfgEffort = identityOption(resolved.effort);
+          } else if (resolved.model && resolved.model !== 'current') {
+            cfgModel = identityOption(resolved.model);
+            cfgEffort = identityOption(resolved.effort);
+          } else {
+            // The unconfigured 'current' sentinel is not a resolved model;
+            // a legacy effort knob may still be present.
+            cfgEffort = identityOption(resolved.effort);
+          }
+        }
+      }
+    } catch (_) {
+      // unresolved identity must never fail a dispatch
+    }
+  }
+
+  const judge = hasConfigSource(opts.judge) ? opts.judge : null;
+  const reviewConfig = hasConfigSource(opts.reviewConfig) ? opts.reviewConfig : null;
+  const model = firstIdentityOption(
+    opts.model,
+    judge && judge.model,
+    reviewConfig && reviewConfig.model,
+    cfgModel
+  );
+  const requestedEffort = firstIdentityOption(
+    opts.requestedEffort,
+    opts.effort,
+    judge && judge.effort,
+    reviewConfig && reviewConfig.effort,
+    cfgEffort
+  );
+  let effectiveEffort;
+  if (opts.effectiveEffort !== undefined) {
+    effectiveEffort = identityOption(opts.effectiveEffort);
+  } else if (opts.requestedEffort !== undefined && opts.effort !== undefined) {
+    effectiveEffort = identityOption(opts.effort);
+  } else {
+    effectiveEffort = requestedEffort;
+  }
+
+  let provider = firstIdentityOption(
+    opts.provider,
+    judge && judge.provider,
+    reviewConfig && reviewConfig.provider
+  );
+  if (!provider && (roleId === 'conformance_judge' || roleId === 'split_judge')
+    && hasConfigSource(effectiveConfig.scoring)) {
+    provider = identityOption(effectiveConfig.scoring.judgeProvider);
+  }
+  if (!provider && model && model.includes('/')) {
+    provider = identityOption(model.slice(0, model.indexOf('/')));
+  }
+
+  let harness = firstIdentityOption(opts.harness, opts.harnessAdapter);
+  if (!harness && hasConfigSource(effectiveConfig.harness)) {
+    const adapterName = identityOption(effectiveConfig.harness.adapter);
+    if (adapterName) {
+      try {
+        const harnessMod = require('./harness_adapters.cjs');
+        if (harnessMod && typeof harnessMod.resolveCanonicalAdapter === 'function') {
+          let target = adapterName;
+          if (target === 'auto') {
+            target = typeof harnessMod.detectHarness === 'function'
+              ? harnessMod.detectHarness(opts.env || process.env)
+              : 'generic';
+          }
+          const canonical = harnessMod.resolveCanonicalAdapter(target);
+          harness = canonical && canonical !== 'auto' ? canonical : null;
+        } else {
+          harness = adapterName === 'auto' ? null : adapterName;
+        }
+      } catch (_) {
+        harness = adapterName === 'auto' ? null : adapterName;
+      }
+    }
+  }
+
+  return {
+    role: roleId,
+    provider,
+    model,
+    requestedEffort,
+    effectiveEffort,
+    harness
+  };
+}
+
 module.exports = {
   loadTemplate,
   loadJsonTemplate,
   renderTemplate,
   ROLE_BRIEF_PATH,
+  ROLE_LLM_ROLES,
   loadRoleBriefs,
+  resolveDispatchIdentity,
   renderDispatchIdentity,
   renderRoleBriefBlock,
   prependRoleBrief
