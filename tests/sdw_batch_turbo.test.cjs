@@ -8,8 +8,26 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { execSync } = require('child_process');
 
 const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+
+function writeGitRepoSpec(root, acCount) {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.writeFileSync(path.join(root, 'src', 'app.cjs'), '// baseline\n');
+  const acs = Array.from({ length: acCount }, (_, i) => `- AC${i + 1}: The system shall handle case ${i + 1} in \`src/app.cjs\`.`);
+  const spec = path.join(specsDir, '00001-snapshot.md');
+  fs.writeFileSync(spec, `---\nslug: 00001-snapshot\n---\n# 00001-snapshot\n\n## Description\n\nExercises snapshot guardrail enforcement.\n\n## Acceptance Criteria\n\n${acs.join('\n')}\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|----------------|-------------|---------------------|\n| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |\n`, 'utf8');
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+  execSync('git add .sdw src', { cwd: root, stdio: 'ignore' });
+  execSync('git commit -qm "baseline"', { cwd: root, stdio: 'ignore' });
+  return spec;
+}
 
 function writeSpec(root, name, slug, acCount, extraText = '') {
   const specsDir = path.join(root, '.sdw', 'specs');
@@ -41,6 +59,25 @@ function writeRunnerState(root, runId, extra = {}) {
 
 function setupRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-turbo-'));
+}
+
+// 00171: the durable surfaces (manifest policy and per-item modeDecision) carry
+// the resolved limits. Accept either the shared-resolver field names or the
+// config key names so the storage shape stays an implementation choice; the
+// exact resolved values are asserted by every caller.
+function recordedLimitsOf(record) {
+  const source = record || {};
+  return {
+    acLimit: source.acLimit !== undefined ? source.acLimit : source.turboGuardrailMaxAcs,
+    targetFileLimit: source.targetFileLimit !== undefined ? source.targetFileLimit : source.turboGuardrailMaxTargetFiles
+  };
+}
+
+function stripPolicyLimits(manifest) {
+  for (const key of ['acLimit', 'targetFileLimit', 'turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
+    delete manifest.policy[key];
+  }
+  return manifest;
 }
 
 test('AC14-AC17: resolveBatchTurboDecision applies CLI over snapshot over absent default with spec-text counts', () => {
@@ -417,6 +454,342 @@ test('00170 zero limit: 0 AC limit excludes positive-AC items from batch auto tu
     const manifest = queue.loadManifest(queue.loadConfig(root));
     assert.equal(manifest.queue[0].modeDecision.mode, 'full');
     assert.equal(manifest.queue[0].modeDecision.basis, 'config-auto');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00171-turbo-guardrail-snapshot-docs-split-00159-b (AC1-AC2). TDD-red: the
+// manifest policy and modeDecision do not yet carry the resolved limits, and
+// resolveBatchTurboDecision still reads live config instead of the snapshot.
+// ---------------------------------------------------------------------------
+
+test('00171 AC1: the manifest policy snapshots the resolved guardrail limits at creation', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const spec = writeSpec(root, '00001-spec.md', '00001-spec', 2);
+    const code = queue.runBatch([spec], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeRunnerState(root, runId); return 0; }
+    });
+    assert.equal(code, 0);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(
+      recordedLimitsOf(manifest.policy),
+      { acLimit: 20, targetFileLimit: 4 },
+      'creation snapshots the configured limits, not the absent-key defaults'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC2: each item modeDecision carries the applied limits before delegation', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const small = writeSpec(root, '00001-small.md', '00001-small', 2);
+    const medium = writeSpec(root, '00002-medium.md', '00002-medium', 16);
+    const decisions = [];
+    const code = queue.runBatch([small, medium], {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        decisions.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(decisions.length, 2);
+    for (const decision of decisions) {
+      assert.deepEqual(
+        recordedLimitsOf(decision),
+        { acLimit: 20, targetFileLimit: 4 },
+        'the decision handed to sdw-run records the applied limits'
+      );
+    }
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    for (const item of manifest.queue) {
+      assert.deepEqual(
+        recordedLimitsOf(item.modeDecision),
+        { acLimit: 20, targetFileLimit: 4 },
+        'the persisted modeDecision records the applied limits'
+      );
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC1: a mid-batch config edit leaves later items on the 20/4 snapshot', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const first = writeSpec(root, '00001-first.md', '00001-first', 2);
+    const second = writeSpec(root, '00002-second.md', '00002-second', 16);
+    const firstRun = queue.runBatch([first, second], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeRunnerState(root, runId, { status: 'paused' }); return 4; }
+    });
+    assert.equal(firstRun, 4, 'first item pauses the queue');
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const decisions = [];
+    const resumed = queue.resumeBatch(null, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        decisions.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(resumed, 0);
+    const sixteenAcs = decisions.find(decision => decision.acCount === 16);
+    assert.ok(sixteenAcs, 'the 16-AC item was delegated after resume');
+    assert.equal(
+      sixteenAcs.mode,
+      'turbo',
+      '16 ACs still fit the snapshotted 20; the edited 5 must not apply mid-batch'
+    );
+    assert.deepEqual(
+      recordedLimitsOf(sixteenAcs),
+      { acLimit: 20, targetFileLimit: 4 },
+      'the resumed item records the snapshot, not the edited config'
+    );
+    for (const decision of decisions) {
+      assert.deepEqual(recordedLimitsOf(decision), { acLimit: 20, targetFileLimit: 4 });
+    }
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(
+      recordedLimitsOf(manifest.policy),
+      { acLimit: 20, targetFileLimit: 4 },
+      'the snapshot itself is unchanged by the mid-batch edit'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC1/AC4: a legacy manifest without limit fields resumes on exactly 15/6 despite an edited config', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto' });
+    const first = writeSpec(root, '00001-first.md', '00001-first', 2);
+    const fitsDefault = writeSpec(root, '00002-fits.md', '00002-fits', 10);
+    const exceedsDefault = writeSpec(root, '00003-exceeds.md', '00003-exceeds', 16);
+    const created = queue.runBatch([first, fitsDefault, exceedsDefault], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeRunnerState(root, runId, { status: 'paused' }); return 4; }
+    });
+    assert.equal(created, 4);
+
+    const config = queue.loadConfig(root);
+    const manifest = queue.loadManifest(config);
+    const legacy = stripPolicyLimits(manifest);
+    fs.writeFileSync(queue.manifestFilePath(config, legacy.batchId), JSON.stringify(legacy, null, 2) + '\n', 'utf8');
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const decisions = [];
+    const resumed = queue.resumeBatch(null, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        decisions.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(resumed, 0);
+
+    const fits = decisions.find(decision => decision.acCount === 10);
+    const exceeds = decisions.find(decision => decision.acCount === 16);
+    assert.ok(fits && exceeds, 'both remaining legacy items were delegated');
+    assert.equal(fits.mode, 'turbo', '10 ACs fit the exact 15/6 legacy fallback, not the edited 5/1');
+    assert.deepEqual(
+      recordedLimitsOf(fits),
+      { acLimit: 15, targetFileLimit: 6 },
+      'legacy fallback pins the exact default limits'
+    );
+    assert.equal(exceeds.mode, 'full', '16 ACs exceed the exact 15 AC legacy fallback');
+    assert.deepEqual(recordedLimitsOf(exceeds), { acLimit: 15, targetFileLimit: 6 });
+    for (const decision of decisions) {
+      assert.deepEqual(recordedLimitsOf(decision), { acLimit: 15, targetFileLimit: 6 });
+    }
+    const after = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(
+      ['acLimit', 'targetFileLimit', 'turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']
+        .some(key => Object.prototype.hasOwnProperty.call(after.policy, key)),
+      false,
+      'the legacy manifest policy is never rewritten with limit fields'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC2: auto-fallback finalization retains the applied limits beside post-run counts', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const small = writeSpec(root, '00001-small.md', '00001-small', 2);
+    const code = queue.runBatch([small], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => {
+        writeRunnerState(root, runId, {
+          mode: 'full',
+          turboFallback: { acCount: 2, targetFileCount: 9, basis: 'auto-fallback', acLimit: 20, targetFileLimit: 4 },
+          steps: { 3: { output: { acCount: 2, targetFileCount: 9, acLimit: 20, targetFileLimit: 4 } } }
+        });
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    const decision = queue.loadManifest(queue.loadConfig(root)).queue[0].modeDecision;
+    assert.equal(decision.mode, 'full');
+    assert.equal(decision.basis, 'auto-fallback');
+    assert.equal(decision.targetFileCount, 9, 'post-run counts still update the finalized decision');
+    assert.deepEqual(
+      recordedLimitsOf(decision),
+      { acLimit: 20, targetFileLimit: 4 },
+      'finalization keeps the applied limits from the creation snapshot'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC1/AC2 sequence: repeated failing attempts keep the snapshot and recorded limits, then succeed', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const spec = writeSpec(root, '00001-spec.md', '00001-spec', 10);
+    const first = queue.runBatch([spec], {
+      root,
+      noSync: true,
+      _invoke: () => { throw new Error('attempt-one-failed'); }
+    });
+    assert.equal(first, 1);
+    let item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.error, 'attempt-one-failed', 'first distinct error is recorded');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 20, targetFileLimit: 4 });
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const second = queue.resumeBatch(null, {
+      root,
+      noSync: true,
+      _invoke: () => { throw new Error('attempt-two-failed'); }
+    });
+    assert.equal(second, 1);
+    item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.error, 'attempt-two-failed', 'a different error replaces the first on a new attempt');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 20, targetFileLimit: 4 });
+
+    const decisions = [];
+    const third = queue.resumeBatch(null, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        decisions.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(third, 0, 'a later successful attempt completes the queue');
+    assert.equal(decisions.length, 1);
+    assert.equal(decisions[0].mode, 'turbo', '10 ACs still fit 20 after two failures and a config edit');
+    assert.deepEqual(recordedLimitsOf(decisions[0]), { acLimit: 20, targetFileLimit: 4 });
+    item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.status, 'completed');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 20, targetFileLimit: 4 });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC1/AC4: dry-run projects configured limits without writing a manifest (read-only input)', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const spec = writeSpec(root, '00001-spec.md', '00001-spec', 16);
+    const logs = [];
+    const orig = console.log;
+    console.log = (...args) => logs.push(args.join(' '));
+    let code;
+    try {
+      code = queue.runBatch([spec], { root, noSync: true, dryRun: true });
+    } finally {
+      console.log = orig;
+    }
+    assert.equal(code, 0);
+    assert.match(logs.join('\n'), /turbo \(config-auto, ACs 16/, '16 ACs fit the configured 20 in the dry-run projection');
+    const stateDir = path.join(root, '.sdw', 'state');
+    const manifests = fs.existsSync(stateDir)
+      ? fs.readdirSync(stateDir).filter(name => name.startsWith('batch-') && name.endsWith('.json'))
+      : [];
+    assert.deepEqual(manifests, [], 'the dry-run policy is a projection only and writes no manifest');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 CR-001 end-to-end: an edited config mid-batch cannot break the delegated Step 3 verdict against the snapshot', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeGitRepoSpec(root, 16);
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const configBefore = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs: [spec], options: { noSync: true }, config: configBefore });
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const configAfter = queue.loadConfig(root);
+    const code = queue.executeQueue(manifest, configAfter, { root, noSync: true });
+    assert.equal(code, 4, 'the delegated auto item passes Step 3 on the 20/4 snapshot and pauses at dispatch');
+
+    const item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.modeDecision.mode, 'turbo');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 20, targetFileLimit: 4 });
+    const state = stateManager.loadRunState(root, item.runId);
+    assert.equal(state.mode, 'turbo');
+    assert.equal(state.steps[3].status, 'skipped');
+    assert.equal(state.steps[3].output.guardrail, 'pass');
+    assert.equal(state.steps[3].output.acCount, 16);
+    assert.equal(state.steps[3].output.acLimit, 20, 'the delegated run enforced the snapshot AC limit, not the live 5');
+    assert.equal(state.steps[3].output.targetFileLimit, 4, 'the delegated run enforced the snapshot target-file limit, not the live 1');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 CR-001 end-to-end: a legacy manifest without limit fields delegates the 15/6 defaults, not live edits', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeGitRepoSpec(root, 10);
+    writeConfig(root, { turboBatch: 'auto' });
+    const configBefore = queue.loadConfig(root);
+    const created = queue.createManifest({ specs: [spec], options: { noSync: true }, config: configBefore });
+    const legacy = stripPolicyLimits(created);
+    queue.saveManifest(configBefore, legacy);
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const configAfter = queue.loadConfig(root);
+    const code = queue.executeQueue(legacy, configAfter, { root, noSync: true });
+    assert.equal(code, 4, 'the 10-AC legacy item passes Step 3 on the 15/6 defaults and pauses at dispatch');
+
+    const item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.modeDecision.mode, 'turbo');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 15, targetFileLimit: 6 });
+    const state = stateManager.loadRunState(root, item.runId);
+    assert.equal(state.steps[3].output.guardrail, 'pass');
+    assert.equal(state.steps[3].output.acLimit, 15, 'the delegated run enforced the legacy 15 default, not the live 5');
+    assert.equal(state.steps[3].output.targetFileLimit, 6, 'the delegated run enforced the legacy 6 default, not the live 1');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

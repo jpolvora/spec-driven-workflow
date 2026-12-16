@@ -4,10 +4,9 @@ slug: 00171-turbo-guardrail-snapshot-docs-split-00159-b
 title: "configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232)"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232)
 
 ## Part 1 — For humans

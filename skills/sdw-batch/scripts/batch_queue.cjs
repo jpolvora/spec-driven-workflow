@@ -55,6 +55,19 @@ function turboGuardrailLimitsOf(config) {
   return turboGuardrailResolver(config || {});
 }
 
+// Spec 00171: the manifest policy stores the resolved limits under the shared
+// resolver field names (acLimit / targetFileLimit) at creation. A legacy
+// policy without those fields resumes on the defaults from the shared
+// resolver applied to an empty config, never on live config edits.
+function guardrailLimitsFromPolicy(policy) {
+  const source = policy && typeof policy === 'object' && !Array.isArray(policy) ? policy : {};
+  const defaults = turboGuardrailLimitsOf({});
+  return {
+    acLimit: typeof source.acLimit === 'number' ? source.acLimit : defaults.acLimit,
+    targetFileLimit: typeof source.targetFileLimit === 'number' ? source.targetFileLimit : defaults.targetFileLimit
+  };
+}
+
 function loadConfig(targetRoot) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
   const configFile = path.join(root, '.sdw', 'config.json');
@@ -168,11 +181,11 @@ function resolveBatchTurboDecision({ config, manifest, item } = {}) {
   }
   const acCount = countSpecAcceptanceCriteria(content);
   const targetFileCount = countNamedExistingTargetFiles(content, root);
-  const counts = { acCount, targetFileCount };
+  const limits = guardrailLimitsFromPolicy(policy);
+  const counts = { acCount, targetFileCount, acLimit: limits.acLimit, targetFileLimit: limits.targetFileLimit };
   if (policy.turboCli) return { mode: 'turbo', basis: 'cli-forced', forced: true, ...counts };
   if (snapshot === 'on') return { mode: 'turbo', basis: 'config-on', forced: true, ...counts };
   if (snapshot === 'auto') {
-    const limits = turboGuardrailLimitsOf(config);
     const fits = acCount <= limits.acLimit && targetFileCount <= limits.targetFileLimit;
     return { mode: fits ? 'turbo' : 'full', basis: 'config-auto', forced: false, auto: true, ...counts };
   }
@@ -236,6 +249,7 @@ function createManifest({ specs, options, config }) {
       error: null
     };
   });
+  const snapshotLimits = turboGuardrailLimitsOf(config);
   const manifest = {
     batchId,
     createdAt: now,
@@ -249,7 +263,9 @@ function createManifest({ specs, options, config }) {
         : Boolean(config.automation && config.automation.autoMerge === true),
       turboBatch: config.turboBatchPresent ? config.turboBatch : 'off',
       turboBatchPresent: Boolean(config.turboBatchPresent),
-      turboCli: Boolean(options.turbo)
+      turboCli: Boolean(options.turbo),
+      acLimit: snapshotLimits.acLimit,
+      targetFileLimit: snapshotLimits.targetFileLimit
     },
     total: queue.length,
     currentIndex: 0,
@@ -591,7 +607,7 @@ function orchestratorScript() {
   return path.resolve(__dirname, '..', '..', 'sdw-run', 'scripts', 'sdw_run.cjs');
 }
 
-function invokeOrchestrator({ config, runId, specPath, resume, harnessReload, turboDecision }) {
+function invokeOrchestrator({ config, runId, specPath, resume, harnessReload, turboDecision, turboLimits }) {
   const script = orchestratorScript();
   const args = resume
     ? [script, 'resume', '--run-id', runId, '--root', config.root]
@@ -600,6 +616,8 @@ function invokeOrchestrator({ config, runId, specPath, resume, harnessReload, tu
     args.push('--turbo');
     if (turboDecision.forced) args.push('--turbo-forced');
     else if (turboDecision.basis === 'config-auto') args.push('--turbo-auto');
+    const limits = guardrailLimitsFromPolicy(turboLimits || turboDecision);
+    args.push('--turbo-ac-limit', String(limits.acLimit), '--turbo-file-limit', String(limits.targetFileLimit));
   }
   if (harnessReload) args.push('--harness-reload', JSON.stringify(harnessReload));
   const result = spawnSync(process.execPath, args, { cwd: config.root, stdio: 'inherit' });
@@ -1360,10 +1378,11 @@ function executeQueue(manifest, config, options) {
       if (recordHarnessAtDelegation({ config, manifest, item, index: i, options }) || turboDecisionNew) {
         saveManifest(config, manifest);
       }
+      const turboLimits = guardrailLimitsFromPolicy(manifest.policy);
       try {
         exitCode = options._invoke
-          ? options._invoke({ config, runId, specPath: item.spec, resume: Boolean(resumable), runState: prior, harnessReload: item.harnessReload, turboDecision })
-          : invokeOrchestrator({ config, runId, specPath: item.spec, resume: Boolean(resumable), harnessReload: item.harnessReload, turboDecision });
+          ? options._invoke({ config, runId, specPath: item.spec, resume: Boolean(resumable), runState: prior, harnessReload: item.harnessReload, turboDecision, turboLimits })
+          : invokeOrchestrator({ config, runId, specPath: item.spec, resume: Boolean(resumable), harnessReload: item.harnessReload, turboDecision, turboLimits });
       } catch (err) {
         exitCode = 1;
         failureMessage = err.message;
@@ -1565,10 +1584,13 @@ function runBatch(specs, options = {}) {
   if (options.dryRun) {
     const implemented = implementedStatuses(config);
     console.log(`\n[sdw-batch] Dry-run plan (${validation.resolved.length} specification(s)):`);
+    const dryLimits = turboGuardrailLimitsOf(config);
     const dryPolicy = {
       turboBatch: config.turboBatchPresent ? config.turboBatch : 'off',
       turboBatchPresent: Boolean(config.turboBatchPresent),
-      turboCli: Boolean(options.turbo)
+      turboCli: Boolean(options.turbo),
+      acLimit: dryLimits.acLimit,
+      targetFileLimit: dryLimits.targetFileLimit
     };
     validation.resolved.forEach((specPath, index) => {
       const slug = inferSlug(specPath);
