@@ -7,7 +7,7 @@ sourceIssue: 251
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/251
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-15
 ---
 # Specification — feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory)
