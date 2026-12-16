@@ -100,6 +100,9 @@ function setupWorkspace({ active = true } = {}) {
   }, null, 2), 'utf8');
   fs.writeFileSync(path.join(specsDir, 'index.specs.md'), '# Spec Index\n\n| ID | Title |\n|---|---|\n', 'utf8');
   fs.writeFileSync(path.join(tmpDir, 'README.md'), '# Test project\n', 'utf8');
+  // Runtime state (including the scm-created dedupe record) is gitignored like
+  // the canonical repo, so AC5 git status stays byte-identical.
+  fs.writeFileSync(path.join(tmpDir, '.gitignore'), '.sdw/state/*\n!.sdw/state/.gitkeep\n', 'utf8');
   if (active) {
     writeRunState(stateDir, 'run-00172-active.state.json', 'in_progress');
   }
@@ -117,9 +120,12 @@ function cleanupWorkspace(ws) {
 // A fake gh CLI makes the capability probe (command -v gh / gh auth status)
 // report installed+authenticated and makes `gh issue create` return a URL,
 // without touching a real provider or network.
-function installFakeGh(url) {
+function installFakeGh(url, options = {}) {
   const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fake-gh-'));
   const logPath = path.join(binDir, 'invocations.log');
+  const issueCreateAction = options.failCreate
+    ? `printf '%s\\n' 'simulated provider failure' >&2; exit 1`
+    : `printf '%s\\n' '${url}'; exit 0`;
   const script = [
     '#!/bin/sh',
     `printf '%s\\n' "$*" >> '${logPath}'`,
@@ -129,7 +135,7 @@ function installFakeGh(url) {
     '  prev="$a"',
     'done',
     'if [ "$1" = "auth" ] && [ "$2" = "status" ]; then exit 0; fi',
-    `if [ "$1" = "issue" ] && [ "$2" = "create" ]; then printf '%s\\n' '${url}'; exit 0; fi`,
+    `if [ "$1" = "issue" ] && [ "$2" = "create" ]; then ${issueCreateAction}; fi`,
     'exit 0',
     ''
   ].join('\n');
@@ -137,8 +143,8 @@ function installFakeGh(url) {
   return { binDir, logPath };
 }
 
-function withFakeGh(url, fn) {
-  const { binDir, logPath } = installFakeGh(url);
+function withFakeGh(url, fn, options = {}) {
+  const { binDir, logPath } = installFakeGh(url, options);
   const originalPath = process.env.PATH;
   process.env.PATH = `${binDir}${path.delimiter}${originalPath || ''}`;
   try {
@@ -963,6 +969,154 @@ test('00172 CR-R3 regression: noun-subject and title-only directive shapes are u
   const titleOnly = sdwRouter.remoteIssueInputFromPrompt('create a spec for user notifications', 'User notifications');
   assert.deepStrictEqual(titleOnly.acceptanceCriteria, []);
   assert.deepStrictEqual(titleOnly.steps, []);
+});
+
+// #260 / CR-R7-001..003: existential where/when relatives and quantifier +
+// relative subjects must publish the whole clause verbatim under ensure-form
+// (subject NP, negation, and every modal preserved), never a have-form or
+// inflected predicate that drops the subject or modal.
+test('00172 #260 CR-R7-001..003: existential where/when and quantifier-relative shapes publish exact verbatim criteria via fake provider', () => {
+  const ws = setupWorkspace({ active: true });
+  // Each shape is published in its own prompt: combining the approves shapes
+  // in one prompt trips the dual-layer area-conflict refusal by design.
+  const cases = [
+    ['there is a bug where login fails and it must be fixed', 'The system shall ensure there is a bug where login fails and it must be fixed.'],
+    ['there is an error when the job fails and it must be logged', 'The system shall ensure there is an error when the job fails and it must be logged.'],
+    ['someone who approves must sign', 'The system shall ensure someone who approves must sign.'],
+    ['everyone who signs must be logged', 'The system shall ensure everyone who signs must be logged.'],
+    ['anyone whose account is locked must reset it', 'The system shall ensure anyone whose account is locked must reset it.'],
+    ['there must not be a user who approves', 'The system shall ensure there must not be a user who approves.']
+  ];
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      for (const [clause, expected] of cases) {
+        if (fs.existsSync(`${logPath}.body`)) fs.rmSync(`${logPath}.body`);
+        const prompt = ['create a spec for login fixes', `- ${clause}`].join('\n');
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported for ${JSON.stringify(clause)}: ${blob}`);
+        assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path for ${JSON.stringify(clause)}: ${JSON.stringify(route)}`);
+        const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+        const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+        const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+          .map(line => line.replace(/^- AC\d+:\s+/, ''));
+        assert.deepStrictEqual(acLines, [expected], `unexpected criteria for ${JSON.stringify(clause)}`);
+        assert.ok(
+          !acLines.includes('The system shall have fixed.')
+          && !acLines.includes('The system shall have logged.'),
+          'existential relatives must never drop the subject noun phrase into a bare have-form'
+        );
+        assert.ok(
+          body.includes('Exact files and symbols: No files named in the originating request.'),
+          'exact-files section must honestly state that no files were named'
+        );
+        const res = validate(body, { mode: 'authoring' });
+        assert.equal(res.format, 'dual-layer');
+        assert.equal(res.ok, true, `router-created body must pass authoring validation for ${JSON.stringify(clause)}: ${JSON.stringify(res.errors)}`);
+      }
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-001: an active-run authoring prompt with no modal verb but substantive
+// action content derives a criterion from that content and publishes the
+// remote issue without dirtying git, the specs dir, or the registry. Pure
+// title-only noun phrases remain refused (covered above).
+test('00172 CR-001: no-modal gerund-intent prompt creates remotely with a derived criterion and clean tree', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const beforeGit = gitSnapshot(ws.tmpDir);
+      const registryBefore = fs.readFileSync(path.join(ws.specsDir, 'index.specs.md'), 'utf8');
+      const specsBefore = fs.readdirSync(ws.specsDir).sort();
+      const prompt = 'create a spec for adding a login rate limit';
+      const { route, blob } = callRoute(ws, prompt);
+
+      assert.strictEqual(route && route.matched, true, 'authoring prompt must match the router');
+      assert.ok(!route.hasError, `active gerund-intent request must not error: ${JSON.stringify(route)}`);
+      assert.ok(isRemoteIssueRoute(route), `active request must route to the SCM issue path: ${JSON.stringify(route)}`);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the created issue URL must be reported: ${blob}`);
+      assert.strictEqual(route.options && route.options.target, 'scm', 'route must target the remote SCM issue path');
+
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+        .map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, ['The system shall add a login rate limit.'], 'criterion must derive from prompt action content');
+      assert.ok(body.includes(prompt), 'Part 1 must carry the user prompt verbatim');
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.ok, true, `derived body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+
+      assert.deepStrictEqual(gitSnapshot(ws.tmpDir), beforeGit, 'git status and branch must stay byte-identical');
+      assert.strictEqual(fs.readFileSync(path.join(ws.specsDir, 'index.specs.md'), 'utf8'), registryBefore, 'registry must stay byte-identical');
+      assert.deepStrictEqual(fs.readdirSync(ws.specsDir).sort(), specsBefore, 'no local spec may be written');
+    });
+
+    const toPhrase = sdwRouter.remoteIssueInputFromPrompt('create a spec to add a login rate limit', 'Add login rate limit');
+    assert.deepStrictEqual(toPhrase.acceptanceCriteria, ['The system shall add a login rate limit.'], 'to <verb phrase> intent derives a criterion');
+    const titleOnly = sdwRouter.remoteIssueInputFromPrompt('create a spec for the export button', 'Export button');
+    assert.deepStrictEqual(titleOnly.acceptanceCriteria, [], 'pure title-only noun phrase still refuses closed');
+    assert.deepStrictEqual(titleOnly.steps, [], 'pure title-only noun phrase still has no steps');
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-002: a provider create failure in active+configured+authenticated SCM
+// surfaces the provider error and writes nothing local; it never falls back to
+// a local sdw-spec/create path.
+test('00172 CR-002: active-run remote create failure errors with no local spec or fallback', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const beforeGit = gitSnapshot(ws.tmpDir);
+      const beforeSpecs = snapshotDir(ws.specsDir);
+      const { route } = callRoute(ws, 'create a spec for login: the system must rate limit logins');
+
+      assert.strictEqual(route && route.matched, true, 'prompt must still match the router');
+      assert.strictEqual(route.hasError, true, `provider failure must surface as an error: ${JSON.stringify(route)}`);
+      assert.ok(!isRemoteIssueRoute(route), 'failed create must not report a created remote route');
+      assert.match(String(route.error || ''), /SCM issue creation failed|simulated provider failure/, 'error must name the provider failure');
+      assert.match(String(route.notice || ''), /no local specification written/i, 'notice must state no local spec was written');
+      assert.doesNotMatch(String(route.notice || ''), /falling back to local/i, 'provider failure must not claim local fallback');
+      assert.match(String(route.scmFallbackReason || ''), /simulated provider failure|SCM issue creation failed/, 'failure reason must be preserved');
+
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.match(invocations, /issue create/, 'the failing provider create attempt must have run');
+      assert.deepStrictEqual(gitSnapshot(ws.tmpDir), beforeGit, 'failed create must leave git byte-identical');
+      assert.deepStrictEqual(snapshotDir(ws.specsDir), beforeSpecs, 'failed create must write no local spec or registry row');
+    }, { failCreate: true });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-003: a retry for the identical router prompt returns the recorded URL
+// from the sdw-spec shared create path without a second provider create call.
+test('00172 CR-003: router retry for identical prompt returns recorded URL with one provider create', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const prompt = 'create a spec for adding a login rate limit';
+      const first = callRoute(ws, prompt);
+      const second = callRoute(ws, prompt);
+      assert.ok(isRemoteIssueRoute(first.route), `first route must be remote: ${JSON.stringify(first.route)}`);
+      assert.ok(isRemoteIssueRoute(second.route), `retry route must be remote: ${JSON.stringify(second.route)}`);
+      assert.ok(first.blob.includes(FAKE_ISSUE_URL), 'first call reports the created URL');
+      assert.ok(second.blob.includes(FAKE_ISSUE_URL), 'retry reports the recorded URL');
+      assert.strictEqual(second.route.issue && second.route.issue.id, first.route.issue && first.route.issue.id, 'retry returns the recorded item id');
+      assert.strictEqual(second.route.issueUrl, first.route.issueUrl, 'retry returns the recorded URL');
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      const createCount = (invocations.match(/issue create/g) || []).length;
+      assert.strictEqual(createCount, 1, `provider issue create must run exactly once across retries: ${invocations}`);
+      assert.ok(fs.existsSync(path.join(ws.stateDir, 'scm-created')), 'dedupe record must live under stateDir');
+      assert.deepStrictEqual(fs.readdirSync(ws.specsDir).sort(), ['index.specs.md'], 'no local spec may be written');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
 });
 
 test('00172 AC5: a terminal run on the next router turn routes authoring back to the local spec path', () => {

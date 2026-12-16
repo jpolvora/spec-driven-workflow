@@ -393,8 +393,10 @@ test('00172 AC2: body missing Area 2 is refused with area-missing before createW
   await expectRemoteRefusal(createRemoteIssue, missing, /area-missing/, calls, 'missing Area 2');
 });
 
-test('00172 AC2 multi-attempt: distinct near-miss errors refuse twice, then a valid body creates exactly once', async () => {
+test('00172 AC2 multi-attempt: distinct near-miss errors refuse twice, then a valid body creates exactly once', async (t) => {
   const createRemoteIssue = loadRemoteCreate();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-multi-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const calls = [];
   const nearMiss = dualLayerWellFormed().replace(AREA1, '## Part 2 - For the implementing agent');
   const missing = `${frontmatter('00172-missing-a2')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n`;
@@ -405,6 +407,7 @@ test('00172 AC2 multi-attempt: distinct near-miss errors refuse twice, then a va
 
   // Failure after completion: the two refusals do not poison a later valid authoring.
   await createRemoteIssue({
+    root,
     title: 'valid after two refusals',
     body: dualLayerWellFormed(),
     scmProvider: issueProviderSpy(calls),
@@ -413,8 +416,10 @@ test('00172 AC2 multi-attempt: distinct near-miss errors refuse twice, then a va
   assert.equal(calls.length, 1, 'a valid body after two refusals creates exactly one remote issue');
 });
 
-test('00172 AC1 remediation: incomplete structured input is refused before the provider call, naming validation errors', async () => {
+test('00172 AC1 remediation: incomplete structured input is refused before the provider call, naming validation errors', async (t) => {
   const createRemoteIssue = loadRemoteCreate();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-structured-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const calls = [];
   const spy = issueProviderSpy(calls);
 
@@ -453,6 +458,7 @@ test('00172 AC1 remediation: incomplete structured input is refused before the p
 
   // Failure-after-refusal: complete structured input still creates exactly once.
   await createRemoteIssue({
+    root,
     title: 'Complete after refusals',
     provider: 'github',
     description: 'Complete structured input after two refusals.',
@@ -460,4 +466,71 @@ test('00172 AC1 remediation: incomplete structured input is refused before the p
     scmProvider: spy,
   });
   assert.equal(calls.length, 1, 'complete structured input after refusals creates exactly once');
+});
+
+// CR-003: a retry for the identical title+body returns the normalized item
+// recorded under {stateDir}/scm-created without a second provider call; a
+// failed create records nothing and can be retried.
+test('00172 CR-003: retry after simulated reporting failure returns the recorded URL and calls the provider once', async (t) => {
+  const createRemoteIssue = loadRemoteCreate();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-record-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const body = dualLayerWellFormed();
+  const calls = [];
+  const provider = issueProviderSpy(calls);
+  const options = {
+    root,
+    title: 'Recorded URL retry fixture',
+    body,
+    scmProvider: provider,
+    provider: 'github'
+  };
+
+  const firstAttempt = await createRemoteIssue(options);
+  // Simulate reporting failure after the provider call: the caller discards
+  // the first result and retries the identical request.
+  assert.strictEqual(firstAttempt.id, '42');
+  assert.strictEqual(firstAttempt.url, 'https://github.com/org/repo/issues/42');
+  const retry = await createRemoteIssue(options);
+
+  assert.strictEqual(calls.length, 1, 'retry must not call createWorkItem a second time');
+  assert.strictEqual(retry.id, firstAttempt.id, 'retry returns the recorded normalized id');
+  assert.strictEqual(retry.title, firstAttempt.title, 'retry returns the recorded normalized title');
+  assert.strictEqual(retry.url, firstAttempt.url, 'retry returns the recorded URL');
+  assert.strictEqual(retry.state, firstAttempt.state, 'retry returns the recorded state');
+  assert.strictEqual(retry.body, body, 'retry keeps the authored body');
+
+  const stateDir = path.join(root, '.sdw', 'state');
+  const recordDir = path.join(stateDir, 'scm-created');
+  const records = fs.existsSync(recordDir) ? fs.readdirSync(recordDir).filter(f => f.endsWith('.json')) : [];
+  assert.strictEqual(records.length, 1, 'one dedupe record is persisted under stateDir/scm-created');
+  assert.equal(fs.existsSync(path.join(root, '.sdw', 'specs')), false, 'no local specs directory or registry may be written');
+
+  // Failed create: provider error leaves no record and no local artifact, and a
+  // later valid retry calls the provider again.
+  const failRoot = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-fail-'));
+  t.after(() => fs.rmSync(failRoot, { recursive: true, force: true }));
+  const failCalls = [];
+  await assert.rejects(
+    () => createRemoteIssue({
+      root: failRoot,
+      title: 'Failed create fixture',
+      body,
+      provider: 'github',
+      scmProvider: {
+        async createWorkItem(options) {
+          failCalls.push(options);
+          throw new Error('simulated provider create failure');
+        }
+      }
+    }),
+    /simulated provider create failure/
+  );
+  assert.strictEqual(failCalls.length, 1, 'failed create calls the provider once');
+  assert.equal(
+    fs.existsSync(path.join(failRoot, '.sdw', 'state', 'scm-created')),
+    false,
+    'failed create must persist no dedupe record'
+  );
+  assert.equal(fs.existsSync(path.join(failRoot, '.sdw', 'specs')), false, 'failed create writes no local spec');
 });

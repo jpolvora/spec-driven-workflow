@@ -223,11 +223,13 @@ test('00172 AC3: imported issue passes authoring validation on the dual-layer pa
 // authoring-valid dual-layer spec preserving narrative and criteria.
 test('00172 AC3 remediation: import of a shared-path-created body passes authoring and preserves criteria', async (t) => {
   const calls = [];
+  const createRoot = makeRepo(t);
   const structuredAcs = [
     'The system shall preserve the first shared-path criterion verbatim.',
     'When the shared-path body is imported, the system shall keep the second criterion in position two.',
   ];
   await createRemoteIssue({
+    root: createRoot,
     title: 'Shared path round trip fixture',
     provider: 'github',
     description: 'Body rendered by the shared structured create path.',

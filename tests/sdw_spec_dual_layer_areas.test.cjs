@@ -12,6 +12,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const validateSpec = require('../skills/sdw-spec/scripts/validate_spec.cjs');
@@ -312,12 +313,15 @@ test('00149 legacy + read-only: single-layer spec without markers validates as t
 
 // --- 00172-a AC1: SCM issues use the existing two-layer format ------------
 
-test('00172 AC1: SCM issue creation sends the pinned two-layer body with normative criteria in Part 2', async () => {
+test('00172 AC1: SCM issue creation sends the pinned two-layer body with normative criteria in Part 2', async (t) => {
   const createRemoteIssue = loadCreateRemoteIssue();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-areas-create-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const calls = [];
   const body = authoredIssueBody();
 
   await createRemoteIssue({
+    root,
     title: 'SCM issue area fixture',
     body,
     scmProvider: capturingProvider(calls),
@@ -344,10 +348,13 @@ test('00172 AC1: SCM issue creation sends the pinned two-layer body with normati
   assert.deepEqual(dual.errors, [], 'the issue body must have no structural dual-layer findings');
 });
 
-test('00172 AC1 remediation: complete structured input renders an authoring-valid scaffold and reaches the provider', async () => {
+test('00172 AC1 remediation: complete structured input renders an authoring-valid scaffold and reaches the provider', async (t) => {
   const createRemoteIssue = loadCreateRemoteIssue();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-areas-structured-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const calls = [];
   const created = await createRemoteIssue({
+    root,
     title: 'Structured scaffold fixture',
     provider: 'github',
     description: 'A structured SCM issue rendered by the shared scaffold.',

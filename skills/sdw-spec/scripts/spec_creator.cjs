@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { resolvePaths, registerSpec, readIndex, parseFrontmatter, findSpecGroupFiles, versionedFilename } = require('./spec_index.cjs');
 const { createScmProvider, resolveScmProvider, checkScmCapability, extractAcceptanceCriteria } = require('./scm_provider_contract.cjs');
 const { validate, dualLayerFindings, validateFile, SPEC_TYPES, DEFAULT_TYPE, normalizeType, AREA1_HEADING, AREA2_HEADING } = require('./validate_spec.cjs');
@@ -205,10 +206,10 @@ function synthesizeCanonicalSpec(options) {
     const remoteValidationBody = remoteValidationItems.map((item) => (item.startsWith('- ') ? item : `- ${item}`)).join('\n');
     const remoteFilesRaw = options.files ?? options.exactFiles;
     const remoteFilesLine = Array.isArray(remoteFilesRaw)
-      ? remoteFilesRaw.map((f) => String(f).trim()).filter(Boolean).join(', ')
+      ? (remoteFilesRaw.map((f) => String(f).trim()).filter(Boolean).join(', ') || 'No files named in the originating request.')
       : (typeof remoteFilesRaw === 'string' && remoteFilesRaw.trim()
         ? remoteFilesRaw.trim()
-        : 'skills/sdw-spec/scripts/spec_creator.cjs `createRemoteIssue()`, skills/sdw-spec/scripts/validate_spec.cjs `validate()`');
+        : 'No files named in the originating request.');
     const remoteDesignIntent = String(options.designIntent || '').trim()
       || `Establish deterministic architectural standards, test criteria, and automated verification boundaries for ${remoteTitle}.`;
     const remoteSourceLines = [`source: ${remoteSource}`];
@@ -871,6 +872,38 @@ function assertValidDualLayerIssueBody(body) {
   }
 }
 
+// Spec 00172 line 107 (CR-003): when a remote item is created but its URL
+// reporting fails, a retry for the identical title+body must return the
+// recorded normalized item instead of creating a duplicate. Records live only
+// under {stateDir}/scm-created (runtime state), never under specsDir or the
+// registry.
+function remoteIssueRecordPath(stateDir, title, body) {
+  const key = crypto.createHash('sha256').update(`${title}${body}`).digest('hex');
+  return path.join(stateDir, 'scm-created', `${key}.json`);
+}
+
+function readRecordedRemoteIssue(recordPath, title, body) {
+  try {
+    if (!fs.existsSync(recordPath)) return null;
+    const record = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+    if (!record || record.title !== title || record.body !== body) return null;
+    if (record.id === undefined || record.id === null || record.id === '') return null;
+    return {
+      id: String(record.id),
+      title: record.itemTitle || record.title || title,
+      url: record.url || '',
+      state: record.state || ''
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeRecordedRemoteIssue(recordPath, record) {
+  fs.mkdirSync(path.dirname(recordPath), { recursive: true });
+  fs.writeFileSync(recordPath, JSON.stringify(record, null, 2), 'utf8');
+}
+
 async function createRemoteIssue(options = {}) {
   const title = options.title || 'SCM issue';
   let body = (typeof options.body === 'string' && options.body.trim()) ? options.body : null;
@@ -885,7 +918,17 @@ async function createRemoteIssue(options = {}) {
   // Fail closed before any remote call (AC2); validation is read-only.
   assertValidDualLayerIssueBody(body);
 
+  const { root, stateDir } = resolvePaths(options.root);
+  const recordPath = remoteIssueRecordPath(stateDir, title, body);
+  const recorded = readRecordedRemoteIssue(recordPath, title, body);
+  if (recorded) {
+    return { ...recorded, body };
+  }
+
   let provider = null;
+  let providerLabel = typeof options.provider === 'string'
+    ? options.provider
+    : (typeof options.scmProvider === 'string' ? options.scmProvider : 'custom');
   for (const candidate of [options.scmProvider, options.provider]) {
     if (candidate && typeof candidate === 'object' && typeof candidate.createWorkItem === 'function') {
       provider = candidate;
@@ -893,7 +936,6 @@ async function createRemoteIssue(options = {}) {
     }
   }
   if (!provider) {
-    const { root } = resolvePaths(options.root);
     let config = options.config;
     if (!config) {
       const cfgPath = path.join(root, '.sdw', 'config.json');
@@ -914,6 +956,7 @@ async function createRemoteIssue(options = {}) {
     if (!capability.authenticated) {
       throw new Error(`SCM issue creation refused: Provider CLI "${capability.bin}" is not authenticated. Detail: ${capability.error}`);
     }
+    providerLabel = resolution.provider;
     provider = createScmProvider(resolution.provider, options);
   }
   if (!provider || typeof provider.createWorkItem !== 'function') {
@@ -928,13 +971,25 @@ async function createRemoteIssue(options = {}) {
   if (!created || created.id === undefined || created.id === null || created.id === '') {
     throw new Error('SCM issue creation failed: provider returned empty or invalid data (no item id).');
   }
-  return {
+  const normalized = {
     id: String(created.id),
     title: created.title || title,
     url: created.url || '',
-    state: created.state || '',
-    body
+    state: created.state || ''
   };
+  // Persist the dedupe record before returning/reporting the created item.
+  writeRecordedRemoteIssue(recordPath, {
+    version: 1,
+    title,
+    body,
+    provider: providerLabel,
+    itemTitle: normalized.title,
+    id: normalized.id,
+    url: normalized.url,
+    state: normalized.state,
+    createdAt: new Date().toISOString()
+  });
+  return { ...normalized, body };
 }
 
 function stripLeadingFrontmatter(text) {

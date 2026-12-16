@@ -395,11 +395,20 @@ function thirdPersonVerb(verb) {
   return `${lower}s`;
 }
 
+const RELATIVE_CLAUSE_TOKEN_RE = /\b(?:that|which|who|whom|whose|where|when|while)\b/i;
+
+function hasRelativeClauseToken(text) {
+  return RELATIVE_CLAUSE_TOKEN_RE.test(String(text || ''));
+}
+
 function isPluralQuantifierSubject(subject) {
   const lower = subject.trim().toLowerCase();
   const words = lower.split(/\s+/);
   if (/^(?:each|every|one|either|neither)\b/.test(words[0])) return false;
   if (/^(?:both|these|those|all|none)$/.test(words[0])) return true;
+  // CR-R7-002: a trailing "s" on a relative-clause verb (e.g. "who signs")
+  // is not a plural subject; relative subjects never rebuild the predicate.
+  if (hasRelativeClauseToken(lower)) return false;
   if (words.length > 1) {
     const last = words[words.length - 1];
     return /s$/.test(last) && !/(?:ss|us)$/.test(last);
@@ -445,8 +454,10 @@ function ensureEarsSubject(sentence) {
     return `The system shall ${after}`;
   }
   if (EXISTENTIAL_SUBJECT_RE.test(subject)) {
-    const relative = subject.match(/^there\s+(?:(?:is|are|was|were)\s+)?(?:not\s+)?(.+?)\s+(?:that|which|who|whom|whose)\b/i);
-    if (relative) {
+    // CR-R7-001: any existential relative (that/which/who/whom/whose/where/
+    // when/while) or coordinated clause before the modal keeps the whole
+    // clause; the have-form below applies only to bare "there be <noun>".
+    if (hasRelativeClauseToken(subject) || /\b(?:and|or)\b/i.test(subject)) {
       return `The system shall ensure ${lowercaseFirst(`${subject} shall ${after}`)}`;
     }
     const existential = after.match(/^(not\s+)?be\b\s*([\s\S]*)$/i);
@@ -466,6 +477,9 @@ function ensureEarsSubject(sentence) {
     return `The system shall ensure ${lowercaseFirst(after)}`;
   }
   if (QUANTIFIER_SUBJECT_RE.test(subject)) {
+    if (hasRelativeClauseToken(subject)) {
+      return `The system shall ensure ${lowercaseFirst(`${subject} shall ${after}`)}`;
+    }
     const plural = isPluralQuantifierSubject(subject);
     const predicate = predicateForEnsuredSubject(after, plural);
     const ensured = `The system shall ensure ${lowercaseFirst(subject)}`;
@@ -511,7 +525,9 @@ function ensureModalLessCriterion(clauseText) {
       if (negated) return `The system shall not have ${negated[1].trim()}`;
       // CR-R6-004: only negative absence assertions use the have-form;
       // descriptive existentials keep their full clause via ensure-form.
-      if (/^no\b/i.test(body)) return `The system shall have ${body}`;
+      // CR-R7-001: an existential with a relative clause keeps the whole
+      // clause under ensure-form instead of the bare have-form.
+      if (/^no\b/i.test(body) && !hasRelativeClauseToken(clause)) return `The system shall have ${body}`;
       return `The system shall ensure ${lowercaseFirst(clause)}`;
     }
     return `The system shall ensure ${lowercaseFirst(clause)}`;
@@ -573,16 +589,46 @@ function toEarsCriterion(text) {
   const countRequirementModals = (text) => (String(text || '').match(requirementModalRe) || []).length;
   const hasExistentialRelativeModal = (text) => (
     EXISTENTIAL_SUBJECT_RE.test(String(text || '').trim())
-    && /\b(?:that|which|who|whom|whose)\b/i.test(text)
+    && hasRelativeClauseToken(text)
     && countRequirementModals(text) > 0
   );
-  const requiresEnsureVerbatim = (text) => (
-    WH_EVER_SUBJECT_RE.test(String(text || '').trim())
-    || RELATIVE_PRONOUN_SUBJECT_RE.test(String(text || '').trim())
-    || QUANTIFIER_OF_SUBJECT_RE.test(String(text || '').trim())
-    || hasExistentialRelativeModal(text)
-    || countRequirementModals(text) > 1
-  );
+  // #260 gating: direct shall-rewrite (subject substitution, modal
+  // replacement, verb inflection, bare-existential have-form) applies only
+  // to simple canonical shapes (plain nominal/pronoun or simple quantifier
+  // subject + exactly one modal + simple predicate). Every other shape
+  // keeps the whole clause verbatim under ensure-form, preserving the
+  // subject NP, negation, every modal, and relative clauses.
+  const subjectBeforeModal = (text) => {
+    const source = String(text || '');
+    const modal = source.match(/\b(?:cannot|can't|can|may|must|shall|should|will|needs?\s+to|has\s+to|have\s+to)\b/i);
+    return modal ? source.slice(0, modal.index) : source;
+  };
+  const hasSubjectRelativeClause = (text) => {
+    const subject = subjectBeforeModal(text).trim();
+    if (!subject || subject.split(/\s+/).length === 1) return false;
+    return hasRelativeClauseToken(subject);
+  };
+  const hasClauseCoordination = (text) => {
+    const source = String(text || '');
+    if (/\b(?:and|or)\b/i.test(subjectBeforeModal(source))) return true;
+    if (/\b(?:and|or)\s+(?:it|they|he|she|we|you|this|that)\b/i.test(source)) return true;
+    const trimmed = source.trim();
+    if ((EXISTENTIAL_SUBJECT_RE.test(trimmed) || QUANTIFIER_SUBJECT_RE.test(trimmed))
+      && /\b(?:and|or)\b/i.test(source)) return true;
+    return false;
+  };
+  const requiresEnsureVerbatim = (text) => {
+    const trimmed = String(text || '').trim();
+    return WH_EVER_SUBJECT_RE.test(trimmed)
+      || RELATIVE_PRONOUN_SUBJECT_RE.test(trimmed)
+      || QUANTIFIER_OF_SUBJECT_RE.test(trimmed)
+      || hasExistentialRelativeModal(text)
+      || (EXISTENTIAL_SUBJECT_RE.test(trimmed) && hasRelativeClauseToken(trimmed))
+      || (QUANTIFIER_SUBJECT_RE.test(trimmed) && hasRelativeClauseToken(trimmed))
+      || hasSubjectRelativeClause(text)
+      || hasClauseCoordination(text)
+      || countRequirementModals(text) > 1;
+  };
   const condMatch = bare.match(/^(when|while|where|if)\s+(.+?)(?:,\s*then\s+|\s+then\s+|,\s*)(.+)$/i);
   if (condMatch) {
     const lead = condMatch[1].toLowerCase();
@@ -674,6 +720,176 @@ function stripAuthoringDirective(text) {
   return clause;
 }
 
+// CR-001: a no-modal authoring directive that names substantive action content
+// ("create a spec for adding a login rate limit", "create a spec to add ...")
+// still describes a requested behavior. Derive one criterion from that action
+// content; pure title-only noun phrases ("for the export button") stay refused
+// closed with no derived criterion.
+const GERUND_BASE_OVERRIDES = {
+  adding: 'add',
+  allowing: 'allow',
+  applying: 'apply',
+  authenticating: 'authenticate',
+  authorizing: 'authorize',
+  beginning: 'begin',
+  blocking: 'block',
+  building: 'build',
+  caching: 'cache',
+  calling: 'call',
+  cancelling: 'cancel',
+  changing: 'change',
+  checking: 'check',
+  closing: 'close',
+  committing: 'commit',
+  computing: 'compute',
+  configuring: 'configure',
+  controlling: 'control',
+  copying: 'copy',
+  counting: 'count',
+  creating: 'create',
+  cutting: 'cut',
+  deleting: 'delete',
+  disabling: 'disable',
+  documenting: 'document',
+  downloading: 'download',
+  dropping: 'drop',
+  enabling: 'enable',
+  encrypting: 'encrypt',
+  ensuring: 'ensure',
+  excluding: 'exclude',
+  exposing: 'expose',
+  exporting: 'export',
+  filtering: 'filter',
+  finishing: 'finish',
+  fitting: 'fit',
+  formatting: 'format',
+  generating: 'generate',
+  getting: 'get',
+  grouping: 'group',
+  handling: 'handle',
+  hiding: 'hide',
+  including: 'include',
+  importing: 'import',
+  indexing: 'index',
+  joining: 'join',
+  labeling: 'label',
+  limiting: 'limit',
+  loading: 'load',
+  locking: 'lock',
+  logging: 'log',
+  making: 'make',
+  managing: 'manage',
+  mapping: 'map',
+  measuring: 'measure',
+  modeling: 'model',
+  moving: 'move',
+  normalizing: 'normalize',
+  notifying: 'notify',
+  omitting: 'omit',
+  opening: 'open',
+  parsing: 'parse',
+  permitting: 'permit',
+  persisting: 'persist',
+  placing: 'place',
+  planning: 'plan',
+  preferring: 'prefer',
+  printing: 'print',
+  processing: 'process',
+  protecting: 'protect',
+  providing: 'provide',
+  pulling: 'pull',
+  putting: 'put',
+  queueing: 'queue',
+  reading: 'read',
+  receiving: 'receive',
+  recording: 'record',
+  redirecting: 'redirect',
+  referring: 'refer',
+  refreshing: 'refresh',
+  rejecting: 'reject',
+  removing: 'remove',
+  renaming: 'rename',
+  rendering: 'render',
+  requesting: 'request',
+  requiring: 'require',
+  resetting: 'reset',
+  returning: 'return',
+  retrying: 'retry',
+  running: 'run',
+  saving: 'save',
+  scanning: 'scan',
+  scheduling: 'schedule',
+  securing: 'secure',
+  sending: 'send',
+  serving: 'serve',
+  setting: 'set',
+  showing: 'show',
+  signing: 'sign',
+  skipping: 'skip',
+  sorting: 'sort',
+  splitting: 'split',
+  starting: 'start',
+  stopping: 'stop',
+  storing: 'store',
+  submitting: 'submit',
+  supporting: 'support',
+  syncing: 'sync',
+  testing: 'test',
+  tracking: 'track',
+  trimming: 'trim',
+  unlocking: 'unlock',
+  updating: 'update',
+  uploading: 'upload',
+  using: 'use',
+  validating: 'validate',
+  verifying: 'verify',
+  writing: 'write',
+  wrapping: 'wrap'
+};
+
+function gerundToBaseVerb(word) {
+  const lower = String(word || '').toLowerCase();
+  if (GERUND_BASE_OVERRIDES[lower]) return GERUND_BASE_OVERRIDES[lower];
+  if (!/^[a-z]+ing$/.test(lower) || lower.length <= 4) return null;
+  const stem = lower.slice(0, -3);
+  if (!stem) return null;
+  return stem;
+}
+
+const AUTHORING_INTENT_TAIL_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b[^:;\n]*?\b(?:spec|specification|issue)\b\s*(.*)$/i;
+const INTENT_TO_STOPWORD_RE = /^(?:the|a|an|this|that|these|those|my|our|your|its|their|some|any|no|all|each|every|for|of|in|on|at|with|from|by|to|is|are|was|were|be|been|being)$/i;
+
+function deriveIntentActionPhrase(prompt) {
+  for (const rawLine of String(prompt || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const match = line.match(AUTHORING_INTENT_TAIL_RE);
+    if (!match) continue;
+    const tail = String(match[1] || '').trim().replace(/[.!?]+$/, '').trim();
+    if (!tail) continue;
+    const forMatch = tail.match(/^for\s+([\s\S]+)$/i);
+    if (forMatch) {
+      const phrase = forMatch[1].trim().replace(/[.!?]+$/, '').trim();
+      const words = phrase.split(/\s+/).filter(Boolean);
+      if (words.length === 0) continue;
+      const base = gerundToBaseVerb(words[0]);
+      if (!base) continue;
+      const rest = words.slice(1).join(' ');
+      return rest ? `${base} ${rest}` : base;
+    }
+    const toMatch = tail.match(/^to\s+([\s\S]+)$/i);
+    if (toMatch) {
+      const phrase = toMatch[1].trim().replace(/[.!?]+$/, '').trim();
+      const words = phrase.split(/\s+/).filter(Boolean);
+      if (words.length < 2) continue;
+      const first = words[0].replace(/[^A-Za-z'-]/g, '');
+      if (!first || INTENT_TO_STOPWORD_RE.test(first)) continue;
+      return `${lowercaseFirst(phrase)}`;
+    }
+  }
+  return null;
+}
+
 // Complete structured content derived from the actual user authoring prompt.
 // The shared builder in spec_creator.cjs renders and authoring-validates the
 // issue body from this input; the router never renders a body itself. Prompt
@@ -688,6 +904,10 @@ function remoteIssueInputFromPrompt(prompt, title) {
   const substantiveClauses = criteriaClauses
     .map((clause) => ({ ...clause, text: stripAuthoringDirective(clause.text) }))
     .filter((clause) => clause.text && !isAuthoringDirectiveOnly(clause.text));
+  if (substantiveClauses.length === 0) {
+    const derivedAction = deriveIntentActionPhrase(requestText);
+    if (derivedAction) substantiveClauses.push({ text: derivedAction, explicit: false });
+  }
   const acceptanceCriteria = [...new Set(
     substantiveClauses.map((clause) => toEarsCriterion(clause.text)).filter(Boolean)
   )];
@@ -725,7 +945,7 @@ function remoteIssueInputFromPrompt(prompt, title) {
     validationCommands: ['`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`'],
     files: mentionedFiles.length > 0
       ? mentionedFiles
-      : [`Files and symbols for "${anchor}" are confirmed during refine authoring (validate with skills/sdw-spec/scripts/validate_spec.cjs).`],
+      : ['No files named in the originating request.'],
   };
 }
 
@@ -847,7 +1067,16 @@ function applyActiveScmAuthoringDefault(route, prompt, options, root) {
     };
   } catch (err) {
     const reason = `SCM issue creation failed for provider "${provider}": ${(err && err.message) || err}`;
-    return { ...route, notice: `${reason}; falling back to local sdw-spec.`, scmFallbackReason: reason };
+    // CR-002: a provider create failure is not an AC7 fallback case. Surface
+    // the error and write nothing local; only disabled/unsupported/missing-CLI/
+    // unauthenticated SCM routes fall back to local sdw-spec.
+    return {
+      ...route,
+      hasError: true,
+      error: reason,
+      notice: `${reason}; no local specification written.`,
+      scmFallbackReason: reason
+    };
   }
 }
 
