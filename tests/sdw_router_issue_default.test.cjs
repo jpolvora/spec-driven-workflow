@@ -1,0 +1,324 @@
+'use strict';
+
+// 00172 AC5 (Test Authoring: Workflows & Integration).
+// While an sdw-run or sdw-batch is active and SCM is configured and
+// authenticated, a spec/issue authoring request must create only the remote SCM
+// issue, leave git status and the current branch byte-identical, and report the
+// issue URL. TDD RED: sdw_router.cjs has no active-work detection and no SCM
+// routing default yet, so the remote-route assertions below fail until the
+// implementation lands. The inactive/completed regression case stays green.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const sdwRouter = require('../skills/sdw-router/scripts/sdw_router.cjs');
+
+const FAKE_ISSUE_URL = 'https://github.com/org/repo/issues/4242';
+const PROMPT = 'create a spec for user notifications';
+
+// ---------------------------------------------------------------------------
+// Fixtures
+// ---------------------------------------------------------------------------
+
+function git(root, args) {
+  return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+function gitSnapshot(root) {
+  return {
+    status: git(root, ['status', '--porcelain']),
+    branch: git(root, ['branch', '--show-current'])
+  };
+}
+
+function installSkillDescriptor() {
+  const skillRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-router-skill-'));
+  const skillDir = path.join(skillRoot, 'skills', 'sdw-spec');
+  fs.mkdirSync(skillDir, { recursive: true });
+  const skillMdPath = path.join(skillDir, 'SKILL.md');
+  fs.writeFileSync(skillMdPath, '---\nname: sdw-spec\n---\n# sdw-spec\n', 'utf8');
+  return {
+    root: skillRoot,
+    skills: [{
+      name: 'sdw-spec',
+      path: skillDir,
+      skillMdPath,
+      hasSkillMd: true,
+      readable: true,
+      locationType: 'canonical',
+      invocationNames: ['sdw-spec'],
+      version: '0.0.0'
+    }]
+  };
+}
+
+function writeRunState(stateDir, name, status) {
+  const file = path.join(stateDir, name);
+  fs.writeFileSync(file, JSON.stringify({
+    runId: name.replace(/\.state\.json$/, ''),
+    specSlug: '00172-active-fixture',
+    status,
+    createdAt: '2026-12-15T00:00:00.000Z'
+  }, null, 2), 'utf8');
+}
+
+function writeBatchManifest(stateDir, name, status, itemStatuses) {
+  fs.writeFileSync(path.join(stateDir, name), JSON.stringify({
+    batchId: name.replace(/\.json$/, ''),
+    status,
+    createdAt: '2026-12-15T00:00:00.000Z',
+    items: itemStatuses.map((s, i) => ({ slug: `fixture-${i}`, status: s }))
+  }, null, 2), 'utf8');
+}
+
+function setupWorkspace({ active = true } = {}) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-router-issue-'));
+  git(tmpDir, ['init']);
+  git(tmpDir, ['config', 'user.name', 'SDW Test']);
+  git(tmpDir, ['config', 'user.email', 'tester@example.com']);
+
+  const sdwDir = path.join(tmpDir, '.sdw');
+  const specsDir = path.join(sdwDir, 'specs');
+  const stateDir = path.join(sdwDir, 'state');
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(sdwDir, 'config.json'), JSON.stringify({
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state',
+    scmProvider: 'github'
+  }, null, 2), 'utf8');
+  fs.writeFileSync(path.join(specsDir, 'index.specs.md'), '# Spec Index\n\n| ID | Title |\n|---|---|\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'README.md'), '# Test project\n', 'utf8');
+  if (active) {
+    writeRunState(stateDir, 'run-00172-active.state.json', 'in_progress');
+  }
+
+  git(tmpDir, ['add', '-A']);
+  git(tmpDir, ['commit', '-m', 'baseline']);
+  return { tmpDir, sdwDir, specsDir, stateDir, descriptor: installSkillDescriptor() };
+}
+
+function cleanupWorkspace(ws) {
+  fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+  fs.rmSync(ws.descriptor.root, { recursive: true, force: true });
+}
+
+// A fake gh CLI makes the capability probe (command -v gh / gh auth status)
+// report installed+authenticated and makes `gh issue create` return a URL,
+// without touching a real provider or network.
+function installFakeGh(url) {
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fake-gh-'));
+  const logPath = path.join(binDir, 'invocations.log');
+  const script = [
+    '#!/bin/sh',
+    `printf '%s\\n' "$*" >> '${logPath}'`,
+    'if [ "$1" = "auth" ] && [ "$2" = "status" ]; then exit 0; fi',
+    `if [ "$1" = "issue" ] && [ "$2" = "create" ]; then printf '%s\\n' '${url}'; exit 0; fi`,
+    'exit 0',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(binDir, 'gh'), script, { mode: 0o755 });
+  return { binDir, logPath };
+}
+
+function withFakeGh(url, fn) {
+  const { binDir, logPath } = installFakeGh(url);
+  const originalPath = process.env.PATH;
+  process.env.PATH = `${binDir}${path.delimiter}${originalPath || ''}`;
+  try {
+    return fn({ logPath });
+  } finally {
+    if (originalPath === undefined) delete process.env.PATH;
+    else process.env.PATH = originalPath;
+    fs.rmSync(binDir, { recursive: true, force: true });
+  }
+}
+
+function callRoute(ws, prompt) {
+  const logs = [];
+  const originalLog = console.log;
+  console.log = (...args) => { logs.push(args.map(String).join(' ')); };
+  let route;
+  try {
+    route = sdwRouter.routePrompt(prompt, { root: ws.tmpDir, skills: ws.descriptor.skills });
+  } finally {
+    console.log = originalLog;
+  }
+  return { route, blob: `${JSON.stringify(route)}\n${logs.join('\n')}` };
+}
+
+function loadActiveHelper() {
+  const candidates = ['isRunOrBatchActive', 'isRunActive', 'detectActiveRunOrBatch'];
+  for (const name of candidates) {
+    if (typeof sdwRouter[name] === 'function') return sdwRouter[name];
+  }
+  throw new Error(
+    '00172 AC5: sdw_router.cjs must export isRunOrBatchActive(config) to detect an active run or batch.'
+  );
+}
+
+function activeFlag(value) {
+  if (typeof value === 'boolean') return value;
+  if (value && typeof value === 'object') {
+    if (typeof value.active === 'boolean') return value.active;
+    if (typeof value.isActive === 'boolean') return value.isActive;
+  }
+  return Boolean(value);
+}
+
+function isRemoteIssueRoute(route) {
+  if (!route) return false;
+  const opts = route.options || {};
+  const explicit = [opts.target, opts.subcommand, opts.mode, opts.destination, route.target, route.destination];
+  if (explicit.some(v => /^(scm|remote|issue|scm-issue|github-issue|ado-work-item)$/i.test(String(v || '')))) {
+    return true;
+  }
+  const blob = JSON.stringify(route);
+  return /["'](?:scm|remote)[-_ ]?issue["']/i.test(blob)
+    || /["']subcommand["']\s*:\s*["']issue["']/i.test(blob)
+    || /["']target["']\s*:\s*["']scm["']/i.test(blob);
+}
+
+function snapshotDir(dir) {
+  const out = {};
+  if (!fs.existsSync(dir)) return out;
+  for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    out[name] = fs.statSync(full).isFile() ? fs.readFileSync(full, 'utf8') : '<dir>';
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// AC5: active run/batch detection (spec step 3)
+// ---------------------------------------------------------------------------
+
+test('00172 AC5: active run/batch detection is read-only across repeated attempts and legacy records', () => {
+  const isActive = loadActiveHelper();
+  const ws = setupWorkspace({ active: false });
+  const cfg = {
+    ...JSON.parse(fs.readFileSync(path.join(ws.sdwDir, 'config.json'), 'utf8')),
+    root: ws.tmpDir,
+    projectRoot: ws.tmpDir,
+    stateDir: ws.stateDir
+  };
+
+  const check = (expected, label) => {
+    const before = snapshotDir(ws.stateDir);
+    const got = activeFlag(isActive(cfg));
+    assert.deepStrictEqual(snapshotDir(ws.stateDir), before, 'detection must not mutate state files');
+    assert.strictEqual(got, expected, label);
+  };
+
+  try {
+    // Missing state directory reads inactive.
+    fs.rmSync(ws.stateDir, { recursive: true, force: true });
+    check(false, 'a missing state directory reads inactive');
+    fs.mkdirSync(ws.stateDir, { recursive: true });
+
+    // Empty state directory reads inactive.
+    check(false, 'an empty state directory reads inactive');
+
+    // Legacy run record with no new marker fields still drives activity from status.
+    writeRunState(ws.stateDir, 'run-legacy.state.json', 'in_progress');
+    check(true, 'a legacy in-progress run reads active');
+
+    // Repeated attempt with a distinct non-terminal status stays active.
+    writeRunState(ws.stateDir, 'run-legacy.state.json', 'awaiting_approval');
+    check(true, 'a second non-terminal status still reads active');
+
+    // Failure after completion: the same run flips terminal on a later attempt.
+    writeRunState(ws.stateDir, 'run-legacy.state.json', 'completed');
+    check(false, 'a completed run reads inactive on the next attempt');
+
+    fs.rmSync(path.join(ws.stateDir, 'run-legacy.state.json'), { force: true });
+    writeRunState(ws.stateDir, 'run-failed.state.json', 'failed');
+    check(false, 'a failed run reads inactive');
+
+    fs.rmSync(path.join(ws.stateDir, 'run-failed.state.json'), { force: true });
+    fs.writeFileSync(path.join(ws.stateDir, 'run-corrupt.state.json'), '{not json', 'utf8');
+    check(false, 'an unreadable run state reads inactive, not a crash');
+
+    fs.rmSync(path.join(ws.stateDir, 'run-corrupt.state.json'), { force: true });
+    writeBatchManifest(ws.stateDir, 'batch-paused.json', 'paused', ['in_progress']);
+    check(true, 'a paused batch with an in-flight item reads active');
+
+    fs.rmSync(path.join(ws.stateDir, 'batch-paused.json'), { force: true });
+    writeBatchManifest(ws.stateDir, 'batch-done.json', 'completed', []);
+    check(false, 'a completed batch reads inactive');
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC5: active + configured + authenticated routing (spec steps 2 and 4)
+// ---------------------------------------------------------------------------
+
+test('00172 AC5: active run + configured + authenticated SCM routes authoring to the remote issue and leaves git byte-identical', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const before = gitSnapshot(ws.tmpDir);
+      const registryBefore = fs.readFileSync(path.join(ws.specsDir, 'index.specs.md'), 'utf8');
+      const specsBefore = fs.readdirSync(ws.specsDir).sort();
+
+      const { route, blob } = callRoute(ws, PROMPT);
+
+      assert.strictEqual(route && route.matched, true, 'an authoring prompt must still match the router');
+      assert.ok(!route.hasError, `routing must not error: ${JSON.stringify(route)}`);
+      assert.ok(
+        isRemoteIssueRoute(route),
+        `active + configured + authenticated work must route to the SCM issue path: ${JSON.stringify(route)}`
+      );
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the created issue URL must be reported: ${blob}`);
+
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.match(invocations, /issue create/, 'the remote issue must actually be created through the provider CLI');
+
+      assert.deepStrictEqual(gitSnapshot(ws.tmpDir), before, 'git status and branch must stay byte-identical');
+      assert.strictEqual(
+        fs.readFileSync(path.join(ws.specsDir, 'index.specs.md'), 'utf8'),
+        registryBefore,
+        'the registry must stay byte-identical'
+      );
+      assert.deepStrictEqual(fs.readdirSync(ws.specsDir).sort(), specsBefore, 'no local spec may be written');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+test('00172 AC5: a paused batch with an in-flight item routes authoring to the remote issue', () => {
+  const ws = setupWorkspace({ active: false });
+  writeBatchManifest(ws.stateDir, 'batch-active.json', 'paused', ['in_progress']);
+  try {
+    withFakeGh(FAKE_ISSUE_URL, () => {
+      const { route, blob } = callRoute(ws, 'author a spec for csv export');
+      assert.strictEqual(route && route.matched, true);
+      assert.ok(isRemoteIssueRoute(route), `an active batch must route to the SCM issue path: ${JSON.stringify(route)}`);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+test('00172 AC5: a terminal run on the next router turn routes authoring back to the local spec path', () => {
+  const ws = setupWorkspace({ active: false });
+  writeRunState(ws.stateDir, 'run-done.state.json', 'completed');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, () => {
+      const { route } = callRoute(ws, 'create a spec for local fallback');
+      assert.strictEqual(route && route.matched, true);
+      assert.ok(!isRemoteIssueRoute(route), 'completed work must not route authoring to the remote issue');
+      assert.strictEqual(route.targetSkill, 'sdw-spec', 'inactive authoring stays on the local sdw-spec path');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});

@@ -12,6 +12,8 @@ const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const { resolveScmProvider, checkScmCapability, createScmProvider } = require('../skills/sdw-spec/scripts/scm_provider_contract.cjs');
 const { importRemoteSpec } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+// 00172 AC4: the base contract that providers must extend with createWorkItem.
+const { ScmProvider } = require('../skills/sdw-spec/scripts/providers/base.cjs');
 
 // Spec 027: wire the deterministic judge stub for unattended runs past Step 4.
 require('./fixtures/judge_env.cjs').installJudgeEnv();
@@ -1004,4 +1006,125 @@ test('sdw-scm-provider - 00125 AC1/AC3: GitHub and AzureDevOps render the resolv
     );
     assert.ok(!ado.comment.includes('LLM model: sdw-ship-pr'), 'the skill name must never be posted as a model value');
   }
+});
+
+// ---------------------------------------------------------------------------
+// 00172 AC4: ScmProvider create contract.
+// The base contract declares createWorkItem; GitHub and Azure DevOps implement
+// it with their documented CLI argv and return a normalized {id,title,url,state}
+// item. Unsupported providers are refused with a named reason.
+// TDD RED: neither the base contract nor either provider implements create yet.
+// ---------------------------------------------------------------------------
+
+const ISSUE2424_URL = 'https://github.com/org/repo/issues/2424';
+const ADO7788_URL = 'https://dev.azure.com/myorg/myproj/_workitems/edit/7788';
+const AC4_BODY = `## Part 1 — For humans
+
+Goal: prove the provider create contract.
+Why: authoring during a run must reach the remote issue surface.
+User-visible change: createWorkItem returns a normalized item.
+
+## Part 2 — For the implementing agent
+
+### Acceptance Criteria
+
+- AC1: The provider shall return a normalized id and url.
+`;
+
+test('sdw-scm-provider - 00172 AC4: ScmProvider base declares createWorkItem with a named not-implemented error', async () => {
+  assert.strictEqual(
+    typeof ScmProvider.prototype.createWorkItem,
+    'function',
+    '00172 AC4: ScmProvider base contract must declare createWorkItem(options).'
+  );
+  const base = new ScmProvider();
+  await assert.rejects(
+    () => base.createWorkItem({ title: 'Base refusal', body: AC4_BODY }),
+    /createWorkItem must be implemented by provider/,
+    'the base createWorkItem must fail closed with a named reason'
+  );
+});
+
+test('sdw-scm-provider - 00172 AC4: GitHub createWorkItem uses gh issue create argv and returns normalized id/url', async () => {
+  const commands = [];
+  const provider = createScmProvider('github', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      return `${ISSUE2424_URL}\n`;
+    }
+  });
+  assert.strictEqual(
+    typeof provider.createWorkItem,
+    'function',
+    '00172 AC4: GitHubProvider must implement createWorkItem(options).'
+  );
+
+  const item = await provider.createWorkItem({ title: 'Add OAuth login', body: AC4_BODY, label: 'security' });
+
+  const createCmd = commands.find(c => c.includes('gh issue create'));
+  assert.ok(createCmd, `00172 AC4: must invoke gh issue create, got: ${JSON.stringify(commands)}`);
+  assert.match(createCmd, /^gh issue create\b/, 'create argv starts with gh issue create');
+  assert.match(createCmd, /--title/, 'create argv carries --title');
+  assert.ok(createCmd.includes('Add OAuth login'), 'create argv carries the title value');
+  assert.match(createCmd, /--body-file/, 'create argv carries --body-file for the two-layer body');
+  assert.match(createCmd, /--label/, 'create argv carries --label when a label is supplied');
+  assert.ok(createCmd.includes('security'), 'create argv carries the label value');
+
+  assert.strictEqual(item.id, '2424', 'normalized id is the numeric issue id parsed from the URL');
+  assert.strictEqual(item.url, ISSUE2424_URL, 'normalized url is the URL returned by gh');
+  assert.strictEqual(item.title, 'Add OAuth login', 'normalized title is preserved');
+  assert.strictEqual(item.state, 'open', 'normalized state defaults to open');
+});
+
+test('sdw-scm-provider - 00172 AC4: Azure DevOps createWorkItem uses az work-item create argv and returns normalized id/url', async () => {
+  const commands = [];
+  const provider = createScmProvider('ado', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      return JSON.stringify({
+        id: 7788,
+        fields: { 'System.Title': 'Fix login timeout', 'System.State': 'Active' },
+        _links: { html: { href: ADO7788_URL } }
+      });
+    }
+  });
+  assert.strictEqual(
+    typeof provider.createWorkItem,
+    'function',
+    '00172 AC4: AzureDevOpsProvider must implement createWorkItem(options).'
+  );
+
+  const item = await provider.createWorkItem({ title: 'Fix login timeout', body: AC4_BODY, type: 'Task' });
+
+  const createCmd = commands.find(c => c.includes('az boards work-item create'));
+  assert.ok(createCmd, `00172 AC4: must invoke az boards work-item create, got: ${JSON.stringify(commands)}`);
+  assert.match(createCmd, /az boards work-item create/, 'create argv starts with az boards work-item create');
+  assert.match(createCmd, /--type/, 'create argv carries --type');
+  assert.match(createCmd, /--title/, 'create argv carries --title');
+  assert.match(createCmd, /--description/, 'create argv carries --description for the two-layer body');
+
+  assert.strictEqual(item.id, '7788', 'normalized id is the work item id');
+  assert.strictEqual(item.url, ADO7788_URL, 'normalized url is the web link returned by az');
+  assert.strictEqual(item.title, 'Fix login timeout', 'normalized title is preserved');
+  assert.strictEqual(item.state, 'active', 'normalized state is lowercased from System.State');
+});
+
+test('sdw-scm-provider - 00172 AC4: none and unsupported providers are refused with a named reason', () => {
+  let noneError = null;
+  try {
+    createScmProvider('none', { executor: () => { throw new Error('must not reach a CLI'); } });
+  } catch (err) {
+    noneError = err;
+  }
+  assert.ok(noneError, '00172 AC4: createScmProvider must refuse the none provider');
+  assert.match(noneError.message, /none/, 'the refusal must name the provider "none"');
+
+  let unknownError = null;
+  try {
+    createScmProvider('gitlab', { executor: () => { throw new Error('must not reach a CLI'); } });
+  } catch (err) {
+    unknownError = err;
+  }
+  assert.ok(unknownError, '00172 AC4: createScmProvider must refuse an unsupported provider');
+  assert.match(unknownError.message, /gitlab/, 'the refusal must name the unsupported provider');
 });
