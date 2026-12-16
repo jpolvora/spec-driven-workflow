@@ -378,7 +378,8 @@ function finishSentence(text) {
 
 const PRONOUN_SUBJECT_RE = /^(?:it|this|that|they|he|she|we|you|also|then|and)\b/i;
 const SUBJECT_LED_PRONOUN_RE = /^(?:i|you|he|she|it|we|they|this|that)\b/i;
-const RELATIVE_PRONOUN_SUBJECT_RE = /^(?:who|whom|whose|which|what)\b/i;
+const RELATIVE_PRONOUN_SUBJECT_RE = /^(?:who|whom|whose|which|what)(?:ever)?\b/i;
+const WH_EVER_SUBJECT_RE = /^(?:whoever|whomever|whosever|whichever|whatever|whenever|wherever)\b/i;
 const EXISTENTIAL_SUBJECT_RE = /^there\b/i;
 const QUANTIFIER_SUBJECT_RE = /^(?:both|nothing|everything|something|someone|somebody|anyone|everyone|anybody|nobody|all|some|none|each|either|neither|every|any|no|these|those|one)\b/i;
 const QUANTIFIER_OF_SUBJECT_RE = /^(?:each|every|one|either|neither|both|none|any|all|some|most|many|few)(?:\s+one)?\s+of\b/i;
@@ -434,6 +435,9 @@ function ensureEarsSubject(sentence) {
   }
   const subject = before.replace(/^(?:a|an)\s+/i, '').trim();
   if (!subject) return `The system shall ${after}`;
+  if (WH_EVER_SUBJECT_RE.test(subject)) {
+    return `The system shall ensure ${lowercaseFirst(`${subject} shall ${after}`)}`;
+  }
   if (RELATIVE_PRONOUN_SUBJECT_RE.test(subject)) {
     return `The system shall define ${lowercaseFirst(`${subject} shall ${after}`)}`;
   }
@@ -441,13 +445,9 @@ function ensureEarsSubject(sentence) {
     return `The system shall ${after}`;
   }
   if (EXISTENTIAL_SUBJECT_RE.test(subject)) {
-    const relative = subject.match(/^there\s+(?:(?:is|are|was|were)\s+)?(?:not\s+)?(.+?)\s+(?:that|which)$/i);
+    const relative = subject.match(/^there\s+(?:(?:is|are|was|were)\s+)?(?:not\s+)?(.+?)\s+(?:that|which|who|whom|whose)\b/i);
     if (relative) {
-      const nounPhrase = relative[1].trim();
-      const plural = isPluralQuantifierSubject(nounPhrase);
-      const predicate = predicateForEnsuredSubject(after, plural);
-      const ensured = `The system shall ensure ${lowercaseFirst(nounPhrase)}`;
-      return predicate ? `${ensured} ${predicate}` : ensured;
+      return `The system shall ensure ${lowercaseFirst(`${subject} shall ${after}`)}`;
     }
     const existential = after.match(/^(not\s+)?be\b\s*([\s\S]*)$/i);
     if (existential) {
@@ -573,26 +573,29 @@ function toEarsCriterion(text) {
   const countRequirementModals = (text) => (String(text || '').match(requirementModalRe) || []).length;
   const hasExistentialRelativeModal = (text) => (
     EXISTENTIAL_SUBJECT_RE.test(String(text || '').trim())
-    && /\b(?:that|which)\b/i.test(text)
+    && /\b(?:that|which|who|whom|whose)\b/i.test(text)
     && countRequirementModals(text) > 0
   );
   const requiresEnsureVerbatim = (text) => (
-    RELATIVE_PRONOUN_SUBJECT_RE.test(String(text || '').trim())
+    WH_EVER_SUBJECT_RE.test(String(text || '').trim())
+    || RELATIVE_PRONOUN_SUBJECT_RE.test(String(text || '').trim())
     || QUANTIFIER_OF_SUBJECT_RE.test(String(text || '').trim())
     || hasExistentialRelativeModal(text)
     || countRequirementModals(text) > 1
   );
-  const condMatch = bare.match(/^(when|while|where|if)\s+(.+?),\s*(.+)$/i);
+  const condMatch = bare.match(/^(when|while|where|if)\s+(.+?)(?:,\s*then\s+|\s+then\s+|,\s*)(.+)$/i);
   if (condMatch) {
     const lead = condMatch[1].toLowerCase();
     const trigger = condMatch[2].trim();
     let response = condMatch[3].trim();
-    if (RELATIVE_PRONOUN_SUBJECT_RE.test(response)) {
+    if (WH_EVER_SUBJECT_RE.test(response)) {
+      response = `the system shall ensure ${lowercaseFirst(response)}`;
+    } else if (RELATIVE_PRONOUN_SUBJECT_RE.test(response)) {
       response = `the system shall define ${lowercaseFirst(response)}`;
     } else if (requiresEnsureVerbatim(response)) {
       response = `the system shall ensure ${lowercaseFirst(response)}`;
     } else if (modalRe.test(response)) {
-      response = ensureEarsSubject(response.replace(modalRe, (m) => (/not/i.test(m) ? 'shall not' : 'shall')));
+      response = lowercaseFirst(ensureEarsSubject(response.replace(modalRe, (m) => (/not/i.test(m) ? 'shall not' : 'shall'))));
     } else {
       response = lowercaseFirst(ensureModalLessCriterion(response));
     }
@@ -600,6 +603,11 @@ function toEarsCriterion(text) {
       ? `If ${trigger}, then ${response}`
       : `${sentenceCase(lead)} ${trigger}, ${response}`;
     return finishSentence(sentence);
+  }
+
+  // CR-R6-002: wh-ever-led clauses keep the whole clause and modal under ensure.
+  if (WH_EVER_SUBJECT_RE.test(bare)) {
+    return finishSentence(`The system shall ensure ${lowercaseFirst(bare)}`);
   }
 
   // CR-R5-004: wh-led subjects publish a nominalized "define" criterion

@@ -837,6 +837,55 @@ test('00172 CR-R6-001..004: bare-noun aux, relative subjects, mixed modals, and 
   }
 });
 
+// CR-R6-001: existential who/whose/whom relatives must keep the whole clause,
+// negation, and requirement modal under the ensure-form.
+test('00172 CR-R6-001: existential wh-relatives preserve clause, negation, and modal', () => {
+  const cases = [
+    ['Create an issue: there are users who must be notified', 'The system shall ensure there are users who must be notified.'],
+    ['Create an issue: there are no users who must be notified', 'The system shall ensure there are no users who must be notified.'],
+    ['Create an issue: there is a user whose account must be locked', 'The system shall ensure there is a user whose account must be locked.'],
+    ['Create an issue: there is someone who must approve', 'The system shall ensure there is someone who must approve.'],
+    ['Create an issue: there are users who shall receive an email', 'The system shall ensure there are users who shall receive an email.'],
+    ['Create an issue: there are no users whom the admin must notify', 'The system shall ensure there are no users whom the admin must notify.'],
+    ['Create an issue: there is a cache that must be cleared', 'The system shall ensure there is a cache that must be cleared.']
+  ];
+  for (const [prompt, expected] of cases) {
+    const input = sdwRouter.remoteIssueInputFromPrompt(prompt, 'Probe');
+    assert.deepStrictEqual(input.acceptanceCriteria, [expected], `unexpected criteria for ${JSON.stringify(prompt)}`);
+  }
+});
+
+// CR-R6-002: wh-ever subjects must use ensure-form with the clause and modal intact.
+test('00172 CR-R6-002: wh-ever subjects keep the whole clause and modal under ensure', () => {
+  const cases = [
+    ['Create an issue: whoever approves must sign the record', 'The system shall ensure whoever approves must sign the record.'],
+    ['Create an issue: whatever it is must be logged', 'The system shall ensure whatever it is must be logged.'],
+    ['Create an issue: whichever option is selected must be logged', 'The system shall ensure whichever option is selected must be logged.'],
+    ['Create an issue: whenever the job fails it must retry', 'The system shall ensure whenever the job fails it must retry.'],
+    ['Create an issue: wherever data is stored it must be encrypted', 'The system shall ensure wherever data is stored it must be encrypted.']
+  ];
+  for (const [prompt, expected] of cases) {
+    const input = sdwRouter.remoteIssueInputFromPrompt(prompt, 'Probe');
+    assert.deepStrictEqual(input.acceptanceCriteria, [expected], `unexpected criteria for ${JSON.stringify(prompt)}`);
+  }
+});
+
+// CR-R6-003: if/then conditionals with or without commas normalize to EARS
+// without a mid-sentence capitalized "The".
+test('00172 CR-R6-003: if/then conditionals normalize to EARS without mid-sentence capitalization', () => {
+  const cases = [
+    ['Create an issue: if there are errors then log them', 'If there are errors, then the system shall log them.'],
+    ['Create an issue: if there are errors, then the system must log them', 'If there are errors, then the system shall log them.'],
+    ['Create an issue: if there are errors, then log them', 'If there are errors, then the system shall log them.'],
+    ['Create an issue: if there are errors, then it must log them', 'If there are errors, then the system shall log them.'],
+    ['Create an issue: when the job fails then notify the admin', 'When the job fails, the system shall notify the admin.']
+  ];
+  for (const [prompt, expected] of cases) {
+    const input = sdwRouter.remoteIssueInputFromPrompt(prompt, 'Probe');
+    assert.deepStrictEqual(input.acceptanceCriteria, [expected], `unexpected criteria for ${JSON.stringify(prompt)}`);
+  }
+});
+
 // CR-R5-001..004: modal-less subject+verb, quantifier-of subjects,
 // existential-relative modality, and wh-subject fragments publish exact
 // content-preserving criteria through the fake SCM provider.
