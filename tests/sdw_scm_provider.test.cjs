@@ -793,8 +793,53 @@ test('sdw-scm-provider - Azure createPullRequest passes description inline inste
     base: 'master'
   });
 
-  assert.ok(createCommand.includes('--description "Line one" "Line two"'), 'Body lines must be passed inline');
+  // #260: the multi-line body is ONE quoted --description token, never one
+  // quoted token per line (extra positionals are rejected by az).
+  assert.ok(createCommand.includes('--description "Line one\nLine two"'), 'Multi-line body must be a single quoted --description token');
+  assert.ok(!createCommand.includes('"Line one" "Line two"'), 'Body lines must not be passed as separate quoted tokens');
+  assert.strictEqual((createCommand.match(/--description/g) || []).length, 1, 'create argv carries exactly one --description flag');
   assert.ok(!createCommand.includes('@'), 'Description must not use the unsupported @file form');
+});
+
+test('sdw-scm-provider - #260 Azure PR create and update pass multi-line body as one --description token', async () => {
+  const commands = [];
+  const provider = createScmProvider('ado', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      if (cmd.includes('az repos pr list')) return JSON.stringify([]);
+      if (cmd.includes('az repos pr create')) {
+        return JSON.stringify({ pullRequestId: 78, url: 'https://dev.azure.com/org/proj/_git/repo/pullrequest/78' });
+      }
+      if (cmd.includes('az repos pr update')) return '';
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+
+  const body = 'Line one\nLine two\nLine three';
+  await provider.createPullRequest({
+    title: 'feat: multiline body',
+    body,
+    head: 'feature/multiline',
+    base: 'master'
+  });
+  await provider.updatePullRequest({
+    prNumber: 78,
+    body,
+    appendBody: false
+  });
+
+  const createCommand = commands.find(c => c.includes('az repos pr create'));
+  const updateCommand = commands.find(c => c.includes('az repos pr update'));
+  assert.ok(createCommand, 'PR create command must be issued');
+  assert.ok(updateCommand, 'PR update command must be issued');
+  for (const [label, command] of [['create', createCommand], ['update', updateCommand]]) {
+    assert.strictEqual((command.match(/--description/g) || []).length, 1, `${label} argv carries exactly one --description flag`);
+    assert.ok(
+      command.includes(`--description "${body}"`),
+      `${label} --description must be one quoted token holding the full multi-line body, got: ${command}`
+    );
+    assert.ok(!command.includes('"Line one" "Line two"'), `${label} body lines must not be separate quoted tokens`);
+  }
 });
 
 test('sdw-scm-provider - GitHub checkPrStatus treats no checks as not passed', async () => {

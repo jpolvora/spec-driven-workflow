@@ -79,12 +79,32 @@ class GitHubProvider extends ScmProvider {
     }
   }
 
+  // CR-001: this provider can run a complete title-scoped, all-states search
+  // server-side, so an empty result proves a title is absent (see
+  // recoverRemoteIssueByTitle in spec_creator.cjs).
+  supportsTitleScopedQuery() {
+    return true;
+  }
+
   async queryWorkItems(query = {}) {
     try {
-      const stateFlag = query.state ? `--state ${String(query.state).replace(/[^a-zA-Z]/g, '')}` : '';
+      const rawTitle = typeof query.title === 'string' ? query.title.trim() : '';
+      const explicitSearch = typeof query.search === 'string' && query.search.trim() ? query.search.trim() : '';
+      const titleScoped = Boolean(rawTitle || explicitSearch || query.titleScoped);
+      const stateMatch = query.state ? String(query.state).toLowerCase().match(/^(open|closed|all)$/) : null;
+      let stateValue = stateMatch ? stateMatch[1] : '';
+      if (titleScoped && !stateValue) stateValue = 'all';
+      const stateFlag = stateValue ? `--state ${stateValue}` : '';
       const limit = query.limit && /^\d+$/.test(String(query.limit)) ? query.limit : 20;
       const limitFlag = `--limit ${limit}`;
-      const cmd = `gh issue list ${stateFlag} ${limitFlag} --json number,title,body,url,state,labels`.trim().replace(/\s+/g, ' ');
+      const quote = (value) => `"${String(value).replace(/(["\\$`])/g, '\\$1')}"`;
+      let searchFlag = '';
+      if (explicitSearch) {
+        searchFlag = `--search ${quote(explicitSearch)}`;
+      } else if (rawTitle) {
+        searchFlag = `--search ${quote(`in:title "${rawTitle}"`)}`;
+      }
+      const cmd = `gh issue list ${searchFlag} ${stateFlag} ${limitFlag} --json number,title,body,url,state,labels`.trim().replace(/\s{2,}/g, ' ');
       const stdout = this.executor(cmd);
       const items = JSON.parse(stdout);
 
