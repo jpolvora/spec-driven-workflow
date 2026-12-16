@@ -412,3 +412,52 @@ test('00172 AC2 multi-attempt: distinct near-miss errors refuse twice, then a va
   });
   assert.equal(calls.length, 1, 'a valid body after two refusals creates exactly one remote issue');
 });
+
+test('00172 AC1 remediation: incomplete structured input is refused before the provider call, naming validation errors', async () => {
+  const createRemoteIssue = loadRemoteCreate();
+  const calls = [];
+  const spy = issueProviderSpy(calls);
+
+  // Structured mode engaged but criteria carry no EARS wording.
+  await assert.rejects(
+    () => createRemoteIssue({
+      title: 'Incomplete structured fixture',
+      provider: 'github',
+      description: 'Structured input whose criteria are not EARS.',
+      steps: [{ text: 'Render the body.', doneWhen: 'validation passes.' }],
+      acceptanceCriteria: ['render the body somehow'],
+      scmProvider: spy,
+    }),
+    (err) => {
+      assert.match(err.message, /ac-ears|area2-acceptance-criteria/, `refusal must name the validation error: ${err.message}`);
+      return true;
+    }
+  );
+  assert.equal(calls.length, 0, 'non-EARS structured input must refuse before createWorkItem runs');
+
+  // Structured mode engaged with no acceptance criteria at all.
+  await assert.rejects(
+    () => createRemoteIssue({
+      title: 'Missing criteria fixture',
+      provider: 'github',
+      description: 'Structured input with steps but no criteria.',
+      steps: [{ text: 'Render the body.', doneWhen: 'validation passes.' }],
+      scmProvider: spy,
+    }),
+    (err) => {
+      assert.match(err.message, /acceptance-criteria/, `refusal must name the missing-criteria validation error: ${err.message}`);
+      return true;
+    }
+  );
+  assert.equal(calls.length, 0, 'missing criteria must refuse before createWorkItem runs');
+
+  // Failure-after-refusal: complete structured input still creates exactly once.
+  await createRemoteIssue({
+    title: 'Complete after refusals',
+    provider: 'github',
+    description: 'Complete structured input after two refusals.',
+    acceptanceCriteria: ['The system shall create the remote issue after prior refusals.'],
+    scmProvider: spy,
+  });
+  assert.equal(calls.length, 1, 'complete structured input after refusals creates exactly once');
+});

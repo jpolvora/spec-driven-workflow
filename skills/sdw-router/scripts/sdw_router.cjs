@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execSync } = require('child_process');
+const { execSync, execFileSync } = require('child_process');
 
 /**
  * Finds the project root by locating .git, .sdw, or package.json, or skills directory.
@@ -258,9 +258,12 @@ function resolveSkillOptions(skillName, lower) {
 
 // Spec 00172 AC4/AC5: while an sdw-run or sdw-batch is active, spec/issue
 // authoring with SCM configured and authenticated creates only the remote
-// issue. This module is builtin-only, so the run/batch scan, capability
-// probe, and gh/az create call are implemented here and mirror the argv in
-// skills/sdw-spec/scripts/providers/{github,ado}.cjs. Detection is read-only:
+// issue. This module is builtin-only, so the run/batch scan and capability
+// probe stay here, but issue creation itself is delegated to the single
+// shared sdw-spec path (`sdw_spec.cjs issue create`, which calls
+// createRemoteIssue() in spec_creator.cjs: scaffold + authoring validator +
+// provider.createWorkItem) through a node subprocess, so no second body
+// format or scaffold exists in the router. Detection is read-only:
 // a missing state directory, an unreadable file, or a terminal record reads
 // as inactive. Run terminal statuses follow findOpenRunsForSpec in sdw-run
 // (completed/failed); batch in-flight statuses follow sdw-batch manifests.
@@ -351,60 +354,109 @@ function checkScmCapabilitySync(providerName) {
   }
 }
 
-function quoteShellArg(value) {
-  return `"${String(value).replace(/(["\\$`])/g, '\\$1')}"`;
+// Complete structured content derived from the authoring request. The
+// shared builder in spec_creator.cjs renders and authoring-validates the
+// issue body from this input; the router never renders a body itself.
+function remoteIssueInputFromPrompt(title) {
+  return {
+    title,
+    description: `Specification requested while an sdw-run or sdw-batch is active: ${title}.`,
+    goal: `Deliver ${title} as described in this specification.`,
+    why: `${title} needs a clear specification that a reviewer can decide on quickly.`,
+    userVisibleChange: 'Authoring during active work creates only the remote SCM issue and reports its URL.',
+    scope: 'The remote issue creation described above and the Area 2 steps below.',
+    outOfScope: 'Auto-importing the created issue into a local specification during the active run.',
+    humanOwnedDecisions: 'Confirm the scope boundaries and any open questions marked for a human decision below.',
+    steps: [
+      {
+        text: `Create the remote SCM issue for ${title} through the shared dual-layer scaffold.`,
+        doneWhen: 'the issue is created remotely and its URL is reported.',
+      },
+      {
+        text: 'Validate the rendered issue body with the existing authoring validator before creation.',
+        doneWhen: '`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` passes on the rendered body.',
+      },
+    ],
+    acceptanceCriteria: [
+      `The system shall create only the remote SCM issue for ${title} while work is active.`,
+      'The system shall keep git status, the current branch, and the specs registry byte-identical during remote creation.',
+      'When a dual-layer issue body is malformed, the system shall refuse creation before the provider call.',
+    ],
+    invariants: [
+      'Producers: createRemoteIssue() in skills/sdw-spec/scripts/spec_creator.cjs produces the remote issue body and item.',
+      'Consumers: sdw-spec import consumes the authored issue body; validate_spec.cjs consumes the same body in authoring mode.',
+      'Ordering keys: acceptance criteria keep their Part 2 checklist order through creation and import.',
+      'Legacy data: legacy single-layer specs and free-form issues keep their current import behavior.',
+      'Multi-attempt and failure-after-success sequences: a refused create leaves no remote item and can be retried.',
+    ],
+    negativeScenarios: [
+      'A malformed or partial two-layer body is refused with the existing dual-layer validation error before any remote call.',
+      'A provider create failure leaves no local specification, registry row, or run state.',
+    ],
+    validationCommands: ['`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`'],
+    files: [
+      'skills/sdw-spec/scripts/spec_creator.cjs `createRemoteIssue()`',
+      'skills/sdw-spec/scripts/validate_spec.cjs `validate()`',
+      'skills/sdw-router/scripts/sdw_router.cjs `routePrompt()`',
+    ],
+  };
 }
 
-function scmIssueBody(title) {
-  return [
-    '## Part 1 — For humans',
-    '',
-    `Goal: Deliver ${title}.`,
-    `Why: ${title} needs a clear specification that a reviewer can decide on quickly.`,
-    'User-visible change: Authoring during active work creates only the remote SCM issue.',
-    '',
-    '## Part 2 — For the implementing agent',
-    '',
-    '### Acceptance Criteria',
-    '',
-    `- AC1: The system shall create the remote SCM issue for ${title}.`,
-    ''
-  ].join('\n');
+function findSpecCliScript(root) {
+  const candidates = [
+    path.join(__dirname, '..', '..', 'sdw-spec', 'scripts', 'sdw_spec.cjs'),
+    path.join(root, 'skills', 'sdw-spec', 'scripts', 'sdw_spec.cjs'),
+    path.join(root, '.agents', 'skills', 'sdw-spec', 'scripts', 'sdw_spec.cjs'),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
 }
 
-function createScmIssueSync(providerName, title, body) {
-  if (providerName === 'github') {
-    const tempBodyFile = path.join(os.tmpdir(), `sdw-issue-body-${Date.now()}-${Math.random().toString(36).slice(2)}.md`);
+// Delegate to the shared sdw-spec create path in a subprocess: it renders
+// the body with synthesizeCanonicalSpec(), authoring-validates it, and only
+// then calls provider.createWorkItem(). The structured input travels in a
+// temp JSON file under os.tmpdir(), so no workspace file is written.
+function createScmIssueViaSpecCli(providerName, title, root) {
+  const specScript = findSpecCliScript(root);
+  if (!specScript) {
+    throw new Error('sdw-spec CLI (sdw_spec.cjs) not found next to sdw-router; cannot create the remote issue through the shared path.');
+  }
+  const input = { ...remoteIssueInputFromPrompt(title), provider: providerName };
+  const tempInput = path.join(os.tmpdir(), `sdw-issue-input-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
+  try {
+    fs.writeFileSync(tempInput, JSON.stringify(input, null, 2), 'utf8');
+    const stdout = String(execFileSync(
+      process.execPath,
+      [specScript, 'issue', 'create', '--input', tempInput, '--root', root, '--provider', providerName, '--json'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 }
+    ) || '');
+    const created = JSON.parse(stdout.trim() || '{}');
+    if (!created || created.status === 'error' || !created.id) {
+      throw new Error((created && created.error) || `sdw-spec issue create returned no item id: ${stdout.trim()}`);
+    }
+    return {
+      id: String(created.id),
+      title: created.title || title,
+      url: created.url || '',
+      state: created.state || ''
+    };
+  } catch (err) {
+    // A JSON error payload on stdout names the validation/provider failure.
+    const stdoutText = err && err.stdout ? String(err.stdout) : '';
     try {
-      fs.writeFileSync(tempBodyFile, body, 'utf8');
-      const cmd = ['gh issue create', `--title ${quoteShellArg(title)}`, `--body-file "${tempBodyFile.replace(/\\/g, '/')}"`].join(' ');
-      const stdout = String(execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 }) || '');
-      const urlMatch = stdout.match(/https?:\/\/\S+/);
-      const url = urlMatch ? urlMatch[0] : stdout.trim().split(/\s+/).filter(Boolean)[0] || '';
-      const idMatch = url.match(/\/issues\/(\d+)/);
-      if (!url || !idMatch) throw new Error(`GitHub createWorkItem returned no issue URL: ${stdout.trim()}`);
-      return { id: idMatch[1], title, url, state: 'open' };
-    } finally {
-      if (fs.existsSync(tempBodyFile)) {
-        try { fs.unlinkSync(tempBodyFile); } catch (e) {}
-      }
+      const parsed = JSON.parse(stdoutText.trim());
+      if (parsed && parsed.error) throw new Error(parsed.error);
+    } catch (parseErr) {
+      if (parseErr && parseErr.message && !/JSON|Unexpected/i.test(parseErr.message)) throw parseErr;
+    }
+    throw err;
+  } finally {
+    if (fs.existsSync(tempInput)) {
+      try { fs.unlinkSync(tempInput); } catch (e) {}
     }
   }
-  const parts = [
-    'az boards work-item create',
-    `--type ${quoteShellArg('Task')}`,
-    `--title ${quoteShellArg(title)}`,
-    `--description ${String(body).split(/\r?\n/).map(quoteShellArg).join(' ')}`
-  ];
-  const stdout = String(execSync(parts.join(' '), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 }) || '');
-  const data = JSON.parse(stdout || '{}');
-  const fields = data.fields || {};
-  return {
-    id: String(data.id || ''),
-    title: fields['System.Title'] || title,
-    url: (data._links && data._links.html && data._links.html.href) || data.url || '',
-    state: String(fields['System.State'] || 'new').toLowerCase()
-  };
 }
 
 function isSpecAuthoringPrompt(lower) {
@@ -445,7 +497,7 @@ function applyActiveScmAuthoringDefault(route, prompt, options, root) {
   }
   try {
     const title = titleFromAuthoringPrompt(prompt);
-    const created = createScmIssueSync(provider, title, scmIssueBody(title));
+    const created = createScmIssueViaSpecCli(provider, title, root);
     const baseOptions = (route.options && typeof route.options === 'object') ? route.options : {};
     return {
       ...route,

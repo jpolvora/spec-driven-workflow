@@ -126,6 +126,192 @@ function synthesizeCanonicalSpec(options) {
     isTracker = false
   } = options;
 
+  // Spec 00172 AC1 (round 2): when options carry complete structured remote
+  // content (Part 1 narrative fields, ordered steps, invariants, negative
+  // scenarios, validation commands, files) or the remote-issue create path
+  // flags the call, this same scaffold renders the full authoring-valid
+  // body directly: caller narrative/steps verbatim, EARS criteria numbered
+  // in Part 2, and substantive boilerplate sections. Default callers
+  // (local new/import, no structured remote fields) fall through to the
+  // sketch scaffold below byte-for-byte unchanged. Core authored content
+  // (EARS criteria) is never invented for a caller that engaged structured
+  // mode, so incomplete input fails authoring validation naming the
+  // missing criteria instead of silently passing.
+  const structuredRemoteKeys = [
+    'area1', 'goal', 'why', 'userVisibleChange', 'scope', 'outOfScope',
+    'humanOwnedDecisions', 'steps', 'invariants', 'invariantsAndEdgeCases',
+    'negativeScenarios', 'negative', 'validationCommands', 'files',
+    'exactFiles', 'designIntent',
+  ];
+  const hasStructuredRemoteContent = options.remoteIssue === true
+    || structuredRemoteKeys.some((k) => options[k] !== undefined);
+  if (hasStructuredRemoteContent) {
+    const remoteTitle = String(title || 'SCM issue').trim() || 'SCM issue';
+    const remoteSlug = slug || slugify(remoteTitle);
+    const remoteSource = remoteIssueSource(options);
+    const allStructuredKeys = [...structuredRemoteKeys, 'description', 'acceptanceCriteria'];
+    const hasAnyStructuredField = allStructuredKeys.some((k) => options[k] !== undefined);
+    const remoteDescription = stripTrackerAcSection(
+      String(description || '').trim() || `Implementation and lifecycle specification for ${remoteTitle}.`
+    ) || `Implementation and lifecycle specification for ${remoteTitle}.`;
+    const area1Input = options.area1 && typeof options.area1 === 'object' ? options.area1 : {};
+    const pickRemote = (keys, fallback) => {
+      for (const k of keys) {
+        if (typeof area1Input[k] === 'string' && area1Input[k].trim()) return area1Input[k].trim();
+        if (typeof options[k] === 'string' && options[k].trim()) return options[k].trim();
+      }
+      return fallback;
+    };
+    const remoteArea1Body = (typeof options.area1 === 'string' && options.area1.trim())
+      ? options.area1.trim()
+      : [
+        `Goal: ${pickRemote(['goal', 'objective'], `Deliver ${remoteTitle} as described in this specification.`)}`,
+        `Why: ${pickRemote(['why'], `${remoteTitle} needs a clear specification that a reviewer can decide on quickly.`)}`,
+        `User-visible change: ${pickRemote(['userVisibleChange', 'user_visible_change', 'userVisible'], 'Reviewers read the Area 1 prose first; implementers follow Area 2 below.')}`,
+        `Scope: ${pickRemote(['scope'], 'The work described in ## Description and the Area 2 steps below.')}`,
+        `Out of scope: ${pickRemote(['outOfScope', 'out_of_scope'], `Unrelated work outside ${remoteSlug} is excluded.`)}`,
+        `Human-owned decisions: ${pickRemote(['humanOwnedDecisions', 'humanOwnedDecision', 'human_owned_decisions'], 'Confirm the scope boundaries and any open questions marked for a human decision below.')}`,
+      ].join('\n');
+    const remoteSteps = normalizeRemoteSteps(options.steps);
+    const remoteStepsBody = remoteSteps.map((s, i) => `${i + 1}. ${s.text}\n   Done when: ${s.doneWhen}`).join('\n');
+    let remoteAcItems;
+    if (options.acceptanceCriteria === undefined && !hasAnyStructuredField) {
+      remoteAcItems = [`The system shall create the remote SCM issue for ${remoteTitle}.`];
+    } else {
+      const rawRemoteAcs = Array.isArray(options.acceptanceCriteria)
+        ? options.acceptanceCriteria
+        : (typeof options.acceptanceCriteria === 'string' ? [options.acceptanceCriteria] : []);
+      remoteAcItems = sketchItems(rawRemoteAcs);
+    }
+    const remoteAcBody = remoteAcItems.map((item, i) => `- AC${i + 1}: ${item}`).join('\n');
+    const remoteInvariantsItems = listSectionValue(options.invariants ?? options.invariantsAndEdgeCases)
+      ?? [
+        'Producers: createRemoteIssue() in skills/sdw-spec/scripts/spec_creator.cjs produces the remote issue body and item.',
+        'Consumers: sdw-spec import consumes the authored issue body; validate_spec.cjs consumes the same body in authoring mode.',
+        'Ordering keys: acceptance criteria keep their Part 2 checklist order through creation and import.',
+        'Legacy data: legacy single-layer specs and free-form issues keep their current import behavior.',
+        'Multi-attempt and failure-after-success sequences: a refused create leaves no remote item and can be retried.',
+      ];
+    const remoteNegativeItems = listSectionValue(options.negativeScenarios ?? options.negative)
+      ?? [
+        'A malformed or partial two-layer body is refused with the existing dual-layer validation error before any remote call.',
+        'An incomplete structured input without EARS acceptance criteria is refused before the provider create call runs.',
+      ];
+    const remoteValidationItems = listSectionValue(options.validationCommands ?? options.validation)
+      ?? ['`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`'];
+    const remoteValidationBody = remoteValidationItems.map((item) => (item.startsWith('- ') ? item : `- ${item}`)).join('\n');
+    const remoteFilesRaw = options.files ?? options.exactFiles;
+    const remoteFilesLine = Array.isArray(remoteFilesRaw)
+      ? remoteFilesRaw.map((f) => String(f).trim()).filter(Boolean).join(', ')
+      : (typeof remoteFilesRaw === 'string' && remoteFilesRaw.trim()
+        ? remoteFilesRaw.trim()
+        : 'skills/sdw-spec/scripts/spec_creator.cjs `createRemoteIssue()`, skills/sdw-spec/scripts/validate_spec.cjs `validate()`');
+    const remoteDesignIntent = String(options.designIntent || '').trim()
+      || `Establish deterministic architectural standards, test criteria, and automated verification boundaries for ${remoteTitle}.`;
+    const remoteSourceLines = [`source: ${remoteSource}`];
+    if (sourceIssue !== null && sourceIssue !== undefined && sourceIssue !== '') remoteSourceLines.push(`sourceIssue: ${sourceIssue}`);
+    if (sourceRepo) remoteSourceLines.push(`sourceRepo: ${sourceRepo}`);
+    if (sourceOrg) remoteSourceLines.push(`sourceOrg: ${sourceOrg}`);
+    if (sourceProject) remoteSourceLines.push(`sourceProject: ${sourceProject}`);
+    if (sourceUrl) remoteSourceLines.push(`sourceUrl: ${sourceUrl}`);
+    const remoteInvariantsBody = bulletLines(remoteInvariantsItems).join('\n');
+    const remoteNegativeBody = bulletLines(remoteNegativeItems).join('\n');
+    const remoteOutOfScopeText = String(pickRemote(['outOfScope', 'out_of_scope'], `Unrelated work outside ${remoteSlug} is excluded.`)).replace(/\|/g, '/');
+
+    return `---
+id: ${id !== null ? JSON.stringify(id) : 'null'}
+slug: ${remoteSlug}
+title: ${JSON.stringify(remoteTitle)}
+${remoteSourceLines.join('\n')}
+type: ${type}
+status: draft
+specDate: ${specDate}
+---
+
+# Specification — ${remoteTitle}
+
+${AREA1_HEADING}
+
+${remoteArea1Body}
+
+## Description
+
+${remoteDescription}
+
+### Design Intent
+
+${remoteDesignIntent}
+
+### Prior Work Sweep
+
+Reviewed existing workspace implementations and tracker references prior to specification formulation.
+
+${AREA2_HEADING}
+
+### Steps
+
+${remoteStepsBody}
+
+Exact files and symbols: ${remoteFilesLine}
+
+### Acceptance Criteria
+
+${remoteAcBody}
+
+### Invariants & Edge Cases
+
+${remoteInvariantsBody}
+
+### Negative scenarios
+
+${remoteNegativeBody}
+
+### Validation commands
+
+${remoteValidationBody}
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| ${remoteOutOfScopeText} | Scope is bounded to this issue |
+
+## Assumptions & Open Questions
+
+| Assumption | Chosen default | Rationale | Confirmed |
+|------------|----------------|-----------|-----------|
+| Dual-layer reuse | Reuse the existing two-layer spec format | One shared format avoids rework after import | y |
+
+## Invariants & Edge Cases
+
+${remoteInvariantsBody}
+
+## Definition of Ready (DoR)
+
+| Readiness Item | Requirement | Verification Method |
+|----------------|-------------|---------------------|
+| Specification schema | YAML frontmatter and EARS acceptance criteria valid | Run validate_spec.cjs in authoring mode |
+| Directory layout | Target workspace directories exist and are writable | File system check |
+
+## Validation & Observation Notes
+
+### Telemetry & Observable Signals
+
+- Deterministic command execution logs and structured console progress reports.
+- Non-zero exit codes returned upon validation or verification failures.
+
+### Negative & Failing Test Scenarios
+
+${remoteNegativeBody}
+
+## Memory Reconciliation
+
+- Consulted: the existing dual-layer spec authoring standard in skills/sdw-spec/scripts/validate_spec.cjs.
+- Fixed by this spec: n/a because this body is a newly authored SCM issue.
+- Not fixed: n/a because no defect is asserted by this issue body.
+`;
+  }
+
   // Spec 00139 AC1: the tracker list's one canonical home at preparation
   // time is the Acceptance sketch. Strip the body's own acceptance section
   // from the embedded Description so the list is not duplicated there; when
@@ -578,13 +764,83 @@ function createSpecRevision(key, options = {}) {
   };
 }
 
-// Spec 00172 AC1/AC2: remote-only SCM issue creation. The body is the
-// existing two-layer spec format (no new issue template): either the caller
-// supplies an authored dual-layer body verbatim, or one is scaffolded with
-// synthesizeCanonicalSpec(). The body is validated in authoring mode before
-// any provider call, so malformed/partial area markers fail closed with the
-// existing dual-layer codes (area-malformed, area-missing, ...). Nothing is
-// written locally: no spec file, registry row, or run state.
+// Spec 00172 AC1/AC2 (remediation): remote-only SCM issue creation goes
+// through this single shared path. The body is the existing two-layer spec
+// format (no new issue template): either the caller supplies an authored
+// dual-layer body verbatim, or structured caller content (Part 1 narrative
+// fields, ordered steps, EARS acceptance criteria, invariants, negative
+// scenarios, validation commands) is rendered by synthesizeCanonicalSpec().
+// Both paths are validated in authoring mode before any provider call, so
+// malformed/partial area markers and incomplete structured input fail
+// closed with the existing dual-layer codes (area-malformed, area-missing,
+// area1-content, area2-acceptance-criteria, acceptance-criteria, ...).
+// Nothing is written locally: no spec file, registry row, or run state.
+function remoteIssueSource(options) {
+  const raw = String(
+    options.source
+    || (typeof options.provider === 'string' ? options.provider : '')
+    || (typeof options.scmProvider === 'string' ? options.scmProvider : '')
+    || 'github'
+  ).trim().toLowerCase();
+  if (raw === 'gh' || raw === 'github') return 'github';
+  if (['ado', 'az', 'azure-devops', 'azure_devops'].includes(raw)) return 'azure-devops';
+  if (raw === 'local') return 'local';
+  return raw;
+}
+
+function listSectionValue(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'string') {
+    return value.split('\n').map((l) => l.trim()).filter(Boolean);
+  }
+  if (Array.isArray(value)) {
+    const out = [];
+    for (const entry of value) {
+      if (entry === null || entry === undefined) continue;
+      for (const line of String(entry).split('\n')) {
+        const t = line.trim().replace(/^[-*+]\s+/, '');
+        if (t) out.push(t);
+      }
+    }
+    return out;
+  }
+  return [String(value).trim()].filter(Boolean);
+}
+
+function bulletLines(items) {
+  return (items || []).map((item) => `- ${item}`);
+}
+
+function normalizeRemoteSteps(value) {
+  if (value === undefined || value === null) {
+    return [
+      {
+        text: 'Render the issue body through the shared two-layer scaffold in spec_creator.cjs.',
+        doneWhen: 'both pinned area headings are present in order and authoring validation passes.',
+      },
+      {
+        text: 'Validate the rendered body in authoring mode before any remote create call.',
+        doneWhen: 'a malformed or partial body is refused, and a complete body passes authoring validation.',
+      },
+    ];
+  }
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  for (const entry of value) {
+    if (entry && typeof entry === 'object') {
+      const text = String(entry.text || entry.step || entry.description || entry.title || '').trim()
+        .replace(/^[-*+]\s+/, '').replace(/^\d+[.)]\s+/, '');
+      const doneRaw = String(entry.doneWhen || entry.done_when || entry.gate || entry.done || '').trim()
+        .replace(/^Done when:\s*/i, '');
+      if (text) out.push({ text, doneWhen: doneRaw || 'authoring validation passes on the rendered issue body.' });
+    } else if (entry !== null && entry !== undefined) {
+      const text = String(entry).trim().replace(/^[-*+]\s+/, '').replace(/^\d+[.)]\s+/, '');
+      if (text) out.push({ text, doneWhen: 'authoring validation passes on the rendered issue body.' });
+    }
+  }
+  return out;
+}
+
 function assertValidDualLayerIssueBody(body) {
   const errors = [];
   const seen = new Set();
@@ -617,19 +873,9 @@ async function createRemoteIssue(options = {}) {
   let body = (typeof options.body === 'string' && options.body.trim()) ? options.body : null;
   if (!body) {
     body = synthesizeCanonicalSpec({
-      id: null,
+      ...options,
+      remoteIssue: true,
       slug: options.slug || slugify(title),
-      title,
-      source: options.source || (typeof options.provider === 'string' ? options.provider : null) || 'github',
-      sourceRepo: options.sourceRepo || null,
-      sourceOrg: options.sourceOrg || null,
-      sourceProject: options.sourceProject || null,
-      sourceUrl: options.sourceUrl || null,
-      type: options.type || 'feature',
-      specDate: options.specDate || new Date().toISOString().slice(0, 10),
-      description: options.description || '',
-      acceptanceCriteria: Array.isArray(options.acceptanceCriteria) ? options.acceptanceCriteria : [],
-      isTracker: options.isTracker !== undefined ? options.isTracker : true
     });
   }
 
@@ -683,7 +929,8 @@ async function createRemoteIssue(options = {}) {
     id: String(created.id),
     title: created.title || title,
     url: created.url || '',
-    state: created.state || ''
+    state: created.state || '',
+    body
   };
 }
 

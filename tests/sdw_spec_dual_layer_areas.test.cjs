@@ -344,6 +344,59 @@ test('00172 AC1: SCM issue creation sends the pinned two-layer body with normati
   assert.deepEqual(dual.errors, [], 'the issue body must have no structural dual-layer findings');
 });
 
+test('00172 AC1 remediation: complete structured input renders an authoring-valid scaffold and reaches the provider', async () => {
+  const createRemoteIssue = loadCreateRemoteIssue();
+  const calls = [];
+  const created = await createRemoteIssue({
+    title: 'Structured scaffold fixture',
+    provider: 'github',
+    description: 'A structured SCM issue rendered by the shared scaffold.',
+    goal: 'Deliver the structured scaffold fixture issue.',
+    why: 'A complete structured input must not hit an always-failing scaffold default.',
+    userVisibleChange: 'Authors see a valid two-layer issue body.',
+    scope: 'The structured remote create path and its validator gate.',
+    outOfScope: 'A second issue template or a parallel validator.',
+    humanOwnedDecisions: 'Part 2 stays the only home for normative criteria.',
+    steps: [
+      { text: 'Render the structured issue body through the shared scaffold.', doneWhen: 'authoring validation passes on the rendered body.' },
+      'Validate the rendered body before any remote create call.',
+    ],
+    acceptanceCriteria: [
+      'The system shall render SCM issue bodies from complete structured input through the existing two-layer scaffold.',
+      'When structured input is incomplete, the system shall refuse creation before the provider call.',
+    ],
+    invariants: [
+      'Producers: the structured remote create surface.',
+      'Consumers: the SCM provider and sdw-spec import.',
+      'Ordering keys: Part 2 checklist order is normative.',
+      'Legacy data: single-layer issues keep today\'s behavior.',
+      'Multi-attempt and failure-after-success sequences: a refused create leaves no remote item.',
+    ],
+    negativeScenarios: ['A body without EARS criteria is refused before createWorkItem runs.'],
+    validationCommands: ['`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`'],
+    files: ['skills/sdw-spec/scripts/spec_creator.cjs `createRemoteIssue()`'],
+    scmProvider: capturingProvider(calls),
+  });
+
+  assert.equal(calls.length, 1, 'complete structured input must reach the provider exactly once');
+  assert.equal(created.url, 'https://github.com/org/repo/issues/42');
+  const body = calls[0].body;
+  assert.equal(typeof body, 'string', 'provider receives the rendered body as a string');
+  assert.ok(body.indexOf(AREA1) >= 0 && body.indexOf(AREA1) < body.indexOf(AREA2), 'structured body pins Area 1 before Area 2');
+  assert.ok(body.includes('Goal: Deliver the structured scaffold fixture issue.'), 'structured Part 1 goal is preserved verbatim');
+  assert.ok(body.includes('Why: A complete structured input'), 'structured Part 1 why is preserved verbatim');
+  const res = validateSpec.validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, true, `structured scaffold must pass authoring validation: ${JSON.stringify(res.errors)}`);
+  assert.equal(res.format, 'dual-layer');
+  const direct = creator.synthesizeCanonicalSpec({
+    title: 'Structured scaffold fixture',
+    provider: 'github',
+    steps: [{ text: 'Render the structured body.', doneWhen: 'authoring validation passes.' }],
+    acceptanceCriteria: ['The system shall render structured bodies.'],
+  });
+  assert.equal(validateSpec.validate(direct, { mode: 'authoring' }).ok, true, 'synthesizeCanonicalSpec structured output must pass authoring validation');
+});
+
 test('00172 AC1: no new issue/spec template is introduced for SCM issues', () => {
   const refsDir = path.join(__dirname, '..', 'skills', 'sdw-spec', 'references');
   const files = fs.readdirSync(refsDir);

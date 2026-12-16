@@ -21,7 +21,7 @@ const os = require('os');
 const path = require('path');
 
 const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
-const { importRemoteSpec } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+const { importRemoteSpec, createRemoteIssue } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
 const validateSpec = require('../skills/sdw-spec/scripts/validate_spec.cjs');
 const { validate } = validateSpec;
 const { extractAcceptanceCriteria } = require('../skills/sdw-spec/scripts/providers/base.cjs');
@@ -216,6 +216,54 @@ test('00172 AC3: imported issue passes authoring validation on the dual-layer pa
   assert.equal(res.format, 'dual-layer', 'the imported spec must read exactly "dual-layer"');
   assert.equal(res.ok, true, `imported spec must pass authoring validation: ${JSON.stringify(res.errors)}`);
   assert.deepEqual(res.errors, [], 'no authoring error may remain after the import envelope');
+});
+
+// Remediation (judge AC3): a body produced through the active structured
+// create path (the same builder the router delegates to) must import as an
+// authoring-valid dual-layer spec preserving narrative and criteria.
+test('00172 AC3 remediation: import of a shared-path-created body passes authoring and preserves criteria', async (t) => {
+  const calls = [];
+  const structuredAcs = [
+    'The system shall preserve the first shared-path criterion verbatim.',
+    'When the shared-path body is imported, the system shall keep the second criterion in position two.',
+  ];
+  await createRemoteIssue({
+    title: 'Shared path round trip fixture',
+    provider: 'github',
+    description: 'Body rendered by the shared structured create path.',
+    goal: 'Prove the shared-path body imports without rework.',
+    why: 'An issue written through the new path must import as a valid spec.',
+    userVisibleChange: 'Importers see the same two areas authored at creation.',
+    scope: 'The shared create path and later import of that issue.',
+    outOfScope: 'Auto-importing a created issue at creation time.',
+    humanOwnedDecisions: 'The pinned area headings stay authoritative.',
+    steps: [
+      { text: 'Render the body through the shared scaffold.', doneWhen: 'authoring validation passes.' },
+    ],
+    acceptanceCriteria: structuredAcs,
+    scmProvider: {
+      async createWorkItem(options) {
+        calls.push(options);
+        return { id: '43', title: options.title, url: 'https://github.com/org/repo/issues/43', state: 'open' };
+      },
+    },
+  });
+  assert.equal(calls.length, 1, 'shared-path creation reaches the provider once');
+  const createdBody = calls[0].body;
+  assert.equal(validate(createdBody, { mode: 'authoring' }).ok, true, 'created body itself passes authoring');
+
+  const { content } = await importBody(t, createdBody);
+  const res = validate(content, { mode: 'authoring' });
+  assert.equal(res.format, 'dual-layer', 'imported shared-path spec reads exactly "dual-layer"');
+  assert.equal(res.ok, true, `imported shared-path spec must pass authoring: ${JSON.stringify(res.errors)}`);
+  assert.deepEqual(
+    acLines(content),
+    structuredAcs.map((text, i) => `- AC${i + 1}: ${text}`),
+    'import preserves shared-path criteria count, order, and wording'
+  );
+  const importedP1 = areaBody(content, AREA1, AREA2);
+  assert.ok(importedP1.includes('Goal: Prove the shared-path body imports without rework.'), 'import preserves the authored Part 1 goal');
+  assert.ok(importedP1.includes('Why: An issue written through the new path must import as a valid spec.'), 'import preserves the authored Part 1 why');
 });
 
 test('00172 AC3 multi-attempt: repeated imports preserve the same narrative and criteria', async (t) => {

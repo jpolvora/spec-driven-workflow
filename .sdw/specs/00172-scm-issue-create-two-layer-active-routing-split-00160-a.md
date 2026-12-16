@@ -4,7 +4,7 @@ slug: 00172-scm-issue-create-two-layer-active-routing-split-00160-a
 title: "SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233)"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-16
 ---
 # Specification — SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233)

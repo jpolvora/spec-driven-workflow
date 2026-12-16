@@ -16,6 +16,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const sdwRouter = require('../skills/sdw-router/scripts/sdw_router.cjs');
+const { validate } = require('../skills/sdw-spec/scripts/validate_spec.cjs');
 
 const FAKE_ISSUE_URL = 'https://github.com/org/repo/issues/4242';
 const PROMPT = 'create a spec for user notifications';
@@ -116,6 +117,11 @@ function installFakeGh(url) {
   const script = [
     '#!/bin/sh',
     `printf '%s\\n' "$*" >> '${logPath}'`,
+    `prev=''`,
+    'for a in "$@"; do',
+    `  if [ "$prev" = "--body-file" ]; then cat "$a" >> '${logPath}.body' 2>/dev/null || true; fi`,
+    '  prev="$a"',
+    'done',
     'if [ "$1" = "auth" ] && [ "$2" = "status" ]; then exit 0; fi',
     `if [ "$1" = "issue" ] && [ "$2" = "create" ]; then printf '%s\\n' '${url}'; exit 0; fi`,
     'exit 0',
@@ -302,6 +308,47 @@ test('00172 AC5: a paused batch with an in-flight item routes authoring to the r
       assert.strictEqual(route && route.matched, true);
       assert.ok(isRemoteIssueRoute(route), `an active batch must route to the SCM issue path: ${JSON.stringify(route)}`);
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// Remediation (judge AC1/AC3): the body the provider actually receives on
+// the active router path must be the shared two-layer scaffold output, not
+// a router-local inline template, and must pass authoring validation so a
+// later import needs no re-authoring.
+test('00172 AC1/AC3 remediation: router-created issue body captured at the provider passes authoring validation', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, PROMPT);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+
+      const bodyPath = `${logPath}.body`;
+      assert.ok(fs.existsSync(bodyPath), 'the provider create call must receive a --body-file');
+      const body = fs.readFileSync(bodyPath, 'utf8');
+      assert.ok(body.includes('## Part 1 — For humans'), `captured body must pin Area 1: ${body.slice(0, 400)}`);
+      assert.ok(body.includes('## Part 2 — For the implementing agent'), 'captured body must pin Area 2');
+      assert.ok(
+        body.indexOf('## Part 1 — For humans') < body.indexOf('## Part 2 — For the implementing agent'),
+        'Area 1 must precede Area 2 in the captured body'
+      );
+      for (const topic of ['Goal:', 'Why:', 'User-visible change:', 'Scope:', 'Out of scope:', 'Human-owned decisions:']) {
+        assert.ok(body.includes(topic), `captured body Area 1 must cover topic: ${topic}`);
+      }
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      assert.match(area2, /^\s*\d+\.\s+\S/m, 'Area 2 must carry ordered steps');
+      assert.match(area2, /Done when:/, 'Area 2 steps must carry Done when: gates');
+      assert.match(area2, /^- AC\d+:\s+.*\bshall\b/im, 'Area 2 must carry EARS acceptance criteria');
+      assert.match(area2, /invariants/i, 'Area 2 must cover invariants');
+      assert.match(area2, /negative/i, 'Area 2 must cover negative scenarios');
+      assert.match(area2, /validate_spec\.cjs --mode=authoring/, 'Area 2 must carry validation commands');
+
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer', 'router-created body must read exactly "dual-layer"');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
     cleanupWorkspace(ws);
