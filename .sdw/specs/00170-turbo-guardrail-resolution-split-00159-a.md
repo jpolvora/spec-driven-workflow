@@ -4,7 +4,7 @@ slug: 00170-turbo-guardrail-resolution-split-00159-a
 title: "configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232)"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
 # Specification — configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232)
