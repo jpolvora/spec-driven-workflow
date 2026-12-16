@@ -11,7 +11,7 @@ const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const { resolveScmProvider, checkScmCapability, createScmProvider } = require('../skills/sdw-spec/scripts/scm_provider_contract.cjs');
-const { importRemoteSpec } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+const { importRemoteSpec, createRemoteIssue } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
 // 00172 AC4: the base contract that providers must extend with createWorkItem.
 const { ScmProvider } = require('../skills/sdw-spec/scripts/providers/base.cjs');
 
@@ -1103,10 +1103,92 @@ test('sdw-scm-provider - 00172 AC4: Azure DevOps createWorkItem uses az work-ite
   assert.match(createCmd, /--title/, 'create argv carries --title');
   assert.match(createCmd, /--description/, 'create argv carries --description for the two-layer body');
 
+  // CR-001: a multi-line body must be one quoted --description token, never
+  // one argv token per body line (az rejects extra positional arguments).
+  assert.ok(AC4_BODY.includes('\n'), 'fixture body must be multi-line to exercise the argv');
+  const words = parseCommandWords(createCmd);
+  const descriptionFlags = words.filter(word => word === '--description');
+  assert.strictEqual(descriptionFlags.length, 1, 'create argv carries exactly one --description flag');
+  const descriptionIndex = words.indexOf('--description');
+  assert.strictEqual(
+    words[descriptionIndex + 1],
+    AC4_BODY,
+    '--description must be a single argv token containing the full multi-line body'
+  );
+  const afterBody = words[descriptionIndex + 2];
+  assert.ok(
+    afterBody === undefined || afterBody.startsWith('--'),
+    `no extra positional token may follow the --description body, got: ${JSON.stringify(afterBody)}`
+  );
+
   assert.strictEqual(item.id, '7788', 'normalized id is the work item id');
   assert.strictEqual(item.url, ADO7788_URL, 'normalized url is the web link returned by az');
   assert.strictEqual(item.title, 'Fix login timeout', 'normalized title is preserved');
   assert.strictEqual(item.state, 'active', 'normalized state is lowercased from System.State');
+});
+
+// Parse the shell command string emitted by a provider into argv words so the
+// test can assert token boundaries without running any provider CLI.
+function parseCommandWords(command) {
+  const words = [];
+  let current = '';
+  let inWord = false;
+  let quote = null;
+  const text = String(command || '');
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote === '"') {
+      if (ch === '\\' && i + 1 < text.length) {
+        current += text[++i];
+        continue;
+      }
+      if (ch === '"') {
+        quote = null;
+        continue;
+      }
+      current += ch;
+      continue;
+    }
+    if (ch === '"') {
+      quote = '"';
+      inWord = true;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (inWord) {
+        words.push(current);
+        current = '';
+        inWord = false;
+      }
+      continue;
+    }
+    current += ch;
+    inWord = true;
+  }
+  if (inWord) words.push(current);
+  return words;
+}
+
+test('sdw-scm-provider - 00172 CR-002: title-only createRemoteIssue refuses before any provider call', async () => {
+  const calls = [];
+  const spy = {
+    createWorkItem: async (options) => {
+      calls.push(options);
+      return { id: '1', title: options.title, url: 'https://github.com/org/repo/issues/1', state: 'open' };
+    }
+  };
+  await assert.rejects(
+    () => createRemoteIssue({ title: 'Bare title', provider: 'github', scmProvider: spy }),
+    (err) => {
+      assert.match(err.message, /acceptance-criteria/, `refusal must name missing acceptance criteria: ${err.message}`);
+      assert.ok(
+        !err.message.includes('The system shall create the remote SCM issue for Bare title'),
+        'the invented self-referential criterion must not be synthesized'
+      );
+      return true;
+    }
+  );
+  assert.strictEqual(calls.length, 0, 'title-only create must make zero provider calls');
 });
 
 test('sdw-scm-provider - 00172 AC4: none and unsupported providers are refused with a named reason', () => {

@@ -354,51 +354,146 @@ function checkScmCapabilitySync(providerName) {
   }
 }
 
-// Complete structured content derived from the authoring request. The
-// shared builder in spec_creator.cjs renders and authoring-validates the
-// issue body from this input; the router never renders a body itself.
-function remoteIssueInputFromPrompt(title) {
+const EARS_CRITERION_RE = /^(?:the\s+.+\s+shall\s+.+|when\s+.+,\s*the\s+.+\s+shall\s+.+|while\s+.+,\s*the\s+.+\s+shall\s+.+|where\s+.+,\s*the\s+.+\s+shall\s+.+|if\s+.+,\s*then\s+the\s+.+\s+shall\s+.+)$/i;
+
+function sentenceCase(text) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return '';
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+function lowercaseFirst(text) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.length > 1 && /[A-Z]/.test(trimmed[1])) return trimmed;
+  return trimmed.charAt(0).toLowerCase() + trimmed.slice(1);
+}
+
+function finishSentence(text) {
+  const trimmed = String(text || '').trim().replace(/[.!?]+$/, '');
+  if (!trimmed) return '';
+  return `${sentenceCase(trimmed)}.`;
+}
+
+function ensureEarsSubject(sentence) {
+  if (EARS_CRITERION_RE.test(sentence)) return sentence;
+  const match = sentence.match(/^(.*?)\bshall\b(.*)$/i);
+  if (!match) return sentence;
+  const before = match[1].trim();
+  const after = match[2].trim();
+  if (/^the\s+/i.test(before) && before.split(/\s+/).length > 1) {
+    return `${before} shall ${after}`;
+  }
+  const subject = before.replace(/^(?:a|an)\s+/i, '').trim();
+  if (!subject) return `The system shall ${after}`;
+  return `The ${lowercaseFirst(subject)} shall ${after}`;
+}
+
+function extractRequestClauses(prompt) {
+  const clauses = [];
+  for (const rawLine of String(prompt || '').split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const hadListMarker = /^(?:[-*+]|\d+[.)])\s+/.test(trimmed);
+    const cleaned = trimmed.replace(/^[-*+]\s+/, '').replace(/^\d+[.)]\s+/, '').trim();
+    if (!cleaned) continue;
+    for (const piece of cleaned.split(/(?<=[.!?])\s+|;\s+/)) {
+      const text = piece.trim();
+      if (!text) continue;
+      const explicit = hadListMarker
+        || /\b(?:must|shall|should|needs?\s+to|has\s+to|have\s+to|required?\s+to)\b/i.test(text);
+      clauses.push({ text, explicit });
+    }
+  }
+  return clauses;
+}
+
+function toEarsCriterion(text) {
+  const raw = String(text || '').trim()
+    .replace(/^[-*+]\s+/, '')
+    .replace(/^\d+[.)]\s+/, '')
+    .replace(/^AC\d+:\s*/i, '')
+    .trim();
+  if (!raw) return '';
+  const bare = raw.replace(/[.!?]+$/, '').trim();
+  if (EARS_CRITERION_RE.test(bare)) return finishSentence(bare);
+
+  const modalRe = /\b(must\s+not|should\s+not|must|should|needs?\s+to|has\s+to|have\s+to|shall|will)\b/i;
+  const condMatch = bare.match(/^(when|while|where|if)\s+(.+?),\s*(.+)$/i);
+  if (condMatch) {
+    const lead = condMatch[1].toLowerCase();
+    const trigger = condMatch[2].trim();
+    let response = condMatch[3].trim();
+    if (modalRe.test(response)) {
+      response = ensureEarsSubject(response.replace(modalRe, (m) => (/not/i.test(m) ? 'shall not' : 'shall')));
+    } else {
+      response = `the system shall ${lowercaseFirst(response)}`;
+    }
+    const sentence = lead === 'if'
+      ? `If ${trigger}, then ${response}`
+      : `${sentenceCase(lead)} ${trigger}, ${response}`;
+    return finishSentence(sentence);
+  }
+
+  if (modalRe.test(bare)) {
+    const replaced = ensureEarsSubject(bare.replace(modalRe, (m) => (/not/i.test(m) ? 'shall not' : 'shall')));
+    if (EARS_CRITERION_RE.test(replaced)) return finishSentence(replaced);
+    return finishSentence(`The system shall ensure ${lowercaseFirst(bare)}`);
+  }
+
+  if (/^the\s+/i.test(bare)) return finishSentence(`The system shall ensure ${lowercaseFirst(bare)}`);
+  return finishSentence(`The system shall ${lowercaseFirst(bare)}`);
+}
+
+// Complete structured content derived from the actual user authoring prompt.
+// The shared builder in spec_creator.cjs renders and authoring-validates the
+// issue body from this input; the router never renders a body itself. Prompt
+// text stays verbatim in Part 1; criteria normalize only the user's own
+// requirement or intent sentences and never emit unrelated boilerplate.
+function remoteIssueInputFromPrompt(prompt, title) {
+  const requestText = String(prompt || '').trim();
+  const requestInline = requestText.replace(/\s+/g, ' ').trim();
+  const clauses = extractRequestClauses(requestText);
+  const explicitClauses = clauses.filter((clause) => clause.explicit);
+  const criteriaClauses = explicitClauses.length > 0 ? explicitClauses : clauses;
+  const acceptanceCriteria = [...new Set(
+    criteriaClauses.map((clause) => toEarsCriterion(clause.text)).filter(Boolean)
+  )];
+  const steps = criteriaClauses.map((clause) => ({
+    text: clause.text,
+    doneWhen: `the requested outcome is verified for: ${clause.text}`,
+  }));
+  const anchor = requestInline || title;
+  const mentionedFiles = [...new Set(
+    requestText.match(/[\w./-]+\.(?:cjs|mjs|js|ts|md|json)\b/g) || []
+  )];
   return {
     title,
-    description: `Specification requested while an sdw-run or sdw-batch is active: ${title}.`,
-    goal: `Deliver ${title} as described in this specification.`,
-    why: `${title} needs a clear specification that a reviewer can decide on quickly.`,
-    userVisibleChange: 'Authoring during active work creates only the remote SCM issue and reports its URL.',
-    scope: 'The remote issue creation described above and the Area 2 steps below.',
-    outOfScope: 'Auto-importing the created issue into a local specification during the active run.',
-    humanOwnedDecisions: 'Confirm the scope boundaries and any open questions marked for a human decision below.',
-    steps: [
-      {
-        text: `Create the remote SCM issue for ${title} through the shared dual-layer scaffold.`,
-        doneWhen: 'the issue is created remotely and its URL is reported.',
-      },
-      {
-        text: 'Validate the rendered issue body with the existing authoring validator before creation.',
-        doneWhen: '`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` passes on the rendered body.',
-      },
-    ],
-    acceptanceCriteria: [
-      `The system shall create only the remote SCM issue for ${title} while work is active.`,
-      'The system shall keep git status, the current branch, and the specs registry byte-identical during remote creation.',
-      'When a dual-layer issue body is malformed, the system shall refuse creation before the provider call.',
-    ],
+    description: requestText,
+    goal: requestText,
+    why: `Requested directly by the user: ${requestText}`,
+    userVisibleChange: `The user-visible outcome requested: ${requestText}`,
+    scope: `The user request described above: ${anchor}`,
+    outOfScope: 'Unrelated work outside this specification is excluded.',
+    humanOwnedDecisions: `Confirm the scope of the user's request: ${anchor}`,
+    designIntent: `Implement the behavior requested by the user: ${anchor}`,
+    steps,
+    acceptanceCriteria,
     invariants: [
-      'Producers: createRemoteIssue() in skills/sdw-spec/scripts/spec_creator.cjs produces the remote issue body and item.',
-      'Consumers: sdw-spec import consumes the authored issue body; validate_spec.cjs consumes the same body in authoring mode.',
-      'Ordering keys: acceptance criteria keep their Part 2 checklist order through creation and import.',
-      'Legacy data: legacy single-layer specs and free-form issues keep their current import behavior.',
-      'Multi-attempt and failure-after-success sequences: a refused create leaves no remote item and can be retried.',
+      `Producers: the user's request "${anchor}" is the source of the requested behavior and its acceptance criteria.`,
+      `Consumers: the SCM issue created for "${anchor}" is read by the requester and later imported through sdw-spec import.`,
+      `Ordering keys: acceptance criteria preserve the order of the user's requirement sentences in "${anchor}".`,
+      `Legacy data: existing specifications and issues outside "${anchor}" keep their current behavior.`,
+      `Multi-attempt and failure-after-success sequences: a refused or failed remote create for "${anchor}" leaves no local spec, registry row, or run state and can be retried.`,
     ],
     negativeScenarios: [
-      'A malformed or partial two-layer body is refused with the existing dual-layer validation error before any remote call.',
-      'A provider create failure leaves no local specification, registry row, or run state.',
+      `If the delivered change does not satisfy "${anchor}", it is incomplete and must not be reported as done.`,
+      `If the remote create for "${anchor}" is refused or fails, no local specification, registry row, or run state is written.`,
     ],
     validationCommands: ['`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`'],
-    files: [
-      'skills/sdw-spec/scripts/spec_creator.cjs `createRemoteIssue()`',
-      'skills/sdw-spec/scripts/validate_spec.cjs `validate()`',
-      'skills/sdw-router/scripts/sdw_router.cjs `routePrompt()`',
-    ],
+    files: mentionedFiles.length > 0
+      ? mentionedFiles
+      : [`Files and symbols for "${anchor}" are confirmed during refine authoring (validate with skills/sdw-spec/scripts/validate_spec.cjs).`],
   };
 }
 
@@ -418,12 +513,12 @@ function findSpecCliScript(root) {
 // the body with synthesizeCanonicalSpec(), authoring-validates it, and only
 // then calls provider.createWorkItem(). The structured input travels in a
 // temp JSON file under os.tmpdir(), so no workspace file is written.
-function createScmIssueViaSpecCli(providerName, title, root) {
+function createScmIssueViaSpecCli(providerName, title, prompt, root) {
   const specScript = findSpecCliScript(root);
   if (!specScript) {
     throw new Error('sdw-spec CLI (sdw_spec.cjs) not found next to sdw-router; cannot create the remote issue through the shared path.');
   }
-  const input = { ...remoteIssueInputFromPrompt(title), provider: providerName };
+  const input = { ...remoteIssueInputFromPrompt(prompt, title), provider: providerName };
   const tempInput = path.join(os.tmpdir(), `sdw-issue-input-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
   try {
     fs.writeFileSync(tempInput, JSON.stringify(input, null, 2), 'utf8');
@@ -497,7 +592,7 @@ function applyActiveScmAuthoringDefault(route, prompt, options, root) {
   }
   try {
     const title = titleFromAuthoringPrompt(prompt);
-    const created = createScmIssueViaSpecCli(provider, title, root);
+    const created = createScmIssueViaSpecCli(provider, title, prompt, root);
     const baseOptions = (route.options && typeof route.options === 'object') ? route.options : {};
     return {
       ...route,

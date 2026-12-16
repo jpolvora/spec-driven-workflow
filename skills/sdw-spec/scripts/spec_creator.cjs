@@ -176,7 +176,10 @@ function synthesizeCanonicalSpec(options) {
     const remoteStepsBody = remoteSteps.map((s, i) => `${i + 1}. ${s.text}\n   Done when: ${s.doneWhen}`).join('\n');
     let remoteAcItems;
     if (options.acceptanceCriteria === undefined && !hasAnyStructuredField) {
-      remoteAcItems = [`The system shall create the remote SCM issue for ${remoteTitle}.`];
+      // CR-002: a bare title carries no authored criteria; leave the section
+      // empty so authoring validation refuses the create before the provider
+      // call instead of publishing an invented self-referential criterion.
+      remoteAcItems = [];
     } else {
       const rawRemoteAcs = Array.isArray(options.acceptanceCriteria)
         ? options.acceptanceCriteria

@@ -130,7 +130,7 @@ class AzureDevOpsProvider extends ScmProvider {
       ];
       if (organization) parts.push(`--organization ${quote(organization)}`);
       if (project) parts.push(`--project ${quote(project)}`);
-      parts.push(`--description ${String(body || '').split(/\r?\n/).map(quote).join(' ')}`);
+      parts.push(`--description ${quote(String(body || ''))}`);
       const stdout = this.executor(parts.join(' '));
       const data = JSON.parse(stdout || '{}');
       const fields = data.fields || {};

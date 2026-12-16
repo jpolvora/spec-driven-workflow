@@ -338,16 +338,62 @@ test('00172 AC1/AC3 remediation: router-created issue body captured at the provi
       for (const topic of ['Goal:', 'Why:', 'User-visible change:', 'Scope:', 'Out of scope:', 'Human-owned decisions:']) {
         assert.ok(body.includes(topic), `captured body Area 1 must cover topic: ${topic}`);
       }
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2Index = body.indexOf('## Part 2 — For the implementing agent');
+      const part1 = body.slice(0, area2Index);
+      assert.ok(part1.includes(PROMPT), `Part 1 must carry the user request text verbatim: ${JSON.stringify(PROMPT)}`);
+      const area2 = body.slice(area2Index);
       assert.match(area2, /^\s*\d+\.\s+\S/m, 'Area 2 must carry ordered steps');
       assert.match(area2, /Done when:/, 'Area 2 steps must carry Done when: gates');
       assert.match(area2, /^- AC\d+:\s+.*\bshall\b/im, 'Area 2 must carry EARS acceptance criteria');
+      const acLines = area2.match(/^- AC\d+:\s+.*$/gm) || [];
+      assert.ok(
+        acLines.some(line => /user notifications/i.test(line)),
+        `criteria must reflect the user request, got: ${JSON.stringify(acLines)}`
+      );
+      assert.ok(
+        !body.includes('The system shall keep git status, the current branch, and the specs registry byte-identical'),
+        'fixed router boilerplate criterion must not be published'
+      );
+      assert.ok(
+        !body.includes('The system shall create only the remote SCM issue for'),
+        'old title-derived boilerplate criterion must not be published'
+      );
+      assert.ok(!body.includes('Producers: createRemoteIssue()'), 'fixed implementation-internal invariant must not be published');
       assert.match(area2, /invariants/i, 'Area 2 must cover invariants');
       assert.match(area2, /negative/i, 'Area 2 must cover negative scenarios');
       assert.match(area2, /validate_spec\.cjs --mode=authoring/, 'Area 2 must carry validation commands');
 
       const res = validate(body, { mode: 'authoring' });
       assert.equal(res.format, 'dual-layer', 'router-created body must read exactly "dual-layer"');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+test('00172 CR-003: router carries explicit user requirements into Part 1 and EARS criteria', () => {
+  const ws = setupWorkspace({ active: true });
+  const prompt = [
+    'create a spec for CSV export',
+    '- The export must include a header row.',
+    '- The export must exclude archived rows.'
+  ].join('\n');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2Index = body.indexOf('## Part 2 — For the implementing agent');
+      const part1 = body.slice(0, area2Index);
+      assert.ok(part1.includes(prompt), 'Part 1 must carry the full user request verbatim');
+      const area2 = body.slice(area2Index);
+      assert.match(area2, /^- AC\d+:\s+The export shall include a header row\.$/m, 'first user requirement becomes an EARS criterion');
+      assert.match(area2, /^- AC\d+:\s+The export shall exclude archived rows\.$/m, 'second user requirement becomes an EARS criterion');
+      assert.ok(!body.includes('keep git status, the current branch, and the specs registry byte-identical'), 'no unrelated boilerplate criterion');
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
