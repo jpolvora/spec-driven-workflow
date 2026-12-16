@@ -4527,6 +4527,26 @@ function dispatchNextTask(context) {
       }
     } catch (wtErr) {
       parallelFallbackReason = 'worktree-creation-failed';
+      const worktreeCleanup = [];
+      for (const [taskId, wtInfo] of worktrees.entries()) {
+        const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
+          worktreeRel: wtInfo.worktreeRel,
+          branches: [wtInfo.branch],
+          force: true
+        });
+        worktreeCleanup.push({
+          taskId,
+          worktreeRel: wtInfo.worktreeRel,
+          worktreeRemoved: cleaned.worktreeRemoved,
+          branchesDeleted: cleaned.branchesDeleted,
+          branchesRemaining: cleaned.branchesRemaining,
+          pruneRequired: cleaned.pruneRequired
+        });
+      }
+      state.parallelDag = {
+        ...(state.parallelDag && typeof state.parallelDag === 'object' ? state.parallelDag : {}),
+        worktreeCleanup
+      };
       console.warn(`[sdw-run task next] Parallel worktree creation failed (${wtErr.message}); fallback reason=worktree-creation-failed; falling back to sequential dispatch.`);
       selected = [ready];
       parallelMode = false;
@@ -4868,18 +4888,21 @@ function cmdTaskAbandon(options) {
 // record them for pruning when git refuses, e.g. stray untracked files) and
 // leave a run-state record either way. Uncommitted-but-real edits are never
 // force-discarded; `git worktree remove` without --force refuses instead.
-function cleanupNoChangeTaskWorktree(targetRoot, { worktreeRel, branches }) {
+function cleanupNoChangeTaskWorktree(targetRoot, { worktreeRel, branches, force = false }) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
   const rel = String(worktreeRel || '');
   const branchList = Array.isArray(branches) ? branches.filter(Boolean) : [];
   const result = { worktreeRel: rel, worktreeRemoved: false, branchesDeleted: [], branchesRemaining: [], pruneRequired: false };
   if (rel) {
-    const rmProc = spawnSync('git', ['worktree', 'remove', rel], { cwd: root, stdio: 'ignore' });
+    const rmArgs = ['worktree', 'remove'];
+    if (force) rmArgs.push('--force');
+    rmArgs.push(rel);
+    const rmProc = spawnSync('git', rmArgs, { cwd: root, stdio: 'ignore' });
     if (rmProc.status === 0) {
       result.worktreeRemoved = true;
     } else {
       result.pruneRequired = true;
-      console.warn(`[sdw-run] Warning: no-change task worktree ${rel} could not be removed; recorded for manual pruning.`);
+      console.warn(`[sdw-run] Warning: task worktree ${rel} could not be removed; recorded for manual pruning.`);
     }
   }
   for (const branch of branchList) {
@@ -4891,7 +4914,7 @@ function cleanupNoChangeTaskWorktree(targetRoot, { worktreeRel, branches }) {
       // locked, or a stale lock file): surface it so state records the leak.
       result.branchesRemaining.push(branch);
       result.pruneRequired = true;
-      console.warn(`[sdw-run] Warning: no-change task branch ${branch} could not be deleted; recorded for manual pruning.`);
+      console.warn(`[sdw-run] Warning: task branch ${branch} could not be deleted; recorded for manual pruning.`);
     }
   }
   return result;
@@ -5172,6 +5195,11 @@ function cmdTaskFinish(options) {
 
   // Corroborate changes (Spec 015 AC13-AC15, Spec 028 AC27)
   let commitSha = null;
+  const recordedTask = (state.steps[4].tasks && state.steps[4].tasks[taskId]) || {};
+  const recordedWorktreeBranch = typeof recordedTask.worktreeBranch === 'string' && recordedTask.worktreeBranch.trim()
+    ? recordedTask.worktreeBranch.trim()
+    : null;
+  const taskBranch = recordedWorktreeBranch || `task/${state.runId}/${taskId}`;
   const taskWorktreeRel = `.sdw/worktrees/${state.runId}/${taskId}`;
   const taskWorktreeAbs = path.resolve(targetRoot, taskWorktreeRel);
 
@@ -5257,13 +5285,13 @@ function cmdTaskFinish(options) {
     // clean up the task worktree and branch (or record them for pruning).
     const cleaned = cleanupNoChangeTaskWorktree(targetRoot, {
       worktreeRel: taskWorktreeRel,
-      branches: [`task/${state.runId}/${taskId}`, `sdw-${state.runId}-${taskId}`]
+      branches: [taskBranch]
     });
     state.worktrees = state.worktrees || [];
     state.worktrees.push({
       taskId,
       path: taskWorktreeRel,
-      branch: `task/${state.runId}/${taskId}`,
+      branch: taskBranch,
       status: cleaned.pruneRequired ? 'prune_required_no_change' : 'removed_no_change',
       branchesDeleted: cleaned.branchesDeleted,
       branchesRemaining: cleaned.branchesRemaining,
@@ -5278,14 +5306,14 @@ function cmdTaskFinish(options) {
         taskId,
         taskWorktreeAbs,
         taskWorktreeRel,
-        taskBranch: `sdw-${state.runId}-${taskId}`
+        taskBranch
       });
       commitSha = intRes.commitSha;
       state.worktrees = state.worktrees || [];
       state.worktrees.push({
         taskId,
         path: taskWorktreeRel,
-        branch: `sdw-${state.runId}-${taskId}`,
+        branch: taskBranch,
         status: 'integrated',
         commitSha
       });
