@@ -129,11 +129,15 @@ function writeStep3Artifact(options) {
     const filePath = path.join(absDir, fileName);
 
     const now = new Date().toISOString();
+    const refused = Boolean(dagPlan && dagPlan.refused);
     let md = `# Step 3 Artifact: DAG Plan\n\n`;
     md += `- **Specification Slug:** ${specSlug}\n`;
     md += `- **Run ID:** ${runId}\n`;
     md += `- **Step:** 3 (DAG Generation)\n`;
-    md += `- **Status:** completed\n`;
+    md += `- **Status:** ${refused ? 'failed' : 'completed'}\n`;
+    if (refused) {
+      md += `- **Refusal:** ${dagPlan.reason || dagPlan.refused}${dagPlan.error ? ` (${dagPlan.error})` : ''}\n`;
+    }
     md += `- **Generated At:** ${now}\n\n`;
 
     // Complexity Analysis

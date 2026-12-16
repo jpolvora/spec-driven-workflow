@@ -1420,7 +1420,7 @@ function refuseDagPlan(targetRoot, state, plan, options) {
   const detail = plan.reason === 'missing-target-file'
     ? `fallback rule "${plan.fallbackRule}" names files the repository lacks: ${plan.missingFiles.join(', ')}`
     : (isExactCoverageRefusal
-      ? `Exact files in no task write set: ${(plan.missingExactFiles || []).join(', ')}; ${plan.declaration || 'assign each Exact path to a task write set or record a waiver with a reason'}`
+      ? `Exact files in no task write set: ${(plan.missingExactFiles || []).join(', ')}; ${plan.declaration || 'assign each Exact path to a task write set or split the specification'}`
       : `the specification names no implementation file and declares no new file; ${plan.declaration}`);
   const message = isCapRefusal
     ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=5`)
@@ -1431,7 +1431,27 @@ function refuseDagPlan(targetRoot, state, plan, options) {
       console.error(`[Step 3: DAG Generation] splitProposal: ${entry.slug} acIds=${(entry.acIds || []).join(',')} files=${(entry.targetFiles || []).join(',')}`);
     }
   }
-  let next = stateManager.updateStepState(targetRoot, state.runId, 3, 'failed', { ...plan, refused: plan.reason, error: message, tasks: plan.tasks || [] });
+  const step3Artifact = plan.exactFileCoverage
+    ? artifactWriter.writeStep3Artifact({
+      targetRoot,
+      specSlug: plan.specSlug || state.specSlug,
+      runId: state.runId,
+      dagPlan: plan,
+      artifactsDir: state.artifactsDir
+    })
+    : null;
+  let next = stateManager.updateStepState(
+    targetRoot,
+    state.runId,
+    3,
+    'failed',
+    { ...plan, refused: plan.reason, error: message, tasks: plan.tasks || [] },
+    null,
+    step3Artifact ? { artifact: step3Artifact } : undefined
+  );
+  if (plan.exactFileCoverage) {
+    next.exactFileCoverage = plan.exactFileCoverage;
+  }
   next.status = 'failed';
   stateManager.saveRunState(targetRoot, next);
   options._runResult = { runId: state.runId, status: 'failed', error: message };
@@ -2148,6 +2168,7 @@ function cmdRun(options) {
     }
     console.log(`[Step 3: DAG Generation] Complexity: ${dagPlan.complexity.level}. Generated ${dagPlan.totalTasks} task(s).`);
     state.dagTasks = dagPlan.tasks;
+    state.exactFileCoverage = dagPlan.exactFileCoverage;
     state = stateManager.saveRunState(targetRoot, state);
     const step3Artifact = artifactWriter.writeStep3Artifact({
       targetRoot,
@@ -4777,11 +4798,17 @@ function cmdTaskFinish(options) {
     commitSha = getBaseCommit(targetRoot);
   }
 
-  // Record task completion in state (Spec 015 AC16, Spec 028 AC10)
+  // Record task completion in state (Spec 015 AC16, Spec 028 AC10). Rejection
+  // markers describe a refused attempt only; a completed record must not keep
+  // stale write-set, Exact-file, or branch-guard claims from an earlier try.
+  const previousTaskRecord = { ...(state.steps[4].tasks[taskId] || {}) };
+  delete previousTaskRecord.writeSetViolations;
+  delete previousTaskRecord.exactFileFlags;
+  delete previousTaskRecord.branchGuard;
   dispatch.activeTaskId = null;
   dispatch.dispatchedAt = null;
   state.steps[4].tasks[taskId] = {
-    ...(state.steps[4].tasks[taskId] || {}),
+    ...previousTaskRecord,
     id: taskId,
     role: taskRole,
     title: targetTask.title,

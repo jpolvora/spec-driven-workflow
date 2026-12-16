@@ -203,7 +203,7 @@ function seedState(root, options = {}) {
   return runId;
 }
 
-function writeEvidence(root, filesChanged, rel = '.sdw/state/evidence.json') {
+function writeEvidence(root, filesChanged, rel = '.sdw/state/evidence.json', extra = {}) {
   const abs = path.join(root, rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const evidence = {
@@ -212,7 +212,8 @@ function writeEvidence(root, filesChanged, rel = '.sdw/state/evidence.json') {
     filesChanged,
     status: 'success',
     tests: [{ name: 'focused check', status: 'passed', command: 'node --check src/dag_planner.cjs', result: 'exit 0' }],
-    summary: 'fixture evidence'
+    summary: 'fixture evidence',
+    ...extra
   };
   fs.writeFileSync(abs, JSON.stringify(evidence, null, 2), 'utf8');
   return rel;
@@ -317,6 +318,56 @@ test('AC3: task finish flags an Exact file inside the write set that evidence ne
       output.includes(CONFIG_FILE) || flaggedInState,
       `task finish must flag the unaddressed in-set Exact path ${CONFIG_FILE}; output=${output}`
     );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CR-001/AC3: a successful waived retry clears prior write-set and Exact-file rejection markers', () => {
+  const root = makeRoot();
+  try {
+    writeFixtureFiles(root, [IMPL_FILE, CONFIG_FILE, 'README.md']);
+    const runId = seedState(root, { writeSet: [IMPL_FILE, CONFIG_FILE], exactFiles: [CONFIG_FILE] });
+
+    const first = finish(root, runId, writeEvidence(root, ['README.md'], '.sdw/state/reject-write-set.json'));
+    assert.notEqual(first.code, 0, 'an out-of-set file is rejected');
+    const afterFirst = stateManager.loadRunState(root, runId);
+    const firstRecord = (afterFirst.steps[4].tasks || {})[TASK_ID] || {};
+    assert.ok(
+      Array.isArray(firstRecord.writeSetViolations) && firstRecord.writeSetViolations.includes('README.md'),
+      'the rejected attempt records honest writeSetViolations'
+    );
+    assert.equal(afterFirst.steps[4].dispatch.activeTaskId, TASK_ID, 'the task stays dispatched after write-set rejection');
+
+    const second = finish(root, runId, writeEvidence(root, [IMPL_FILE], '.sdw/state/reject-exact.json'));
+    assert.notEqual(second.code, 0, 'an unaddressed Exact file is rejected');
+    const afterSecond = stateManager.loadRunState(root, runId);
+    const secondRecord = (afterSecond.steps[4].tasks || {})[TASK_ID] || {};
+    assert.ok(
+      Array.isArray(secondRecord.exactFileFlags)
+        && secondRecord.exactFileFlags.some((flag) => flag.path === CONFIG_FILE),
+      'the rejected attempt records honest exactFileFlags'
+    );
+    assert.equal(afterSecond.steps[4].dispatch.activeTaskId, TASK_ID, 'the task stays dispatched after Exact-file rejection');
+
+    const third = finish(root, runId, writeEvidence(root, [IMPL_FILE], '.sdw/state/waived-retry.json', {
+      exactFileWaivers: [{ path: CONFIG_FILE, reason: 'config template is unchanged by this fixture task' }]
+    }));
+    assert.equal(third.code, 0, `the waived retry must be accepted; output=${third.output}`);
+    const afterThird = stateManager.loadRunState(root, runId);
+    const completed = (afterThird.steps[4].tasks || {})[TASK_ID] || {};
+    assert.equal(completed.status, 'completed', 'the task record is completed');
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(completed, 'writeSetViolations'),
+      false,
+      'the completed record carries no stale writeSetViolations'
+    );
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(completed, 'exactFileFlags'),
+      false,
+      'the completed record carries no stale exactFileFlags'
+    );
+    assert.equal(afterThird.steps[4].dispatch.activeTaskId, null, 'successful completion clears the dispatch');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

@@ -581,9 +581,10 @@ function generateDagPlan(specContent, options) {
     overlappingPairs: taskOverlappingPairs
   };
 
-  // Step 3 Exact-files coverage decision: every declared Exact path must be
-  // assigned to a task write set or waived with a reason. An unassigned,
-  // unwaived path refuses the plan instead of dispatching an omitted fence.
+  // Step 3 Exact-files coverage decision (AC2, fail-closed posture): every
+  // declared Exact path must be assigned to a task write set. An unassigned
+  // path refuses the plan instead of dispatching an omitted fence; Step 3 has
+  // no live waiver or advisory branch.
   const exactFiles = extractExactFiles(specContent || '');
   const assignedByPath = new Map();
   for (const task of tasks) {
@@ -594,38 +595,12 @@ function generateDagPlan(specContent, options) {
       if (!assignedByPath.get(normalized).includes(task.id)) assignedByPath.get(normalized).push(task.id);
     }
   }
-  const waiverMap = new Map();
-  const collectWaivers = (source) => {
-    if (!source) return;
-    if (Array.isArray(source)) {
-      for (const entry of source) {
-        if (entry && typeof entry === 'object') {
-          const key = normalizeExactFilePath(entry.path || entry.file);
-          const reason = typeof entry.reason === 'string' ? entry.reason.trim() : '';
-          if (key && reason) waiverMap.set(key, reason);
-        }
-      }
-      return;
-    }
-    if (typeof source === 'object') {
-      for (const [rawPath, rawReason] of Object.entries(source)) {
-        const key = normalizeExactFilePath(rawPath);
-        const reason = typeof rawReason === 'string' ? rawReason.trim() : '';
-        if (key && reason) waiverMap.set(key, reason);
-      }
-    }
-  };
-  collectWaivers(opts.exactFileWaivers);
-  collectWaivers(opts.waivers);
   const exactFileEntries = exactFiles.map((filePath) => {
     const assignedTasks = assignedByPath.get(filePath) || [];
-    const waiverReason = waiverMap.get(filePath) || null;
-    const status = assignedTasks.length > 0 ? 'assigned' : (waiverReason ? 'waived' : 'uncovered');
     return {
       path: filePath,
       tasks: assignedTasks,
-      status,
-      ...(waiverReason ? { waiverReason } : {})
+      status: assignedTasks.length > 0 ? 'assigned' : 'uncovered'
     };
   });
   const uncoveredExactFiles = exactFileEntries.filter((entry) => entry.status === 'uncovered').map((entry) => entry.path);
@@ -633,7 +608,6 @@ function generateDagPlan(specContent, options) {
     exactFiles,
     entries: exactFileEntries,
     uncovered: uncoveredExactFiles,
-    advisories: [],
     ...(exactFiles.length === 0 ? { note: 'n/a: no Exact files declared' } : {})
   };
   if (uncoveredExactFiles.length > 0) {
@@ -641,7 +615,7 @@ function generateDagPlan(specContent, options) {
       refused: true,
       reason: 'exact-files-uncovered',
       error: `Exact files in no task write set: ${uncoveredExactFiles.join(', ')}`,
-      declaration: 'assign each Exact path to a task write set, record a waiver with a reason, or split the specification',
+      declaration: 'assign each Exact path to a task write set or split the specification',
       missingExactFiles: uncoveredExactFiles,
       exactFileCoverage,
       specSlug: slug,

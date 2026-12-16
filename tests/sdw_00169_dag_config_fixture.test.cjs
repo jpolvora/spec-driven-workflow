@@ -15,6 +15,9 @@ const path = require('node:path');
 
 const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
 const artifactWriter = require('../skills/sdw-run/scripts/artifact_writer.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const { assertConfigSchemaSync } = require('./fixtures/config_schema_sync.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SLUG = '00162-dag-chunk-config-check-fixture';
@@ -205,50 +208,118 @@ test('AC4: an uncovered Exact path refuses Step 3 and dispatches no tasks', () =
   assert.deepEqual(plan.tasks, [], 'no task is dispatched from a refused coverage plan');
 });
 
-test('AC4: the 00116 AC8 sync invariant passes for the fixture once the dag template value is written', () => {
+test('AC2: Step 3 coverage uses fail-closed refusal as its sole posture with no dormant waiver/advisory rows', () => {
+  const plan = planFor({ exactFiles: [CONFIG_FILE], targetFiles: [SCHEMA_FILE, CONFIG_SCRIPT] });
+
+  assert.equal(plan.refused, true, 'the uncovered path is refused by the live posture');
+  assert.equal(plan.exactFileCoverage.entries.length, 1, 'one coverage row is emitted');
+  assert.equal(plan.exactFileCoverage.entries[0].status, 'uncovered', 'the row records the uncovered status');
+  assert.equal('waiverReason' in plan.exactFileCoverage.entries[0], false, 'no unreachable waiver reason is emitted');
+  assert.equal('advisories' in plan.exactFileCoverage, false, 'no unreachable advisory list is emitted');
+  assert.equal(
+    plan.declaration,
+    'assign each Exact path to a task write set or split the specification',
+    'the refusal names the live assign-or-split remedy only'
+  );
+});
+
+test('AC2: an exact-files-uncovered refusal persists the coverage table in state and the Step 3 artifact', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00169-refusal-artifact-'));
+  try {
+    fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src', 'app.cjs'), '// fixture\n', 'utf8');
+    const spec = [
+      '---',
+      'slug: 00169-step3-refusal-artifact',
+      'title: "fixture"',
+      '---',
+      '# Specification',
+      '',
+      '## Description',
+      'Exact-files refusal artifact fixture.',
+      '',
+      '## Acceptance Criteria',
+      '- AC1: The system shall update `src/app.cjs`.',
+      '',
+      'Exact files and symbols: .sdw/config.json, src/app.cjs',
+      ''
+    ].join('\n');
+    fs.writeFileSync(path.join(root, '.sdw', 'specs', '00169-step3-refusal-artifact.md'), spec, 'utf8');
+
+    const code = sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/00169-step3-refusal-artifact.md',
+      skipReview: true,
+      skipPr: true,
+      segregateTests: false,
+      unattended: true
+    });
+    assert.notEqual(code, 0, 'the uncovered Exact path refuses the run at Step 3');
+
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[3].status, 'failed', 'Step 3 records the refusal');
+    const coverage = state.steps[3].output.exactFileCoverage;
+    assert.ok(coverage, 'run state carries the coverage table');
+    const row = coverage.entries.find((entry) => entry.path === CONFIG_FILE);
+    assert.ok(row, 'coverage names the uncovered config path');
+    assert.equal(row.status, 'uncovered', 'the row records the uncovered status');
+    assert.deepEqual(state.exactFileCoverage, coverage, 'run state keeps the top-level coverage record');
+    assert.ok(state.steps[3].artifact, 'the failed Step 3 records the artifact path');
+
+    const artifact = fs.readFileSync(path.join(root, state.steps[3].artifact), 'utf8');
+    assert.match(artifact, /## Exact Files Coverage/, 'the refusal artifact carries the coverage table');
+    assert.match(
+      artifact,
+      /\|\s*`\.sdw\/config\.json`\s*\|[^\n]*\|\s*uncovered\s*\|/,
+      'the artifact names the uncovered config path'
+    );
+    assert.match(artifact, /-\s*\*\*Status:\*\*\s*failed/, 'the refusal artifact is marked failed, not completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC4: the 00116 AC8 sync invariant fails without the dag template value and passes once written', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00169-config-sync-fixture-'));
   try {
-    const config = {
-      specsDir: '{projectRoot}/.sdw/specs',
-      dag: DAG_TEMPLATE
-    };
-    const schema = {
-      type: 'object',
-      properties: {
-        specsDir: { type: 'string' },
-        dag: {
-          type: 'object',
-          properties: Object.fromEntries(Object.keys(DAG_TEMPLATE).map((key) => [key, { type: 'integer', minimum: 1 }]))
-        }
-      }
-    };
-    const schemaText = JSON.stringify(schema, null, 2);
+    const fixtureConfigPath = path.join(root, CONFIG_FILE);
+    const fixtureSchemaPath = path.join(root, SCHEMA_FILE);
+    const fixtureRefSchemaPath = path.join(root, REF_SCHEMA_FILE);
     fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
     fs.mkdirSync(path.join(root, 'skills', 'sdw-config', 'references'), { recursive: true });
-    fs.writeFileSync(path.join(root, CONFIG_FILE), JSON.stringify(config, null, 2), 'utf8');
-    fs.writeFileSync(path.join(root, SCHEMA_FILE), schemaText, 'utf8');
-    fs.writeFileSync(path.join(root, REF_SCHEMA_FILE), schemaText, 'utf8');
+    fs.copyFileSync(path.join(REPO_ROOT, SCHEMA_FILE), fixtureSchemaPath);
+    fs.copyFileSync(path.join(REPO_ROOT, REF_SCHEMA_FILE), fixtureRefSchemaPath);
 
-    const parsedConfig = JSON.parse(fs.readFileSync(path.join(root, CONFIG_FILE), 'utf8'));
-    const mainSchemaText = fs.readFileSync(path.join(root, SCHEMA_FILE), 'utf8');
-    const refSchemaText = fs.readFileSync(path.join(root, REF_SCHEMA_FILE), 'utf8');
-    assert.equal(refSchemaText, mainSchemaText, 'both schema copies stay byte-identical');
+    const baseConfig = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, CONFIG_FILE), 'utf8'));
+    const missingDag = { ...baseConfig };
+    delete missingDag.dag;
+    fs.writeFileSync(fixtureConfigPath, JSON.stringify(missingDag, null, 2), 'utf8');
 
-    const mainSchema = JSON.parse(mainSchemaText);
-    for (const [label, candidate] of [['main', mainSchema], ['reference', JSON.parse(refSchemaText)]]) {
-      assert.ok(candidate.properties && typeof candidate.properties === 'object', `${label} schema declares properties`);
-      assert.deepEqual(
-        Object.keys(parsedConfig).filter((key) => !(key in candidate.properties)),
-        [],
-        `${label} schema declares every fixture config key, including dag`
-      );
-      assert.deepEqual(
-        Object.keys(candidate.properties).filter((key) => !(key in parsedConfig)),
-        [],
-        `${label} schema has no property absent from the fixture config`
-      );
-      assert.ok('dag' in parsedConfig && 'dag' in candidate.properties, 'the dag template value is synced in both');
-    }
+    const labels = {
+      schema: '.sdw/config.schema.json',
+      ref: 'skills/sdw-config/references/config.schema.json'
+    };
+    assert.throws(
+      () => assertConfigSchemaSync({
+        configPath: fixtureConfigPath,
+        schemaPath: fixtureSchemaPath,
+        refSchemaPath: fixtureRefSchemaPath,
+        labels
+      }),
+      /dag/,
+      'the real 00116 AC8 invariant flags the missing dag template value'
+    );
+
+    const synced = { ...missingDag, dag: DAG_TEMPLATE };
+    fs.writeFileSync(fixtureConfigPath, JSON.stringify(synced, null, 2), 'utf8');
+    const checked = assertConfigSchemaSync({
+      configPath: fixtureConfigPath,
+      schemaPath: fixtureSchemaPath,
+      refSchemaPath: fixtureRefSchemaPath,
+      labels
+    });
+    assert.deepEqual(checked.config.dag, DAG_TEMPLATE, 'the fixture writes the dag template value into .sdw/config.json');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
