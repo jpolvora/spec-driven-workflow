@@ -365,7 +365,8 @@ function sentenceCase(text) {
 function lowercaseFirst(text) {
   const trimmed = String(text || '').trim();
   if (!trimmed) return '';
-  if (trimmed.length > 1 && /[A-Z]/.test(trimmed[1])) return trimmed;
+  const firstWord = trimmed.match(/^[A-Za-z][A-Za-z0-9'-]*/);
+  if (firstWord && /[A-Z]/.test(firstWord[0].slice(1))) return trimmed;
   return trimmed.charAt(0).toLowerCase() + trimmed.slice(1);
 }
 
@@ -375,9 +376,12 @@ function finishSentence(text) {
   return `${sentenceCase(trimmed)}.`;
 }
 
-const PRONOUN_SUBJECT_RE = /^(?:it|this|that|they|he|she|we|you|also|then|and|who|which)\b/i;
+const PRONOUN_SUBJECT_RE = /^(?:it|this|that|they|he|she|we|you|also|then|and)\b/i;
+const SUBJECT_LED_PRONOUN_RE = /^(?:i|you|he|she|it|we|they|this|that)\b/i;
+const RELATIVE_PRONOUN_SUBJECT_RE = /^(?:who|whom|whose|which|what)\b/i;
 const EXISTENTIAL_SUBJECT_RE = /^there\b/i;
-const QUANTIFIER_SUBJECT_RE = /^(?:both|nothing|everything|something|someone|somebody|anyone|everyone|anybody|nobody|all|some|none|each|either|neither|every|any|no|these|those)\b/i;
+const QUANTIFIER_SUBJECT_RE = /^(?:both|nothing|everything|something|someone|somebody|anyone|everyone|anybody|nobody|all|some|none|each|either|neither|every|any|no|these|those|one)\b/i;
+const QUANTIFIER_OF_SUBJECT_RE = /^(?:each|every|one|either|neither|both|none|any|all|some|most|many|few)(?:\s+one)?\s+of\b/i;
 
 function thirdPersonVerb(verb) {
   const lower = verb.toLowerCase();
@@ -393,6 +397,7 @@ function thirdPersonVerb(verb) {
 function isPluralQuantifierSubject(subject) {
   const lower = subject.trim().toLowerCase();
   const words = lower.split(/\s+/);
+  if (/^(?:each|every|one|either|neither)\b/.test(words[0])) return false;
   if (/^(?:both|these|those|all|none)$/.test(words[0])) return true;
   if (words.length > 1) {
     const last = words[words.length - 1];
@@ -429,17 +434,36 @@ function ensureEarsSubject(sentence) {
   }
   const subject = before.replace(/^(?:a|an)\s+/i, '').trim();
   if (!subject) return `The system shall ${after}`;
+  if (RELATIVE_PRONOUN_SUBJECT_RE.test(subject)) {
+    return `The system shall define ${lowercaseFirst(`${subject} shall ${after}`)}`;
+  }
   if (PRONOUN_SUBJECT_RE.test(subject)) {
     return `The system shall ${after}`;
   }
   if (EXISTENTIAL_SUBJECT_RE.test(subject)) {
+    const relative = subject.match(/^there\s+(?:(?:is|are|was|were)\s+)?(?:not\s+)?(.+?)\s+(?:that|which)$/i);
+    if (relative) {
+      const nounPhrase = relative[1].trim();
+      const plural = isPluralQuantifierSubject(nounPhrase);
+      const predicate = predicateForEnsuredSubject(after, plural);
+      const ensured = `The system shall ensure ${lowercaseFirst(nounPhrase)}`;
+      return predicate ? `${ensured} ${predicate}` : ensured;
+    }
     const existential = after.match(/^(not\s+)?be\b\s*([\s\S]*)$/i);
     if (existential) {
       const negated = existential[1] ? 'not ' : '';
       const body = existential[2].trim();
       return body ? `The system shall ${negated}have ${body}` : `The system shall ${negated}have`;
     }
-    return `The system shall ${after}`;
+    const nounMatch = subject.match(/^there\s+(?:(?:is|are|was|were)\s+)?(?:not\s+)?([\s\S]+)$/i);
+    if (nounMatch) {
+      const nounPhrase = nounMatch[1].trim();
+      const plural = isPluralQuantifierSubject(nounPhrase);
+      const predicate = predicateForEnsuredSubject(after, plural);
+      const ensured = `The system shall ensure ${lowercaseFirst(nounPhrase)}`;
+      return predicate ? `${ensured} ${predicate}` : ensured;
+    }
+    return `The system shall ensure ${lowercaseFirst(after)}`;
   }
   if (QUANTIFIER_SUBJECT_RE.test(subject)) {
     const plural = isPluralQuantifierSubject(subject);
@@ -448,6 +472,71 @@ function ensureEarsSubject(sentence) {
     return predicate ? `${ensured} ${predicate}` : ensured;
   }
   return `The ${lowercaseFirst(subject)} shall ${after}`;
+}
+
+const AUX_WORD_RE = /^(?:cannot|can't|can|may|might|could|would|will|is|are|was|were|has|have|had|does|do|did|must|shall|should)$/i;
+const SUBJECT_BOUNDARY_WORD_RE = /^(?:when|while|where|if|unless|because|that|which|who|whom|whose)$/i;
+const SUBJECT_WORD_RE = /^[A-Za-z][A-Za-z0-9'-]*$/;
+
+function cleanClauseToken(token) {
+  return String(token || '').replace(/^[("']+/, '').replace(/[),.;:!?"']+$/, '');
+}
+
+// CR-R6-001: any leading subject NP (pronoun, determiner/quantifier phrase,
+// or bare noun phrase up to 4 words) followed by an auxiliary takes ensure-form
+// with the clause content preserved verbatim.
+function hasLeadingSubjectAux(clause) {
+  const tokens = String(clause || '').trim().split(/\s+/).filter(Boolean);
+  for (let auxIndex = 1; auxIndex <= 4 && auxIndex < tokens.length; auxIndex += 1) {
+    const subjectWords = tokens.slice(0, auxIndex).map(cleanClauseToken);
+    const validSubject = subjectWords.every((word) => (
+      SUBJECT_WORD_RE.test(word)
+      && !SUBJECT_BOUNDARY_WORD_RE.test(word)
+      && !AUX_WORD_RE.test(word)
+    ));
+    if (!validSubject) continue;
+    if (AUX_WORD_RE.test(cleanClauseToken(tokens[auxIndex]))) return true;
+  }
+  return false;
+}
+
+function ensureModalLessCriterion(clauseText) {
+  const clause = String(clauseText || '').trim();
+  if (!clause) return '';
+  if (EXISTENTIAL_SUBJECT_RE.test(clause)) {
+    const copula = clause.match(/^there\s+(?:is|are|was|were)\s+([\s\S]+)$/i);
+    if (copula) {
+      const body = copula[1].trim();
+      const negated = body.match(/^not\s+([\s\S]+)$/i);
+      if (negated) return `The system shall not have ${negated[1].trim()}`;
+      // CR-R6-004: only negative absence assertions use the have-form;
+      // descriptive existentials keep their full clause via ensure-form.
+      if (/^no\b/i.test(body)) return `The system shall have ${body}`;
+      return `The system shall ensure ${lowercaseFirst(clause)}`;
+    }
+    return `The system shall ensure ${lowercaseFirst(clause)}`;
+  }
+  if (QUANTIFIER_SUBJECT_RE.test(clause) || hasLeadingSubjectAux(clause)) {
+    return `The system shall ensure ${lowercaseFirst(clause)}`;
+  }
+  // CR-R5-001: subject NP + lexical verb (no aux/modal) keeps the clause
+  // verbatim under ensure; imperative verb-led clauses keep shall-transform.
+  if (hasSubjectLedLexicalVerb(clause)) {
+    return `The system shall ensure ${lowercaseFirst(clause)}`;
+  }
+  return `The system shall ${lowercaseFirst(clause)}`;
+}
+
+function hasSubjectLedLexicalVerb(clause) {
+  const trimmed = String(clause || '').trim();
+  if (!trimmed) return false;
+  if (!/\s/.test(trimmed)) return false;
+  if (SUBJECT_LED_PRONOUN_RE.test(trimmed)) return true;
+  if (/^(?:a|an)\s+/i.test(trimmed)) return true;
+  const firstWord = (trimmed.match(/^[A-Za-z][A-Za-z0-9'-]*/) || [''])[0];
+  if (!firstWord) return false;
+  if (/s$/i.test(firstWord) && !/(?:ss|us)$/i.test(firstWord)) return true;
+  return /^(?:data|people|children|staff|media|criteria|phenomena)$/i.test(firstWord);
 }
 
 function extractRequestClauses(prompt) {
@@ -480,20 +569,50 @@ function toEarsCriterion(text) {
   if (EARS_CRITERION_RE.test(bare)) return finishSentence(bare);
 
   const modalRe = /\b(must\s+not|should\s+not|must|should|needs?\s+to|has\s+to|have\s+to|shall|will)\b/i;
+  const requirementModalRe = /\b(?:cannot|can't|can|may|must|shall|should|will|needs?\s+to|has\s+to|have\s+to)\b/gi;
+  const countRequirementModals = (text) => (String(text || '').match(requirementModalRe) || []).length;
+  const hasExistentialRelativeModal = (text) => (
+    EXISTENTIAL_SUBJECT_RE.test(String(text || '').trim())
+    && /\b(?:that|which)\b/i.test(text)
+    && countRequirementModals(text) > 0
+  );
+  const requiresEnsureVerbatim = (text) => (
+    RELATIVE_PRONOUN_SUBJECT_RE.test(String(text || '').trim())
+    || QUANTIFIER_OF_SUBJECT_RE.test(String(text || '').trim())
+    || hasExistentialRelativeModal(text)
+    || countRequirementModals(text) > 1
+  );
   const condMatch = bare.match(/^(when|while|where|if)\s+(.+?),\s*(.+)$/i);
   if (condMatch) {
     const lead = condMatch[1].toLowerCase();
     const trigger = condMatch[2].trim();
     let response = condMatch[3].trim();
-    if (modalRe.test(response)) {
+    if (RELATIVE_PRONOUN_SUBJECT_RE.test(response)) {
+      response = `the system shall define ${lowercaseFirst(response)}`;
+    } else if (requiresEnsureVerbatim(response)) {
+      response = `the system shall ensure ${lowercaseFirst(response)}`;
+    } else if (modalRe.test(response)) {
       response = ensureEarsSubject(response.replace(modalRe, (m) => (/not/i.test(m) ? 'shall not' : 'shall')));
     } else {
-      response = `the system shall ${lowercaseFirst(response)}`;
+      response = lowercaseFirst(ensureModalLessCriterion(response));
     }
     const sentence = lead === 'if'
       ? `If ${trigger}, then ${response}`
       : `${sentenceCase(lead)} ${trigger}, ${response}`;
     return finishSentence(sentence);
+  }
+
+  // CR-R5-004: wh-led subjects publish a nominalized "define" criterion
+  // instead of the ungrammatical "ensure who/which ..." form.
+  if (RELATIVE_PRONOUN_SUBJECT_RE.test(bare)) {
+    return finishSentence(`The system shall define ${lowercaseFirst(bare)}`);
+  }
+
+  // CR-R6-002 / CR-R6-003 / CR-R5-002 / CR-R5-003: quantifier-of subjects,
+  // existential relatives with a modal, and clauses with more than one
+  // requirement modal keep the whole clause verbatim under ensure.
+  if (requiresEnsureVerbatim(bare)) {
+    return finishSentence(`The system shall ensure ${lowercaseFirst(bare)}`);
   }
 
   if (modalRe.test(bare)) {
@@ -503,7 +622,7 @@ function toEarsCriterion(text) {
   }
 
   if (/^the\s+/i.test(bare)) return finishSentence(`The system shall ensure ${lowercaseFirst(bare)}`);
-  return finishSentence(`The system shall ${lowercaseFirst(bare)}`);
+  return finishSentence(ensureModalLessCriterion(bare));
 }
 
 const AUTHORING_DIRECTIVE_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b.{0,80}?\b(?:spec|specification|issue)\b.*$/i;
@@ -524,9 +643,27 @@ function isAuthoringDirectiveOnly(text) {
 // content ("create an issue: the app should ...") must not leak the authoring
 // verb into the published criterion. Strip only the directive segment.
 function stripAuthoringDirective(text) {
-  const clause = String(text || '').trim();
+  let clause = String(text || '').trim();
   if (!clause) return '';
-  return clause.replace(AUTHORING_PREFIX_RE, '').trim();
+  let strippedDirective = false;
+  let match;
+  while ((match = clause.match(AUTHORING_PREFIX_RE))) {
+    const next = clause.slice(match[0].length).trim();
+    if (!next || next === clause) break;
+    clause = next;
+    strippedDirective = true;
+  }
+  if (strippedDirective) {
+    for (let guard = 0; guard < 5; guard += 1) {
+      const titleMatch = clause.match(/^([^:;\n]{1,80}?)\s*(?::|;|\s-\s)\s+([\s\S]+)$/);
+      if (!titleMatch) break;
+      const head = titleMatch[1].trim();
+      const rest = titleMatch[2].trim();
+      if (!head || !rest || REQUIREMENT_CONTENT_RE.test(head)) break;
+      clause = rest;
+    }
+  }
+  return clause;
 }
 
 // Complete structured content derived from the actual user authoring prompt.

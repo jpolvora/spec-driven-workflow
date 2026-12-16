@@ -669,6 +669,242 @@ test('00172 CR-R4-002: directive with colon title strips the prefix and publishe
   }
 });
 
+// CR-R5-001: existential relative clauses must keep the noun phrase instead of
+// dropping it when the predicate after the modal is not a be-form.
+test('00172 CR-R5-001: existential relative clauses preserve the subject noun phrase', () => {
+  const ws = setupWorkspace({ active: true });
+  const prompt = [
+    'create a spec for row validation',
+    '- There are two rows that must match.',
+    '- There is a row that should be validated.',
+    '- There is no bug that must be fixed.',
+    '- There is a row which must be validated.'
+  ].join('\n');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+        .map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, [
+        'The system shall ensure there are two rows that must match.',
+        'The system shall ensure there is a row that should be validated.',
+        'The system shall ensure there is no bug that must be fixed.',
+        'The system shall ensure there is a row which must be validated.'
+      ]);
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-R5-002: modal-less clauses with existential, quantifier, and subject+aux
+// shapes must not receive the raw "The system shall <clause>" prefix garble.
+test('00172 CR-R5-002: modal-less existential, quantifier, subject+aux, and imperative clauses normalize grammatically', () => {
+  const ws = setupWorkspace({ active: true });
+  const prompt = [
+    'create a spec for access controls',
+    '- There is no fallback path.',
+    '- Anyone can view the page.',
+    '- No one can delete rows.',
+    '- Nothing can be lost.',
+    '- Neither option may crash.',
+    '- Some users are allowed.',
+    '- Show a bell icon.'
+  ].join('\n');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+        .map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, [
+        'The system shall have no fallback path.',
+        'The system shall ensure anyone can view the page.',
+        'The system shall ensure no one can delete rows.',
+        'The system shall ensure nothing can be lost.',
+        'The system shall ensure neither option may crash.',
+        'The system shall ensure some users are allowed.',
+        'The system shall show a bell icon.'
+      ]);
+      assert.ok(
+        !/\bThe system shall (?:there|anyone|no one|nothing|neither|some)\b/i.test(acLines.join('\n')),
+        'no raw modal-less subject clause may be published'
+      );
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+    const plain = sdwRouter.remoteIssueInputFromPrompt('create an issue: there is no fallback path', 'Fallback');
+    assert.deepStrictEqual(plain.acceptanceCriteria, ['The system shall have no fallback path.']);
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-R5-003: a title segment after an authoring directive separator must be
+// stripped so only the requirement clause is published.
+test('00172 CR-R5-003: double directive-colon strips the title segment before the requirement', () => {
+  const ws = setupWorkspace({ active: true });
+  const prompt = [
+    'create a spec for login behavior',
+    'create an issue: Login fix: the app must cache results',
+    'create an issue: Login fix: the app must reject empty passwords'
+  ].join('\n');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+        .map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, [
+        'The app shall cache results.',
+        'The app shall reject empty passwords.'
+      ]);
+      assert.ok(
+        !/\bLogin fix\b|\bcreate an issue\b/i.test(acLines.join('\n')),
+        'the directive and title segment must never leak into published criteria'
+      );
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-R6-001..004: generalized modal-less subject+aux, relative-pronoun
+// subjects, mixed-modals, and descriptive existentials preserve full content.
+test('00172 CR-R6-001..004: bare-noun aux, relative subjects, mixed modals, and descriptive existentials publish exact criteria', () => {
+  const ws = setupWorkspace({ active: true });
+  const prompt = [
+    'create a spec for access controls',
+    '- Users can log in.',
+    '- Admins may approve requests.',
+    '- Customers are allowed to export data.',
+    '- Passwords cannot be empty.',
+    '- Who can edit the page must be recorded.',
+    '- Which rows must match.',
+    '- Anyone may view the page and must log in.',
+    '- Users can log in and must see the dashboard.',
+    '- There is a bug where login fails.',
+    '- There are two rows that match.'
+  ].join('\n');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+        .map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, [
+        'The system shall ensure users can log in.',
+        'The system shall ensure admins may approve requests.',
+        'The system shall ensure customers are allowed to export data.',
+        'The system shall ensure passwords cannot be empty.',
+        'The system shall define who can edit the page must be recorded.',
+        'The system shall define which rows must match.',
+        'The system shall ensure anyone may view the page and must log in.',
+        'The system shall ensure users can log in and must see the dashboard.',
+        'The system shall ensure there is a bug where login fails.',
+        'The system shall ensure there are two rows that match.'
+      ]);
+      assert.ok(
+        !/\bThe system shall (?:users|admins|customers|passwords|who|which)\b/i.test(acLines.join('\n')),
+        'no raw modal-less or relative subject clause may be published'
+      );
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-R5-001..004: modal-less subject+verb, quantifier-of subjects,
+// existential-relative modality, and wh-subject fragments publish exact
+// content-preserving criteria through the fake SCM provider.
+test('00172 CR-R5-001..004: modal-less subjects, quantifier-of, existential relatives, and wh clauses publish exact criteria', () => {
+  const ws = setupWorkspace({ active: true });
+  const prompt = [
+    'create a spec for access controls',
+    '- Users log in.',
+    '- Tokens expire after 5 minutes.',
+    '- Sessions time out daily.',
+    '- Admins approve requests.',
+    '- This keeps the badge current.',
+    '- Each of the rows must be validated.',
+    '- Each of the users must see alerts.',
+    '- Every one of the rows must be logged.',
+    '- One of the users must approve it.',
+    '- There is no bug that must be fixed.',
+    '- There is a row which must be validated.',
+    '- There are two rows that must match.',
+    '- Who must approve the request.',
+    '- Which rows must match.',
+    '- Which rows that match must be exported.',
+    '- Show a bell icon.'
+  ].join('\n');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+        .map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, [
+        'The system shall ensure users log in.',
+        'The system shall ensure tokens expire after 5 minutes.',
+        'The system shall ensure sessions time out daily.',
+        'The system shall ensure admins approve requests.',
+        'The system shall ensure this keeps the badge current.',
+        'The system shall ensure each of the rows must be validated.',
+        'The system shall ensure each of the users must see alerts.',
+        'The system shall ensure every one of the rows must be logged.',
+        'The system shall ensure one of the users must approve it.',
+        'The system shall ensure there is no bug that must be fixed.',
+        'The system shall ensure there is a row which must be validated.',
+        'The system shall ensure there are two rows that must match.',
+        'The system shall define who must approve the request.',
+        'The system shall define which rows must match.',
+        'The system shall define which rows that match must be exported.',
+        'The system shall show a bell icon.'
+      ]);
+      assert.ok(
+        !/\bThe system shall (?:users|tokens|sessions|admins|each of|one of|every one of|who|which)\b/i.test(acLines.join('\n')),
+        'no raw modal-less, quantifier-of, or wh-subject clause may be published'
+      );
+      assert.ok(
+        !/\bThe one of the users\b|\bensure (?:who|which)\b/i.test(acLines.join('\n')),
+        'no garbled quantifier subject or ungrammatical wh ensure-form may be published'
+      );
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
 test('00172 CR-R3 regression: noun-subject and title-only directive shapes are unchanged', () => {
   const noun = sdwRouter.remoteIssueInputFromPrompt(
     'create a spec for CSV export\n- The export must include a header row.',
