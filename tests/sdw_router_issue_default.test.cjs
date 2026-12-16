@@ -1601,3 +1601,173 @@ test('00172 CR-005 round10: contraction auxiliaries expand to grammatical EARS',
     assert.ok(!/\b(?:don't|can't|won't|shouldn't|isn't|aren't)\b/i.test(input.acceptanceCriteria.join(' ')), 'no raw contraction in criterion');
   }
 });
+
+// #261 BLOCKING 1: an explicit separator followed by a relative fragment
+// merges into the head clause for ANY head (not only directive heads):
+// the nearest object NP hosts the fragment with its modal rendered
+// indicatively. Head content is never dropped; when no grammatical
+// merge exists, two preserved criteria publish instead.
+test('00172 #261 BLOCKING1: explicit separators before relative fragments preserve head content via fake provider', () => {
+  const ws = setupWorkspace({ active: true });
+  const cases = [
+    ['The system must export CSV; that must include headers.', ['The system shall export CSV that includes headers.']],
+    ['The login must lock accounts; that must be logged.', ['The login shall lock accounts that are logged.']],
+    ['The export must include headers; that must be ordered.', ['The export shall include headers that are ordered.']],
+    ['The system must export CSV; which must include headers.', ['The system shall export CSV which includes headers.']],
+    ['The system must notify users; who must confirm receipt.', ['The system shall notify users who confirm receipt.']],
+    ['The system must include a header row; that must be first.', ['The system shall include a header row that is first.']],
+    ['The system must export CSV. That must include headers.', ['The system shall export CSV that includes headers.']],
+    // No object NP to host the fragment: two preserved criteria, never
+    // a bare fragment criterion.
+    ['The login must succeed; that must be logged.', ['The login shall succeed.', 'The login shall be logged.']]
+  ];
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      for (const [clause, expected] of cases) {
+        if (fs.existsSync(`${logPath}.body`)) fs.rmSync(`${logPath}.body`);
+        const prompt = `create a spec for export\n- ${clause}`;
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `issue URL must be reported for ${JSON.stringify(clause)}: ${blob}`);
+        assert.ok(isRemoteIssueRoute(route), `explicit-split prompt must route remotely for ${JSON.stringify(clause)}: ${JSON.stringify(route)}`);
+        const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+        const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+        const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+          .map(line => line.replace(/^- AC\d+:\s+/, ''));
+        assert.deepStrictEqual(acLines, expected, `merged criteria for ${JSON.stringify(clause)}`);
+        assert.ok(
+          !acLines.includes('The system shall include headers.')
+          && !acLines.includes('The system shall be logged.')
+          && !acLines.includes('The system shall be ordered.'),
+          'head-clause content must never be dropped into a bare fragment criterion'
+        );
+        const res = validate(body, { mode: 'authoring' });
+        assert.equal(res.format, 'dual-layer');
+        assert.equal(res.ok, true, `merged body must pass authoring validation for ${JSON.stringify(clause)}: ${JSON.stringify(res.errors)}`);
+      }
+      // Directive-head shape from round 10 stays intact.
+      const directive = sdwRouter.remoteIssueInputFromPrompt('create a spec for export; that must include header', 'Export');
+      assert.deepStrictEqual(directive.acceptanceCriteria, ['The export shall include header.'], 'directive-head separator shape unchanged');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// #261 BLOCKING 2: causative "Have <NP> <base VP>" imperatives publish
+// shall-criteria; true questions (you-subject, aux-fronted, participle
+// VP, or "?") stay dropped.
+test('00172 #261 BLOCKING2: causative Have imperatives publish, true Have questions stay dropped', () => {
+  const ws = setupWorkspace({ active: true });
+  const retained = [
+    ['Have users confirm receipt.', 'The system shall have users confirm receipt.'],
+    ['Have it retry on failure.', 'The system shall have it retry on failure.'],
+    ['Have them confirm receipt.', 'The system shall have them confirm receipt.'],
+    ['Have the export include a header row.', 'The system shall have the export include a header row.']
+  ];
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      for (const [clause, expected] of retained) {
+        if (fs.existsSync(`${logPath}.body`)) fs.rmSync(`${logPath}.body`);
+        const prompt = `create a spec for export\n- ${clause}`;
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `issue URL must be reported for ${JSON.stringify(clause)}: ${blob}`);
+        assert.ok(isRemoteIssueRoute(route), `causative Have must route remotely for ${JSON.stringify(clause)}: ${JSON.stringify(route)}`);
+        const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+        const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+        const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+          .map(line => line.replace(/^- AC\d+:\s+/, ''));
+        assert.deepStrictEqual(acLines, [expected], `causative criterion for ${JSON.stringify(clause)}`);
+        const res = validate(body, { mode: 'authoring' });
+        assert.equal(res.format, 'dual-layer');
+        assert.equal(res.ok, true, `causative body must pass authoring validation for ${JSON.stringify(clause)}: ${JSON.stringify(res.errors)}`);
+      }
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+  const dropped = [
+    'Have you signed?',
+    'Have you signed',
+    'Have you confirm receipt',
+    'Have users exported the CSV?',
+    'Have users exported the CSV',
+    'Have the users exported the CSV'
+  ];
+  for (const clause of dropped) {
+    const input = sdwRouter.remoteIssueInputFromPrompt(`create a spec for export\n- ${clause}`, 'Export');
+    assert.deepStrictEqual(input.acceptanceCriteria, [], `true Have question stays dropped: ${JSON.stringify(clause)}`);
+  }
+});
+
+// #261 INFO: a leading "ensure" is stripped once before ensure-form
+// wrapping (no doubling), and coordinated Do/Do-not imperatives
+// normalize each conjunct with no bare "do not" residue.
+test('00172 #261 INFO: ensure-doubling stripped and negated coordination normalized via fake provider', () => {
+  const ws = setupWorkspace({ active: true });
+  const cases = [
+    ['ensure the header is first.', ['The system shall ensure the header is first.']],
+    ['ensure users log in.', ['The system shall ensure users log in.']],
+    [
+      'The export must include headers; ensure the header is first.',
+      ['The export shall include headers.', 'The system shall ensure the header is first.']
+    ],
+    ['Do not export archived rows, and do not export drafts.', ['The system shall not export archived rows and shall not export drafts.']],
+    ['Do include a header row, and do include footers.', ['The system shall include a header row and shall include footers.']]
+  ];
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      for (const [clause, expected] of cases) {
+        if (fs.existsSync(`${logPath}.body`)) fs.rmSync(`${logPath}.body`);
+        const prompt = `create a spec for export\n- ${clause}`;
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `issue URL must be reported for ${JSON.stringify(clause)}: ${blob}`);
+        assert.ok(isRemoteIssueRoute(route), `prompt must route remotely for ${JSON.stringify(clause)}: ${JSON.stringify(route)}`);
+        const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+        const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+        const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+          .map(line => line.replace(/^- AC\d+:\s+/, ''));
+        assert.deepStrictEqual(acLines, expected, `normalized criteria for ${JSON.stringify(clause)}`);
+        assert.ok(!/\bensure ensure\b/i.test(acLines.join(' ')), 'ensure must never be doubled');
+        assert.ok(!/\bdo not\b/i.test(acLines.join(' ')), 'no bare do-not residue inside a criterion');
+        const res = validate(body, { mode: 'authoring' });
+        assert.equal(res.format, 'dual-layer');
+        assert.equal(res.ok, true, `body must pass authoring validation for ${JSON.stringify(clause)}: ${JSON.stringify(res.errors)}`);
+      }
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// #261 INFO: titles strip leading separator punctuation (,;:.-
+// whitespace) left behind after the directive strip.
+test('00172 #261 INFO: published titles strip leading separator residue via fake provider', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const cases = [
+        ['create a spec, the login spec, that must lock accounts', 'Login spec'],
+        ['create a spec. the login spec that must lock accounts', 'Login spec']
+      ];
+      for (const [prompt] of cases) {
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(isRemoteIssueRoute(route), `authoring prompt must route remotely: ${prompt}: ${JSON.stringify(route)}`);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `authoring prompt reports the issue URL: ${prompt}`);
+      }
+      const invocations = fs.readFileSync(logPath, 'utf8');
+      const createLines = invocations.split('\n').filter(line => line.includes('issue create'));
+      assert.strictEqual(createLines.length, cases.length, `one create per authoring prompt: ${JSON.stringify(invocations)}`);
+      const titles = createLines.map((line) => {
+        const titleMatch = line.match(/--title (.+?) --body-file/);
+        assert.ok(titleMatch, `create invocation carries a --title argument: ${line}`);
+        return titleMatch[1];
+      });
+      assert.deepStrictEqual(titles, cases.map(([, expected]) => expected));
+      for (const title of titles) {
+        assert.ok(!/^[\s,;:.\-]/.test(title), `title has no leading separator: ${title}`);
+      }
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});

@@ -370,6 +370,18 @@ function lowercaseFirst(text) {
   return trimmed.charAt(0).toLowerCase() + trimmed.slice(1);
 }
 
+// #261 INFO: strip one leading "ensure" so ensure-form wrapping never
+// doubles an imperative ensure already present in the clause.
+function stripLeadingEnsure(text) {
+  const trimmed = String(text || '').trim();
+  const match = trimmed.match(/^ensure\s+([\s\S]+)$/i);
+  return match ? match[1].trim() : trimmed;
+}
+
+function ensureFormText(text) {
+  return lowercaseFirst(stripLeadingEnsure(text) || String(text || '').trim());
+}
+
 function finishSentence(text) {
   const trimmed = String(text || '').trim().replace(/[.!?]+$/, '');
   if (!trimmed) return '';
@@ -559,17 +571,17 @@ function ensureModalLessCriterion(clauseText) {
       // CR-R7-001: an existential with a relative clause keeps the whole
       // clause under ensure-form instead of the bare have-form.
       if (/^no\b/i.test(body) && !hasRelativeClauseToken(clause)) return `The system shall have ${body}`;
-      return `The system shall ensure ${lowercaseFirst(clause)}`;
+      return `The system shall ensure ${ensureFormText(clause)}`;
     }
-    return `The system shall ensure ${lowercaseFirst(clause)}`;
+    return `The system shall ensure ${ensureFormText(clause)}`;
   }
   if (QUANTIFIER_SUBJECT_RE.test(clause) || hasLeadingSubjectAux(clause)) {
-    return `The system shall ensure ${lowercaseFirst(clause)}`;
+    return `The system shall ensure ${ensureFormText(clause)}`;
   }
   // CR-R5-001: subject NP + lexical verb (no aux/modal) keeps the clause
   // verbatim under ensure; imperative verb-led clauses keep shall-transform.
   if (hasSubjectLedLexicalVerb(clause)) {
-    return `The system shall ensure ${lowercaseFirst(clause)}`;
+    return `The system shall ensure ${ensureFormText(clause)}`;
   }
   return `The system shall ${lowercaseFirst(clause)}`;
 }
@@ -586,6 +598,134 @@ function hasSubjectLedLexicalVerb(clause) {
   return /^(?:data|people|children|staff|media|criteria|phenomena)$/i.test(firstWord);
 }
 
+// #261 BLOCKING 1: an explicit separator followed by a relative fragment
+// merges into the head clause. The antecedent is the nearest suitable NP
+// in the head (object NP preferred); the fragment modal renders
+// indicatively agreeing with that antecedent. When no grammatical merge
+// exists the caller falls back to two preserved criteria.
+const RELATIVE_FRAGMENT_RE = /^(that|which|who|whom|whose|where|when|while)\b\s*([\s\S]*)$/i;
+const RELATIVE_STRIP_MODAL_RE = /^(must\s+not|should\s+not|shall\s+not|must|should|shall|needs?\s+to\s+not|has\s+to\s+not|have\s+to\s+not|needs?\s+to|has\s+to|have\s+to)\b\s*([\s\S]*)$/i;
+const RELATIVE_NP_BOUNDARY_RE = /^(?:in|on|at|for|with|from|by|to|after|before|when|while|where|if|because|as|and|or|that|which|who|whom|whose|then|than)$/i;
+
+function isPluralAntecedent(nounPhrase) {
+  const words = String(nounPhrase || '').trim().split(/\s+/).filter(Boolean)
+    .map(cleanClauseToken).filter(Boolean);
+  if (!words.length) return false;
+  if (/^(?:a|an|this|that)$/i.test(words[0])) return false;
+  const last = words[words.length - 1].toLowerCase();
+  if (/^(?:data|people|children|criteria|phenomena)$/.test(last)) return true;
+  return /s$/.test(last) && !/(?:ss|us)$/.test(last);
+}
+
+function resolveHeadSubject(head) {
+  const clause = String(head || '').trim().replace(/[.!?]+$/, '');
+  const modal = clause.match(/\b(?:must\s+not|should\s+not|must|should|needs?\s+to|has\s+to|have\s+to|shall|will)\b/i);
+  const subject = modal ? clause.slice(0, modal.index).trim() : '';
+  if (!subject || /^(?:i|you|he|she|it|we|they|this|that)$/i.test(subject)) return 'The system';
+  return subject;
+}
+
+function parseHeadForRelativeMerge(head) {
+  const clause = String(head || '').trim().replace(/[.!?]+$/, '');
+  const modal = clause.match(/\b(must\s+not|should\s+not|must|should|needs?\s+to|has\s+to|have\s+to|shall|will)\b/i);
+  if (!modal) return null;
+  const rawSubject = clause.slice(0, modal.index).trim();
+  if (!rawSubject) return null;
+  // Complex subjects (quantifier, existential, wh/relative-led, or a
+  // subject carrying its own relative clause) never merge; the caller
+  // falls back to two preserved criteria instead.
+  if (WH_EVER_SUBJECT_RE.test(rawSubject)
+    || RELATIVE_PRONOUN_SUBJECT_RE.test(rawSubject)
+    || QUANTIFIER_SUBJECT_RE.test(rawSubject)
+    || EXISTENTIAL_SUBJECT_RE.test(rawSubject)
+    || hasRelativeClauseToken(rawSubject)) {
+    return null;
+  }
+  const subject = /^(?:i|you|he|she|it|we|they|this|that)$/i.test(rawSubject) ? 'The system' : rawSubject;
+  const shallPhrase = /not/i.test(modal[1]) ? 'shall not' : 'shall';
+  const predicate = clause.slice(modal.index + modal[1].length).trim();
+  const tokens = predicate.split(/\s+/).filter(Boolean);
+  if (!tokens.length) return null;
+  let verbIndex = 0;
+  if (/^not$/i.test(tokens[0])) verbIndex = 1;
+  const verb = tokens[verbIndex] || '';
+  if (!verb || AUX_WORD_RE.test(cleanClauseToken(verb)) && !/^be$/i.test(verb)) return null;
+  const isBe = /^be$/i.test(verb);
+  const restStart = verbIndex + 1;
+  const rest = tokens.slice(restStart);
+  if (!rest.length) return null;
+  if (isBe) {
+    // Only a determiner-led NP complement ("be a CSV file") can host a
+    // restrictive relative; "be logged" hosts none, so merge falls back.
+    if (!/^(?:a|an|the|this|that|these|those|my|our|your|its|their|some|any|no|each|every)$/i.test(cleanClauseToken(rest[0]))) return null;
+  } else if (/ly$/i.test(cleanClauseToken(rest[0]))
+    || RELATIVE_NP_BOUNDARY_RE.test(cleanClauseToken(rest[0]))
+    || AUX_WORD_RE.test(cleanClauseToken(rest[0]))) {
+    return null;
+  }
+  let npEnd = restStart;
+  while (npEnd < tokens.length
+    && !RELATIVE_NP_BOUNDARY_RE.test(cleanClauseToken(tokens[npEnd]))) {
+    npEnd += 1;
+  }
+  if (npEnd <= restStart) return null;
+  const antecedent = tokens.slice(restStart, npEnd).join(' ');
+  return {
+    subject,
+    shallPhrase,
+    tokens,
+    npEnd,
+    plural: isPluralAntecedent(antecedent)
+  };
+}
+
+function renderRelativeFragment(pronoun, rest, plural) {
+  const word = String(pronoun || '').toLowerCase();
+  const body = String(rest || '').trim().replace(/[.!?]+$/, '').trim();
+  if (!body) return null;
+  // Object/possessive relatives and adverbial relatives merge verbatim:
+  // their clause carries its own subject or predicate ("whom the admin
+  // must notify", "where login fails").
+  if (/^(?:whom|whose|where|when|while)$/.test(word)) return `${word} ${body}`;
+  const modal = body.match(RELATIVE_STRIP_MODAL_RE);
+  if (!modal) return `${word} ${body}`;
+  const negated = /not/i.test(modal[1]);
+  const after = String(modal[2] || '').trim();
+  if (!after) return null;
+  const beMatch = after.match(/^be\b\s*([\s\S]*)$/i);
+  if (beMatch) {
+    const complement = beMatch[1].trim().replace(/\s+/g, ' ');
+    return `${word} ${plural ? 'are' : 'is'}${negated ? ' not' : ''}${complement ? ` ${complement}` : ''}`;
+  }
+  if (negated) return `${word} ${plural ? 'do not' : 'does not'} ${after}`;
+  const parts = after.split(/\s+/);
+  const renderedVerb = plural ? parts[0] : thirdPersonVerb(parts[0]);
+  return `${word} ${renderedVerb}${parts.length > 1 ? ` ${parts.slice(1).join(' ')}` : ''}`;
+}
+
+function mergeRelativeFragment(head, piece) {
+  const fragment = String(piece || '').trim().match(RELATIVE_FRAGMENT_RE);
+  if (!fragment) return null;
+  const parsed = parseHeadForRelativeMerge(head);
+  if (!parsed) return null;
+  const rendered = renderRelativeFragment(fragment[1], fragment[2], parsed.plural);
+  if (!rendered) return null;
+  const merged = [
+    ...parsed.tokens.slice(0, parsed.npEnd),
+    rendered,
+    ...parsed.tokens.slice(parsed.npEnd)
+  ].join(' ');
+  return `${parsed.subject} ${parsed.shallPhrase} ${merged}`.replace(/\s+/g, ' ').trim();
+}
+
+function fragmentWithRepeatedSubject(head, piece) {
+  const fragment = String(piece || '').trim().match(RELATIVE_FRAGMENT_RE);
+  if (!fragment || !/^(?:that|which|who)$/i.test(fragment[1])) return piece;
+  const body = String(fragment[2] || '').trim().replace(/[.!?]+$/, '').trim();
+  if (!body) return piece;
+  return `${resolveHeadSubject(head)} ${body}`;
+}
+
 function extractRequestClauses(prompt) {
   const clauses = [];
   for (const rawLine of String(prompt || '').split(/\r?\n/)) {
@@ -595,9 +735,14 @@ function extractRequestClauses(prompt) {
     const cleaned = trimmed.replace(/^[-*+]\s+/, '').replace(/^\d+[.)]\s+/, '').trim();
     if (!cleaned) continue;
     const pieces = [];
-    for (const rawPiece of cleaned.split(/(?<=[.!?])\s+|;\s+/)) {
-      const piece = rawPiece.trim();
+    // Separator-aware split: capture the separator so an explicit `;`
+    // (or sentence terminator) before a relative fragment can merge
+    // into the preceding clause (#261 BLOCKING 1).
+    const splitParts = cleaned.split(/((?<=[.!?])\s+|;\s+)/);
+    for (let partIndex = 0; partIndex < splitParts.length; partIndex += 2) {
+      const piece = String(splitParts[partIndex] || '').trim();
       if (!piece) continue;
+      const separatorBefore = partIndex >= 2 ? String(splitParts[partIndex - 1] || '') : '';
       const prev = pieces[pieces.length - 1];
       // CR-003 (round 10): an explicit semicolon between an authoring
       // directive head and its relative requirement clause ("create a spec
@@ -607,6 +752,20 @@ function extractRequestClauses(prompt) {
         && AUTHORING_NOSEP_RE.test(prev)
         && /^(?:that|which|who|whom|whose)\b/i.test(piece)) {
         pieces[pieces.length - 1] = `${prev}; ${piece}`;
+      } else if (prev
+        && (separatorBefore.includes(';') || /[.!]$/.test(prev.trim()))
+        && RELATIVE_FRAGMENT_RE.test(piece)) {
+        // #261 BLOCKING 1: merge the relative fragment into the head
+        // clause (antecedent NP + indicative fragment). If no
+        // grammatical merge exists, keep two preserved criteria: the
+        // head clause plus the fragment with the head subject repeated,
+        // never a bare fragment criterion.
+        const merged = mergeRelativeFragment(prev, piece);
+        if (merged) {
+          pieces[pieces.length - 1] = merged;
+        } else {
+          pieces.push(fragmentWithRepeatedSubject(prev, piece));
+        }
       } else {
         pieces.push(piece);
       }
@@ -630,6 +789,49 @@ function toEarsCriterion(text) {
   if (!raw) return '';
   let bare = raw.replace(/[.!?]+$/, '').trim();
   if (EARS_CRITERION_RE.test(bare)) return finishSentence(bare);
+  // #261 INFO: coordinated imperatives normalize each conjunct
+  // ("Do not X, and do not Y" -> "shall not X and shall not Y") so no
+  // bare "do not" residue survives inside an ensure-form criterion.
+  const coordinatedDo = bare.match(/^do\s+((?:not|never)\s+)?([\s\S]+)$/i);
+  if (coordinatedDo) {
+    const firstNegation = coordinatedDo[1] ? coordinatedDo[1].trim().toLowerCase() : '';
+    const firstBody = coordinatedDo[2].trim();
+    const firstWord = (firstBody.match(/^[A-Za-z][A-Za-z0-9'-]*/) || [''])[0];
+    const subjectLed = /^(?:i|you|he|she|it|we|they|this|that|these|those|there|the|a|an|my|our|your|its|their|some|any|no|all|each|every|one|both|none|either|neither)$/i.test(firstWord)
+      || /s$/i.test(firstWord);
+    if (!subjectLed || firstNegation) {
+      const conjunctRe = /\s*,?\s+and\s+do\s+((?:not|never)\s+)?/gi;
+      const segments = [];
+      const negations = [firstNegation];
+      let lastIndex = 0;
+      let conjunct;
+      while ((conjunct = conjunctRe.exec(firstBody)) !== null) {
+        const segment = firstBody.slice(lastIndex, conjunct.index).trim().replace(/[,;]+$/, '').trim();
+        const nextWord = (firstBody.slice(conjunctRe.lastIndex).match(/^[A-Za-z][A-Za-z0-9'-]*/) || [''])[0];
+        if (!segment || !nextWord || /^(?:i|you|he|she|it|we|they|this|that|these|those|there|the|a|an|my|our|your|its|their)$/i.test(nextWord)) {
+          segments.length = 0;
+          break;
+        }
+        segments.push(segment);
+        negations.push(conjunct[1] ? conjunct[1].trim().toLowerCase() : '');
+        lastIndex = conjunctRe.lastIndex;
+      }
+      if (segments.length > 0) {
+        const tail = firstBody.slice(lastIndex).trim().replace(/[.!?]+$/, '').trim();
+        if (tail) segments.push(tail);
+      }
+      if (segments.length >= 2 && segments.every(Boolean)) {
+        const rendered = segments
+          .map((segment, index) => `shall ${negations[index] ? `${negations[index]} ` : ''}${segment.trim()}`)
+          .join(' and ');
+        return finishSentence(`The system ${rendered}`);
+      }
+    }
+  }
+  // Non-initial coordinated "and do not" conjuncts keep no imperative
+  // residue either; they become shall-conjuncts under ensure-form.
+  bare = bare.replace(/\b(\s*,\s*and\s+)do\s+(not|never)\b/gi, '$1shall $2')
+    .replace(/\b(\s+and\s+)do\s+(not|never)\b/gi, '$1shall $2');
   // CR-004 / CR-005 (round 10): normalize imperative "Do/Do not/Don't" and
   // leading "Cannot" before shall-transform so EARS keeps the negation and
   // drops the auxiliary residue.
@@ -694,11 +896,11 @@ function toEarsCriterion(text) {
     const trigger = condMatch[2].trim();
     let response = condMatch[3].trim();
     if (WH_EVER_SUBJECT_RE.test(response)) {
-      response = `the system shall ensure ${lowercaseFirst(response)}`;
+      response = `the system shall ensure ${ensureFormText(response)}`;
     } else if (RELATIVE_PRONOUN_SUBJECT_RE.test(response)) {
       response = `the system shall define ${lowercaseFirst(response)}`;
     } else if (requiresEnsureVerbatim(response)) {
-      response = `the system shall ensure ${lowercaseFirst(response)}`;
+      response = `the system shall ensure ${ensureFormText(response)}`;
     } else if (modalRe.test(response)) {
       response = lowercaseFirst(ensureEarsSubject(response.replace(modalRe, (m) => (/not/i.test(m) ? 'shall not' : 'shall'))));
     } else {
@@ -712,7 +914,7 @@ function toEarsCriterion(text) {
 
   // CR-R6-002: wh-ever-led clauses keep the whole clause and modal under ensure.
   if (WH_EVER_SUBJECT_RE.test(bare)) {
-    return finishSentence(`The system shall ensure ${lowercaseFirst(bare)}`);
+    return finishSentence(`The system shall ensure ${ensureFormText(bare)}`);
   }
 
   // CR-R5-004: wh-led subjects publish a nominalized "define" criterion
@@ -725,16 +927,16 @@ function toEarsCriterion(text) {
   // existential relatives with a modal, and clauses with more than one
   // requirement modal keep the whole clause verbatim under ensure.
   if (requiresEnsureVerbatim(bare)) {
-    return finishSentence(`The system shall ensure ${lowercaseFirst(bare)}`);
+    return finishSentence(`The system shall ensure ${ensureFormText(bare)}`);
   }
 
   if (modalRe.test(bare)) {
     const replaced = ensureEarsSubject(bare.replace(modalRe, (m) => (/not/i.test(m) ? 'shall not' : 'shall')));
     if (EARS_CRITERION_RE.test(replaced)) return finishSentence(replaced);
-    return finishSentence(`The system shall ensure ${lowercaseFirst(bare)}`);
+    return finishSentence(`The system shall ensure ${ensureFormText(bare)}`);
   }
 
-  if (/^the\s+/i.test(bare)) return finishSentence(`The system shall ensure ${lowercaseFirst(bare)}`);
+  if (/^the\s+/i.test(bare)) return finishSentence(`The system shall ensure ${ensureFormText(bare)}`);
   return finishSentence(ensureModalLessCriterion(bare));
 }
 
@@ -771,14 +973,25 @@ function isImperativeLead(tokens) {
       && !/s$/i.test(second)) return true;
   }
   if (/^have$/i.test(first)) {
-    // CR-004 (round 10): causative imperative "Have the export include ..."
-    // is a requirement, not a perfect-tense question ("Have the users exported ...").
-    if (/^(?:the|a|an|this|that|these|those|my|our|your|its|their)$/i.test(second)) {
-      const tail = tokens.slice(2, 6).map((word) => String(word || '').trim()).filter(Boolean);
-      if (tail.length > 0 && !tail.some((word) => /(?:ed|ing)$/i.test(word))) {
-        return tail.some((word) => /^[A-Za-z][A-Za-z0-9'-]{2,}$/.test(word));
-      }
-    }
+    // CR-004 (round 10) + #261 BLOCKING 2: causative imperative
+    // "Have <NP> <base VP> ..." is a requirement ("Have users confirm
+    // receipt", "Have it retry on failure", "Have the export include ..."),
+    // not a perfect-tense question. True questions stay interrogative:
+    // a nominative pronoun subject ("Have you signed?") or an aux second
+    // token, or a participle/gerund VP ("Have users exported ...?").
+    // Object pronouns (it/them/him/her/us) are valid causative NP
+    // subjects, so they are not excluded; the VP-shape check below
+    // separates "Have it retry" (base) from "Have it retried" (perfect).
+    const secondClean = cleanClauseToken(second);
+    if (!secondClean) return false;
+    if (/^(?:i|you|he|she|we|they|there)$/i.test(secondClean)) return false;
+    if (/^(?:is|are|was|were|do|does|did|have|has|had|can|could|will|would|shall|should|must|may|might|be|been|being)$/i.test(secondClean)) return false;
+    if (tokens.length < 3) return false;
+    const tail = tokens.slice(2, 6).map((word) => cleanClauseToken(String(word || '').trim())).filter(Boolean);
+    if (tail.length === 0) return false;
+    if (/^be$/i.test(tail[0])) return true;
+    if (tail.some((word) => /(?:ed|ing)$/i.test(word))) return false;
+    return tail.some((word) => /^[A-Za-z][A-Za-z0-9'-]{2,}$/.test(word));
   }
   return false;
 }
@@ -1255,7 +1468,7 @@ function titleFromAuthoringPrompt(prompt) {
   const firstLine = text.split(/\r?\n/).map((line) => stripLeadingListMarker(line)).find((line) => line) || '';
   const match = firstLine.match(/\b(?:spec|specification|issue)\b\s*(?:for\s+|to\s+)?(.+)$/i);
   let candidate = match && match[1].trim()
-    ? match[1].trim().replace(/^[\s:;\-"']+/, '').replace(/^["']|["']$/g, '')
+    ? match[1].trim().replace(/^[\s,;:.\-"']+/, '').replace(/^["']|["']$/g, '')
     : '';
   if (candidate && TITLE_RELATIVE_CLAUSE_RE.test(candidate)) candidate = '';
   if (!candidate) {
@@ -1273,8 +1486,14 @@ function titleFromAuthoringPrompt(prompt) {
   // CR-001 (round 10): strip title lead-ins and trailing separator residue
   // so a published SCM title never starts with "titled/called" or ends with
   // ".", ",", ";", ":" or a dash.
+  // #261 INFO: strip leading separator punctuation (,;:.- whitespace)
+  // left behind after the directive/relative strip, before and after
+  // lead-in and article removal, so no ", the login spec" residue ships.
+  title = title.replace(/^[\s,;:.\-"']+/, '');
   title = title.replace(/^(?:titled|called|named|title|subject)\s+/i, '');
+  title = title.replace(/^[\s,;:.\-"']+/, '');
   title = title.replace(/\s+/g, ' ').replace(/^(?:a|an|the)\s+/i, '').trim();
+  title = title.replace(/^[\s,;:.\-"']+/, '');
   title = title.replace(/[\s.,;:!?-]+$/, '').trim();
   if (!title) title = text.replace(/\s+/g, ' ').trim();
   title = title.slice(0, 120).trim();

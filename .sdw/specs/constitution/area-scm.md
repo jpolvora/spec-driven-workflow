@@ -122,6 +122,21 @@ tracker items close through the delivering pull request.
 - AC13: The system shall include project-scope and global-scope `npx skills` install commands matching the Quickstart in README.md, each with a copy button.
 - AC14: When the first deploy succeeds, the system shall set the repository homepage to the Pages URL.
 - AC15: When the build script runs twice on unchanged inputs, the system shall produce byte-identical generated output.
+- AC1: The system shall render SCM issue bodies through the existing two-layer scaffold and validator used by local specs, with the pinned area headings and normative criteria in Part 2, and shall introduce no new issue/spec template.
+- AC2: If a would-be issue body carries malformed or partial two-layer area markers, then the system shall fail closed before creating the SCM issue and shall report the existing dual-layer near-miss validation error.
+- AC3: When an issue written through the new path is imported by `sdw-spec import`, the system shall produce a dual-layer specification that preserves the Part 1 narrative and the Part 2 acceptance-criteria count, order, and wording, and that passes authoring validation on the dual-layer path.
+- AC4: The `ScmProvider` contract shall include a create operation implemented for GitHub and Azure DevOps that returns the normalized item identifier and URL, and unsupported providers shall be refused with a named reason.
+- AC5: When a spec or issue authoring request arrives while a run or batch is active and SCM is configured and authenticated, the system shall create only the remote SCM issue, keep git status and the current branch byte-identical, and reply with the issue URL.
+- Producers: `ScmProvider.createWorkItem` (base, GitHub, Azure DevOps) produces the remote item; `synthesizeCanonicalSpec()` produces the dual-layer body; `isRunOrBatchActive(config)` produces the router signal; `checkScmCapability()` produces the authentication signal.
+- Consumers: `sdw-spec` create path consumes the provider and validator; `sdw-router` consumes the active-run and capability signals; `sdw-spec import` later consumes the authored issue body; `sdw-run` and `sdw-batch` state readers are the sources the helper reads, and no consumer writes to them.
+- Ordering keys: batch manifest discovery uses file mtime, newest first (`batch_queue.cjs` lines 260-265); open runs sort by `createdAt` (`findOpenRunsForSpec`); acceptance-criteria order is the Part 2 checklist order and is preserved verbatim through import.
+- Legacy data: run states and batch manifests without new fields read exactly as today; legacy single-layer specs and free-form issues keep their current import behavior; an absent `scmProvider` reads as `none`; a missing or unreadable state directory reads as inactive.
+- Multi-attempt and failure-after-success sequences: a failed remote create leaves no local spec, registry row, or run state and can be retried; when the item was created but URL reporting failed, the retry reports the recorded URL instead of creating a duplicate item; a stale non-terminal state file after a crashed process may read as active, which only routes authoring away from the tree, and the next router turn re-reads the file.
+- A near-miss marker such as `## Part 1:` or an Area 2 missing: expect creation refused with `area-malformed` or `area-missing` before `gh issue create` runs.
+- Provider create exits non-zero: expect a non-zero command exit naming the provider and stderr, with no local specification written.
+- The active run completes between detection and creation: expect the issue still created remotely with no local write, and the URL reported.
+- Multiple batch manifests exist: expect the newest by mtime to drive the active/inactive decision.
+- Unsupported provider (`none` passed to the create path): expect refusal with a named reason and no remote item created. The active-run fallback presentation of this case (local spec plus notice) is pinned by companion 00173-b.
 
 ## Architecture & stack
 
@@ -132,6 +147,7 @@ tracker items close through the delivering pull request.
 
 - AC9: If the specification file cannot be read or the provider is unsupported, then the system shall omit the closing keyword, record `issueLink.present` as `false`, and continue the ship without failing it.
 - `skills/sdw-spec/scripts/providers/github.cjs` already returns `url`; `providers/ado.cjs` returns `data.url` or `_links.html.href`, from which organization and project are derivable.
+- Producers: `ScmProvider.createWorkItem` (base, GitHub, Azure DevOps) produces the remote item; `synthesizeCanonicalSpec()` produces the dual-layer body; `isRunOrBatchActive(config)` produces the router signal; `checkScmCapability()` produces the authentication signal.
 
 ## Delivered features
 
@@ -142,4 +158,5 @@ tracker items close through the delivering pull request.
 | 00051 | issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id |
 | 00080 | Always carry the SCM closing reference for specs imported from a provider (incl. cross-repo items) |
 | 00092 | SDW static presentation site (GitHub Pages) mirroring workflow-skills |
+| 00172 | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) |
 <!-- /sdw-constitution:managed -->
