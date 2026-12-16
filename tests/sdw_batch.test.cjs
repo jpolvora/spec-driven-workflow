@@ -1636,3 +1636,210 @@ test('00163 AC2 adversarial: a retried failure shows running instead of a stale 
     'a failure recorded after completion keeps the original start-to-end total'
   );
 });
+
+// 00163 (issue #241) Task 2 (AC3-AC4): the queue header timing lines and the
+// human-readable duration formatter. TDD-red by design: the renderer emits no
+// Started/Ended/Elapsed queue header today, so every assertion that reads the
+// header fails until the queue timing lines land. AC3 pins the header contract;
+// AC4 pins its Ns/NmNNs/NhNNm values and the exact 0s/- fallbacks. AC1-AC2 and
+// AC5-AC7 remain owned by other tasks and are not claimed here.
+
+function queueTimingLine(output) {
+  const lines = output.split('\n');
+  const statusIndex = lines.findIndex(line => /^Status:\s/.test(line));
+  assert.ok(statusIndex >= 0, `expected a Status: line, got:\n${output}`);
+  const line = lines.slice(statusIndex + 1).find(entry => /^Started:\s/.test(entry));
+  assert.ok(line, `expected a queue Started: timing line after Status:, got:\n${output}`);
+  return line;
+}
+
+// Tolerant of field spacing, strict about each field's value: a timestamp may
+// carry one inner space (YYYY-MM-DD HH:MMZ), so splitting on runs of whitespace
+// alone is not enough.
+function parseQueueTiming(line) {
+  const fields = {};
+  const re = /(Started|Ended|Elapsed):\s*(.*?)(?=\s+(?:Started|Ended|Elapsed):|\s*\(queue\s|\s*$)/g;
+  let match;
+  while ((match = re.exec(line)) !== null) fields[match[1]] = match[2].trim();
+  const label = line.match(/\((queue [^)]*)\)/);
+  fields.label = label ? `(${label[1]})` : null;
+  return fields;
+}
+
+test('00163 AC3: an in-progress queue header shows the batch start and a live elapsed with the running label', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const stamp = new Date(startedMs).toISOString();
+  const manifest = {
+    batchId: 'batch-ac3-running', status: 'in_progress', total: 1, currentIndex: 0,
+    startedAt: stamp, endedAt: null,
+    queue: [timingItem(0, '00001-alpha', 'in_progress', { startedAt: stamp, endedAt: null })]
+  };
+  const at = offsetMs => parseQueueTiming(queueTimingLine(
+    queue.formatStatus(manifest, { now: startedMs + offsetMs })
+  ));
+
+  const first = at(7 * 60 * 60_000 + 58 * 60_000);
+  assert.equal(first.Started, '2026-12-15 08:46Z', 'the queue start renders as a UTC minute stamp');
+  assert.equal(first.Elapsed, '7h58m', 'a non-terminal queue elapsed is counted from the batch start');
+  assert.equal(first.label, '(queue running)', 'an in-progress queue names its running state');
+  assert.equal(first.Ended, undefined, 'a non-terminal queue header carries no Ended field');
+
+  const later = at(8 * 60 * 60_000 + 5 * 60_000);
+  assert.equal(later.Started, first.Started, 'the batch start does not restamp between renders');
+  assert.equal(later.Elapsed, '8h05m', 'a non-terminal queue elapsed grows with the injected now');
+});
+
+test('00163 AC3: paused and halted queue headers keep counting from the batch start with their own label', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const stamp = new Date(startedMs).toISOString();
+  for (const [status, label] of [['paused', '(queue paused)'], ['halted', '(queue halted)']]) {
+    const manifest = {
+      batchId: `batch-ac3-${status}`, status, total: 2, currentIndex: 0,
+      startedAt: stamp, endedAt: null,
+      queue: [
+        timingItem(0, '00001-alpha', status === 'halted' ? 'failed' : 'awaiting_implementation', { startedAt: stamp, endedAt: null }),
+        timingItem(1, '00002-beta', 'pending')
+      ]
+    };
+    const timing = parseQueueTiming(queueTimingLine(queue.formatStatus(manifest, {
+      now: startedMs + 7 * 60 * 60_000 + 58 * 60_000
+    })));
+    assert.equal(timing.Started, '2026-12-15 08:46Z');
+    assert.equal(timing.Elapsed, '7h58m', `${status} keeps elapsed from the batch start across the pause`);
+    assert.equal(timing.label, label, `${status} names its own state in the header`);
+  }
+});
+
+test('00163 AC3: a terminal queue header shows the batch end and a fixed elapsed that ignores a later now', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const endedMs = Date.parse('2026-12-15T16:44:00.000Z');
+  for (const [status, itemStatus] of [['completed', 'completed'], ['completed_with_errors', 'failed']]) {
+    const manifest = {
+      batchId: `batch-ac3-${status}`, status, total: 1, currentIndex: 0,
+      startedAt: new Date(startedMs).toISOString(), endedAt: new Date(endedMs).toISOString(),
+      queue: [timingItem(0, '00001-alpha', itemStatus, {
+        startedAt: new Date(startedMs).toISOString(), endedAt: new Date(endedMs).toISOString()
+      })]
+    };
+    const at = now => parseQueueTiming(queueTimingLine(queue.formatStatus(manifest, { now })));
+    const first = at(endedMs);
+    assert.equal(first.Started, '2026-12-15 08:46Z');
+    assert.equal(first.Ended, '2026-12-15 16:44Z', `${status} shows the batch end stamp`);
+    assert.equal(first.Elapsed, '7h58m', `${status} elapsed is start-to-end`);
+    assert.equal(first.label, null, `${status} has no running/paused/halted label`);
+
+    const muchLater = at(endedMs + 5 * 60 * 60_000);
+    assert.equal(muchLater.Elapsed, '7h58m', 'a terminal queue elapsed never grows with a later now');
+  }
+});
+
+test('00163 AC3 adversarial: a legacy terminal queue without timing fields renders exact "-" fallbacks', () => {
+  const createdAt = '2026-12-15T08:46:00.000Z';
+  const manifest = {
+    batchId: 'batch-ac3-legacy', status: 'completed', total: 2, currentIndex: 1,
+    createdAt,
+    queue: [
+      timingItem(0, '00001-alpha', 'completed', { durationMs: 12_340 }),
+      timingItem(1, '00002-beta', 'completed', { durationMs: 1_500 })
+    ]
+  };
+  const before = JSON.parse(JSON.stringify(manifest));
+  const timing = parseQueueTiming(queueTimingLine(queue.formatStatus(manifest, {
+    now: Date.parse(createdAt) + 9 * 60 * 60_000
+  })));
+  assert.deepEqual(manifest, before, 'rendering a legacy manifest adds no timing fields');
+  assert.equal(timing.Started, minuteStamp(Date.parse(createdAt)), 'legacy queue start falls back to createdAt');
+  assert.equal(timing.Ended, '-', 'a legacy terminal queue pins the exact "-" end fallback');
+  assert.equal(timing.Elapsed, '-', 'legacy terminal elapsed pins "-" instead of now - createdAt');
+});
+
+test('00163 AC3 consumer: sdw-batch status prints the queue timing header after Status (consumer: status case in sdw_batch.cjs)', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac3-cli-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-163-ac3' }, config });
+    const startedMs = Date.now() - (7 * 60 * 60_000 + 58 * 60_000);
+    const stamp = new Date(startedMs).toISOString();
+    manifest.status = 'in_progress';
+    manifest.startedAt = stamp;
+    manifest.endedAt = null;
+    manifest.queue[0].status = 'awaiting_implementation';
+    manifest.queue[0].startedAt = stamp;
+    manifest.queue[0].endedAt = null;
+    queue.saveManifest(config, manifest);
+
+    const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
+    assert.equal(code, 0, `expected status to exit 0, got ${code}: ${out}`);
+    const timing = parseQueueTiming(queueTimingLine(out));
+    assert.equal(timing.Started, minuteStamp(startedMs), 'the CLI shows the persisted UTC queue start');
+    assert.equal(timing.label, '(queue running)');
+    assert.match(timing.Elapsed, /^7h5[89]m$/, 'the CLI queue elapsed spans the wall-clock time since the batch start');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC3/AC4: a batch paused for hours shows a multi-hour elapsed on both the item and the queue header without resetting', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const stamp = new Date(startedMs).toISOString();
+  const manifest = {
+    batchId: 'batch-ac3-ac4-pause', status: 'paused', total: 2, currentIndex: 0,
+    startedAt: stamp, endedAt: null,
+    queue: [
+      timingItem(0, '00001-alpha', 'awaiting_implementation', { startedAt: stamp, endedAt: null }),
+      timingItem(1, '00002-beta', 'pending')
+    ]
+  };
+  const render = offsetMs => {
+    const output = queue.formatStatus(manifest, { now: startedMs + offsetMs });
+    return { timing: parseQueueTiming(queueTimingLine(output)), item: timingCells(output, '00001-alpha') };
+  };
+  const first = render(7 * 60 * 60_000 + 58 * 60_000);
+  assert.deepEqual(first.item, { start: '2026-12-15 08:46Z', end: 'running', elapsed: '7h58m' });
+  assert.equal(first.timing.Elapsed, first.item.elapsed, 'the queue header elapsed matches the unresolved item elapsed');
+
+  const second = render(8 * 60 * 60_000 + 5 * 60_000);
+  assert.equal(second.timing.Started, first.timing.Started, 'the pause does not restamp the queue start');
+  assert.equal(second.item.start, first.item.start, 'the pause does not restamp the item start');
+  assert.equal(second.timing.Elapsed, '8h05m', 'the queue elapsed keeps counting across the pause');
+  assert.equal(second.item.elapsed, '8h05m', 'the item elapsed keeps counting across the pause');
+});
+
+test('00163 AC4: the queue header renders elapsed as Ns, NmNNs, and NhNNm instead of raw seconds', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const stamp = new Date(startedMs).toISOString();
+  const cases = [
+    [42_000, '42s'],
+    [60_000, '1m00s'],
+    [12 * 60_000 + 20_000, '12m20s'],
+    [3_600_000, '1h00m'],
+    [7 * 60 * 60_000 + 58 * 60_000, '7h58m']
+  ];
+  for (const [elapsedMs, expected] of cases) {
+    const manifest = {
+      batchId: 'batch-ac4-header', status: 'in_progress', total: 1, currentIndex: 0,
+      startedAt: stamp, endedAt: null,
+      queue: [timingItem(0, '00001-alpha', 'in_progress', { startedAt: stamp, endedAt: null })]
+    };
+    const output = queue.formatStatus(manifest, { now: startedMs + elapsedMs });
+    const timing = parseQueueTiming(queueTimingLine(output));
+    assert.equal(timing.Elapsed, expected, `queue elapsed ${elapsedMs}ms must render ${expected}, not raw seconds`);
+    assert.ok(!timing.Elapsed.includes('.'), `${elapsedMs}ms rendered with a decimal (raw seconds): ${timing.Elapsed}`);
+    assert.equal(timingCells(output, '00001-alpha').elapsed, expected, 'the item and queue share the same human duration formatter');
+  }
+});
+
+test('00163 AC4 adversarial: a clock-skewed now renders the exact "0s" fallback at the queue header and the item', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const stamp = new Date(startedMs).toISOString();
+  const manifest = {
+    batchId: 'batch-ac4-skew', status: 'in_progress', total: 1, currentIndex: 0,
+    startedAt: stamp, endedAt: null,
+    queue: [timingItem(0, '00001-alpha', 'in_progress', { startedAt: stamp, endedAt: null })]
+  };
+  const output = queue.formatStatus(manifest, { now: startedMs - 5 * 60_000 });
+  const timing = parseQueueTiming(queueTimingLine(output));
+  assert.equal(timing.Elapsed, '0s', 'negative queue elapsed clamps to the exact "0s" fallback');
+  assert.equal(timingCells(output, '00001-alpha').elapsed, '0s', 'negative item elapsed clamps to "0s" too');
+});
