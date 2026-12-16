@@ -1434,3 +1434,170 @@ test('00172 CR-004 round10: aux-led noun-subject questions are dropped, declarat
     );
   }
 });
+
+// CR-001 (round 10): published SCM titles strip trailing separator residue and
+// titled/called/named lead-ins on the active route.
+test('00172 CR-001 round10: published titles strip trailing separators and title lead-ins', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const cases = [
+        ['create a spec for login.\n- The login must lock accounts.', 'Login', 'The login shall lock accounts.'],
+        ['create a spec for export, that must include header', 'Export', 'The export shall include header.'],
+        ['create a spec for export; that must include header', 'Export', 'The export shall include header.'],
+        ['please create a spec for login, which must lock accounts', 'Login', 'The login shall lock accounts.'],
+        ['create a spec titled CSV export\n- The export must include a header row.', 'CSV export', 'The export shall include a header row.'],
+        ['create a spec called CSV export that must include a header row', 'CSV export', 'The system shall ensure CSV export that must include a header row.']
+      ];
+      for (const [prompt, expectedTitle, expectedCriterion] of cases) {
+        const input = sdwRouter.remoteIssueInputFromPrompt(prompt, expectedTitle);
+        assert.deepStrictEqual(input.acceptanceCriteria, [expectedCriterion], `criterion for ${JSON.stringify(prompt)}`);
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(isRemoteIssueRoute(route), `authoring prompt must route remotely: ${JSON.stringify(prompt)}: ${JSON.stringify(route)}`);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `authoring prompt reports the issue URL: ${JSON.stringify(prompt)}`);
+      }
+      const invocations = fs.readFileSync(logPath, 'utf8');
+      const createLines = invocations.split('\n').filter(line => line.includes('issue create'));
+      assert.strictEqual(createLines.length, cases.length, `one create per prompt: ${JSON.stringify(invocations)}`);
+      const titles = createLines.map((line) => {
+        const titleMatch = line.match(/--title (.+?) --body-file/);
+        assert.ok(titleMatch, `create invocation carries a --title argument: ${line}`);
+        return titleMatch[1];
+      });
+      assert.deepStrictEqual(titles, cases.map(([, expectedTitle]) => expectedTitle));
+      for (const title of titles) {
+        assert.ok(!/[\s.,;:!?]$/.test(title), `title has no trailing separator residue: ${title}`);
+        assert.ok(!/^(?:titled|called|named|title|subject)\b/i.test(title), `title has no lead-in word: ${title}`);
+      }
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-002 (round 10): directive-stripped criteria drop duplicated articles and
+// leading separator residue before shall-transform.
+test('00172 CR-002 round10: directive criteria drop article and separator residue', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const cases = [
+        ['create a spec that must lock accounts', 'Spec', 'The spec shall lock accounts.'],
+        ['create a spec -- the app should show a banner', 'App should show a banner', 'The app shall show a banner.'],
+        ['create a spec: the app should show a banner', 'App should show a banner', 'The app shall show a banner.']
+      ];
+      for (const [prompt, expectedTitle, expectedCriterion] of cases) {
+        const input = sdwRouter.remoteIssueInputFromPrompt(prompt, expectedTitle);
+        assert.deepStrictEqual(input.acceptanceCriteria, [expectedCriterion], `criterion for ${JSON.stringify(prompt)}`);
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(isRemoteIssueRoute(route), `authoring prompt must route remotely: ${JSON.stringify(prompt)}: ${JSON.stringify(route)}`);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `authoring prompt reports the issue URL: ${JSON.stringify(prompt)}`);
+      }
+      const invocations = fs.readFileSync(logPath, 'utf8');
+      const createLines = invocations.split('\n').filter(line => line.includes('issue create'));
+      assert.strictEqual(createLines.length, cases.length, `one create per prompt: ${JSON.stringify(invocations)}`);
+      const titles = createLines.map((line) => {
+        const titleMatch = line.match(/--title (.+?) --body-file/);
+        assert.ok(titleMatch, `create invocation carries a --title argument: ${line}`);
+        return titleMatch[1];
+      });
+      assert.deepStrictEqual(titles, cases.map(([, expectedTitle]) => expectedTitle));
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      assert.ok(!/\bThe (?:a|an|the|--|:|;)\b/.test(body), 'no article/separator residue criterion in body');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-003 (round 10): explicit separator split before a relative requirement
+// keeps the directive subject phrase instead of dropping it.
+test('00172 CR-003 round10: explicit separator relative clauses preserve the directive subject', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const cases = [
+        ['create a spec for export; that must include header', 'Export', 'The export shall include header.'],
+        ['create a spec: that must lock accounts', 'Spec', 'The spec shall lock accounts.'],
+        ['create a spec - that must include header', 'Spec', 'The spec shall include header.'],
+        ['create a spec -- that must include header', 'Spec', 'The spec shall include header.'],
+        ['create a spec for export - that must include header', 'Export', 'The export shall include header.']
+      ];
+      for (const [prompt, expectedTitle, expectedCriterion] of cases) {
+        const input = sdwRouter.remoteIssueInputFromPrompt(prompt, expectedTitle);
+        assert.deepStrictEqual(input.acceptanceCriteria, [expectedCriterion], `criterion for ${JSON.stringify(prompt)}`);
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(isRemoteIssueRoute(route), `authoring prompt must route remotely: ${JSON.stringify(prompt)}: ${JSON.stringify(route)}`);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `authoring prompt reports the issue URL: ${JSON.stringify(prompt)}`);
+      }
+      const invocations = fs.readFileSync(logPath, 'utf8');
+      const createLines = invocations.split('\n').filter(line => line.includes('issue create'));
+      assert.strictEqual(createLines.length, cases.length, `one create per prompt: ${JSON.stringify(invocations)}`);
+      const titles = createLines.map((line) => {
+        const titleMatch = line.match(/--title (.+?) --body-file/);
+        assert.ok(titleMatch, `create invocation carries a --title argument: ${line}`);
+        return titleMatch[1];
+      });
+      assert.deepStrictEqual(titles, cases.map(([, expectedTitle]) => expectedTitle));
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      assert.ok(!/^- AC\d+:\s+The system shall (?:include header|lock accounts)\.$/m.test(body), 'subject must not be dropped from explicit separator criteria');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-004 (round 10): clause-initial Do/Do not/Have imperatives are retained
+// requirements; aux-led questions stay dropped.
+test('00172 CR-004 round10: imperative Do/Do not/Have are requirements, questions stay dropped', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const retained = [
+        ['create a spec for export\n- Do not export archived rows.', 'The system shall not export archived rows.'],
+        ['create a spec for export\n- Do not export archived rows', 'The system shall not export archived rows.'],
+        ['create a spec for export\n- Do include a header row.', 'The system shall include a header row.'],
+        ['create a spec for export\n- Have the export include a header row.', 'The system shall have the export include a header row.']
+      ];
+      for (const [prompt, expectedCriterion] of retained) {
+        const input = sdwRouter.remoteIssueInputFromPrompt(prompt, 'Export');
+        assert.deepStrictEqual(input.acceptanceCriteria, [expectedCriterion], `imperative retained for ${JSON.stringify(prompt)}`);
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(isRemoteIssueRoute(route), `imperative prompt must route remotely: ${JSON.stringify(prompt)}: ${JSON.stringify(route)}`);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `imperative prompt reports the issue URL: ${JSON.stringify(prompt)}`);
+      }
+      const dropped = [
+        'create a spec for export\n- Can users export CSV',
+        'create a spec for export\n- Does export include headers',
+        'create a spec for export\n- Is archived data excluded from exports?',
+        'create a spec for export\n- Should the export include footers'
+      ];
+      for (const prompt of dropped) {
+        const input = sdwRouter.remoteIssueInputFromPrompt(prompt, 'Export');
+        assert.deepStrictEqual(input.acceptanceCriteria, [], `question stays dropped: ${JSON.stringify(prompt)}`);
+      }
+      const invocations = fs.readFileSync(logPath, 'utf8');
+      const createLines = invocations.split('\n').filter(line => line.includes('issue create'));
+      assert.strictEqual(createLines.length, retained.length, `one create per retained prompt: ${JSON.stringify(invocations)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      assert.ok(!/\bThe system shall (?:can|could|will|would|should|do|does|is|are|may)\b/i.test(body), 'no question modal leaks into a criterion');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-005 (round 10): contraction auxiliaries expand before shall-transform.
+test('00172 CR-005 round10: contraction auxiliaries expand to grammatical EARS', () => {
+  const cases = [
+    ['create a spec for export\n- Don\'t export archived rows.', 'The system shall not export archived rows.'],
+    ['create a spec for export\n- Can\'t export archived rows.', 'The system shall not export archived rows.'],
+    ['create a spec for export\n- Won\'t export archived rows.', 'The system shall not export archived rows.'],
+    ['create a spec for export\n- Shouldn\'t export archived rows.', 'The system shall not export archived rows.']
+  ];
+  for (const [prompt, expectedCriterion] of cases) {
+    const input = sdwRouter.remoteIssueInputFromPrompt(prompt, 'Export');
+    assert.deepStrictEqual(input.acceptanceCriteria, [expectedCriterion], `contraction normalization for ${JSON.stringify(prompt)}`);
+    assert.ok(!/\b(?:don't|can't|won't|shouldn't|isn't|aren't)\b/i.test(input.acceptanceCriteria.join(' ')), 'no raw contraction in criterion');
+  }
+});

@@ -488,9 +488,40 @@ function ensureEarsSubject(sentence) {
   return `The ${lowercaseFirst(subject)} shall ${after}`;
 }
 
-const AUX_WORD_RE = /^(?:cannot|can't|can|may|might|could|would|will|is|are|was|were|has|have|had|does|do|did|must|shall|should)$/i;
+const AUX_WORD_RE = /^(?:cannot|can't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|hasn't|haven't|hadn't|won't|wouldn't|shouldn't|couldn't|mustn't|needn't|shan't|can|may|might|could|would|will|is|are|was|were|has|have|had|does|do|did|must|shall|should)$/i;
 const SUBJECT_BOUNDARY_WORD_RE = /^(?:when|while|where|if|unless|because|that|which|who|whom|whose)$/i;
 const SUBJECT_WORD_RE = /^[A-Za-z][A-Za-z0-9'-]*$/;
+
+// CR-005 (round 10): expand English auxiliary contractions before imperative
+// and criterion normalization so shall-transform never publishes "shall don't".
+const CONTRACTION_RE = /\b(can|won|don|doesn|didn|isn|aren|wasn|weren|hasn|haven|hadn|wouldn|shouldn|couldn|mustn|needn|shan)['\u2019]t\b/gi;
+const CONTRACTION_EXPANSIONS = {
+  can: 'cannot',
+  won: 'will not',
+  don: 'do not',
+  doesn: 'does not',
+  didn: 'did not',
+  isn: 'is not',
+  aren: 'are not',
+  wasn: 'was not',
+  weren: 'were not',
+  hasn: 'has not',
+  haven: 'have not',
+  hadn: 'had not',
+  wouldn: 'would not',
+  shouldn: 'should not',
+  couldn: 'could not',
+  mustn: 'must not',
+  needn: 'need not',
+  shan: 'shall not'
+};
+
+function expandContractions(text) {
+  return String(text || '').replace(CONTRACTION_RE, (match, stem) => {
+    const expanded = CONTRACTION_EXPANSIONS[String(stem || '').toLowerCase()] || match;
+    return /^[A-Z]/.test(match) ? `${expanded.charAt(0).toUpperCase()}${expanded.slice(1)}` : expanded;
+  });
+}
 
 function cleanClauseToken(token) {
   return String(token || '').replace(/^[("']+/, '').replace(/[),.;:!?"']+$/, '');
@@ -563,8 +594,24 @@ function extractRequestClauses(prompt) {
     const hadListMarker = /^(?:[-*+]|\d+[.)])\s+/.test(trimmed);
     const cleaned = trimmed.replace(/^[-*+]\s+/, '').replace(/^\d+[.)]\s+/, '').trim();
     if (!cleaned) continue;
-    for (const piece of cleaned.split(/(?<=[.!?])\s+|;\s+/)) {
-      const text = piece.trim();
+    const pieces = [];
+    for (const rawPiece of cleaned.split(/(?<=[.!?])\s+|;\s+/)) {
+      const piece = rawPiece.trim();
+      if (!piece) continue;
+      const prev = pieces[pieces.length - 1];
+      // CR-003 (round 10): an explicit semicolon between an authoring
+      // directive head and its relative requirement clause ("create a spec
+      // for export; that must include header") stays one clause so the
+      // directive subject phrase is preserved for criteria derivation.
+      if (prev
+        && AUTHORING_NOSEP_RE.test(prev)
+        && /^(?:that|which|who|whom|whose)\b/i.test(piece)) {
+        pieces[pieces.length - 1] = `${prev}; ${piece}`;
+      } else {
+        pieces.push(piece);
+      }
+    }
+    for (const text of pieces) {
       if (!text) continue;
       const explicit = hadListMarker
         || /\b(?:must|shall|should|needs?\s+to|has\s+to|have\s+to|required?\s+to)\b/i.test(text);
@@ -575,14 +622,26 @@ function extractRequestClauses(prompt) {
 }
 
 function toEarsCriterion(text) {
-  const raw = String(text || '').trim()
+  const raw = expandContractions(String(text || '').trim()
     .replace(/^[-*+]\s+/, '')
     .replace(/^\d+[.)]\s+/, '')
     .replace(/^AC\d+:\s*/i, '')
-    .trim();
+    .trim());
   if (!raw) return '';
-  const bare = raw.replace(/[.!?]+$/, '').trim();
+  let bare = raw.replace(/[.!?]+$/, '').trim();
   if (EARS_CRITERION_RE.test(bare)) return finishSentence(bare);
+  // CR-004 / CR-005 (round 10): normalize imperative "Do/Do not/Don't" and
+  // leading "Cannot" before shall-transform so EARS keeps the negation and
+  // drops the auxiliary residue.
+  const doNegative = bare.match(/^do\s+(not|never)\s+([\s\S]+)$/i);
+  if (doNegative) {
+    bare = `${lowercaseFirst(doNegative[1])} ${doNegative[2]}`;
+  } else if (/^cannot\s+/i.test(bare)) {
+    bare = bare.replace(/^cannot\s+/i, 'not ');
+  } else if (/^do\s+[A-Za-z]/i.test(bare)
+    && !/^do\s+(?:i|you|he|she|it|we|they|this|that|these|those|there|the|a|an|my|our|your|its|their|some|any|no|all|each|every|one|both|none|either|neither)\b/i.test(bare)) {
+    bare = bare.replace(/^do\s+/i, '');
+  }
 
   const modalRe = /\b(must\s+not|should\s+not|must|should|needs?\s+to|has\s+to|have\s+to|shall|will)\b/i;
   const requirementModalRe = /\b(?:cannot|can't|can|may|must|shall|should|will|needs?\s+to|has\s+to|have\s+to)\b/gi;
@@ -701,8 +760,31 @@ const INTERROGATIVE_AUX_RE = /^(?:should|would|can|could|will|shall|must|may|mig
 const INTERROGATIVE_SUBJECT_START_RE = /^(?:it|this|that|they|he|she|we|you|there|the|a|an|these|those|my|our|your|its|their)$/i;
 const WH_INVERSION_AUX_RE = /^(?:do|does|did|is|are|was|were|should|would|can|could|will|shall)$/i;
 
+function isImperativeLead(tokens) {
+  const first = tokens[0] || '';
+  const second = tokens[1] || '';
+  if (/^do$/i.test(first)) {
+    if (/^(?:not|never|n't)$/i.test(second)) return true;
+    // "Do include ..." / "Do export ..." is imperative; an aux-led subject
+    // NP ("Do users ...", "Do the exports ...") stays interrogative.
+    if (!/^(?:i|you|he|she|it|we|they|this|that|these|those|there|the|a|an|my|our|your|its|their|some|any|no|all|each|every|one|both|none|either|neither)$/i.test(second)
+      && !/s$/i.test(second)) return true;
+  }
+  if (/^have$/i.test(first)) {
+    // CR-004 (round 10): causative imperative "Have the export include ..."
+    // is a requirement, not a perfect-tense question ("Have the users exported ...").
+    if (/^(?:the|a|an|this|that|these|those|my|our|your|its|their)$/i.test(second)) {
+      const tail = tokens.slice(2, 6).map((word) => String(word || '').trim()).filter(Boolean);
+      if (tail.length > 0 && !tail.some((word) => /(?:ed|ing)$/i.test(word))) {
+        return tail.some((word) => /^[A-Za-z][A-Za-z0-9'-]{2,}$/.test(word));
+      }
+    }
+  }
+  return false;
+}
+
 function isInterrogativeClause(text) {
-  const clause = String(text || '').trim();
+  const clause = expandContractions(String(text || '')).trim();
   if (!clause) return false;
   if (/\?\s*$/.test(clause)) return true;
   const tokens = clause.split(/\s+/).filter(Boolean).map(cleanClauseToken);
@@ -711,9 +793,13 @@ function isInterrogativeClause(text) {
   // is a noun phrase ("Can users export...", "Does export include..."), not
   // only a pronoun/determiner start. Declarative subject+aux clauses have a
   // non-aux first token and are unchanged.
+  // CR-004 (round 10): clause-initial imperatives (Do, Do not, Don't, Have)
+  // are requirements, never questions.
+  if (isImperativeLead(tokens)) return false;
   if (INTERROGATIVE_AUX_RE.test(tokens[0])
     && !/^to$/i.test(tokens[1])
-    && !AUX_WORD_RE.test(tokens[1])) {
+    && !AUX_WORD_RE.test(tokens[1])
+    && !/^(?:not|never|n't)$/i.test(tokens[1])) {
     return true;
   }
   if (/^(?:what|why|how|when|where|which|who|whom|whose)$/i.test(tokens[0])) {
@@ -736,14 +822,52 @@ function isAuthoringDirectiveOnly(text) {
   return AUTHORING_DIRECTIVE_RE.test(clause);
 }
 
+const AUTHORING_RELATIVE_TAIL_RE = /^(?:that|which|who|whom|whose)\b\s+([\s\S]+)$/i;
+const AUTHORING_SEPARATOR_RELATIVE_RE = /^([\s\S]+?)\s*(?:[,;:]|-{1,2})\s+(?:that|which|who|whom|whose)\b\s+([\s\S]+)$/i;
+
+function relativeDirectiveClause(modifiers, noun, rest) {
+  const cleaned = String(rest || '').replace(/^[\s:;\-"']+/, '').trim();
+  if (!cleaned) return '';
+  const leading = cleaned.match(AUTHORING_RELATIVE_TAIL_RE);
+  if (leading) {
+    const subject = String(modifiers || '').replace(/^(?:a|an|the)(?:\s+|$)/i, '').trim();
+    const subjectPhrase = `${subject} ${noun}`.trim();
+    return `the ${subjectPhrase} ${leading[1].trim()}`.trim();
+  }
+  // CR-003 (round 10): explicit separator before the relative remainder keeps
+  // the directive subject phrase ("create a spec for export; that must ..."
+  // -> "the export must ...") instead of dropping it.
+  const separated = cleaned.match(AUTHORING_SEPARATOR_RELATIVE_RE);
+  if (separated) {
+    const subject = separated[1].trim().replace(/^(?:a|an|the)(?:\s+|$)/i, '').trim();
+    if (!subject) return '';
+    return `the ${subject} ${separated[2].trim()}`.trim();
+  }
+  return '';
+}
+
 // CR-R3-002: a directive prefix followed by a separator and real requirement
 // content ("create an issue: the app should ...") must not leak the authoring
 // verb into the published criterion. Strip only the directive segment.
 function stripAuthoringDirective(text) {
-  let clause = stripLeadingListMarker(text);
+  let clause = expandContractions(stripLeadingListMarker(text));
   if (!clause) return '';
   let strippedDirective = false;
   let match;
+  const noSepHead = clause.match(AUTHORING_NOSEP_RE);
+  if (noSepHead) {
+    const modifiers = String(noSepHead[1] || '').trim();
+    const noun = String(noSepHead[2] || 'spec').toLowerCase();
+    const modifierWords = modifiers ? modifiers.split(/\s+/) : [];
+    const rest = String(noSepHead[3] || '').trim();
+    const badModifier = modifierWords.some((word) => (
+      AUTHORING_CLAUSE_STOPWORD_RE.test(word) || REQUIREMENT_CONTENT_RE.test(word)
+    ));
+    if (!badModifier && rest && (REQUIREMENT_CONTENT_RE.test(rest) || hasRelativeClauseToken(rest))) {
+      const relativeClause = relativeDirectiveClause(modifiers, noun, rest);
+      if (relativeClause) return relativeClause;
+    }
+  }
   while ((match = clause.match(AUTHORING_PREFIX_RE))) {
     const next = clause.slice(match[0].length).trim();
     if (!next || next === clause) break;
@@ -780,13 +904,13 @@ function stripAuthoringDirective(text) {
         // CR-002 (round 9): a relative requirement clause after the directive
         // ("create a login spec that must lock accounts") keeps the directive
         // noun phrase as its subject ("The login spec shall lock accounts.").
-        const relativeMatch = rest.match(/^(?:that|which|who|whom|whose)\b\s+([\s\S]+)$/i);
-        if (relativeMatch) {
-          const subject = modifiers.replace(/^(?:a|an|the)\s+/i, '').trim();
-          const subjectPhrase = `${subject} ${noun}`.trim();
-          clause = `the ${subjectPhrase} ${relativeMatch[1].trim()}`.trim();
+        const relativeClause = relativeDirectiveClause(modifiers, noun, rest);
+        if (relativeClause) {
+          clause = relativeClause;
         } else {
-          clause = rest.replace(/^(?:titled|called|named)\s+/i, '').trim() || rest;
+          // CR-002 (round 10): strip leading separator punctuation and title
+          // lead-ins so no separator residue reaches the criterion.
+          clause = rest.replace(/^[\s:;\-"']+/, '').replace(/^(?:titled|called|named)\s+/i, '').trim() || rest;
         }
       }
     }
@@ -1142,8 +1266,16 @@ function titleFromAuthoringPrompt(prompt) {
     }
   }
   let title = candidate || firstLine;
-  title = title.replace(/\s+(?:that|which|who|whom|whose|where|when|while)\s+(?:(?:must|shall|should|will|would|can|could|may|might|do|does|did|is|are|was|were|has|have|had|needs?\s+to|has\s+to|have\s+to)\b|[a-z][a-z0-9'-]*s\b).*$/i, '');
+  title = title.replace(
+    /(?:\s*[,;:\-]\s*|\s+)(?:that|which|who|whom|whose|where|when|while)\s+(?:(?:must|shall|should|will|would|can|could|may|might|do|does|did|is|are|was|were|has|have|had|needs?\s+to|has\s+to|have\s+to)\b|[a-z][a-z0-9'-]*s\b).*$/i,
+    ''
+  );
+  // CR-001 (round 10): strip title lead-ins and trailing separator residue
+  // so a published SCM title never starts with "titled/called" or ends with
+  // ".", ",", ";", ":" or a dash.
+  title = title.replace(/^(?:titled|called|named|title|subject)\s+/i, '');
   title = title.replace(/\s+/g, ' ').replace(/^(?:a|an|the)\s+/i, '').trim();
+  title = title.replace(/[\s.,;:!?-]+$/, '').trim();
   if (!title) title = text.replace(/\s+/g, ' ').trim();
   title = title.slice(0, 120).trim();
   if (!title) return 'Spec';
