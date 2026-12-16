@@ -375,6 +375,49 @@ function finishSentence(text) {
   return `${sentenceCase(trimmed)}.`;
 }
 
+const PRONOUN_SUBJECT_RE = /^(?:it|this|that|they|he|she|we|you|also|then|and|who|which)\b/i;
+const EXISTENTIAL_SUBJECT_RE = /^there\b/i;
+const QUANTIFIER_SUBJECT_RE = /^(?:both|nothing|everything|something|someone|somebody|anyone|everyone|anybody|nobody|all|some|none|each|either|neither|every|any|no|these|those)\b/i;
+
+function thirdPersonVerb(verb) {
+  const lower = verb.toLowerCase();
+  if (lower === 'be') return 'is';
+  if (lower === 'have') return 'has';
+  if (lower === 'do') return 'does';
+  if (lower === 'go') return 'goes';
+  if (/(?:s|x|z|ch|sh)$/.test(lower)) return `${lower}es`;
+  if (/[^aeiou]y$/.test(lower)) return `${lower.slice(0, -1)}ies`;
+  return `${lower}s`;
+}
+
+function isPluralQuantifierSubject(subject) {
+  const lower = subject.trim().toLowerCase();
+  const words = lower.split(/\s+/);
+  if (/^(?:both|these|those|all|none)$/.test(words[0])) return true;
+  if (words.length > 1) {
+    const last = words[words.length - 1];
+    return /s$/.test(last) && !/(?:ss|us)$/.test(last);
+  }
+  return false;
+}
+
+function predicateForEnsuredSubject(after, plural) {
+  const rest = after.trim();
+  if (!rest) return '';
+  const negated = rest.match(/^not\s+([\s\S]+)$/i);
+  if (negated) {
+    const inner = negated[1].trim();
+    const be = inner.match(/^be\b\s*([\s\S]*)$/i);
+    if (be) return `${plural ? 'are' : 'is'} not ${be[1]}`.trim();
+    return `${plural ? 'do' : 'does'} not ${inner}`;
+  }
+  const be = rest.match(/^be\b\s*([\s\S]*)$/i);
+  if (be) return `${plural ? 'are' : 'is'} ${be[1]}`.trim();
+  if (plural) return rest;
+  const verb = rest.match(/^(\S+)([\s\S]*)$/);
+  return `${thirdPersonVerb(verb[1])}${verb[2]}`;
+}
+
 function ensureEarsSubject(sentence) {
   if (EARS_CRITERION_RE.test(sentence)) return sentence;
   const match = sentence.match(/^(.*?)\bshall\b(.*)$/i);
@@ -386,8 +429,23 @@ function ensureEarsSubject(sentence) {
   }
   const subject = before.replace(/^(?:a|an)\s+/i, '').trim();
   if (!subject) return `The system shall ${after}`;
-  if (/^(?:it|this|that|they|he|she|we|you|also|then|and)\b/i.test(subject)) {
+  if (PRONOUN_SUBJECT_RE.test(subject)) {
     return `The system shall ${after}`;
+  }
+  if (EXISTENTIAL_SUBJECT_RE.test(subject)) {
+    const existential = after.match(/^(not\s+)?be\b\s*([\s\S]*)$/i);
+    if (existential) {
+      const negated = existential[1] ? 'not ' : '';
+      const body = existential[2].trim();
+      return body ? `The system shall ${negated}have ${body}` : `The system shall ${negated}have`;
+    }
+    return `The system shall ${after}`;
+  }
+  if (QUANTIFIER_SUBJECT_RE.test(subject)) {
+    const plural = isPluralQuantifierSubject(subject);
+    const predicate = predicateForEnsuredSubject(after, plural);
+    const ensured = `The system shall ensure ${lowercaseFirst(subject)}`;
+    return predicate ? `${ensured} ${predicate}` : ensured;
   }
   return `The ${lowercaseFirst(subject)} shall ${after}`;
 }
@@ -449,7 +507,7 @@ function toEarsCriterion(text) {
 }
 
 const AUTHORING_DIRECTIVE_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b.{0,80}?\b(?:spec|specification|issue)\b.*$/i;
-const AUTHORING_PREFIX_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b[^:;]*?\b(?:spec|specification|issue)\b\s*(?::|;|\s-\s)\s*/i;
+const AUTHORING_PREFIX_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b(?:\s+[^:;\n]{0,120}?\b(?:spec|specification|issue)\b[^:;\n]{0,120}?|\s*)\s*(?::|;|\s-\s)\s*/i;
 const REQUIREMENT_CONTENT_RE = /\b(?:must|shall|should|needs?\s+to|has\s+to|have\s+to|required?\s+to|will)\b/i;
 
 // CR-004: an authoring directive that only names the request ("create an issue

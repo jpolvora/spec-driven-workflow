@@ -552,6 +552,123 @@ test('00172 CR-R3-002: directive-colon-requirement publishes criteria with no au
   }
 });
 
+// CR-R4-001: existential, determiner, quantifier, and pronoun subjects must
+// normalize to grammatical criteria instead of emitting "The there/both/each shall".
+test('00172 CR-R4-001: existential, determiner, quantifier, and pronoun subjects publish exact normalized criteria', () => {
+  const ws = setupWorkspace({ active: true });
+  const prompt = [
+    'create a spec for access controls',
+    '- There must be a header row.',
+    '- Both must succeed.',
+    '- Nothing must be lost.',
+    '- Everything shall be logged.',
+    '- These must keep working.',
+    '- Each user must see alerts.',
+    '- Someone must approve it.',
+    '- All rows must be validated.',
+    '- Any user must sign in.',
+    '- None must remain.',
+    '- No row must be skipped.',
+    '- Every row must be logged.',
+    '- Some rows must be validated.',
+    '- Neither must fail.',
+    '- Either must succeed.',
+    '- It must show a bell icon.'
+  ].join('\n');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+        .map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, [
+        'The system shall have a header row.',
+        'The system shall ensure both succeed.',
+        'The system shall ensure nothing is lost.',
+        'The system shall ensure everything is logged.',
+        'The system shall ensure these keep working.',
+        'The system shall ensure each user sees alerts.',
+        'The system shall ensure someone approves it.',
+        'The system shall ensure all rows are validated.',
+        'The system shall ensure any user signs in.',
+        'The system shall ensure none remain.',
+        'The system shall ensure no row is skipped.',
+        'The system shall ensure every row is logged.',
+        'The system shall ensure some rows are validated.',
+        'The system shall ensure neither fails.',
+        'The system shall ensure either succeeds.',
+        'The system shall show a bell icon.'
+      ]);
+      assert.ok(
+        !/\bThe (?:there|both|nothing|everything|these|those|each|someone|all|any|none|no|every|some|neither|either)\b/i.test(acLines.join('\n')),
+        'no garbled determiner/quantifier subject may be published'
+      );
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+    const negated = sdwRouter.remoteIssueInputFromPrompt(
+      '- There must not be a blank row.\n- Someone must not approve it.',
+      'Access controls'
+    );
+    assert.deepStrictEqual(negated.acceptanceCriteria, [
+      'The system shall not have a blank row.',
+      'The system shall ensure someone does not approve it.'
+    ]);
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-R4-002: an authoring directive with a title segment before the separator
+// must be stripped so neither the authoring verb nor the title leaks into the
+// published criterion.
+test('00172 CR-R4-002: directive with colon title strips the prefix and publishes only requirement criteria', () => {
+  const ws = setupWorkspace({ active: true });
+  const prompt = [
+    'create a spec for export behavior',
+    'create a spec for x: the export must include a header row',
+    'create a spec for x - the export must exclude archived rows',
+    'Please create an issue titled Export cleanup: the export must include column names',
+    'can you draft a specification for cache behavior; it must expire after 5 minutes',
+    'write a spec for telemetry - the system must log failures'
+  ].join('\n');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+        .map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, [
+        'The export shall include a header row.',
+        'The export shall exclude archived rows.',
+        'The export shall include column names.',
+        'The system shall expire after 5 minutes.',
+        'The system shall log failures.'
+      ]);
+      assert.ok(
+        !/\b(?:create|author|draft|write|open|file|new)\b/i.test(acLines.join('\n')),
+        'the authoring verb must never appear inside published criterion text'
+      );
+      assert.ok(
+        !/\btitled\b|\bfor x\b/i.test(acLines.join('\n')),
+        'the directive title must never appear inside published criterion text'
+      );
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
 test('00172 CR-R3 regression: noun-subject and title-only directive shapes are unchanged', () => {
   const noun = sdwRouter.remoteIssueInputFromPrompt(
     'create a spec for CSV export\n- The export must include a header row.',
