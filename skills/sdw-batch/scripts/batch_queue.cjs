@@ -1765,10 +1765,28 @@ function formatStatus(manifest, options = {}) {
     end: Math.max('End'.length, ...rows.map(row => row.end.length)),
     elapsed: Math.max('Elapsed'.length, ...rows.map(row => row.elapsed.length))
   };
+  const queueStartMs = parseTimestampMs(manifest.startedAt) ?? parseTimestampMs(manifest.createdAt);
+  const queueEndMs = parseTimestampMs(manifest.endedAt);
+  const queueStarted = queueStartMs !== null ? formatTimestampMs(queueStartMs) : '-';
+  const isTerminalQueue = manifest.status === 'completed' || manifest.status === 'completed_with_errors';
+  let queueTiming;
+  if (isTerminalQueue) {
+    const queueEnded = queueEndMs !== null ? formatTimestampMs(queueEndMs) : '-';
+    const queueElapsed = queueStartMs !== null && queueEndMs !== null
+      ? formatDurationMs(queueEndMs - queueStartMs)
+      : '-';
+    queueTiming = `Started: ${queueStarted}   Ended: ${queueEnded}   Elapsed: ${queueElapsed}`;
+  } else {
+    const queueElapsed = queueStartMs !== null ? formatDurationMs(now - queueStartMs) : '-';
+    const queueLabel = manifest.status === 'paused' ? 'paused'
+      : manifest.status === 'halted' ? 'halted' : 'running';
+    queueTiming = `Started: ${queueStarted}   Elapsed: ${queueElapsed}   (queue ${queueLabel})`;
+  }
   const pad = (value, width) => String(value).padEnd(width);
   const lines = [
     `Batch ID: ${manifest.batchId}`,
     `Status:   ${manifest.status}`,
+    queueTiming,
     [
       pad('#', widths.index),
       pad('Spec', widths.spec),
