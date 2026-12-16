@@ -12,6 +12,8 @@ const path = require('path');
 const TEMPLATE_NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const PLACEHOLDER_PATTERN = /\{\{[A-Z][A-Z0-9_]*\}\}/;
 const cache = new Map();
+const ROLE_BRIEF_PATH = path.join(__dirname, '..', 'references', 'role_briefs.md');
+let roleBriefCache = null;
 
 function templatePath(name, ext) {
   return path.join(__dirname, '..', 'templates', `${name}.${ext}`);
@@ -66,8 +68,99 @@ function renderTemplate(name, values = {}) {
   return text;
 }
 
+function parseRoleBriefCatalog(text) {
+  const briefs = Object.create(null);
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  let currentId = null;
+  let body = [];
+  const flush = () => {
+    if (!currentId) return;
+    const brief = body.join('\n').trim();
+    if (brief) briefs[currentId] = brief;
+  };
+  for (const line of lines) {
+    const heading = line.match(/^##\s+`?([a-z0-9_]+)`?\s*$/);
+    if (heading) {
+      flush();
+      currentId = heading[1];
+      body = [];
+    } else if (currentId) {
+      body.push(line);
+    }
+  }
+  flush();
+  return briefs;
+}
+
+function loadRoleBriefs() {
+  if (roleBriefCache) return roleBriefCache;
+  try {
+    roleBriefCache = parseRoleBriefCatalog(fs.readFileSync(ROLE_BRIEF_PATH, 'utf8'));
+  } catch (_) {
+    roleBriefCache = Object.create(null);
+  }
+  return roleBriefCache;
+}
+
+function resolvedIdentityValue(value) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  if (!text || /^unresolved$/i.test(text)) return null;
+  return text;
+}
+
+function renderDispatchIdentity(options = {}) {
+  const opts = options || {};
+  const provider = resolvedIdentityValue(opts.provider);
+  const model = resolvedIdentityValue(opts.model);
+  const harness = resolvedIdentityValue(opts.harness);
+  const requestedEffort = resolvedIdentityValue(opts.requestedEffort);
+  const effectiveEffort = resolvedIdentityValue(
+    opts.effectiveEffort !== undefined ? opts.effectiveEffort : opts.effort);
+  const lines = [
+    '## Dispatch Identity',
+    `- Provider: ${provider || 'unresolved'}`,
+    `- Model: ${model || 'unresolved'}`,
+    `- Effective effort: ${effectiveEffort || 'unresolved'}`,
+    `- Harness: ${harness || 'unresolved'}`
+  ];
+  if (requestedEffort && effectiveEffort
+    && requestedEffort.toLowerCase() !== effectiveEffort.toLowerCase()) {
+    lines.push(`- Effort deviation: requested ${requestedEffort}, effective ${effectiveEffort}`);
+  }
+  return lines.join('\n');
+}
+
+function renderRoleBriefBlock(options = {}) {
+  const opts = options || {};
+  const rawRole = opts.role !== undefined ? opts.role : opts.roleId;
+  const roleId = typeof rawRole === 'string' ? rawRole.trim() : '';
+  const briefs = loadRoleBriefs();
+  const brief = roleId && briefs[roleId] ? briefs[roleId] : null;
+  const lines = [];
+  if (brief) {
+    lines.push(`## Role Brief: ${roleId}`, '', brief);
+  } else {
+    const missing = roleId ? `role "${roleId}"` : 'no role id supplied';
+    lines.push('## Role Brief', '', `- unresolved role brief: ${missing} is not present in skills/sdw-run/references/role_briefs.md`);
+  }
+  lines.push('', renderDispatchIdentity(opts));
+  return lines.join('\n');
+}
+
+function prependRoleBrief(promptBody, options = {}) {
+  const block = renderRoleBriefBlock(options);
+  const body = promptBody === null || promptBody === undefined ? '' : String(promptBody);
+  return body ? `${block}\n\n${body}` : block;
+}
+
 module.exports = {
   loadTemplate,
   loadJsonTemplate,
-  renderTemplate
+  renderTemplate,
+  ROLE_BRIEF_PATH,
+  loadRoleBriefs,
+  renderDispatchIdentity,
+  renderRoleBriefBlock,
+  prependRoleBrief
 };

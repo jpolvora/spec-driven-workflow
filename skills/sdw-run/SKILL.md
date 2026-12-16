@@ -115,5 +115,5 @@ Orchestrates spec execution from input requirement to delivery commit, automated
 
 ## References
 
-- Architecture, batch protocol, and step artifacts persistence: [`references/orchestrator_protocol.md`](references/orchestrator_protocol.md)
+- Architecture, batch protocol, and step artifacts persistence: [`references/orchestrator_protocol.md`](references/orchestrator_protocol.md). Role brief contract: every dispatched prompt opens with the role brief from `references/role_briefs.md` at the top, before the worker environment and scope sections; the identity block renders provider, model, effective effort, and harness, and states the deviation when effective effort differs from the requested effort.
 
