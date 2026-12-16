@@ -23,13 +23,13 @@ const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const { installJudgeEnv } = require('./fixtures/judge_env.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 
 installJudgeEnv();
 
 const SLUG = 'fixture-ac10';
 const SPEC_REL = '.sdw/specs/ac10-fixture.md';
 const FILES = ['src/a.cjs', 'src/b.cjs', 'src/c.cjs', 'src/d.cjs', 'src/e.cjs', 'src/f.cjs'];
-const REPO_SPEC = path.resolve(__dirname, '..', '.sdw', 'specs', '00161-us-234-feat-sdw-run-parallel-dag-dispat.md');
 
 function buildSpec(acCount, files) {
   const acs = Array.from({ length: acCount }, (_, i) =>
@@ -39,10 +39,11 @@ function buildSpec(acCount, files) {
     `slug: ${SLUG}`,
     `title: "${SLUG}"`,
     '---',
-    '# Specification',
+    `# ${SLUG}`,
     '',
-    '## Description',
     'Exercises named sequential fallbacks for parallel DAG dispatch.',
+    '',
+    '## Implementation Plan',
     '',
     '## Target Files',
     ...files.map((file) => `- \`${file}\``),
@@ -306,10 +307,18 @@ test('00161 AC10 (red): status names the no-worktrees, turbo, and no-git reasons
   }
 });
 
-test('00161 AC10 (red): run dry-run console names the no-worktrees fallback reason', () => {
+test('00161 AC10 (red): run dry-run console names the no-worktrees fallback reason', (t) => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-161-dry-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+  const spec = path.join(tmpRoot, '.sdw', 'specs', '00161-us-234-feat-sdw-run-parallel-dag-dispat.md');
+  fs.mkdirSync(path.dirname(spec), { recursive: true });
+  fs.writeFileSync(spec, canonicalSpec({
+    slug: '00161-us-234-feat-sdw-run-parallel-dag-dispat',
+    title: 'Parallel DAG dispatch fixture',
+  }), 'utf8');
   const context = {
-    targetRoot: REPO_SPEC.replace(/\.sdw\/specs\/.*$/, ''),
-    resolvedSpec: REPO_SPEC,
+    targetRoot: tmpRoot,
+    resolvedSpec: spec,
     specSlug: '00161-us-234-feat-sdw-run-parallel-dag-dispat',
     config: {
       scoreMin: 9,

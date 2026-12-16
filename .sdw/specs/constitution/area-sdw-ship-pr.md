@@ -1,9 +1,9 @@
 # Area — sdw-ship-pr
 <!-- sdw-constitution:managed area:sdw-ship-pr -->
+<!-- sdw-constitution:agent-state area:sdw-ship-pr -->
+<!-- synthesized-through: 135 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:sdw-ship-pr -->
-<!-- synthesized-through: 102 -->
 `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing,
 pull-request creation or reuse, check polling, review-thread convergence, and merge
 handoff.
@@ -48,7 +48,6 @@ handoff.
   (bucket-missing) rollup fails loudly after bounded retries with the raw
   output and stderr attached, in native-watch, bounded-poll, and merge-settle
   modes, instead of looping as pending (00137).
-<!-- /sdw-constitution:agent-state -->
 
 ## Requirements
 
@@ -176,6 +175,27 @@ handoff.
 
 - AC3: The system shall expose CLI subcommands for `sdw-ship-pr` (`ship`, `list-threads`, `resolve-thread`, `check-status`) accepting `--run-id`, `--spec`, `--head`, `--base`, `--title`, `--body`, `--push`, `--poll-pr`, `--dry-run`, and `--json`.
 - AC10: If the run state named by `--run-id` is missing or unreadable, then the system shall fail closed with exit code `1` before any push or pull request creation.
+
+## Business rules
+
+- Pre-PR gates run before publishing; a failing gate blocks delivery and names the remedy.
+- Pull requests are created or reused per head/base; review threads converge before merge.
+- Merging happens only when explicitly requested; post-merge sync fast-forwards the integration lane.
+
+## Data & state
+
+- Reads run state under `.sdw/state/`, gate reports, and specification coordinates; writes delivery/PR summary and invokes `sdw-spec sync`; the constitution hook updates `.sdw/specs/constitution*`.
+
+## Constraints
+
+- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Zero runtime npm dependencies and portable paths inside the project root.
+
+## Vocabulary
+
+- **sdw-ship-pr**: product area documented in the Product Constitution.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

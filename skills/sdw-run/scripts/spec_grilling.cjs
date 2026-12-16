@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { isTestFile } = require('./evidence_validator.cjs');
+const { splitCanonical } = require('../../sdw-spec/scripts/validate_spec.cjs');
 
 const DECISION_DIMENSIONS = [
   {
@@ -128,20 +129,16 @@ function extractDeclaredNewFiles(specContent) {
   return [...files];
 }
 
-// Spec 00149 dual-layer format: pinned area headings, Area 1 (human prose)
-// above Area 2 (executor brief) in one file. Detection is by exact heading
-// lines only (same convention as validate_spec.cjs).
-const AREA1_HEADING = '## Part 1 — For humans';
-const AREA2_HEADING = '## Part 2 — For the implementing agent';
-
+// Spec 00166 canonical format: the human area is between the H1 title and
+// `## Implementation Plan`, and the agent area is everything after that
+// heading. The canonical parser is the single format authority.
 function dualLayerAreas(content) {
-  const lines = String(content || '').split(/\r?\n/);
-  const area1Index = lines.findIndex((line) => line.trim() === AREA1_HEADING);
-  const area2Index = lines.findIndex((line) => line.trim() === AREA2_HEADING);
-  if (area1Index < 0 || area2Index < 0 || area2Index < area1Index) return null;
+  const split = splitCanonical(content);
+  if (!split.h1 || split.planOffset < 0 || split.planCount !== 1) return null;
+  if (split.legacyHeadings.length > 0 || split.malformedHeadings.length > 0) return null;
   return {
-    area1: lines.slice(area1Index + 1, area2Index).join('\n'),
-    area2: lines.slice(area2Index + 1).join('\n')
+    area1: split.humanBody,
+    area2: split.planBody
   };
 }
 
@@ -156,9 +153,6 @@ function firstProseLine(text) {
 
 function extractArchitecturalApproach(specContent) {
   if (!specContent) return 'Implement canonical architecture conforming strictly to specification acceptance criteria.';
-  // Dual-layer (00149 AC8): refinement reads Area 1 as goal/context, so the
-  // approach is the Area 1 goal sentence, never the canonical fallback and
-  // never the legacy Design Intent/Description sections.
   const dual = dualLayerAreas(specContent);
   if (dual) {
     const goalLine = dual.area1.split(/\r?\n/).map((line) => line.trim().replace(/^[-*+]\s+/, '').trim())
@@ -166,21 +160,11 @@ function extractArchitecturalApproach(specContent) {
     const approach = goalLine || firstProseLine(dual.area1);
     if (approach) return approach;
   }
-  const designIntentMatch = specContent.match(/### Design Intent\s*\r?\n([\s\S]*?)(?=\r?\n## |\r?\n$)/);
-  if (designIntentMatch && designIntentMatch[1].trim()) {
-    return designIntentMatch[1].trim().split('\n')[0].trim();
-  }
-  const descMatch = specContent.match(/## Description\s*\r?\n([\s\S]*?)(?=\r?\n### |\r?\n## |\r?\n$)/);
-  if (descMatch && descMatch[1].trim()) {
-    return descMatch[1].trim().split('\n')[0].trim();
-  }
   return 'Implement canonical architecture conforming strictly to specification acceptance criteria.';
 }
 
 function extractTestPlan(specContent) {
   if (!specContent) return 'Execute native automated test suite verifying all acceptance criteria and negative failure scenarios.';
-  // Dual-layer (00149 AC8): Area 2 is the primary execution brief, so the
-  // test plan comes from the Area 2 negative-scenario content.
   const dual = dualLayerAreas(specContent);
   if (dual) {
     const lines = dual.area2.split(/\r?\n/);
@@ -192,10 +176,6 @@ function extractTestPlan(specContent) {
         if (text) return text;
       }
     }
-  }
-  const negMatch = specContent.match(/### Negative & Failing Test Scenarios\s*\r?\n([\s\S]*?)(?=\r?\n## |\r?\n$)/);
-  if (negMatch && negMatch[1].trim()) {
-    return negMatch[1].trim().split('\n')[0].replace(/^[-*+]\s+/, '').trim();
   }
   return 'Execute native automated test suite verifying all acceptance criteria and negative failure scenarios.';
 }

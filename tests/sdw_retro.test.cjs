@@ -1057,11 +1057,12 @@ specDate: 2026-10-21
 
 # Feature ${slug}
 
-## Description
 Retro completion-hook fixture.
 
 ### Design Intent
 Verify the advisory retro command.
+
+## Implementation Plan
 
 ## Acceptance Criteria
 - AC1: The system shall satisfy acceptance condition 1 for ${slug}.

@@ -1,9 +1,9 @@
 # Area — sdw-fixer
 <!-- sdw-constitution:managed area:sdw-fixer -->
-## Current state
-
 <!-- sdw-constitution:agent-state area:sdw-fixer -->
 <!-- synthesized-through: 21 -->
+## Current state
+
 `sdw-fixer` is the single remediation authority for review, verification, and ship
 loops: it scores one findings batch once, sweeps defect-class siblings, applies surgical
 edits, and reports structured results.
@@ -35,7 +35,6 @@ edits, and reports structured results.
   verification as `skipped`.
 - Reviewer and fixer stay separate and never self-approve; the caller commits
   fixer-touched files plus the traps file when a new row is learned.
-<!-- /sdw-constitution:agent-state -->
 
 ## Acceptance criteria
 
@@ -59,6 +58,41 @@ edits, and reports structured results.
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Business rules
+
+The fixer is the single remediation authority for findings from review, verification gates, and ship preparation.
+Every fixed finding carries a regression test where behavior changes and a re-audit of producers and consumers.
+Findings that are not fixed are reported back with reasons; no unexplained scope expansion.
+
+## Features / behavior
+
+Consumes structured finding envelopes and produces fix summaries and evidence.
+Supports review, verification, and ship remediation rounds with bounded attempts.
+
+## Data & state
+
+Reads finding envelopes, diffs, and evidence files; writes fix summaries through caller-provided paths with no dedicated persistent state.
+
+## Configuration
+
+Fixer role model and effort resolve through `llmConfig.fixer` in `.sdw/config.json`.
+
+## Interfaces
+
+`node skills/sdw-fixer/scripts/sdw_fixer.cjs` CLI and the finding intake/report contract in `skills/sdw-fixer/references/fixer_protocol.md`.
+
+## Constraints
+
+Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
+Fixes remain scoped to declared findings and preserve unrelated work.
+
+## Vocabulary
+
+- **Fixer**: single remediation authority for review, verification, and ship findings.
+- **Fix round**: bounded attempt to resolve findings with evidence.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

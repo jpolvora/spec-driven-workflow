@@ -1,9 +1,9 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
+<!-- sdw-constitution:agent-state area:general -->
+<!-- synthesized-through: 131 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 103 -->
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
 owns: branching, specification metadata, test discipline, quality evaluation, harness
 dispatch, and model configuration.
@@ -79,7 +79,6 @@ dispatch, and model configuration.
   `opencode`, `cursor`, `dsh`, `generic`, plus `muse` and `cursor-sdk`) through
   aliases, by precedence antigravity > dsh > claude-code > cursor-sdk > cursor >
   opencode > muse > generic (00133).
-<!-- /sdw-constitution:agent-state -->
 
 ## Requirements
 
@@ -595,6 +594,28 @@ dispatch, and model configuration.
 - Consumers: workers and hosts reading prompt files (display only); run state `taskStates` keyed by canonical task id; `task finish --task <id>` CLI; evidence validator `taskId`; prompt/evidence filename builders; `SDW_TASK_ID` environment. All consumers keep the bare canonical id.
 - Ordering keys: the manifest `policy` snapshot taken at batch creation is authoritative for the life of the batch; the CLI `--turbo` switch outranks the snapshot, and the snapshot outranks live config. Each item's `modeDecision` is written before delegation and reused verbatim on resume, then finalized with post-run counts. No timestamp or mtime participates; the creation-time snapshot is the only ordering boundary. Run-state limit values are historical records of the Step 3 decision, not inputs to a resumed run, because `state.mode` is locked.
 
+## Business rules
+
+- Configuration defaults resolve deterministically when keys are absent; explicit configured values are preserved.
+- Run state is file-based under `.sdw/state/` and remains portable across harnesses.
+- Branching presets and integration lanes are configuration-driven; protected branches are never deleted.
+- Conformance scoring uses an LLM judge fenced to acceptance criteria plus diff; `scoreMin` defaults to 9.
+
+## Data & state
+
+- Persists `.sdw/config.json`, `.sdw/config.schema.json`, `.sdw/state/` run and batch state, and step artifacts; defaults resolve when keys are absent.
+
+## Constraints
+
+- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Zero runtime npm dependencies and portable paths inside the project root.
+
+## Vocabulary
+
+- **general**: product area documented in the Product Constitution.
+
+<!-- /sdw-constitution:agent-state -->
+
 ## Delivered features
 
 | Prefix | Feature |
@@ -643,4 +664,5 @@ dispatch, and model configuration.
 | 00157 | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) |
 | 00170 | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) |
 | 00171 | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) |
+| 00166 | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent |
 <!-- /sdw-constitution:managed -->

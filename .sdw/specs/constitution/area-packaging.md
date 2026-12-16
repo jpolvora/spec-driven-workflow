@@ -1,9 +1,9 @@
 # Area — packaging
 <!-- sdw-constitution:managed area:packaging -->
-## Current state
-
 <!-- sdw-constitution:agent-state area:packaging -->
 <!-- synthesized-through: 17 -->
+## Current state
+
 `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable
 through several topologies without dependence on any single harness, vendor runtime, or
 IDE.
@@ -22,7 +22,6 @@ IDE.
   consistent, including per-skill evaluation files validated by the packaging gate.
 - No component depends on a specific harness or vendor runtime: installers and resolvers
   treat harness-specific locations as deployment facts, not product requirements.
-<!-- /sdw-constitution:agent-state -->
 
 ## Acceptance criteria
 
@@ -47,6 +46,44 @@ IDE.
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Business rules
+
+Skill folders under `skills/` are the canonical source; consumer installations copy them into `.agents/skills/`.
+Every skill keeps valid YAML frontmatter (`name`, `description`, `invocation_names`) and passes packaging validation.
+No-force installs preserve user-edited consumer files; only explicit `--force` overwrites them.
+
+## Features / behavior
+
+Publishes distributable skills under `skills/` and consumer installation layout under `.agents/skills/`.
+Generates the documentation catalog and skills-data island into `docs/index.html` from skill frontmatter.
+Supports local, global, and hybrid skill resolution.
+
+## Data & state
+
+Reads `skills/`, `package.json`, and generator inputs; writes consumer `.agents/skills/` installs and generated documentation artifacts.
+
+## Configuration
+
+Uses shared `.sdw/config.json` `skillsRoot` resolution; the area declares no dedicated configuration keys.
+
+## Interfaces
+
+`npx skills add jpolvora/spec-driven-workflow -y` installs skills into consumer directories.
+`node scripts/build-site.cjs` regenerates `docs/index.html` and the site catalog.
+
+## Constraints
+
+Node.js >=22.20.0 <23 and standard-library-only packaging scripts; no runtime npm dependencies.
+Skill files remain plain Markdown and CommonJS files with portable relative paths.
+
+## Vocabulary
+
+- **Consumer install**: skills copied into a consumer project `.agents/skills/`.
+- **Upstream root**: the canonical repository `skills/` tree.
+- **Hybrid mode**: canonical repo skills combined with global installed skills.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

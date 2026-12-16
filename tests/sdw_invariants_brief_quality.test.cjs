@@ -39,37 +39,50 @@ source: ${source}
 status: draft
 specDate: 2026-12-13
 ---
-# Specification — Imported invariants fixture
-## Description
-Imported fixture touching persisted run state.
-### Design Intent
-Design intent text.
+
+# Imported invariants fixture
+
+Goal: Imported fixture touching persisted run state.
+Why: Verify that imported specifications carry invariant coverage.
+User-visible change: Imported drafts flag missing or partial invariant sections.
+Scope: The invariants authoring gate.
+Out of scope: Unrelated authoring fields.
+Human-owned decisions: Invariants are recorded in the plan area.
+
+## Implementation Plan
+
 ### Prior Work Sweep
+
 Reviewed existing workspace implementations.
-## Acceptance Criteria
+
+### Steps
+
+1. Persist the run marker.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes.
+
+Exact files and symbols: skills/sdw-spec/scripts/spec_creator.cjs.
+
+### Acceptance Criteria
+
 - AC1: The system shall persist the run marker.
-${section}## Notes
-None.
-## Out of Scope
-| Feature | Reason |
-|---|---|
-| Extra | Out of scope |
-## Assumptions & Open Questions
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| Standard | Default | Explicit rationale | y |
-## Definition of Ready (DoR)
-| Readiness Item | Requirement | Verification Method |
-|---|---|---|
-| Ready | Valid | Check |
-## Validation & Observation Notes
-### Telemetry & Observable Signals
-- Signals
-### Negative & Failing Test Scenarios
-- Rejection of invalid input
+${section}
+Cover invariants and negative scenarios in this plan.
+
+### Negative scenarios
+
+- Rejection of invalid input.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
+
+## Memory Reconciliation
+
+- Consulted: n/a because this is a fixture.
+- Fixed by this spec: n/a because this is a fixture.
+- Not fixed: n/a because this is a fixture.
 `;
 }
-
 function errorNamesInvariants(result) {
   return result.errors.some((e) => /Invariants & Edge Cases/.test(e.message));
 }

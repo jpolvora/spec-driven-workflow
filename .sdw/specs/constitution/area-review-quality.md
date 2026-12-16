@@ -1,9 +1,9 @@
 # Area — review-quality
 <!-- sdw-constitution:managed area:review-quality -->
-## Current state
-
 <!-- sdw-constitution:agent-state area:review-quality -->
 <!-- synthesized-through: 16 -->
+## Current state
+
 `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and
 uncommitted working-tree changes against an auto-detected base branch.
 
@@ -28,7 +28,6 @@ uncommitted working-tree changes against an auto-detected base branch.
   before a caller depends on the review result.
 - Reviewer and fixer stay separate roles: `sdw-code-review` reports, `sdw-fixer`
   remediates, and neither approves its own output.
-<!-- /sdw-constitution:agent-state -->
 
 ## Acceptance criteria
 
@@ -54,6 +53,43 @@ uncommitted working-tree changes against an auto-detected base branch.
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Business rules
+
+Review findings cite concrete file and line evidence and separate blocking defects from suggestions.
+Review context is fenced to the target base, diff, and acceptance criteria; review never invents scope.
+Automated fixes remain bounded by configured review iterations.
+
+## Features / behavior
+
+Provides standalone `sdw-code-review` review of committed or working-tree changes against a base reference.
+Emits structured findings and optional JSON reports for orchestrator or human consumption.
+Supports optional automated fix handoff within the review loop.
+
+## Data & state
+
+Reads git diffs, target tree files, and optional reports; persists reports only to caller-selected paths with no dedicated state file.
+
+## Configuration
+
+Review behavior and iteration limits are configured under `codeReview` in `.sdw/config.json`; `--review-max-iterations` overrides for a run.
+
+## Interfaces
+
+`node skills/sdw-code-review/scripts/sdw_code_review.cjs` with base, target-root, report destination, auto-fix, and JSON options.
+
+## Constraints
+
+Node.js >=22.20.0 <23 CommonJS with standard-library APIs only and zero runtime npm dependencies.
+Review stays read-only unless an explicit fix loop is requested.
+
+## Vocabulary
+
+- **Code review**: fresh-context review of a diff against acceptance criteria and quality rules.
+- **Finding**: actionable defect or suggestion with severity and evidence.
+- **Review base**: reference branch or commit the review diff starts from.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

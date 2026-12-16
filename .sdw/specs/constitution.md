@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-16 · Specs folded: 135 · Areas: 16
+- Updated: 2026-12-16 · Specs folded: 136 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 135 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 136 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,14 +23,14 @@ The product is currently delivered by 135 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 9 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 44 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 45 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 2 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 8 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 13 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 3 | [area-sdw-project.md](constitution/area-sdw-project.md) |
-| sdw-config | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | 2 | [area-sdw-config.md](constitution/area-sdw-config.md) |
+| sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 2 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
 ## Implemented specs
 
@@ -157,20 +157,21 @@ The product is currently delivered by 135 implemented specification(s) across 16
 | 119 | 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | general |
 | 120 | 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) | sdw-config |
 | 121 | 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | general |
-| 122 | 00164 | 00164-us-242-fix-sdw-run-test-selection-dynam | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes | sdw-run |
-| 123 | 00165 | 00165-us-243-fix-sdw-config-publish-retro-can | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | sdw-config |
-| 124 | 00167 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity | sdw-run |
-| 125 | 00162 | 00162-us-237-feat-config-sdw-run-configurable | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) | sdw-run |
-| 126 | 00170 | 00170-turbo-guardrail-resolution-split-00159-a | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) | general |
-| 127 | 00171 | 00171-turbo-guardrail-snapshot-docs-split-00159-b | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) | general |
-| 128 | 00163 | 00163-us-241-feat-sdw-batch-queue-table-shows | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue | sdw-batch |
-| 129 | 00172 | 00172-scm-issue-create-two-layer-active-routing-split-00160-a | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) | scm |
-| 130 | 00173 | 00173-scm-routing-fallback-tests-docs-split-00160-b | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) | scm |
-| 131 | 00175 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies | sdw-ship-pr |
-| 132 | 00174 | 00174-us-263-feat-sdw-run-give-every-dispatch | feat(sdw-run): give every dispatched agent role a capability brief in its prompt | sdw-run |
-| 133 | 00169 | 00169-us-254-fix-sdw-run-dag-task-fences-can | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) | sdw-run |
-| 134 | 00168 | 00168-us-251-feat-sdw-run-pre-flight-stalenes | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) | sdw-run |
-| 135 | 00161 | 00161-us-234-feat-sdw-run-parallel-dag-dispat | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) | sdw-run |
+| 122 | 00161 | 00161-us-234-feat-sdw-run-parallel-dag-dispat | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) | sdw-run |
+| 123 | 00162 | 00162-us-237-feat-config-sdw-run-configurable | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) | sdw-run |
+| 124 | 00163 | 00163-us-241-feat-sdw-batch-queue-table-shows | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue | sdw-batch |
+| 125 | 00164 | 00164-us-242-fix-sdw-run-test-selection-dynam | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes | sdw-run |
+| 126 | 00165 | 00165-us-243-fix-sdw-config-publish-retro-can | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | sdw-config |
+| 127 | 00167 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity | sdw-run |
+| 128 | 00168 | 00168-us-251-feat-sdw-run-pre-flight-stalenes | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) | sdw-run |
+| 129 | 00169 | 00169-us-254-fix-sdw-run-dag-task-fences-can | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) | sdw-run |
+| 130 | 00170 | 00170-turbo-guardrail-resolution-split-00159-a | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) | general |
+| 131 | 00171 | 00171-turbo-guardrail-snapshot-docs-split-00159-b | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) | general |
+| 132 | 00172 | 00172-scm-issue-create-two-layer-active-routing-split-00160-a | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) | scm |
+| 133 | 00173 | 00173-scm-routing-fallback-tests-docs-split-00160-b | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) | scm |
+| 134 | 00174 | 00174-us-263-feat-sdw-run-give-every-dispatch | feat(sdw-run): give every dispatched agent role a capability brief in its prompt | sdw-run |
+| 135 | 00175 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies | sdw-ship-pr |
+| 136 | 00166 | 00166-us-246-spec-template-full-title-on-top | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent | general |
 
 ## Delivered features
 
@@ -297,18 +298,19 @@ The product is currently delivered by 135 implemented specification(s) across 16
 | 00155-harness-autoload-refusals-doctor-warning | 00155 | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) |
 | 00156-sdw-config-init-optional-autoload-hint-p | 00156 | sdw-config init hint and autoload-plan ranked placement with already-configured detection (split 00154-a of issue 215) |
 | 00157-autoload-apply-insertion-idempotence-and | 00157 | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) |
+| 00161-us-234-feat-sdw-run-parallel-dag-dispat | 00161 | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) |
+| 00162-us-237-feat-config-sdw-run-configurable | 00162 | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) |
+| 00163-us-241-feat-sdw-batch-queue-table-shows | 00163 | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue |
 | 00164-us-242-fix-sdw-run-test-selection-dynam | 00164 | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes |
 | 00165-us-243-fix-sdw-config-publish-retro-can | 00165 | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer |
 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | 00167 | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity |
-| 00162-us-237-feat-config-sdw-run-configurable | 00162 | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) |
+| 00168-us-251-feat-sdw-run-pre-flight-stalenes | 00168 | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) |
+| 00169-us-254-fix-sdw-run-dag-task-fences-can | 00169 | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) |
 | 00170-turbo-guardrail-resolution-split-00159-a | 00170 | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) |
 | 00171-turbo-guardrail-snapshot-docs-split-00159-b | 00171 | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) |
-| 00163-us-241-feat-sdw-batch-queue-table-shows | 00163 | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue |
 | 00172-scm-issue-create-two-layer-active-routing-split-00160-a | 00172 | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) |
 | 00173-scm-routing-fallback-tests-docs-split-00160-b | 00173 | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) |
-| 00175-us-265-feat-sdw-ship-pr-include-a-spec | 00175 | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies |
 | 00174-us-263-feat-sdw-run-give-every-dispatch | 00174 | feat(sdw-run): give every dispatched agent role a capability brief in its prompt |
-| 00169-us-254-fix-sdw-run-dag-task-fences-can | 00169 | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) |
-| 00168-us-251-feat-sdw-run-pre-flight-stalenes | 00168 | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) |
-| 00161-us-234-feat-sdw-run-parallel-dag-dispat | 00161 | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) |
+| 00175-us-265-feat-sdw-ship-pr-include-a-spec | 00175 | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies |
+| 00166-us-246-spec-template-full-title-on-top | 00166 | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent |
 <!-- /sdw-constitution:managed -->

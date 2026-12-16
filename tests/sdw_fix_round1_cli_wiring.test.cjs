@@ -155,6 +155,9 @@ test('CR-001: cmdImport fails cleanly (exit 1) when the --candidate file is miss
 // CR-002: an untouched scaffold (sentinel/prompts only) is flagged, while a
 // filled section and an explicit n/a with reason are not.
 function specWithInvariants(invariantsBody) {
+  const section = invariantsBody === undefined
+    ? ''
+    : `\n${INVARIANTS_HEADING}\n\n${invariantsBody}\n`;
   return `---
 id: "141"
 slug: 00999-imported-invariants
@@ -163,40 +166,50 @@ source: github
 status: draft
 specDate: 2026-12-13
 ---
-# Specification — Imported invariants fixture
-## Description
-Imported fixture touching persisted run state.
-### Design Intent
-Design intent text.
-### Prior Work Sweep
-Reviewed existing workspace implementations.
-## Acceptance Criteria
-- AC1: The system shall persist the run marker.
-${INVARIANTS_HEADING}
 
-${invariantsBody}
-## Notes
-None.
-## Out of Scope
-| Feature | Reason |
-|---|---|
-| Extra | Out of scope |
-## Assumptions & Open Questions
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| Standard | Default | Explicit rationale | y |
-## Definition of Ready (DoR)
-| Readiness Item | Requirement | Verification Method |
-|---|---|---|
-| Ready | Valid | Check |
-## Validation & Observation Notes
-### Telemetry & Observable Signals
-- Signals
-### Negative & Failing Test Scenarios
-- Rejection of invalid input
+# Imported invariants fixture
+
+Goal: Imported fixture touching persisted run state.
+Why: Verify that imported specifications carry invariant coverage.
+User-visible change: Imported drafts flag missing or partial invariant sections.
+Scope: The invariants authoring gate.
+Out of scope: Unrelated authoring fields.
+Human-owned decisions: Invariants are recorded in the plan area.
+
+## Implementation Plan
+
+### Prior Work Sweep
+
+Reviewed existing workspace implementations.
+
+### Steps
+
+1. Persist the run marker.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes.
+
+Exact files and symbols: skills/sdw-spec/scripts/spec_creator.cjs.
+
+### Acceptance Criteria
+
+- AC1: The system shall persist the run marker.
+${section}
+Cover invariants and negative scenarios in this plan.
+
+### Negative scenarios
+
+- Rejection of invalid input.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
+
+## Memory Reconciliation
+
+- Consulted: n/a because this is a fixture.
+- Fixed by this spec: n/a because this is a fixture.
+- Not fixed: n/a because this is a fixture.
 `;
 }
-
 const SCAFFOLD_BODY = [
   '<!-- sdw-spec-import-scaffold: replace each prompt below with filled facts, or state n/a because <reason> -->',
   '- Producers: name every known producer of each touched field, symbol, or state file (including other skills), or state `n/a because ...` when none applies.',
@@ -243,7 +256,9 @@ test('CR-002: a freshly imported hint-free spec is flagged as untouched scaffold
 
 // CR-003: audit-spec mirrors the validate applicability signal.
 function auditSpecFixture({ source = 'github', status = 'draft', withSection = false } = {}) {
-  const section = withSection ? `\n${INVARIANTS_HEADING}\nn/a because the fixture touches no shared state.\n` : '';
+  const section = withSection
+    ? `\n${INVARIANTS_HEADING}\n\nn/a because the fixture touches no shared state.\n`
+    : '';
   return `---
 id: "141"
 slug: 00999-audit-fixture
@@ -252,18 +267,40 @@ source: ${source}
 status: ${status}
 specDate: 2026-12-13
 ---
-# Specification — Audit fixture
-## Description
-Persisted run state shared across skills.
-## Acceptance Criteria
+
+# Audit fixture
+
+Goal: Persisted run state shared across skills.
+Why: Verify audit-spec mirrors the invariants applicability signal.
+User-visible change: Applicable imported specs missing the section are flagged.
+Scope: The audit-spec invariants signal.
+Out of scope: Unrelated audit rules.
+Human-owned decisions: Applicability mirrors authoring validation.
+
+## Implementation Plan
+
+### Steps
+
+1. Persist the run marker.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes.
+
+Exact files and symbols: skills/sdw-spec/scripts/spec_creator.cjs.
+
+### Acceptance Criteria
+
 - AC1: The system shall persist the run marker.
-${section}## Out of Scope
-| Feature | Reason |
-|---|---|
-| Extra | Out of scope |
+${section}
+Cover invariants and negative scenarios in this plan.
+
+### Negative scenarios
+
+- Rejection of invalid input.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
 `;
 }
-
 test('CR-003: audit-spec flags an applicable imported spec missing the Invariants section', (t) => {
   const tmpDir = makeWorkspace(t);
   const specPath = path.join(tmpDir, '.sdw', 'specs', '00999-audit-fixture.md');

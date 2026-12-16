@@ -210,6 +210,11 @@ test('sdw-run reads custom config values from .sdw/config.json', () => {
 slug: feature
 ---
 # Feature
+
+Fixture specification for custom config.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The orchestrator shall test custom score.
 `);

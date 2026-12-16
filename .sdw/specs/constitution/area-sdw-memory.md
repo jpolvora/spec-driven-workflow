@@ -1,9 +1,9 @@
 # Area — sdw-memory
 <!-- sdw-constitution:managed area:sdw-memory -->
+<!-- sdw-constitution:agent-state area:sdw-memory -->
+<!-- synthesized-through: 106 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:sdw-memory -->
-<!-- synthesized-through: 22 -->
 `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`,
 and `classify` over one entry model (`trap`, `gap`, `pattern`, `error`), delegated to
 pluggable store backends.
@@ -25,7 +25,6 @@ pluggable store backends.
   `noop: true`, so callers never block on memory availability.
 - `doctor` reports skill layout and syntax validity, the zero-dependency guarantee, and
   vault reachability.
-<!-- /sdw-constitution:agent-state -->
 
 ## Acceptance criteria
 
@@ -64,9 +63,40 @@ pluggable store backends.
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
+## Business rules
+
+`sdw-memory` is the single wrapper over every memory store; direct backend edits are outside the contract.
+Disabled or missing constitution backends report `constitution:consult-skipped` with exit 0 and no hints, never blocking callers.
+Memory writes preserve existing records; consolidation and deletion follow explicit protocol rules.
+
+## Features / behavior
+
+Queries, records, consolidates, and deletes memory entries across configured backends.
+Surfaces constitution current-state and related run history as query hints.
+
+## Data & state
+
+Stores memory entries in configured backends (ws-memo vault by default, with local `.sdw/memory/traps.md` fallback) and reads the constitution bundle and run history.
+
 ## Configuration
 
 - AC1: When `constitution.enabled` is true, the system shall return constitution hints with area and provenance for a `sdw-memory query` against the constitution backend or auto discovery.
+
+## Interfaces
+
+`node skills/sdw-memory/scripts/sdw_memory.cjs query|record|consolidate ... [--backend auto] [--json]`
+
+## Constraints
+
+Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
+Memory operations never leak secrets and never block a workflow when a backend is unavailable.
+
+## Vocabulary
+
+- **Memory hint**: trap, gap, pattern, or error record returned by a query.
+- **Backend**: vault, traps, JSON, constitution, or history memory store.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

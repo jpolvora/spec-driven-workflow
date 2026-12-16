@@ -1,9 +1,9 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
+<!-- sdw-constitution:agent-state area:sdw-run -->
+<!-- synthesized-through: 134 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 100 -->
 `sdw-run` executes exactly one specification through an eight-step, state-backed
 pipeline, from ingestion and refinement through implementation, scoring, delivery,
 review, and pull-request shipping.
@@ -56,7 +56,6 @@ review, and pull-request shipping.
   orchestrator protocol, loaded only for truncated judge diffs.
 - Prompt hash pins use portable, checkout-independent identity (never absolute
   checkout paths), so byte-identical rendering verifies across machines (00130).
-<!-- /sdw-constitution:agent-state -->
 
 ## Requirements
 
@@ -541,6 +540,29 @@ review, and pull-request shipping.
 - AC1: The system shall provide a `sandbox promote --run-id <runId>` subcommand in the `sdw-run` CLI.
 - AC7: When `templates/` and `references/split_judge_protocol.md` are present, the system shall pass `node scripts/verify_skills.cjs verify` and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`, each with exit code 0.
 
+## Business rules
+
+- Exactly one specification runs per invocation; multi-spec input is rejected and routed to `sdw-batch`.
+- Every run persists state and artifact evidence at each transition; resume re-enters the recorded step without repeating completed work.
+- Task finish validates evidence schema, changed files, checkpoint branch, and acceptance-criteria ownership before accepting work.
+- Turbo mode is explicit only, skips Steps 3/5/7, and enforces configured AC/target-file guardrails.
+
+## Data & state
+
+- Persists `.sdw/state/run-<runId>.state.json`, step artifacts under `.sdw/state/run-<runId>/`, sandbox/worktree directories, and task checkpoint commits/tags.
+- Run state is file-based and resumable across processes; `.sdw/state` remains portable inside the project root.
+
+## Constraints
+
+- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Zero runtime npm dependencies and portable paths inside the project root.
+
+## Vocabulary
+
+- **sdw-run**: product area documented in the Product Constitution.
+
+<!-- /sdw-constitution:agent-state -->
+
 ## Delivered features
 
 | Prefix | Feature |
@@ -569,11 +591,11 @@ review, and pull-request shipping.
 | 00130 | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines |
 | 00138 | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) |
 | 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
+| 00161 | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) |
+| 00162 | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) |
 | 00164 | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes |
 | 00167 | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity |
-| 00162 | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) |
-| 00174 | feat(sdw-run): give every dispatched agent role a capability brief in its prompt |
-| 00169 | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) |
 | 00168 | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) |
-| 00161 | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) |
+| 00169 | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) |
+| 00174 | feat(sdw-run): give every dispatched agent role a capability brief in its prompt |
 <!-- /sdw-constitution:managed -->

@@ -29,7 +29,6 @@ function parseArgs(args) {
     slug: null,
     type: null,
     force: false,
-    toDualLayer: false,
     json: false,
     dryRun: false,
     order: null,
@@ -47,8 +46,6 @@ function parseArgs(args) {
     const arg = args[i];
     if (arg === '--json') result.json = true;
     else if (arg === '--force') result.force = true;
-    else if (arg === '--to-dual-layer') result.toDualLayer = true;
-    else if (arg.startsWith('--to-dual-layer=')) result.toDualLayer = arg.slice('--to-dual-layer='.length) !== 'false';
     else if (arg === '--dry-run') result.dryRun = true;
     else if (arg === '--order') result.order = args[++i];
     else if (arg.startsWith('--order=')) result.order = arg.slice(8);
@@ -118,7 +115,6 @@ Options:
   --slug <slug>            Explicit slug for newly synthesized specification
   --mode <mode>            Validation mode (authoring | compat, default: authoring)
   --force                  Force overwrite or allow archiving incomplete specifications
-  --to-dual-layer          On update: rewrite a legacy spec into dual-layer format as a new revision (original untouched)
   --dry-run                Preview synchronization transitions without modifying disk
   --json                   Output responses in structured JSON format
   -h, --help               Show help message

@@ -1,9 +1,9 @@
 # Area — sdw-project
 <!-- sdw-constitution:managed area:sdw-project -->
+<!-- sdw-constitution:agent-state area:sdw-project -->
+<!-- synthesized-through: 115 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:sdw-project -->
-<!-- synthesized-through: 61 -->
 `sdw-project` maintains the optional Product Constitution: a mutable, always-current
 rollup of the product, generated from the implemented specifications alone and kept
 synchronized with every delivery.
@@ -55,7 +55,6 @@ synchronized with every delivery.
   the area sections stay inline in the router.
 - Writes are atomic (temp file plus rename) using only the Node.js standard library, and
   identical output writes nothing and reports `skipped: unchanged`.
-<!-- /sdw-constitution:agent-state -->
 
 ## Acceptance criteria
 
@@ -113,10 +112,43 @@ synchronized with every delivery.
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
+## Business rules
+
+The script owns bookkeeping, layout, markers, ledger, drift checks, and reverse-specs; area prose is agent-authored.
+The script never parses a specification body for constitution prose or code-evidence surfaces.
+Non-force `bootstrap` preserves agent-state blocks and ledger `Area` assignments; `--force` resets them.
+`check` reports drift and advisory warnings without mutating files.
+
+## Features / behavior
+
+Maintains the Product Constitution router and area files from registry metadata and agent-authored area blocks.
+Initializes new project skeletons and generates experimental reverse-specifications from the constitution bundle.
+
+## Data & state
+
+Reads and writes `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-*.md`; writes reverse-specs under `constitution/reverse-specs/`; reads spec frontmatter and registry ledger.
+
 ## Configuration
 
 - AC10: While `constitution.enabled` is false, the system shall make `update`, `bootstrap`, and `check` exit `0` writing nothing, and writes while enabled shall remain atomic using only the Node.js standard library.
 - AC5: Where the router file exceeds `constitution.splitLines` lines, the system shall move full area content into `{areasDir}/area-<area-slug>.md` subfiles and shall keep only summaries and links in the router file.
+
+## Interfaces
+
+`node skills/sdw-project/scripts/sdw_project.cjs <update|bootstrap|check|reverse-specs|init> [--root <path>] [--spec <slug>] [--force] [--strict] [--json]`
+
+## Constraints
+
+Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
+Writes are atomic (temp file plus rename) and confined to the project root.
+
+## Vocabulary
+
+- **Constitution**: current-state rollup in `constitution.md` and area files.
+- **Agent-state block**: agent-owned prose between `sdw-constitution:agent-state` markers.
+- **Ledger**: implemented-specifications table carrying order, prefix, slug, title, and area.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

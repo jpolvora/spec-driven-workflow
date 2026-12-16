@@ -20,7 +20,7 @@ function writeGitRepoSpec(root, acCount) {
   fs.writeFileSync(path.join(root, 'src', 'app.cjs'), '// baseline\n');
   const acs = Array.from({ length: acCount }, (_, i) => `- AC${i + 1}: The system shall handle case ${i + 1} in \`src/app.cjs\`.`);
   const spec = path.join(specsDir, '00001-snapshot.md');
-  fs.writeFileSync(spec, `---\nslug: 00001-snapshot\n---\n# 00001-snapshot\n\n## Description\n\nExercises snapshot guardrail enforcement.\n\n## Acceptance Criteria\n\n${acs.join('\n')}\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|----------------|-------------|---------------------|\n| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |\n`, 'utf8');
+  fs.writeFileSync(spec, `---\nslug: 00001-snapshot\n---\n# 00001-snapshot\n\nExercises snapshot guardrail enforcement.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n${acs.join('\n')}\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|----------------|-------------|---------------------|\n| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |\n`, 'utf8');
   execSync('git init -q', { cwd: root, stdio: 'ignore' });
   execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
   execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
@@ -34,7 +34,7 @@ function writeSpec(root, name, slug, acCount, extraText = '') {
   fs.mkdirSync(specsDir, { recursive: true });
   const acs = Array.from({ length: acCount }, (_, i) => `- AC${i + 1}: The system shall handle case ${i + 1}.`);
   const file = path.join(specsDir, name);
-  fs.writeFileSync(file, `---\nslug: ${slug}\n---\n# ${slug}\n\n## Acceptance Criteria\n\n${acs.join('\n')}\n\n${extraText}\n`, 'utf8');
+  fs.writeFileSync(file, `---\nslug: ${slug}\n---\n# ${slug}\n\nFixture specification for ${slug}.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n${acs.join('\n')}\n\n${extraText}\n`, 'utf8');
   return file;
 }
 

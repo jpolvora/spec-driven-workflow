@@ -1,9 +1,9 @@
 # Area — sdw-changelog
 <!-- sdw-constitution:managed area:sdw-changelog -->
-## Current state
-
 <!-- sdw-constitution:agent-state area:sdw-changelog -->
 <!-- synthesized-through: 23 -->
+## Current state
+
 `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and
 result entry per completed task, kept as inspectable project history.
 
@@ -20,7 +20,6 @@ result entry per completed task, kept as inspectable project history.
   memory systems and never writes to an external vault.
 - Unrelated changelog history is preserved exactly; only the new entry block is
   inserted.
-<!-- /sdw-constitution:agent-state -->
 
 ## Acceptance criteria
 
@@ -41,6 +40,40 @@ result entry per completed task, kept as inspectable project history.
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Business rules
+
+Changelog entries preserve the supplied prompt, work, result, agent, and date verbatim.
+While `changelogEnabled` is false, the command exits 0 with `skipped: disabled` and writes no files.
+Entries append in delivery order without rewriting prior records.
+
+## Features / behavior
+
+Appends one delivery record per prompt/work/result entry to the project changelog.
+Supports optional agent/date/root/json arguments for deterministic automation.
+
+## Data & state
+
+Appends to the project changelog file under the project root; keeps no separate changelog state.
+
+## Configuration
+
+`changelogEnabled` boolean in `.sdw/config.json` controls whether entries are written.
+
+## Interfaces
+
+`node skills/sdw-changelog/scripts/append_changelog.cjs --prompt <text> --done <text> --result <text> [--agent <name>] [--date <date>] [--root <path>] [--json]`
+
+## Constraints
+
+Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
+Writes stay inside the project root and append atomically.
+
+## Vocabulary
+
+- **Delivery record**: one appended changelog entry describing prompt, work, and result.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

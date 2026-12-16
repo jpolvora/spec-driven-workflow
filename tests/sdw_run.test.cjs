@@ -62,26 +62,29 @@ test('AC3 & AC4: Specification Derivation & Pre-formatted Detection', () => {
 - The user can log in with email and password
 - If password is wrong, show error`;
 
-  const derived = specDerivation.deriveAgentSpec(humanSpec, { slug: 'auth' });
-  assert.equal(derived.derivationNeeded, true, 'Human spec requires derivation (AC3)');
-  assert.ok(derived.specContent.includes('## Acceptance Criteria'), 'Derived spec contains AC section');
-  assert.ok(derived.specContent.includes('- AC1: The system shall'), 'Converts bullet to EARS format');
+  assert.throws(
+    () => specDerivation.deriveAgentSpec(humanSpec, { slug: 'auth' }),
+    /Specification is not in the canonical format: rewrite the spec using the dual-layer spec format/,
+    'Non-canonical human input is rejected instead of synthesized (AC3, 00166 AC8)'
+  );
 
   const agentReadySpec = `---
 slug: agent-ready
 title: Ready
 ---
-# Specification
-## Acceptance Criteria
+# Ready
+
+Canonical fixture for credential validation.
+
+## Implementation Plan
+
+### Acceptance Criteria
 - AC1: The system shall validate login credentials.
-## Definition of Ready
-| Item | Requirement | Verification Method |
-|---|---|---|
-| Ready | Valid | Check |
 `;
 
   const checkReady = specDerivation.deriveAgentSpec(agentReadySpec);
-  assert.equal(checkReady.derivationNeeded, false, 'Agent ready spec skips derivation (AC4)');
+  assert.equal(checkReady.derivationNeeded, false, 'Canonical spec passes through without derivation (AC4)');
+  assert.equal(checkReady.specContent, agentReadySpec, 'Canonical spec content is preserved byte-for-byte');
 });
 
 test('AC5 & AC6: Grilling Decision Tree Walk & User Gap Handling', () => {
@@ -246,7 +249,12 @@ test('Negative Scenario 1: Re-implementation Loop Trigger on Low Score', () => {
 slug: low-score
 ---
 # Low Score Feature
-## Acceptance Criteria
+
+Exercises a low conformance score.
+
+## Implementation Plan
+
+### Acceptance Criteria
 - AC1: The orchestrator shall satisfy nonexistent quantum encryption feature alpha beta.
 - AC2: The orchestrator shall satisfy nonexistent interplanetary telemetry gamma delta.
 `);
@@ -336,8 +344,19 @@ test('Negative Scenario 3: User Cancellation at Grilling Gate', () => {
     const specDir = path.join(tmpDir, '.sdw', 'specs');
     fs.mkdirSync(specDir, { recursive: true });
     const specPath = path.join(specDir, 'grill-abort.md');
-    fs.writeFileSync(specPath, `# Bare Specification without Dimensions
-Simple text without bounds, concurrency, or persistence notes.`);
+    fs.writeFileSync(specPath, `---
+slug: grill-abort
+title: Bare Specification without Dimensions
+---
+# Bare Specification without Dimensions
+
+Simple text without bounds, concurrency, or persistence notes.
+
+## Implementation Plan
+
+### Acceptance Criteria
+- AC1: The system shall satisfy the bare specification.
+`);
 
     const exitCode = sdwRun.cmdRun({
       root: tmpDir,
@@ -433,7 +452,12 @@ test('Remote Push & Branch Publishing Lifecycle (--push)', () => {
 slug: push-feature
 ---
 # Push Feature
-## Acceptance Criteria
+
+Exercises the remote push lifecycle.
+
+## Implementation Plan
+
+### Acceptance Criteria
 - AC1: The orchestrator shall test remote branch push execution.
 `);
 
@@ -474,9 +498,13 @@ test('AC13: Multi-spec run is rejected and names sdw-batch', () => {
   assert.match(String(failure.stderr), /sdw-batch/, 'Error must name sdw-batch (AC13)');
 });
 
-test('AC15: dry run prints the resolved branch plan without executing git', () => {
+test('AC15: dry run prints the resolved branch plan without executing git', (t) => {
   const root = path.resolve(__dirname, '..');
-  const spec = path.join(root, '.sdw', 'specs', '00040-sdw-branching-strategy.md');
+  const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
+  const tmpSpec = path.join(os.tmpdir(), `sdw-branch-plan-${process.pid}-${Date.now()}.md`);
+  fs.writeFileSync(tmpSpec, canonicalSpec({ slug: '00040-sdw-branching-strategy', title: 'Branching strategy fixture' }), 'utf8');
+  t.after(() => fs.rmSync(tmpSpec, { force: true }));
+  const spec = tmpSpec;
   let output = '';
   const origLog = console.log;
   console.log = (msg) => { output += String(msg) + '\n'; };
@@ -573,7 +601,12 @@ slug: ${slug}
 title: Branch State
 ---
 # Branch State
-## Acceptance Criteria
+
+Exercises branch state recording.
+
+## Implementation Plan
+
+### Acceptance Criteria
 - AC1: The system shall record branch state.
 `, 'utf8');
     execSync('git add -A && git commit -m "baseline"', { cwd: tmpDir, stdio: 'ignore' });
@@ -853,10 +886,14 @@ test('00153 AC3: legacy run state without state.verification resumes as fullTest
   }
 });
 
-test('00153 AC1/AC3: dry-run prints resolved scope, override, fallback, and absent announcement without writing state', () => {
+test('00153 AC1/AC3: dry-run prints resolved scope, override, fallback, and absent announcement without writing state', (t) => {
   const repoRoot = path.resolve(__dirname, '..');
   const stateDir = path.join(repoRoot, '.sdw', 'state');
   const beforeFiles = new Set(fs.readdirSync(stateDir));
+  const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
+  const tmpSpec = path.join(os.tmpdir(), `sdw-153-dry-${process.pid}-${Date.now()}.md`);
+  fs.writeFileSync(tmpSpec, canonicalSpec({ slug: '00153-affected-file-test-selection-completion-', title: 'Affected file test selection fixture' }), 'utf8');
+  t.after(() => fs.rmSync(tmpSpec, { force: true }));
   const baseConfig = {
     scoreMin: 9,
     pushDelivery: false,
@@ -868,7 +905,7 @@ test('00153 AC1/AC3: dry-run prints resolved scope, override, fallback, and abse
   };
   const context = (verification, options) => ({
     targetRoot: repoRoot,
-    resolvedSpec: path.join(repoRoot, '.sdw', 'specs', '00153-affected-file-test-selection-completion-.md'),
+    resolvedSpec: tmpSpec,
     specSlug: '00153-affected-file-test-selection-completion-',
     config: { ...baseConfig, verification },
     options: { turbo: false, ...options },

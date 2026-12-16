@@ -97,8 +97,11 @@ const COMPLEX_SPEC = `---
 slug: dispatch-demo
 ---
 # Dispatch Demo
-## Description
+
 Exercises the CLI, run state, and git integration.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall record cli run state.
 - AC2: The system shall persist state on disk.
@@ -112,6 +115,11 @@ const SCORE_SPEC = `---
 slug: score-spec
 ---
 # Score Spec
+
+Fixture specification for score processing.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall record a run state file.
 - AC2: The system shall resume from that file.

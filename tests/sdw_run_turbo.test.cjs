@@ -16,12 +16,13 @@ const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
 const { installJudgeEnv } = require('./fixtures/judge_env.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 
 installJudgeEnv();
 
 function specWithAcs(slug, acs) {
   const lines = acs.map((ac, i) => `- AC${i + 1}: ${ac}`);
-  return `---\nslug: ${slug}\n---\n# ${slug}\n\n## Description\n\nExercises the turbo short path.\n\n## Acceptance Criteria\n\n${lines.join('\n')}\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|----------------|-------------|---------------------|\n| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |\n`;
+  return `---\nslug: ${slug}\n---\n# ${slug}\n\nExercises the turbo short path.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n${lines.join('\n')}\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|----------------|-------------|---------------------|\n| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |\n`;
 }
 
 const SMALL_SPEC = specWithAcs('turbo-demo', [
@@ -313,16 +314,24 @@ test('AC9: --turbo on resume of a full run refuses without mutating state', () =
   }
 });
 
-test('AC11: dry-run with --turbo prints the short-path plan and preliminary guardrail verdict', () => {
-  const repoRoot = path.resolve(__dirname, '..');
-  const capture = (specRel, slug) => {
+test('AC11: dry-run with --turbo prints the short-path plan and preliminary guardrail verdict', (t) => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-turbo-dry-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+  const spec = path.join(tmpRoot, '.sdw', 'specs', '00142-feat-sdw-run-turbo-short-path-skips-dag-.md');
+  fs.mkdirSync(path.dirname(spec), { recursive: true });
+  fs.writeFileSync(spec, canonicalSpec({
+    slug: '00142-feat-sdw-run-turbo-short-path-skips-dag-',
+    title: 'Turbo short path fixture',
+    acs: Array.from({ length: 18 }, (_, i) => `The system shall satisfy turbo criterion ${i + 1}.`),
+  }), 'utf8');
+  const capture = (specPath, slug) => {
     const logs = [];
     const orig = console.log;
     console.log = (...args) => logs.push(args.join(' '));
     try {
       const code = sdwRun.printRunDryRunPlan({
-        targetRoot: repoRoot,
-        resolvedSpec: path.join(repoRoot, specRel),
+        targetRoot: tmpRoot,
+        resolvedSpec: specPath,
         specSlug: slug,
         config: {},
         options: { turbo: true }
@@ -333,7 +342,7 @@ test('AC11: dry-run with --turbo prints the short-path plan and preliminary guar
     }
   };
 
-  const refused = capture('.sdw/specs/00142-feat-sdw-run-turbo-short-path-skips-dag-.md', '00142-feat-sdw-run-turbo-short-path-skips-dag-');
+  const refused = capture(spec, '00142-feat-sdw-run-turbo-short-path-skips-dag-');
   assert.equal(refused.code, 0);
   assert.match(refused.output, /3 dag_generation \(skipped: turbo\)/);
   assert.match(refused.output, /5 scoring \(skipped: turbo\)/);
@@ -341,7 +350,17 @@ test('AC11: dry-run with --turbo prints the short-path plan and preliminary guar
   assert.match(refused.output, /8 pr_preparation \(retained/);
   assert.match(refused.output, /18 acceptance criteria \(limit 15\) -> refuse/);
 
-  const passing = capture('.sdw/specs/00040-sdw-branching-strategy.md', '00040-sdw-branching-strategy');
+  const passingSpec = path.join(tmpRoot, '.sdw', 'specs', '00040-sdw-branching-strategy.md');
+  fs.writeFileSync(passingSpec, canonicalSpec({
+    slug: '00040-sdw-branching-strategy',
+    title: 'Branching strategy fixture',
+    acs: [
+      'The system shall plan the trunk strategy.',
+      'The system shall plan the gitflow strategy.',
+      'The system shall record the branch plan.',
+    ],
+  }), 'utf8');
+  const passing = capture(passingSpec, '00040-sdw-branching-strategy');
   assert.equal(passing.code, 0);
   assert.match(passing.output, /Turbo guardrail \(preliminary\): \d+ acceptance criteria \(limit 15\) -> pass/);
 });
@@ -525,15 +544,23 @@ test('CR-003: degraded loadProjectConfig fallback omits guardrail literals and r
   }
 });
 
-test('00170 AC2: dry-run preliminary guardrail prints the configured AC limit', () => {
-  const repoRoot = path.resolve(__dirname, '..');
+test('00170 AC2: dry-run preliminary guardrail prints the configured AC limit', (t) => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-turbo-dry-limit-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+  const spec = path.join(tmpRoot, '.sdw', 'specs', '00142-feat-sdw-run-turbo-short-path-skips-dag-.md');
+  fs.mkdirSync(path.dirname(spec), { recursive: true });
+  fs.writeFileSync(spec, canonicalSpec({
+    slug: '00142-feat-sdw-run-turbo-short-path-skips-dag-',
+    title: 'Turbo short path fixture',
+    acs: Array.from({ length: 18 }, (_, i) => `The system shall satisfy turbo criterion ${i + 1}.`),
+  }), 'utf8');
   const logs = [];
   const orig = console.log;
   console.log = (...args) => logs.push(args.join(' '));
   try {
     const code = sdwRun.printRunDryRunPlan({
-      targetRoot: repoRoot,
-      resolvedSpec: path.join(repoRoot, '.sdw/specs/00142-feat-sdw-run-turbo-short-path-skips-dag-.md'),
+      targetRoot: tmpRoot,
+      resolvedSpec: spec,
       specSlug: '00142-feat-sdw-run-turbo-short-path-skips-dag-',
       config: { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 },
       options: { turbo: true }

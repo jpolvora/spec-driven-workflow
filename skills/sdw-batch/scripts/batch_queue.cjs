@@ -1860,6 +1860,50 @@ function formatStatus(manifest, options = {}) {
       : `${manifest.status || 'unknown'} ${doneCount}/${total}`;
   }
 
+  // Running row step label: resolve the run state lazily (only when a
+  // non-terminal item carries a runId) so pure/static renders stay pure.
+  let statusConfig = (options && options.config) || null;
+  let statusConfigResolved = Boolean(statusConfig);
+  const stepLabelOf = (item) => {
+    try {
+      if (!item || isDone(item) || !item.runId) return null;
+      if (!statusConfigResolved) {
+        statusConfigResolved = true;
+        if (!statusConfig) {
+          try { statusConfig = loadConfig(options && options.root ? options.root : undefined); }
+          catch (e) { statusConfig = null; }
+        }
+      }
+      if (!statusConfig) return null;
+      const runState = readRunState(statusConfig, item.runId);
+      if (!runState) return null;
+      const totalSteps = Number.isInteger(runState.totalSteps) && runState.totalSteps > 0 ? runState.totalSteps : 8;
+      // currentStep lags the executing step (it records the last entered
+      // step), so derive the executing step as the first step that is not
+      // completed/skipped; fall back to currentStep when none is recorded.
+      let executingStep = null;
+      let executingName = '';
+      for (let n = 1; n <= totalSteps; n += 1) {
+        const rec = runState.steps && runState.steps[String(n)];
+        if (!rec) { executingStep = n; break; }
+        if (rec.status !== 'completed' && rec.status !== 'skipped') {
+          executingStep = n;
+          executingName = typeof rec.name === 'string' && rec.name ? ` ${rec.name}` : '';
+          break;
+        }
+      }
+      if (executingStep === null && Number.isInteger(runState.currentStep)) {
+        executingStep = runState.currentStep;
+        const rec = runState.steps && runState.steps[String(executingStep)];
+        executingName = rec && typeof rec.name === 'string' && rec.name ? ` ${rec.name}` : '';
+      }
+      if (executingStep === null) return null;
+      return `${executingStep}/${totalSteps}${executingName}`;
+    } catch (e) {
+      return null;
+    }
+  };
+
   const rows = queueItems.map((item, position) => {
     const modeDecision = item && item.modeDecision;
     const mode = modeDecision && (modeDecision.mode || modeDecision.basis)
@@ -1893,10 +1937,12 @@ function formatStatus(manifest, options = {}) {
       end = legacy.end;
       elapsed = legacy.elapsed;
     }
+    const stepLabel = stepLabelOf(item);
     return {
       index: String(itemNumberOf(item, position)),
       spec: truncateSpec(slugOf(item)),
       status: String((item && item.status) || 'unknown'),
+      step: stepLabel || '-',
       mode,
       pr,
       start,
@@ -1908,6 +1954,7 @@ function formatStatus(manifest, options = {}) {
     index: Math.max('#'.length, ...rows.map(row => row.index.length)),
     spec: SPEC_COLUMN_WIDTH,
     status: Math.max('Status'.length, ...rows.map(row => row.status.length)),
+    step: Math.max('Step'.length, ...rows.map(row => row.step.length)),
     mode: Math.max('Mode'.length, ...rows.map(row => row.mode.length)),
     pr: Math.max('PR'.length, ...rows.map(row => row.pr.length)),
     start: Math.max('Start'.length, ...rows.map(row => row.start.length)),
@@ -1940,6 +1987,7 @@ function formatStatus(manifest, options = {}) {
       pad('#', widths.index),
       pad('Spec', widths.spec),
       pad('Status', widths.status),
+      pad('Step', widths.step),
       pad('Mode', widths.mode),
       pad('PR', widths.pr),
       pad('Start', widths.start),
@@ -1950,6 +1998,7 @@ function formatStatus(manifest, options = {}) {
       '-'.repeat(widths.index),
       '-'.repeat(widths.spec),
       '-'.repeat(widths.status),
+      '-'.repeat(widths.step),
       '-'.repeat(widths.mode),
       '-'.repeat(widths.pr),
       '-'.repeat(widths.start),
@@ -1962,6 +2011,7 @@ function formatStatus(manifest, options = {}) {
       pad(row.index, widths.index),
       pad(row.spec, widths.spec),
       pad(row.status, widths.status),
+      pad(row.step, widths.step),
       pad(row.mode, widths.mode),
       pad(row.pr, widths.pr),
       pad(row.start, widths.start),

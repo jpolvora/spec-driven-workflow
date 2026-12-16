@@ -50,14 +50,15 @@ status: draft
 specDate: 2026-10-19
 ---
 
-# Specification — Step Artifacts Test ${slug}
+# Step Artifacts Test ${slug}
 
-## Description
 Specification for step artifacts verification.
 Affects file: skills/${slug}/scripts/worker.cjs
 
 ### Design Intent
 Auditable intermediate artifacts for steps 2, 3, and 5.
+
+## Implementation Plan
 
 ## Acceptance Criteria
 - AC1: The system shall persist step artifacts in dedicated run directory.

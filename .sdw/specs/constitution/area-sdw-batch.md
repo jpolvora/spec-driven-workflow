@@ -1,9 +1,9 @@
 # Area — sdw-batch
 <!-- sdw-constitution:managed area:sdw-batch -->
+<!-- sdw-constitution:agent-state area:sdw-batch -->
+<!-- synthesized-through: 124 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 84 -->
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run`
 as an independent single-specification run; the batch only queues, waits, and records
 outcomes.
@@ -39,7 +39,6 @@ outcomes.
 - When a completed item changes harness files, the batch records a harness-change
   notice and reload record before delegating the next item, so the next run starts
   from the reloaded harness.
-<!-- /sdw-constitution:agent-state -->
 
 ## Requirements
 
@@ -162,6 +161,27 @@ outcomes.
 ## Interfaces
 
 - Consumers: `formatStatus` (the `sdw-batch status` CLI, `renderQueueTable`, `printSummary`), the `--json` raw output path, `tests/sdw_batch.test.cjs`, and the retro follow-up and issue-closure reconciliation, which read the manifest but ignore timing fields. No consumer uses timing fields to select, order, or gate work.
+
+## Business rules
+
+- A batch manifest is written before the first delegated spec and records each item's status, runId, timing, and merge outcome.
+- Batch delegates each item to one `sdw-run` execution and preserves resume semantics on rerun.
+- Batch stops advancing when an item pauses awaiting merge or fails, and resumes from the manifest.
+
+## Data & state
+
+- Persists `.sdw/state/batch-<batchId>.json` manifest tracking queue items, start/end timestamps, runIds, statuses, merge outcomes, and retro follow-ups; resume reads the same manifest.
+
+## Constraints
+
+- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Zero runtime npm dependencies and portable paths inside the project root.
+
+## Vocabulary
+
+- **sdw-batch**: product area documented in the Product Constitution.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

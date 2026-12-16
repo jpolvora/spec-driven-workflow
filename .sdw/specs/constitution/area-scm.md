@@ -1,9 +1,9 @@
 # Area — scm
 <!-- sdw-constitution:managed area:scm -->
+<!-- sdw-constitution:agent-state area:scm -->
+<!-- synthesized-through: 133 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:scm -->
-<!-- synthesized-through: 63 -->
 `scm` is the explicit source-control surface: one configured provider drives GitHub or
 Azure DevOps operations, repository automation runs through GitHub Actions, and imported
 tracker items close through the delivering pull request.
@@ -30,7 +30,6 @@ tracker items close through the delivering pull request.
   Pages: `scripts/build-site.cjs` stamps the packaging version from `package.json`
   into the footer, regenerates the skills-data island (never hand-edited), and renders
   the dedicated constitution page from the `.sdw/specs/constitution` sources.
-<!-- /sdw-constitution:agent-state -->
 
 ## Requirements
 
@@ -163,6 +162,32 @@ tracker items close through the delivering pull request.
 - AC9: If the specification file cannot be read or the provider is unsupported, then the system shall omit the closing keyword, record `issueLink.present` as `false`, and continue the ship without failing it.
 - `skills/sdw-spec/scripts/providers/github.cjs` already returns `url`; `providers/ado.cjs` returns `data.url` or `_links.html.href`, from which organization and project are derivable.
 - Producers: `ScmProvider.createWorkItem` (base, GitHub, Azure DevOps) produces the remote item; `synthesizeCanonicalSpec()` produces the dual-layer body; `isRunOrBatchActive(config)` produces the router signal; `checkScmCapability()` produces the authentication signal.
+
+## Business rules
+
+- `scmProvider: none` disables every SCM-dependent operation, reports the skip, and leaves local workflows running.
+- GitHub uses the `gh` CLI and Azure DevOps uses the `az` CLI exclusively; unsupported providers fail closed with a named reason.
+- Provider base branch comes from `branching.integrationBranch`; closing references derive only from stored specification coordinates.
+
+## Data & state
+
+- Reads `.sdw/config.json` SCM settings and spec frontmatter coordinates (`id`, `source`, `sourceIssue`, `sourceRepo`, `sourceOrg`, `sourceProject`, `sourceUrl`); remote issue dedupe records live under `.sdw/state/scm-created/`.
+
+## Interfaces
+
+- `node skills/sdw-spec/scripts/scm_provider_contract.cjs` provider contract; GitHub/Azure DevOps adapters under `skills/sdw-spec/scripts/providers/`.
+- Provider CLI calls: `gh issue ...` and `az boards work-item ...`; `sdw-spec import` and `sdw-spec issue create` consume the contract.
+
+## Constraints
+
+- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Zero runtime npm dependencies and portable paths inside the project root.
+
+## Vocabulary
+
+- **scm**: product area documented in the Product Constitution.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

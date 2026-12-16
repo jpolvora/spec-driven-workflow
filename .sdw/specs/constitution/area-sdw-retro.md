@@ -1,9 +1,9 @@
 # Area — sdw-retro
 <!-- sdw-constitution:managed area:sdw-retro -->
-## Current state
-
 <!-- sdw-constitution:agent-state area:sdw-retro -->
 <!-- synthesized-through: 99 -->
+## Current state
+
 `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic
 friction signals and evidence-bound improvement candidates from run state, step
 artifacts, and named transcripts.
@@ -54,7 +54,6 @@ artifacts, and named transcripts.
   dispatch baseline) for tasks already satisfied before dispatch.
 - The session transcript finder searches the OpenCode data directory roots, so
   the current OpenCode session transcript is found instead of missed (00129).
-<!-- /sdw-constitution:agent-state -->
 
 ## Requirements
 
@@ -160,6 +159,31 @@ artifacts, and named transcripts.
 ## Interfaces
 
 - AC2: If the automatic retrospective exits non-zero, then the orchestrator shall record the failure in `state.retro` and shall keep the run status `completed` and the process exit code `0`.
+
+## Business rules
+
+- Retrospectives review completed runs after delivery and report deterministic signals plus candidate follow-ups without blocking delivery.
+- Candidate validation rejects malformed or non-actionable entries and deduplicates against tracked state.
+
+## Features / behavior
+
+- Generates retrospective reports and candidate JSON from a completed run's transcript, state, and delivery evidence.
+- Supports automatic post-delivery retrospective execution when `retro.enabled` is true.
+
+## Data & state
+
+- Reads `.sdw/state/` run records and transcript files; writes retrospective reports and candidates under configured output paths.
+
+## Constraints
+
+- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Zero runtime npm dependencies and portable paths inside the project root.
+
+## Vocabulary
+
+- **sdw-retro**: product area documented in the Product Constitution.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 

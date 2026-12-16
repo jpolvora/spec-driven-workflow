@@ -15,6 +15,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const PROJECT_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-project', 'scripts', 'sdw_project.cjs');
@@ -169,42 +170,56 @@ Alpha stores records atomically before acknowledging success.
 `);
 }
 
-test('AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording', (t) => {
+test('AC8 round trip: agent-authored bundle, originals removed, bundle alone regenerates authoring-valid canonical specs', (t) => {
   const { root, specsDir, areasDir, outDir } = makeProject(t, { splitLines: 10, label: 'roundtrip' });
-  const specBody = (labelWord, marker, date) => `## Summary
-
-Alpha save button behavior for the store.
-
-## Description
-
-- Requirement REQ_SAVE_LABEL: The system shall label the save button ${labelWord} and submit on click.
-
-## Acceptance Criteria
-
-- AC1: The system shall show the save button label with marker ${marker}.
-
-## Architecture & Stack
-
-- The current stack choice is Node.js CommonJS and is replaceable by an equivalent stack.
-
-## Notes
-
-- Area: alpha-store
-`;
-  const writeSpec = (prefix, suffix, title, body, specDate) => {
+  const writeSpec = (prefix, suffix, title, marker, specDate) => {
     const slug = `${prefix}-${suffix}`;
-    writeFile(path.join(specsDir, `${slug}.md`), `---\nid: "${prefix}"\nslug: ${slug}\ntitle: ${JSON.stringify(title)}\nsource: local\nstatus: implemented\nspecDate: ${specDate}\n---\n\n# Specification — ${title}\n\n${body}\n`);
+    writeFile(path.join(specsDir, `${slug}.md`), canonicalSpec({
+      id: prefix,
+      slug,
+      title,
+      source: 'local',
+      status: 'implemented',
+      specDate,
+      acs: [`The system shall show the save button label with marker ${marker}.`],
+      extraPlan: '- Area: alpha-store',
+    }));
     return { prefix, slug, title, specDate };
   };
-  const first = writeSpec('00001', 'alpha-save-old', 'Alpha save old', specBody('Gravar', 'SAVE_OLD_MARKER', '2026-01-01'), '2026-01-01');
-  const second = writeSpec('00002', 'alpha-save-new', 'Alpha save new', specBody('Armazenar', 'SAVE_NEW_MARKER', '2026-02-01'), '2026-02-01');
+  const first = writeSpec('00001', 'alpha-save-old', 'Alpha save old', 'SAVE_OLD_MARKER', '2026-01-01');
+  const second = writeSpec('00002', 'alpha-save-new', 'Alpha save new', 'SAVE_NEW_MARKER', '2026-02-01');
   const rows = [first, second].map((r) => `| ${r.prefix} | ${r.slug} | ${r.title} | completed | medium | local | ${r.specDate} | PASS | - |`).join('\n');
   writeFile(path.join(specsDir, 'index.specs.md'), `# Specification Index\n\n## Specifications\n\n| Prefix | Slug | Title | Status | Priority | Source | Spec Date | Validation | Archival Date |\n|---|---|---|---|---|---|---|---|---|\n${rows}\n`);
   writeFile(path.join(root, 'src', 'alpha.cjs'), `'use strict';\nmodule.exports = {};\n`);
 
   const boot = runProject(root, 'bootstrap');
   assert.equal(boot.status, 0, `bootstrap exits 0: ${output(boot)}`);
-  assert.ok(fs.existsSync(path.join(areasDir, 'area-alpha-store.md')), 'enriched bootstrap writes the split area file');
+  const areaFile = path.join(areasDir, 'area-alpha-store.md');
+  assert.ok(fs.existsSync(areaFile), 'bootstrap writes the split area file');
+
+  // The agent authors today's truth only; superseded wording never enters the block.
+  const agentBlock = [
+    '<!-- sdw-constitution:agent-state area:alpha-store -->',
+    '<!-- synthesized-through: 2 -->',
+    '## Current state',
+    'Alpha save button behavior uses the label Armazenar; clicking submits.',
+    '',
+    '## Architecture & stack',
+    '- Binding observable contract: the save button label stays observable.',
+    '- Current stack choice: Node.js CommonJS modules; this stack is replaceable by an equivalent stack.',
+    '',
+    '## Requirements',
+    '- The system shall label the save button Armazenar and submit on click.',
+    '',
+    '## Acceptance criteria',
+    '- AC1: The system shall show the save button label with marker SAVE_NEW_MARKER.',
+    '<!-- /sdw-constitution:agent-state -->'
+  ].join('\n');
+  const areaBefore = fs.readFileSync(areaFile, 'utf8');
+  const replaced = areaBefore.replace(/<!-- sdw-constitution:agent-state area:alpha-store -->[\s\S]*?<!-- \/sdw-constitution:agent-state -->/, () => agentBlock);
+  assert.notEqual(replaced, areaBefore, 'agent-state block injected into the split area file');
+  fs.writeFileSync(areaFile, replaced, 'utf8');
+  assert.equal(runProject(root, 'bootstrap').status, 0, 'rebuild keeps the authored agent block');
 
   // Remove originals and product code; the constitution bundle alone remains.
   for (const name of fs.readdirSync(specsDir)) {
@@ -221,10 +236,11 @@ Alpha save button behavior for the store.
   assert.ok(!areaContent.includes('Gravar'), 'superseded wording is absent');
   assert.ok(!areaContent.includes('SAVE_OLD_MARKER'), 'superseded marker is absent');
   assert.ok(areaContent.includes('SAVE_NEW_MARKER'), 'current marker survives');
+  assert.match(areaContent, /^# .+\n\n[^#]/m, 'generated spec opens with its title H1 followed by prose');
+  assert.ok(areaContent.includes('## Implementation Plan'), 'generated spec uses the canonical Implementation Plan heading');
   const archContent = fs.readFileSync(path.join(outDir, '00001-project-architecture.md'), 'utf8');
-  const acSection = archContent.split('## Acceptance Criteria')[1].split('## Out of Scope')[0];
-  assert.match(acSection, /binding/i, 'architecture ACs state binding contracts (AC5)');
-  assert.match(acSection, /replaceable/i, 'architecture ACs mark the stack replaceable (AC5)');
+  assert.match(archContent, /binding/i, 'architecture specification ACs state binding contracts (AC5)');
+  assert.match(archContent, /replaceable/i, 'architecture specification ACs mark the stack replaceable (AC5)');
 });
 
 test('AC1: only the constitution bundle is read; escaping links are not followed and related in-bundle links are', (t) => {

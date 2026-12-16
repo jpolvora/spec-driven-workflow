@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { resolvePaths, registerSpec, readIndex, parseFrontmatter, findSpecGroupFiles, versionedFilename } = require('./spec_index.cjs');
 const { createScmProvider, resolveScmProvider, checkScmCapability, extractAcceptanceCriteria } = require('./scm_provider_contract.cjs');
-const { validate, dualLayerFindings, validateFile, SPEC_TYPES, DEFAULT_TYPE, normalizeType, AREA1_HEADING, AREA2_HEADING } = require('./validate_spec.cjs');
+const { validate, dualLayerFindings, validateFile, splitCanonical, SPEC_TYPES, DEFAULT_TYPE, normalizeType, PLAN_HEADING } = require('./validate_spec.cjs');
 
 function getNextPrefix(specsDir) {
   if (!fs.existsSync(specsDir)) {
@@ -232,9 +232,7 @@ status: draft
 specDate: ${specDate}
 ---
 
-# Specification — ${remoteTitle}
-
-${AREA1_HEADING}
+# ${remoteTitle}
 
 ${remoteArea1Body}
 
@@ -246,11 +244,11 @@ ${remoteDescription}
 
 ${remoteDesignIntent}
 
+${PLAN_HEADING}
+
 ### Prior Work Sweep
 
 Reviewed existing workspace implementations and tracker references prior to specification formulation.
-
-${AREA2_HEADING}
 
 ### Steps
 
@@ -262,7 +260,7 @@ Exact files and symbols: ${remoteFilesLine}
 
 ${remoteAcBody}
 
-### Invariants & Edge Cases
+## Invariants & Edge Cases
 
 ${remoteInvariantsBody}
 
@@ -381,14 +379,12 @@ status: draft
 specDate: ${specDate}
 ---
 
-# Specification — ${title}
-
-${AREA1_HEADING}
+# ${title}
 
 Goal: Deliver ${title} as described in this specification.
 Why: ${title} needs a clear specification that a reviewer can decide on quickly.
-User-visible change: Reviewers read the Area 1 prose first; implementers follow Area 2 below.
-Scope: The work described in ## Description and the Area 2 steps below.
+User-visible change: Reviewers read the human prose first; implementers follow the Implementation Plan below.
+Scope: The work described in ## Description and the Implementation Plan steps below.
 Out of scope: Unrelated work outside ${slug} is excluded.
 Human-owned decisions: Confirm the scope boundaries and any open questions marked for a human decision below.
 
@@ -399,9 +395,9 @@ ${embeddedDescription || `Implementation and lifecycle specification for ${title
 ### Design Intent
 
 Establish deterministic architectural standards, test criteria, and automated verification boundaries for ${title}.
-${priorWorkSweep}
-${AREA2_HEADING}
 
+${PLAN_HEADING}
+${priorWorkSweep}
 ### Steps
 
 1. Author the Area 1 prose and Area 2 brief from the Acceptance sketch below, keeping normative criteria only in Area 2.
@@ -537,18 +533,6 @@ function createNewSpec(inputText, options = {}) {
   };
 }
 
-// Spec 00149 AC7 area rewrites. `pinnedHeadingIndex` mirrors the validator's
-// exact-heading lookup so creators and validators locate the same lines.
-function pinnedHeadingIndex(text, heading) {
-  const lines = String(text || '').split('\n');
-  let offset = 0;
-  for (const line of lines) {
-    if (line === heading || (line.startsWith(heading) && /^\s*$/.test(line.slice(heading.length)))) return offset;
-    offset += line.length + 1;
-  }
-  return -1;
-}
-
 function areaReplacementBody(value, label) {
   if (typeof value !== 'string' || !value.trim()) {
     throw new Error(`${label} rewrite requires a non-empty string body.`);
@@ -556,101 +540,34 @@ function areaReplacementBody(value, label) {
   return value.trim();
 }
 
-// Replace only the Area 2 body (everything after its pinned heading). The
-// prefix through the heading is preserved byte for byte, so Area 1 in the
-// new revision is identical to Area 1 in the source.
+// Replace only the plan-area body (everything after ## Implementation Plan).
+// The prefix through the H1 and the plan heading is preserved byte for byte.
 function replaceArea2Body(content, area2Body) {
-  const text = String(content || '');
-  const idx2 = pinnedHeadingIndex(text, AREA2_HEADING);
-  if (idx2 < 0) {
-    throw new Error(`area2 rewrite requires a dual-layer specification with the pinned heading "${AREA2_HEADING}".`);
+  const text = String(content || '').replace(/\r\n?/g, '\n');
+  const split = splitCanonical(text);
+  if (split.planOffset < 0) {
+    throw new Error(`plan-area rewrite requires a specification with the exact heading "${PLAN_HEADING}".`);
   }
-  const body = areaReplacementBody(area2Body, 'area2');
-  return `${text.slice(0, idx2 + AREA2_HEADING.length)}\n\n${body}\n`;
+  const body = areaReplacementBody(area2Body, 'plan-area');
+  return `${text.slice(0, split.planOffset + PLAN_HEADING.length)}\n\n${body}\n`;
 }
 
-// Replace only the Area 1 body (between the two pinned headings). Area 2
-// from its heading onward is preserved byte for byte.
+// Replace only the human prose body (between the H1 title and the plan
+// heading). The H1 and the plan heading onward are preserved byte for byte.
 function replaceArea1Body(content, area1Body) {
-  const text = String(content || '');
-  const idx1 = pinnedHeadingIndex(text, AREA1_HEADING);
-  const idx2 = pinnedHeadingIndex(text, AREA2_HEADING);
-  if (idx1 < 0 || idx2 < 0 || idx2 < idx1) {
-    throw new Error(`area1 rewrite requires a dual-layer specification with the pinned headings "${AREA1_HEADING}" before "${AREA2_HEADING}".`);
+  const text = String(content || '').replace(/\r\n?/g, '\n');
+  const split = splitCanonical(text);
+  if (!split.h1 || split.planOffset < 0 || split.planOffset < split.h1.endOffset) {
+    throw new Error(`human-area rewrite requires an H1 title followed by the exact heading "${PLAN_HEADING}".`);
   }
-  const body = areaReplacementBody(area1Body, 'area1');
-  return `${text.slice(0, idx1 + AREA1_HEADING.length)}\n\n${body}\n\n${text.slice(idx2)}`;
+  const body = areaReplacementBody(area1Body, 'human-area');
+  return `${text.slice(0, split.h1.endOffset)}\n\n${body}\n\n${text.slice(split.planOffset)}`;
 }
 
-function descriptionLead(text) {
-  const lines = String(text || '').split('\n');
-  const start = lines.findIndex((line) => /^##\s+Description\s*$/.test(line));
-  if (start < 0) return '';
-  const collected = [];
-  for (let i = start + 1; i < lines.length; i += 1) {
-    if (/^#{1,6}\s+/.test(lines[i])) break;
-    if (!lines[i].trim()) {
-      if (collected.length) break;
-      continue;
-    }
-    collected.push(lines[i].trim());
-  }
-  return collected.join(' ');
-}
-
-// Spec 00149 AC7 legacy-to-dual-layer migration on explicit request: keep
-// the frontmatter and the title preamble, synthesize the Area 1 summary and
-// the Area 2 executor scaffold, and preserve every legacy section verbatim
-// under Area 2 so no authored content is lost. Already dual-layer content
-// is returned unchanged.
-function migrateLegacyToDualLayer(content) {
-  const text = String(content || '');
-  if (pinnedHeadingIndex(text, AREA1_HEADING) >= 0 || pinnedHeadingIndex(text, AREA2_HEADING) >= 0) {
-    return text;
-  }
-  const fmMatch = text.match(/^---\s*\n[\s\S]*?\n---\s*\n?/);
-  const fmBlock = fmMatch ? fmMatch[0] : '';
-  const rest = text.slice(fmBlock.length);
-  const firstSection = rest.search(/^##\s+/m);
-  const preamble = (firstSection >= 0 ? rest.slice(0, firstSection) : rest).replace(/\s+$/, '');
-  const legacySections = firstSection >= 0 ? rest.slice(firstSection).replace(/\s+$/, '') : '';
-  const fm = parseFrontmatter(text) || {};
-  const title = fm.title || (preamble.match(/^#\s+(.+)$/m) || [])[1] || 'this specification';
-  const lead = descriptionLead(rest) || title;
-  const area1 = [
-    `Goal: ${lead}`,
-    'Why: This revision rewrites a legacy single-layer specification into dual-layer format on explicit user request, leaving the original file untouched.',
-    'User-visible change: Reviewers read Area 1 first; implementers follow the executor brief in Area 2.',
-    'Scope: The subject matter carried over from the legacy specification into this revision.',
-    'Out of scope: Forced migration of other files.',
-    'Human-owned decisions: Confirm the Area 1 prose and migration scope before implementation proceeds.',
-  ].join('\n');
-  const area2Scaffold = [
-    '### Steps',
-    '',
-    '1. Refine the migrated executor brief, replacing scaffold wording with exact instructions for this specification.',
-    '   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` passes on this revision.',
-    '2. Reconcile the preserved sections further below with the Area 1 summary.',
-    '   Done when: authoring validation passes and every preserved section remains present.',
-    '',
-    'Exact files and symbols: skills/sdw-spec/scripts/spec_creator.cjs `createSpecRevision()`, skills/sdw-spec/scripts/validate_spec.cjs `validate()`.',
-    '',
-    'Invariants & edge cases and negative scenarios: refine the preserved sections below in place; they carry the original wording until refine authoring replaces it.',
-    '',
-    '### Validation commands',
-    '',
-    '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
-  ].join('\n');
-  const head = `${fmBlock}${preamble ? `${preamble}\n\n` : ''}${AREA1_HEADING}\n\n${area1}\n\n${AREA2_HEADING}\n\n${area2Scaffold}`;
-  return legacySections ? `${head}\n\n${legacySections}\n` : `${head}\n`;
-}
-
-// Apply the explicit AC7 options in composition order: migration first (so
-// an area body can land on a just-migrated legacy spec), then the drifted
-// area replacement. Throws before any file is written on invalid input.
+// Apply the explicit area replacement options in composition order. Throws
+// before any file is written on invalid input.
 function applyRevisionAreaOptions(content, options = {}) {
   let next = String(content || '');
-  if (options.toDualLayer) next = migrateLegacyToDualLayer(next);
   if (options.area1 !== undefined) next = replaceArea1Body(next, options.area1);
   if (options.area2 !== undefined) next = replaceArea2Body(next, options.area2);
   return next;
@@ -669,7 +586,7 @@ function createSpecRevision(key, options = {}) {
   const latest = group.files[group.files.length - 1];
 
   if (options.force) {
-    if (options.toDualLayer || options.area1 !== undefined || options.area2 !== undefined) {
+    if (options.area1 !== undefined || options.area2 !== undefined) {
       const current = fs.readFileSync(latest.fullPath, 'utf8');
       fs.writeFileSync(latest.fullPath, applyRevisionAreaOptions(current, options), 'utf8');
     }
@@ -854,15 +771,9 @@ function assertValidDualLayerIssueBody(body) {
   };
   const dual = dualLayerFindings(body, 'authoring');
   dual.errors.forEach(push);
-  if (dual.format !== 'dual-layer' && dual.errors.length === 0) {
-    push({
-      code: 'area-missing',
-      message: `missing area: Area 1 (${AREA1_HEADING}) and Area 2 (${AREA2_HEADING}) - a dual-layer specification must include both pinned area headings, Area 1 (${AREA1_HEADING}) before Area 2 (${AREA2_HEADING}).`,
-    });
-  }
   // Full authoring validation applies when the body carries spec frontmatter
   // (the scaffolded/authored spec shape); a bare issue body is gated by the
-  // structural dual-layer findings above, which carry the same codes.
+  // structural canonical findings above, which carry the same codes.
   if (/^---[ \t]*\r?\n/.test(String(body || '').trimStart())) {
     validate(body, { mode: 'authoring' }).errors.forEach(push);
   }
@@ -1163,10 +1074,8 @@ function stripLeadingFrontmatter(text) {
 }
 
 function isPreservableDualLayerBody(text) {
-  const value = String(text || '');
-  const idx1 = pinnedHeadingIndex(value, AREA1_HEADING);
-  const idx2 = pinnedHeadingIndex(value, AREA2_HEADING);
-  return idx1 >= 0 && idx2 > idx1;
+  const split = splitCanonical(text);
+  return Boolean(split.h1 && split.planOffset >= split.h1.endOffset);
 }
 
 // Spec 00172 AC3: an already-dual-layer issue body imports verbatim behind
@@ -1343,7 +1252,6 @@ module.exports = {
   synthesizeCanonicalSpec,
   createNewSpec,
   createSpecRevision,
-  migrateLegacyToDualLayer,
   replaceArea1Body,
   replaceArea2Body,
   applyRevisionAreaOptions,

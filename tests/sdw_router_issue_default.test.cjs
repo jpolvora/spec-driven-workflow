@@ -397,22 +397,25 @@ test('00172 AC1/AC3 remediation: router-created issue body captured at the provi
       const bodyPath = `${logPath}.body`;
       assert.ok(fs.existsSync(bodyPath), 'the provider create call must receive a --body-file');
       const body = fs.readFileSync(bodyPath, 'utf8');
-      assert.ok(body.includes('## Part 1 — For humans'), `captured body must pin Area 1: ${body.slice(0, 400)}`);
-      assert.ok(body.includes('## Part 2 — For the implementing agent'), 'captured body must pin Area 2');
-      assert.ok(
-        body.indexOf('## Part 1 — For humans') < body.indexOf('## Part 2 — For the implementing agent'),
-        'Area 1 must precede Area 2 in the captured body'
-      );
-      for (const topic of ['Goal:', 'Why:', 'User-visible change:', 'Scope:', 'Out of scope:', 'Human-owned decisions:']) {
-        assert.ok(body.includes(topic), `captured body Area 1 must cover topic: ${topic}`);
+      const planIndex = body.indexOf('## Implementation Plan');
+      assert.ok(planIndex > 0, `captured body must include ## Implementation Plan: ${body.slice(0, 400)}`);
+      const h1Match = body.match(/^#\s+(.+)$/m);
+      assert.ok(h1Match, 'captured body must open with an H1 title');
+      const titleMatch = body.match(/^title:\s*"([^"]+)"\s*$/m);
+      assert.ok(titleMatch, 'captured body frontmatter must include a title');
+      assert.equal(h1Match[1], titleMatch[1], 'H1 title must match the frontmatter title');
+      for (const heading of ['## Part 1 — For humans', '## Part 2 — For the implementing agent']) {
+        assert.ok(!body.includes(heading), `captured body must not carry retired heading ${heading}`);
       }
-      const area2Index = body.indexOf('## Part 2 — For the implementing agent');
-      const part1 = body.slice(0, area2Index);
-      assert.ok(part1.includes(PROMPT), `Part 1 must carry the user request text verbatim: ${JSON.stringify(PROMPT)}`);
-      const area2 = body.slice(area2Index);
-      assert.match(area2, /^\s*\d+\.\s+\S/m, 'Area 2 must carry ordered steps');
-      assert.match(area2, /Done when:/, 'Area 2 steps must carry Done when: gates');
-      assert.match(area2, /^- AC\d+:\s+.*\bshall\b/im, 'Area 2 must carry EARS acceptance criteria');
+      for (const topic of ['Goal:', 'Why:', 'User-visible change:', 'Scope:', 'Out of scope:', 'Human-owned decisions:']) {
+        assert.ok(body.includes(topic), `captured body human area must cover topic: ${topic}`);
+      }
+      const part1 = body.slice(0, planIndex);
+      assert.ok(part1.includes(PROMPT), `human area must carry the user request text verbatim: ${JSON.stringify(PROMPT)}`);
+      const area2 = body.slice(planIndex);
+      assert.match(area2, /^\s*\d+\.\s+\S/m, 'Implementation Plan must carry ordered steps');
+      assert.match(area2, /Done when:/, 'Implementation Plan steps must carry Done when: gates');
+      assert.match(area2, /^- AC\d+:\s+.*\bshall\b/im, 'Implementation Plan must carry EARS acceptance criteria');
       const acLines = area2.match(/^- AC\d+:\s+.*$/gm) || [];
       assert.ok(
         acLines.some(line => /user notifications/i.test(line)),
@@ -427,12 +430,12 @@ test('00172 AC1/AC3 remediation: router-created issue body captured at the provi
         'old title-derived boilerplate criterion must not be published'
       );
       assert.ok(!body.includes('Producers: createRemoteIssue()'), 'fixed implementation-internal invariant must not be published');
-      assert.match(area2, /invariants/i, 'Area 2 must cover invariants');
-      assert.match(area2, /negative/i, 'Area 2 must cover negative scenarios');
-      assert.match(area2, /validate_spec\.cjs --mode=authoring/, 'Area 2 must carry validation commands');
+      assert.match(area2, /invariants/i, 'Implementation Plan must cover invariants');
+      assert.match(area2, /negative/i, 'Implementation Plan must cover negative scenarios');
+      assert.match(area2, /validate_spec\.cjs --mode=authoring/, 'Implementation Plan must carry validation commands');
 
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer', 'router-created body must read exactly "dual-layer"');
+      assert.equal(res.format, 'canonical', 'router-created body must read exactly "canonical"');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
@@ -440,7 +443,7 @@ test('00172 AC1/AC3 remediation: router-created issue body captured at the provi
   }
 });
 
-test('00172 CR-003: router carries explicit user requirements into Part 1 and EARS criteria', () => {
+test('00172 CR-003: router carries explicit user requirements into the human area and EARS criteria', () => {
   const ws = setupWorkspace({ active: true });
   const prompt = [
     'create a spec for CSV export',
@@ -453,15 +456,15 @@ test('00172 CR-003: router carries explicit user requirements into Part 1 and EA
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
       assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2Index = body.indexOf('## Part 2 — For the implementing agent');
+      const area2Index = body.indexOf('## Implementation Plan');
       const part1 = body.slice(0, area2Index);
-      assert.ok(part1.includes(prompt), 'Part 1 must carry the full user request verbatim');
+      assert.ok(part1.includes(prompt), 'human area must carry the full user request verbatim');
       const area2 = body.slice(area2Index);
       assert.match(area2, /^- AC\d+:\s+The export shall include a header row\.$/m, 'first user requirement becomes an EARS criterion');
       assert.match(area2, /^- AC\d+:\s+The export shall exclude archived rows\.$/m, 'second user requirement becomes an EARS criterion');
       assert.ok(!body.includes('keep git status, the current branch, and the specs registry byte-identical'), 'no unrelated boilerplate criterion');
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
@@ -559,7 +562,7 @@ test('00172 CR-R3-001: pronoun-led requirement sentences publish exact normalize
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
       assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
         .map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, [
@@ -570,7 +573,7 @@ test('00172 CR-R3-001: pronoun-led requirement sentences publish exact normalize
       ]);
       assert.ok(!/\bThe (?:it|they|this|that)\b/i.test(acLines.join('\n')), 'no garbled pronoun subject may be published');
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
@@ -592,7 +595,7 @@ test('00172 CR-R3-002: directive-colon-requirement publishes criteria with no au
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
       assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
         .map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, [
@@ -604,7 +607,7 @@ test('00172 CR-R3-002: directive-colon-requirement publishes criteria with no au
         'the authoring verb must never appear inside published criterion text'
       );
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
@@ -641,7 +644,7 @@ test('00172 CR-R4-001: existential, determiner, quantifier, and pronoun subjects
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
       assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
         .map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, [
@@ -667,7 +670,7 @@ test('00172 CR-R4-001: existential, determiner, quantifier, and pronoun subjects
         'no garbled determiner/quantifier subject may be published'
       );
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
     const negated = sdwRouter.remoteIssueInputFromPrompt(
@@ -702,7 +705,7 @@ test('00172 CR-R4-002: directive with colon title strips the prefix and publishe
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
       assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
         .map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, [
@@ -721,7 +724,7 @@ test('00172 CR-R4-002: directive with colon title strips the prefix and publishe
         'the directive title must never appear inside published criterion text'
       );
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
@@ -746,7 +749,7 @@ test('00172 CR-R5-001: existential relative clauses preserve the subject noun ph
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
       assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
         .map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, [
@@ -756,7 +759,7 @@ test('00172 CR-R5-001: existential relative clauses preserve the subject noun ph
         'The system shall ensure there is a row which must be validated.'
       ]);
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
@@ -784,7 +787,7 @@ test('00172 CR-R5-002: modal-less existential, quantifier, subject+aux, and impe
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
       assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
         .map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, [
@@ -801,7 +804,7 @@ test('00172 CR-R5-002: modal-less existential, quantifier, subject+aux, and impe
         'no raw modal-less subject clause may be published'
       );
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
     const plain = sdwRouter.remoteIssueInputFromPrompt('create an issue: there is no fallback path', 'Fallback');
@@ -826,7 +829,7 @@ test('00172 CR-R5-003: double directive-colon strips the title segment before th
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
       assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
         .map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, [
@@ -838,7 +841,7 @@ test('00172 CR-R5-003: double directive-colon strips the title segment before th
         'the directive and title segment must never leak into published criteria'
       );
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
@@ -869,7 +872,7 @@ test('00172 CR-R6-001..004: bare-noun aux, relative subjects, mixed modals, and 
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
       assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
         .map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, [
@@ -889,7 +892,7 @@ test('00172 CR-R6-001..004: bare-noun aux, relative subjects, mixed modals, and 
         'no raw modal-less or relative subject clause may be published'
       );
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
@@ -976,7 +979,7 @@ test('00172 CR-R5-001..004: modal-less subjects, quantifier-of, existential rela
       assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
       assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
         .map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, [
@@ -1006,7 +1009,7 @@ test('00172 CR-R5-001..004: modal-less subjects, quantifier-of, existential rela
         'no garbled quantifier subject or ungrammatical wh ensure-form may be published'
       );
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
     });
   } finally {
@@ -1050,7 +1053,7 @@ test('00172 #260 CR-R7-001..003: existential where/when and quantifier-relative 
         assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported for ${JSON.stringify(clause)}: ${blob}`);
         assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path for ${JSON.stringify(clause)}: ${JSON.stringify(route)}`);
         const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-        const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+        const area2 = body.slice(body.indexOf('## Implementation Plan'));
         const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
           .map(line => line.replace(/^- AC\d+:\s+/, ''));
         assert.deepStrictEqual(acLines, [expected], `unexpected criteria for ${JSON.stringify(clause)}`);
@@ -1064,7 +1067,7 @@ test('00172 #260 CR-R7-001..003: existential where/when and quantifier-relative 
           'exact-files section must honestly state that no files were named'
         );
         const res = validate(body, { mode: 'authoring' });
-        assert.equal(res.format, 'dual-layer');
+        assert.equal(res.format, 'canonical');
         assert.equal(res.ok, true, `router-created body must pass authoring validation for ${JSON.stringify(clause)}: ${JSON.stringify(res.errors)}`);
       }
     });
@@ -1094,13 +1097,13 @@ test('00172 CR-001: no-modal gerund-intent prompt creates remotely with a derive
       assert.strictEqual(route.options && route.options.target, 'scm', 'route must target the remote SCM issue path');
 
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
         .map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, ['The system shall add a login rate limit.'], 'criterion must derive from prompt action content');
-      assert.ok(body.includes(prompt), 'Part 1 must carry the user prompt verbatim');
+      assert.ok(body.includes(prompt), 'human area must carry the user prompt verbatim');
       const res = validate(body, { mode: 'authoring' });
-      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.format, 'canonical');
       assert.equal(res.ok, true, `derived body must pass authoring validation: ${JSON.stringify(res.errors)}`);
 
       assert.deepStrictEqual(gitSnapshot(ws.tmpDir), beforeGit, 'git status and branch must stay byte-identical');
@@ -1301,7 +1304,7 @@ test('00172 CR-003 round9: separator-less directive strips the verb and question
       assert.ok(isRemoteIssueRoute(route), `separator-less directive must route remotely: ${JSON.stringify(route)}`);
       assert.ok(blob.includes(FAKE_ISSUE_URL), 'separator-less directive reports the issue URL');
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || []).map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, ['The system shall ensure login that must lock accounts after 5 tries.']);
       assert.ok(!/ensure create a spec/i.test(body), 'no ensure-form verb leak in the published body');
@@ -1420,7 +1423,7 @@ test('00172 CR-002 round10: separator-less directive preserves the subject phras
       assert.ok(isRemoteIssueRoute(route), `separator-less relative directive must route remotely: ${JSON.stringify(route)}`);
       assert.ok(blob.includes(FAKE_ISSUE_URL), 'separator-less relative directive reports the issue URL');
       const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const area2 = body.slice(body.indexOf('## Implementation Plan'));
       const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || []).map(line => line.replace(/^- AC\d+:\s+/, ''));
       assert.deepStrictEqual(acLines, ['The login spec shall lock accounts.']);
     });
@@ -1684,7 +1687,7 @@ test('00172 #261 BLOCKING1: explicit separators before relative fragments preser
         assert.ok(blob.includes(FAKE_ISSUE_URL), `issue URL must be reported for ${JSON.stringify(clause)}: ${blob}`);
         assert.ok(isRemoteIssueRoute(route), `explicit-split prompt must route remotely for ${JSON.stringify(clause)}: ${JSON.stringify(route)}`);
         const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-        const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+        const area2 = body.slice(body.indexOf('## Implementation Plan'));
         const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
           .map(line => line.replace(/^- AC\d+:\s+/, ''));
         assert.deepStrictEqual(acLines, expected, `merged criteria for ${JSON.stringify(clause)}`);
@@ -1695,7 +1698,7 @@ test('00172 #261 BLOCKING1: explicit separators before relative fragments preser
           'head-clause content must never be dropped into a bare fragment criterion'
         );
         const res = validate(body, { mode: 'authoring' });
-        assert.equal(res.format, 'dual-layer');
+        assert.equal(res.format, 'canonical');
         assert.equal(res.ok, true, `merged body must pass authoring validation for ${JSON.stringify(clause)}: ${JSON.stringify(res.errors)}`);
       }
       // Directive-head shape from round 10 stays intact.
@@ -1727,12 +1730,12 @@ test('00172 #261 BLOCKING2: causative Have imperatives publish, true Have questi
         assert.ok(blob.includes(FAKE_ISSUE_URL), `issue URL must be reported for ${JSON.stringify(clause)}: ${blob}`);
         assert.ok(isRemoteIssueRoute(route), `causative Have must route remotely for ${JSON.stringify(clause)}: ${JSON.stringify(route)}`);
         const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-        const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+        const area2 = body.slice(body.indexOf('## Implementation Plan'));
         const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
           .map(line => line.replace(/^- AC\d+:\s+/, ''));
         assert.deepStrictEqual(acLines, [expected], `causative criterion for ${JSON.stringify(clause)}`);
         const res = validate(body, { mode: 'authoring' });
-        assert.equal(res.format, 'dual-layer');
+        assert.equal(res.format, 'canonical');
         assert.equal(res.ok, true, `causative body must pass authoring validation for ${JSON.stringify(clause)}: ${JSON.stringify(res.errors)}`);
       }
     });
@@ -1777,14 +1780,14 @@ test('00172 #261 INFO: ensure-doubling stripped and negated coordination normali
         assert.ok(blob.includes(FAKE_ISSUE_URL), `issue URL must be reported for ${JSON.stringify(clause)}: ${blob}`);
         assert.ok(isRemoteIssueRoute(route), `prompt must route remotely for ${JSON.stringify(clause)}: ${JSON.stringify(route)}`);
         const body = fs.readFileSync(`${logPath}.body`, 'utf8');
-        const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+        const area2 = body.slice(body.indexOf('## Implementation Plan'));
         const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
           .map(line => line.replace(/^- AC\d+:\s+/, ''));
         assert.deepStrictEqual(acLines, expected, `normalized criteria for ${JSON.stringify(clause)}`);
         assert.ok(!/\bensure ensure\b/i.test(acLines.join(' ')), 'ensure must never be doubled');
         assert.ok(!/\bdo not\b/i.test(acLines.join(' ')), 'no bare do-not residue inside a criterion');
         const res = validate(body, { mode: 'authoring' });
-        assert.equal(res.format, 'dual-layer');
+        assert.equal(res.format, 'canonical');
         assert.equal(res.ok, true, `body must pass authoring validation for ${JSON.stringify(clause)}: ${JSON.stringify(res.errors)}`);
       }
     });

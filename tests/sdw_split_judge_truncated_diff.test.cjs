@@ -17,6 +17,11 @@ const SPEC_BODY = `---
 slug: split-judge-spec
 ---
 # Split Judge Spec
+
+Fixture specification for split judge diffs.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall record a run state file.
 - AC2: The system shall resume from that file.

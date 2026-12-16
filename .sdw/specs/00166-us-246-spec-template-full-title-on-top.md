@@ -7,12 +7,10 @@ sourceIssue: 246
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/246
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-15
 ---
-# Specification — Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent
-
-## Part 1 — For humans
+# Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent
 
 ### Goal
 
@@ -60,7 +58,7 @@ In scope: the canonical template shape in `synthesizeCanonicalSpec()`, the valid
 - This file stays in the current dual-layer format. Implementation changes the template, the validator, and the constitution coupling per the issue; it does not retroactively restructure the imported specification into the proposed format.
 - Pinned as working defaults, still open for maintainer confirmation: `bootstrap` wraps existing area bodies verbatim; reverse-specs validates every generated file in staging before the swap; `spec-validation: <slug> FAIL` is advisory and does not gate folding.
 
-## Part 2 — For the implementing agent
+## Implementation Plan
 
 ### Evidence (verified in this repository, 2026-12-15)
 

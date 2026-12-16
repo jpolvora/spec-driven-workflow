@@ -60,19 +60,39 @@ status: implemented
 specDate: 2026-01-01
 ---
 
-# Specification — ${title}
+# ${title}
 
-## Summary
+Goal: ${summary}
+Why: ${description}
+User-visible change: Spec-driven area inference routes the specification to its coarse area.
+Scope: Area inference for the specification.
+Out of scope: Unrelated implementation details.
+Human-owned decisions: Area assignment follows the documented precedence.
 
-${summary}
+## Implementation Plan
 
-## Description
+### Steps
 
-${description}
+1. Provide the behavior described by ${title}.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes.
 
-## Acceptance Criteria
+Exact files and symbols: skills/sdw-project/scripts/sdw_project.cjs.
+
+### Acceptance Criteria
 
 - AC1: The system shall provide the behavior described by ${title}.
+
+### Invariants & Edge Cases
+
+n/a because this is an area inference fixture.
+
+### Negative scenarios
+
+- A misassigned area fails the inference test.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
 
 ## Notes
 

@@ -56,8 +56,11 @@ slug: ${slug}
 title: Dummy ${slug} Spec
 ---
 # Dummy ${slug} Spec
-## Description
+
 Spec for testing branch and worktree workflows.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 ${acs}
 ## Notes

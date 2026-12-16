@@ -26,15 +26,13 @@ const validateSpec = require('../skills/sdw-spec/scripts/validate_spec.cjs');
 const { validate } = validateSpec;
 const { extractAcceptanceCriteria } = require('../skills/sdw-spec/scripts/providers/base.cjs');
 
-const AREA1 = '## Part 1 — For humans';
-const AREA2 = '## Part 2 — For the implementing agent';
 const NARRATIVE_LINES = [
-  'Goal: Preserve the authored Part 1 narrative verbatim through SCM issue import.',
+  'Goal: Preserve the authored human-area narrative verbatim through SCM issue import.',
   'Why: Rework after import wastes a review round and loses reviewer intent.',
-  'User-visible change: Authors see identical two areas in an issue and a local spec.',
+  'User-visible change: Authors see the same canonical areas in an issue and a local spec.',
   'Scope: SCM issue authoring and later import of that issue.',
-  'Out of scope: Auto-importing a created issue; legacy free-form issues keep today\'s behavior.',
-  'Human-owned decisions: The pinned area headings and Part 2 criterion order stay authoritative.',
+  'Out of scope: Auto-importing a created issue; free-form issues keep their import behavior.',
+  'Human-owned decisions: The canonical heading and Implementation Plan criterion order stay authoritative.',
 ];
 const EXPECTED_ACS = [
   '- AC1: The system shall preserve the first authored criterion verbatim.',
@@ -45,9 +43,7 @@ const EXPECTED_ACS = [
 // The body as `gh issue view --json body` would return for an issue authored
 // through the new SCM path. No frontmatter: the importer adds that envelope.
 function authoredIssueBody(acs = EXPECTED_ACS) {
-  return `# Specification — Round trip issue fixture
-
-${AREA1}
+  return `# Round trip issue fixture
 
 ${NARRATIVE_LINES.join('\n')}
 
@@ -57,20 +53,20 @@ The issue body is authored once and imported later without rewriting its narrati
 
 ### Design Intent
 
-One shared dual-layer format for local specs and SCM issues.
+One shared canonical format for local specs and SCM issues.
+
+## Implementation Plan
 
 ### Prior Work Sweep
 
-Reviewed existing dual-layer spec authoring before drafting this fixture.
-
-${AREA2}
+Reviewed existing canonical spec authoring before drafting this fixture.
 
 ### Steps
 
-1. Build the SCM issue body from the existing two-layer scaffold.
-   Done when: the pinned area headings are present in order.
+1. Build the SCM issue body from the existing canonical scaffold.
+   Done when: the title-led H1 and Implementation Plan headings are present in order.
 2. Validate the body in authoring mode before any remote call.
-   Done when: a near-miss marker fails closed with the dual-layer validation error.
+   Done when: a near-miss marker fails closed with the canonical validation error.
 
 Exact files and symbols: skills/sdw-spec/scripts/spec_creator.cjs synthesizeCanonicalSpec(), skills/sdw-spec/scripts/validate_spec.cjs validate().
 
@@ -82,14 +78,14 @@ ${acs.join('\n')}
 
 - Producers: the SCM issue create path and the authored issue body.
 - Consumers: sdw-spec import and the authoring validator.
-- Ordering keys: Part 2 checklist order is preserved verbatim through import.
-- Legacy data: single-layer specs and free-form issues keep their import behavior.
+- Ordering keys: Implementation Plan checklist order is preserved verbatim through import.
+- Legacy data: pre-change specs and free-form issues keep their import behavior.
 - Multi-attempt and failure-after-success sequences: a refused create leaves no remote item and can be retried.
 
 ### Negative scenarios
 
 - A near-miss marker is refused with area-malformed before creation.
-- A missing Area 2 is refused with area-missing before creation.
+- A missing plan heading is refused with plan-missing before creation.
 
 ### Validation commands
 
@@ -105,24 +101,23 @@ ${acs.join('\n')}
 
 | Assumption | Chosen default | Rationale | Confirmed |
 |------------|----------------|-----------|-----------|
-| Dual layer reuse | Reuse the existing spec format | One format avoids rework | y |
+| Canonical reuse | Reuse the existing canonical spec format | One format avoids rework | y |
 
 ## Invariants & Edge Cases
 
 - Producers: the SCM issue create path and the authored issue body.
 - Consumers: sdw-spec import and the authoring validator.
-- Ordering keys: Part 2 checklist order is preserved verbatim through import.
-- Legacy data: single-layer specs and free-form issues keep their import behavior.
+- Ordering keys: Implementation Plan checklist order is preserved verbatim through import.
+- Legacy data: pre-change specs and free-form issues keep their import behavior.
 - Multi-attempt and failure-after-success sequences: a refused create leaves no remote item and can be retried.
 
 ## Memory Reconciliation
 
-- Consulted: the dual-layer spec authoring standard.
+- Consulted: the canonical spec authoring standard.
 - Fixed by this spec: n/a because this is a round-trip fixture.
 - Not fixed: n/a because no defect is asserted by the fixture.
 `;
 }
-
 function makeRepo(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-roundtrip-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -134,12 +129,12 @@ function makeRepo(t) {
   return root;
 }
 
-function fakeIssueProvider(body) {
+function fakeIssueProvider(body, title = 'Round trip issue fixture') {
   return {
     async fetchWorkItem() {
       return {
         id: '42',
-        title: 'Round trip issue fixture',
+        title,
         description: body,
         acceptanceCriteria: extractAcceptanceCriteria(body),
         source: 'github',
@@ -155,24 +150,25 @@ function fakeIssueProvider(body) {
   };
 }
 
-async function importBody(t, body, root = makeRepo(t)) {
+async function importBody(t, body, root = makeRepo(t), title = 'Round trip issue fixture') {
   const imported = await importRemoteSpec({
     root,
     id: '42',
     provider: 'github',
-    scmProvider: fakeIssueProvider(body),
+    scmProvider: fakeIssueProvider(body, title),
   });
   return { imported, content: fs.readFileSync(imported.filePath, 'utf8') };
 }
 
-function areaBody(content, heading, other) {
-  const start = content.indexOf(heading);
-  assert.ok(start >= 0, `heading present: ${heading}`);
-  const after = content.slice(start + heading.length);
-  const end = after.indexOf(other);
-  return end < 0 ? after : after.slice(0, end);
+function humanArea(content) {
+  const withoutFm = String(content || '').replace(/^---\s*\n[\s\S]*?\n---\s*\n?/, '');
+  const h1 = withoutFm.match(/^#\s+.+$/m);
+  assert.ok(h1, 'canonical H1 title is present');
+  const afterH1 = withoutFm.slice(h1.index + h1[0].length);
+  const planIndex = afterH1.indexOf('\n## Implementation Plan\n');
+  assert.ok(planIndex >= 0, 'canonical ## Implementation Plan heading is present');
+  return afterH1.slice(0, planIndex);
 }
-
 function acLines(content) {
   return content.match(/^- AC\d+:[^\r\n]*$/gm) || [];
 }
@@ -180,40 +176,40 @@ function acLines(content) {
 // Sanity: the authored issue body becomes authoring-valid once the importer
 // adds only its frontmatter envelope. If this fails the fixture itself is
 // wrong, not the implementation under test.
-test('00172 AC3 fixture: authored issue body is dual-layer-valid with the import envelope', () => {
+test('00172 AC3 fixture: authored issue body is canonical with the import envelope', () => {
   const envelope = `---\nid: "42"\nslug: 00172-us-42-round-trip\ntitle: "Round trip issue fixture"\nsource: github\nsourceIssue: "42"\nsourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/42\ntype: feature\nstatus: draft\nspecDate: 2026-12-15\n---\n\n`;
   const res = validate(envelope + authoredIssueBody(), { mode: 'authoring' });
   assert.equal(res.ok, true, `fixture must be authoring-valid after the envelope: ${JSON.stringify(res.errors)}`);
-  assert.equal(res.format, 'dual-layer', 'fixture reads exactly "dual-layer"');
+  assert.equal(res.format, 'canonical', 'fixture reads exactly "canonical"');
 });
 
-test('00172 AC3: import preserves the Part 1 narrative verbatim', async (t) => {
+test('00172 AC3: import preserves the human-area narrative verbatim', async (t) => {
   const body = authoredIssueBody();
   const { content } = await importBody(t, body);
 
-  const authoredP1 = areaBody(body, AREA1, AREA2).trim();
-  const importedP1 = areaBody(content, AREA1, AREA2).trim();
-  assert.equal(importedP1, authoredP1, 'Part 1 prose must survive import verbatim, not be replaced by a scaffold summary');
+  const authoredP1 = humanArea(body).trim();
+  const importedP1 = humanArea(content).trim();
+  assert.equal(importedP1, authoredP1, 'human-area prose must survive import verbatim, not be replaced by a scaffold summary');
   for (const line of NARRATIVE_LINES) {
-    assert.ok(importedP1.includes(line), `Part 1 must keep the authored line verbatim: ${line}`);
+    assert.ok(importedP1.includes(line), `human area must keep the authored line verbatim: ${line}`);
   }
   assert.ok(!importedP1.includes('Goal: Deliver '), 'import must not substitute the generic canonical-scaffold narrative');
 });
 
-test('00172 AC3: import preserves Part 2 acceptance-criteria count, order, and wording', async (t) => {
+test('00172 AC3: import preserves Implementation Plan acceptance-criteria count, order, and wording', async (t) => {
   const body = authoredIssueBody();
   const { content } = await importBody(t, body);
 
-  assert.deepEqual(acLines(content), EXPECTED_ACS, 'Part 2 ACs must keep exact count, order, and wording');
-  assert.equal(acLines(content).length, 3, 'Part 2 must carry exactly the three authored criteria, no fabricated extras');
+  assert.deepEqual(acLines(content), EXPECTED_ACS, 'plan-area ACs must keep exact count, order, and wording');
+  assert.equal(acLines(content).length, 3, 'the plan must carry exactly the three authored criteria, no fabricated extras');
   assert.ok(!acLines(content).some((l) => /^- AC4:/.test(l)), 'import must not invent a fourth criterion');
   assert.deepEqual(extractAcceptanceCriteria(content), EXPECTED_ACS.map((l) => l.replace(/^- AC\d+:\s*/, '')), 'extracted ACs must match the authored text verbatim');
 });
 
-test('00172 AC3: imported issue passes authoring validation on the dual-layer path', async (t) => {
+test('00172 AC3: imported issue passes authoring validation on the canonical path', async (t) => {
   const { content } = await importBody(t, authoredIssueBody());
   const res = validate(content, { mode: 'authoring' });
-  assert.equal(res.format, 'dual-layer', 'the imported spec must read exactly "dual-layer"');
+  assert.equal(res.format, 'canonical', 'the imported spec must read exactly "canonical"');
   assert.equal(res.ok, true, `imported spec must pass authoring validation: ${JSON.stringify(res.errors)}`);
   assert.deepEqual(res.errors, [], 'no authoring error may remain after the import envelope');
 });
@@ -254,18 +250,18 @@ test('00172 AC3 remediation: import of a shared-path-created body passes authori
   const createdBody = calls[0].body;
   assert.equal(validate(createdBody, { mode: 'authoring' }).ok, true, 'created body itself passes authoring');
 
-  const { content } = await importBody(t, createdBody);
+  const { content } = await importBody(t, createdBody, undefined, 'Shared path round trip fixture');
   const res = validate(content, { mode: 'authoring' });
-  assert.equal(res.format, 'dual-layer', 'imported shared-path spec reads exactly "dual-layer"');
+  assert.equal(res.format, 'canonical', 'imported shared-path spec reads exactly "canonical"');
   assert.equal(res.ok, true, `imported shared-path spec must pass authoring: ${JSON.stringify(res.errors)}`);
   assert.deepEqual(
     acLines(content),
     structuredAcs.map((text, i) => `- AC${i + 1}: ${text}`),
     'import preserves shared-path criteria count, order, and wording'
   );
-  const importedP1 = areaBody(content, AREA1, AREA2);
-  assert.ok(importedP1.includes('Goal: Prove the shared-path body imports without rework.'), 'import preserves the authored Part 1 goal');
-  assert.ok(importedP1.includes('Why: An issue written through the new path must import as a valid spec.'), 'import preserves the authored Part 1 why');
+  const importedP1 = humanArea(content);
+  assert.ok(importedP1.includes('Goal: Prove the shared-path body imports without rework.'), 'import preserves the authored human-area goal');
+  assert.ok(importedP1.includes('Why: An issue written through the new path must import as a valid spec.'), 'import preserves the authored human-area why');
 });
 
 test('00172 AC3 multi-attempt: repeated imports preserve the same narrative and criteria', async (t) => {
@@ -273,8 +269,8 @@ test('00172 AC3 multi-attempt: repeated imports preserve the same narrative and 
   const first = await importBody(t, body);
   const second = await importBody(t, body);
 
-  assert.equal(areaBody(first.content, AREA1, AREA2), areaBody(second.content, AREA1, AREA2), 'repeated imports must preserve identical Part 1 prose');
-  assert.deepEqual(acLines(first.content), acLines(second.content), 'repeated imports must preserve identical Part 2 criteria');
+  assert.equal(humanArea(first.content), humanArea(second.content), 'repeated imports must preserve identical human-area prose');
+  assert.deepEqual(acLines(first.content), acLines(second.content), 'repeated imports must preserve identical plan-area criteria');
   assert.deepEqual(acLines(first.content), EXPECTED_ACS, 'both attempts pin the authored criteria, never a regeneration');
 });
 

@@ -89,19 +89,41 @@ status: ${implemented ? 'implemented' : 'draft'}
 specDate: ${specDate}
 ---
 
-# Specification — ${title}
+# ${title}
 
-## Summary
-
-${token} delivers its behavior through the ${area} subsystem.
-
-## Description
-
-The ${area} subsystem handles ${token} requests end to end.
+Goal: ${token} delivers its behavior through the ${area} subsystem.
+Why: The ${area} subsystem records ${token} behavior for the product.
+User-visible change: ${token} requests are handled end to end.
+Scope: ${token} behavior in ${area}.
+Out of scope: Unrelated subsystems.
+Human-owned decisions: ${token} stays the behavior contract.
+${deep ? `
 ${deep}
-## Acceptance Criteria
+` : ''}
+## Implementation Plan
+
+### Steps
+
+1. Provide ${token} behavior in ${area}.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes.
+
+Exact files and symbols: skills/sdw-project/scripts/sdw_project.cjs.
+
+### Acceptance Criteria
 
 - AC1: The system shall provide ${token} behavior in ${area}.
+
+### Invariants & Edge Cases
+
+n/a because this is a constitution bookkeeping fixture.
+
+### Negative scenarios
+
+- An unregistered spec never folds silently.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
 
 ## Notes
 
@@ -140,19 +162,39 @@ status: ${implemented ? 'implemented' : 'draft'}
 specDate: ${specDate}
 ---
 
-# Specification — ${title}
+# ${title}
 
-## Summary
+Goal: ${summary}
+Why: ${description}
+User-visible change: The specification behavior is tracked by the constitution.
+Scope: ${title} behavior.
+Out of scope: Unrelated behavior.
+Human-owned decisions: Area assignment follows the documented precedence.
 
-${summary}
+## Implementation Plan
 
-## Description
+### Steps
 
-${description}
+1. Provide the behavior described by ${title}.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes.
 
-## Acceptance Criteria
+Exact files and symbols: skills/sdw-project/scripts/sdw_project.cjs.
+
+### Acceptance Criteria
 
 - AC1: The system shall provide the behavior described by ${title}.
+
+### Invariants & Edge Cases
+
+n/a because this is a constitution bookkeeping fixture.
+
+### Negative scenarios
+
+- An unregistered spec never folds silently.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
 
 ## Notes
 
@@ -942,10 +984,11 @@ test('AC6: an area serializes as Current state then a Delivered features prefix/
   assert.ok(fs.existsSync(areaFile), 'the coarse sdw-run area subfile exists');
   const area = fs.readFileSync(areaFile, 'utf8');
   assert.match(area, /^# Area — sdw-run$/m, 'area subfile opens with its coarse area name');
-  const currentIdx = area.indexOf('## Current state');
+  const agentIdx = area.indexOf('<!-- sdw-constitution:agent-state area:sdw-run -->');
   const featuresIdx = area.indexOf('## Delivered features');
-  assert.ok(currentIdx >= 0, 'area has a Current state section');
-  assert.ok(featuresIdx > currentIdx, 'Delivered features follows Current state');
+  assert.ok(agentIdx >= 0, 'area carries the agent-state block for agent-authored prose');
+  assert.ok(featuresIdx > agentIdx, 'Delivered features follows the agent-state block');
+  assert.ok(!area.includes('ORCHALPHA_SUMMARY') && !area.includes('ORCHBETA_SUMMARY'), 'no specification summary prose is invented into the area');
   assert.ok(area.includes('| Prefix | Feature |'), 'Delivered features table header is prefix + feature');
   assert.ok(area.includes(`| ${a.prefix} | ${a.title} |`), 'Delivered features lists the first spec by prefix and title');
   assert.ok(area.includes(`| ${b.prefix} | ${b.title} |`), 'Delivered features lists the second spec by prefix and title');
@@ -973,7 +1016,7 @@ test('AC6: an area serializes as Current state then a Delivered features prefix/
 
 // ---------- Spec 00090 AC7: Summary-only fallback current state ----------
 
-test('AC7: with no agent-state block, Current state derives from the newest spec Summary lead only, never the full Description', (t) => {
+test('AC7: with no agent-state block, bootstrap writes an empty agent-state block, derives no Current state from spec Summary or Description, and check reports current-state-missing', (t) => {
   const { root, specsDir } = makeProject(t, {
     constitution: { enabled: true, splitLines: 10 },
     label: '90-ac7'
@@ -994,12 +1037,17 @@ test('AC7: with no agent-state block, Current state derives from the newest spec
   runBootstrap(root);
 
   const area = fs.readFileSync(path.join(specsDir, 'constitution', 'area-sdw-run.md'), 'utf8');
-  const state = currentStateSection(area);
-  assert.ok(state.includes('NEWEST_SUMMARY_MARKER'), 'fallback current state carries the newest specification Summary lead');
-  assert.ok(!state.includes('NEWEST_DESCRIPTION_MARKER'), 'fallback current state does not emit the newest full Description verbatim');
-  assert.ok(!state.includes('OLDER_SUMMARY_MARKER'), 'fallback current state is the newest spec only, not the older summary');
-  assert.ok(!state.includes('OLDER_DESCRIPTION_MARKER'), 'fallback current state does not emit the older Description');
+  assert.ok(area.includes('<!-- sdw-constitution:agent-state area:sdw-run -->'), 'bootstrap emits the agent-state block');
+  assert.ok(area.includes('<!-- /sdw-constitution:agent-state -->'), 'empty agent-state block is closed');
+  assert.equal(currentStateSection(area).trim(), '', 'no Current state prose is derived from specification bodies');
+  assert.ok(!area.includes('NEWEST_SUMMARY_MARKER'), 'specification Summary is never folded into the area');
+  assert.ok(!area.includes('NEWEST_DESCRIPTION_MARKER'), 'specification Description is never folded into the area');
+  assert.ok(!area.includes('OLDER_SUMMARY_MARKER') && !area.includes('OLDER_DESCRIPTION_MARKER'), 'older specification body markers stay absent');
   assert.ok(area.includes(older.title) && area.includes(newer.title), 'earlier specifications stay visible through Delivered features');
+
+  const check = runProject(root, 'check');
+  assert.equal(check.status, 1, 'check reports drift while the agent-state block stays empty');
+  assert.match(output(check), /current-state-missing:\s*sdw-run/, 'check reports current-state-missing for the unauthored area');
 });
 
 // ---------- Spec 00148 AC1-AC3: sdw-project init guided new-project skeleton ----------
@@ -1308,39 +1356,39 @@ status: draft
 specDate: 2026-12-15
 ---
 
-# Specification — First dashboard spec
+# First dashboard spec
 
-## Description
+Goal: Display the product stock dashboard traced to the PROJECT.PRD.md Goal section.
+Why: The approved PRD calls for stock visibility for the product team.
+User-visible change: Users see product stock in a dashboard.
+Scope: The first dashboard capability.
+Out of scope: Hosting and unrelated capabilities.
+Human-owned decisions: Storage stays a local file.
 
-Dashboard stock capability traced to the PROJECT.PRD.md Goal section.
+## Implementation Plan
 
-## Acceptance Criteria
+### Steps
+
+1. Display the product stock dashboard.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes.
+
+Exact files and symbols: skills/sdw-project/scripts/sdw_project.cjs.
+
+### Acceptance Criteria
 
 - AC1: The system shall display the product stock dashboard.
 
-## Out of Scope
+### Invariants & Edge Cases
 
-| Feature | Reason |
-|---|---|
-| Hosting | Not part of init |
+n/a because this is a first-spec draft fixture.
 
-## Assumptions & Open Questions
-
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| Storage | Local file | Simple | n |
-
-## Definition of Ready (DoR)
-
-| Readiness item | Requirement | Verification Method |
-|---|---|---|
-| Schema | Valid frontmatter | validate_spec.cjs authoring mode |
-
-## Validation & Observation Notes
-
-### Negative & Failing Test Scenarios
+### Negative scenarios
 
 - A draft that fails authoring validation is not presented as ready.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
 `;
 
 function runAuthoringValidator(specPath) {

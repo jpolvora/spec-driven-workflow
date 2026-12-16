@@ -114,7 +114,7 @@ test('run: delegates every item to one single-spec run and completes the queue',
     assert.equal(manifest.queue[1].deliveryCommit, 'commit-2');
 
     const output = logs.join('\n');
-    assert.match(output, /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Start\s*\|\s*End\s*\|\s*Elapsed/, 'unified closing table is printed');
+    assert.match(output, /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Step\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Start\s*\|\s*End\s*\|\s*Elapsed/, 'unified closing table is printed');
     assert.ok(output.includes('00001-alpha') && output.includes('00002-beta'), 'summary names both items');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -666,7 +666,7 @@ test('00146 AC1: status without an id auto-selects the newest paused batch and p
     // Newest-by-mtime auto-selection: the fresh batch id must be shown.
     assert.ok(out.includes(fresh.manifest.batchId), `expected newest batch id in output, got:\n${out}`);
     // Aligned table column vocabulary from the spec.
-    for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Start', 'End', 'Elapsed']) {
+    for (const col of ['#', 'Spec', 'Status', 'Step', 'Mode', 'PR', 'Start', 'End', 'Elapsed']) {
       assert.ok(out.includes(col), `expected column ${col} in output, got:\n${out}`);
     }
     // Paused header names the item position and the exact resume command.
@@ -777,7 +777,7 @@ test('00146 AC5: status while a batch/run is in flight writes neither the manife
 // call outside `status`), printSummary uses its own legacy format, and
 // transition renders have no best-effort guard by design.
 
-const NEW_QUEUE_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Start\s*\|\s*End\s*\|\s*Elapsed/;
+const NEW_QUEUE_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Step\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Start\s*\|\s*End\s*\|\s*Elapsed/;
 
 function rowFor(output, slug, fragment) {
   const line = output.split('\n').find(entry => entry.includes(slug) && (!fragment || entry.includes(fragment)));
@@ -1271,8 +1271,8 @@ test('00146 AC12: the human table derives aligned columns from existing item fie
     assert.deepEqual(pipePositions(row), expected, `columns must align:\n${lines[headerIdx]}\n${row}`);
   }
   const cells = row => row.split('|').map(cell => cell.trim());
-  assert.deepEqual(cells(rowLines[0]).slice(0, 8), ['1', '00001-alpha', 'completed', 'turbo:config-auto', '#12 OPEN', '-', '-', '2s']);
-  assert.deepEqual(cells(rowLines[1]).slice(0, 8), ['2', '00002-beta', 'pending', '-', '-', '-', '-', '-']);
+  assert.deepEqual(cells(rowLines[0]).slice(0, 9), ['1', '00001-alpha', 'completed', '-', 'turbo:config-auto', '#12 OPEN', '-', '-', '2s']);
+  assert.deepEqual(cells(rowLines[1]).slice(0, 9), ['2', '00002-beta', 'pending', '-', '-', '-', '-', '-', '-']);
 });
 
 test('00146 AC13: a slug past the bounded Spec width truncates with an ellipsis while --json keeps exact data (consumer: --json machine reader)', () => {
@@ -1312,15 +1312,15 @@ test('00146 AC14: missing PR text or durationMs renders exactly "-" in the PR an
   const output = queue.formatStatus(manifest);
   const cells = slug => rowFor(output, slug).split('|').map(cell => cell.trim());
   // Exact fallback pins: the cell is "-", not merely the absence of data.
-  assert.equal(cells('00001-alpha')[4], '-', 'missing PR text renders exactly "-"');
-  assert.equal(cells('00001-alpha')[7], '-', 'missing durationMs renders exactly "-" in Elapsed');
-  assert.equal(cells('00001-alpha')[3], '-', 'missing modeDecision renders exactly "-"');
-  assert.equal(cells('00002-beta')[4], '-', 'missing PR text renders exactly "-"');
-  assert.equal(cells('00002-beta')[7], '-', 'null durationMs renders exactly "-" in Elapsed');
-  assert.equal(cells('00003-gamma')[4], '#7', 'a PR number without state renders the bare number');
-  assert.equal(cells('00003-gamma')[5], '-', 'a legacy item without stamps renders "-" Start');
-  assert.equal(cells('00003-gamma')[6], '-', 'a legacy item without stamps renders "-" End');
-  assert.equal(cells('00003-gamma')[7], '1s', 'a recorded durationMs renders humanized in Elapsed');
+  assert.equal(cells('00001-alpha')[5], '-', 'missing PR text renders exactly "-"');
+  assert.equal(cells('00001-alpha')[8], '-', 'missing durationMs renders exactly "-" in Elapsed');
+  assert.equal(cells('00001-alpha')[4], '-', 'missing modeDecision renders exactly "-"');
+  assert.equal(cells('00002-beta')[5], '-', 'missing PR text renders exactly "-"');
+  assert.equal(cells('00002-beta')[8], '-', 'null durationMs renders exactly "-" in Elapsed');
+  assert.equal(cells('00003-gamma')[5], '#7', 'a PR number without state renders the bare number');
+  assert.equal(cells('00003-gamma')[6], '-', 'a legacy item without stamps renders "-" Start');
+  assert.equal(cells('00003-gamma')[7], '-', 'a legacy item without stamps renders "-" End');
+  assert.equal(cells('00003-gamma')[8], '1s', 'a recorded durationMs renders humanized in Elapsed');
 });
 
 test('00146 AC15: the header state sentence derives paused, in-progress, halted, completed, and completed-with-errors wording from status and the first non-completed item', () => {
@@ -1463,13 +1463,13 @@ test('00146 AC16: formatStatus renders the default table for an awaiting_merge i
   }
   // Missing modeDecision/durationMs pin the exact "-" fallback cell.
   const pendingRow = rowFor(queue.formatStatus(cases[0].manifest), '00002-beta').split('|').map(cell => cell.trim());
-  assert.equal(pendingRow[3], '-', 'missing modeDecision renders exactly "-"');
-  assert.equal(pendingRow[7], '-', 'missing durationMs renders exactly "-" in Elapsed');
+  assert.equal(pendingRow[4], '-', 'missing modeDecision renders exactly "-"');
+  assert.equal(pendingRow[8], '-', 'missing durationMs renders exactly "-" in Elapsed');
 });
 
 test('00146 AC17: sdw-batch SKILL.md documents the queue table, the no-batch exit-0 behavior, and --json as the machine path', () => {
   const doc = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-batch', 'SKILL.md'), 'utf8');
-  for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Start', 'End', 'Elapsed']) {
+  for (const col of ['#', 'Spec', 'Status', 'Step', 'Mode', 'PR', 'Start', 'End', 'Elapsed']) {
     assert.ok(doc.includes(col), `expected SKILL.md to name the queue table column ${col}`);
   }
   assert.ok(!doc.includes('| Duration'), 'expected SKILL.md to stop documenting the retired Duration column');
@@ -1483,7 +1483,7 @@ test('00146 AC17: sdw-batch SKILL.md documents the queue table, the no-batch exi
 
 test('00146 AC17: batch_protocol.md documents the queue table, the no-batch exit-0 behavior, and --json as the machine path', () => {
   const doc = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-batch', 'references', 'batch_protocol.md'), 'utf8');
-  for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Start', 'End', 'Elapsed']) {
+  for (const col of ['#', 'Spec', 'Status', 'Step', 'Mode', 'PR', 'Start', 'End', 'Elapsed']) {
     assert.ok(doc.includes(col), `expected batch_protocol.md to name the queue table column ${col}`);
   }
   assert.ok(!doc.includes('| Duration'), 'expected batch_protocol.md to stop documenting the retired Duration column');
@@ -1501,7 +1501,7 @@ test('00146 AC17: batch_protocol.md documents the queue table, the no-batch exit
 // (queue header, human-duration unit coverage, legacy fallback, stamping
 // purity, --json) are owned by other tasks and are deliberately not asserted.
 
-const TIMING_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Start\s*\|\s*End\s*\|\s*Elapsed/;
+const TIMING_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Step\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Start\s*\|\s*End\s*\|\s*Elapsed/;
 
 function minuteStamp(ms) {
   const d = new Date(ms);
