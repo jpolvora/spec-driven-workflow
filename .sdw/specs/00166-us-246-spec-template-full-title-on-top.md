@@ -7,7 +7,7 @@ sourceIssue: 246
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/246
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-15
 ---
 # Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent
