@@ -2137,3 +2137,172 @@ test('00163 AC6: a paused batch for hours keeps a growing item elapsed while sta
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// 00163 (issue #241) Task 5 (AC7): `sdw-batch status --json` prints the raw
+// manifest unchanged, including the new queue- and item-level timestamp fields.
+// The machine path prints JSON.stringify(manifest) directly, so it must surface
+// persisted stamps verbatim and never leak the human timing table. AC1-AC6 are
+// owned by other tasks and are deliberately not claimed here.
+
+function jsonStatus(root, batchId) {
+  const argv = ['status', '--root', root];
+  if (batchId) argv.push('--batch-id', batchId);
+  argv.push('--json');
+  return captureStatus(argv);
+}
+
+test('00163 AC7: status --json prints the raw manifest byte-for-byte including queue and item timestamp fields', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac7-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha'), writeSpec(root, '00002-beta.md', '00002-beta')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac7-json' }, config });
+    const queueStarted = '2026-12-15T08:46:37.187Z';
+    const queueEnded = '2026-12-15T16:44:12.500Z';
+    Object.assign(manifest, { status: 'completed_with_errors', startedAt: queueStarted, endedAt: queueEnded });
+    Object.assign(manifest.queue[0], {
+      status: 'completed', startedAt: '2026-12-15T08:46:40.000Z', endedAt: '2026-12-15T08:58:20.000Z'
+    });
+    Object.assign(manifest.queue[1], {
+      status: 'failed', startedAt: '2026-12-15T09:00:00.000Z', endedAt: '2026-12-15T10:05:00.000Z', error: 'boom'
+    });
+    queue.saveManifest(config, manifest);
+
+    const raw = fs.readFileSync(queue.manifestFilePath(config, manifest.batchId), 'utf8');
+    const { code, out, err } = jsonStatus(root, manifest.batchId);
+    assert.equal(code, 0, `expected status --json to exit 0, got ${code}: ${out}\n${err}`);
+    assert.equal(`${out.trim()}\n`, raw, 'stdout must be byte-identical to the raw manifest file');
+    assert.deepEqual(JSON.parse(out), JSON.parse(raw));
+
+    const printed = JSON.parse(out);
+    assert.equal(printed.startedAt, queueStarted, 'the new queue startedAt field prints unchanged');
+    assert.equal(printed.endedAt, queueEnded, 'the new queue endedAt field prints unchanged');
+    assert.equal(printed.queue[0].startedAt, '2026-12-15T08:46:40.000Z', 'the first item startedAt prints unchanged');
+    assert.equal(printed.queue[0].endedAt, '2026-12-15T08:58:20.000Z', 'the first item endedAt prints unchanged');
+    assert.equal(printed.queue[1].startedAt, '2026-12-15T09:00:00.000Z', 'the failed item startedAt prints unchanged');
+    assert.equal(printed.queue[1].endedAt, '2026-12-15T10:05:00.000Z', 'the failed item endedAt prints unchanged');
+
+    // Machine path: no human timing table or header leaks into stdout/stderr.
+    for (const text of [out, err]) {
+      assert.ok(!/^Status:/m.test(text), `no human Status header in --json output: ${text}`);
+      assert.ok(!/^Started:/m.test(text), `no human Started timing line in --json output: ${text}`);
+      assert.ok(!text.includes('-+-'), 'no ASCII table rule in --json output');
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC7 adversarial: repeated --json status calls stay byte-identical and write nothing', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac7-readonly-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac7-readonly' }, config });
+    Object.assign(manifest, { status: 'paused' });
+    Object.assign(manifest.queue[0], {
+      status: 'awaiting_implementation', startedAt: '2026-12-15T08:46:40.000Z', endedAt: null
+    });
+    queue.saveManifest(config, manifest);
+    const file = queue.manifestFilePath(config, manifest.batchId);
+    const before = fs.readFileSync(file, 'utf8');
+    const beforeMtime = fs.statSync(file).mtimeMs;
+
+    const first = jsonStatus(root, manifest.batchId);
+    const second = jsonStatus(root, manifest.batchId);
+    const third = jsonStatus(root, manifest.batchId);
+    assert.equal(first.code, 0);
+    assert.equal(second.code, 0);
+    assert.equal(third.code, 0);
+    assert.equal(second.out, first.out, 'a repeated read emits identical JSON');
+    assert.equal(third.out, first.out, 'a third read emits identical JSON');
+    assert.equal(JSON.parse(first.out).queue[0].startedAt, '2026-12-15T08:46:40.000Z');
+    assert.equal(fs.readFileSync(file, 'utf8'), before, 'the raw manifest is unchanged on disk');
+    assert.equal(fs.statSync(file).mtimeMs, beforeMtime, 'status --json does not write or touch the manifest');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC7 adversarial: a legacy manifest without timing fields prints raw unchanged with no fabricated stamps', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac7-legacy-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac7-legacy' }, config });
+    delete manifest.startedAt;
+    delete manifest.endedAt;
+    for (const item of manifest.queue) {
+      delete item.startedAt;
+      delete item.endedAt;
+      item.durationMs = 2 * 60_000 + 3_000;
+    }
+    manifest.status = 'in_progress';
+    manifest.queue[0].status = 'awaiting_implementation';
+    queue.saveManifest(config, manifest);
+    const raw = fs.readFileSync(queue.manifestFilePath(config, manifest.batchId), 'utf8');
+
+    const { code, out } = jsonStatus(root, manifest.batchId);
+    assert.equal(code, 0);
+    assert.equal(`${out.trim()}\n`, raw, 'the legacy raw manifest prints byte-identically');
+    const printed = JSON.parse(out);
+    assert.equal(printed.startedAt, undefined, 'no fabricated queue startedAt');
+    assert.equal(printed.endedAt, undefined, 'no fabricated queue endedAt');
+    assert.equal(printed.queue[0].startedAt, undefined, 'no fabricated item startedAt');
+    assert.equal(printed.queue[0].endedAt, undefined, 'no fabricated item endedAt');
+    assert.equal(printed.queue[0].durationMs, 2 * 60_000 + 3_000, 'the recorded durationMs is preserved unchanged');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC7 adversarial: a failure recorded after completion keeps its exact timestamps and error in the raw --json output', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac7-late-failure-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac7-late' }, config });
+    Object.assign(manifest, { status: 'halted' });
+    Object.assign(manifest.queue[0], {
+      status: 'failed',
+      startedAt: '2026-12-15T08:46:00.000Z',
+      endedAt: '2026-12-15T08:58:20.000Z',
+      error: 'failure recorded after completion'
+    });
+    queue.saveManifest(config, manifest);
+    const raw = fs.readFileSync(queue.manifestFilePath(config, manifest.batchId), 'utf8');
+
+    const { code, out } = jsonStatus(root, manifest.batchId);
+    assert.equal(code, 0);
+    assert.equal(`${out.trim()}\n`, raw, 'the raw manifest with the late failure prints byte-identically');
+    const printed = JSON.parse(out);
+    assert.equal(printed.queue[0].startedAt, '2026-12-15T08:46:00.000Z');
+    assert.equal(printed.queue[0].endedAt, '2026-12-15T08:58:20.000Z');
+    assert.equal(printed.queue[0].error, 'failure recorded after completion', 'the late failure text is preserved verbatim');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC7 consumer: a stamp written by executeQueue delegation surfaces verbatim through status --json (producer: batch_queue.cjs)', () => {
+  const { root, specs } = setup();
+  try {
+    const invoke = ({ runId }) => { writeState(root, runId, 'paused'); return 4; };
+    assert.equal(queue.runBatch(specs, { root, noSync: true, _invoke: invoke }), 4);
+    const config = queue.loadConfig(root);
+    const manifest = queue.loadManifest(config);
+    const stamped = manifest.queue[0].startedAt;
+    assert.ok(stamped && Number.isFinite(Date.parse(stamped)), 'the producer stamped the item start on delegation');
+
+    const { code, out } = jsonStatus(root, manifest.batchId);
+    assert.equal(code, 0);
+    assert.equal(
+      `${out.trim()}\n`,
+      fs.readFileSync(queue.manifestFilePath(config, manifest.batchId), 'utf8'),
+      'the printed document equals the on-disk manifest'
+    );
+    assert.equal(JSON.parse(out).queue[0].startedAt, stamped, 'the producer stamp reaches the --json consumer unchanged');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
