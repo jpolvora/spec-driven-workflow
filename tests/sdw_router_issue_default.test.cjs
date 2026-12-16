@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 
 const sdwRouter = require('../skills/sdw-router/scripts/sdw_router.cjs');
 const { validate } = require('../skills/sdw-spec/scripts/validate_spec.cjs');
@@ -100,6 +100,11 @@ function setupWorkspace({ active = true } = {}) {
   }, null, 2), 'utf8');
   fs.writeFileSync(path.join(specsDir, 'index.specs.md'), '# Spec Index\n\n| ID | Title |\n|---|---|\n', 'utf8');
   fs.writeFileSync(path.join(tmpDir, 'README.md'), '# Test project\n', 'utf8');
+  // The documented CLI entry point scans skills from the workspace root, so
+  // the fixture workspace carries a minimal canonical sdw-spec descriptor.
+  const workspaceSkillDir = path.join(tmpDir, 'skills', 'sdw-spec');
+  fs.mkdirSync(workspaceSkillDir, { recursive: true });
+  fs.writeFileSync(path.join(workspaceSkillDir, 'SKILL.md'), '---\nname: sdw-spec\n---\n# sdw-spec\n', 'utf8');
   // Runtime state (including the scm-created dedupe record) is gitignored like
   // the canonical repo, so AC5 git status stays byte-identical.
   fs.writeFileSync(path.join(tmpDir, '.gitignore'), '.sdw/state/*\n!.sdw/state/.gitkeep\n', 'utf8');
@@ -1815,6 +1820,52 @@ test('00172 #261 INFO: published titles strip leading separator residue via fake
       for (const title of titles) {
         assert.ok(!/^[\s,;:.\-]/.test(title), `title has no leading separator: ${title}`);
       }
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// Remediation (PR #262 CI review): the documented CLI invocation
+// `route "<prompt>" [--json]` must pin the workspace resolved from cwd when
+// --root is omitted, so active-run detection and SCM config load from the real
+// workspace and authoring creates the remote issue instead of returning a
+// plain local route. Direct unpinned library calls stay pure classifiers.
+test('00172 remediation: documented CLI route pins workspace from cwd and creates the remote issue without --root', () => {
+  const ws = setupWorkspace({ active: true });
+  const cliScript = path.resolve(__dirname, '../skills/sdw-router/scripts/sdw_router.cjs');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const cliProc = spawnSync(process.execPath, [cliScript, 'route', PROMPT, '--json'], {
+        cwd: ws.tmpDir,
+        encoding: 'utf8'
+      });
+      assert.strictEqual(
+        cliProc.status,
+        0,
+        `documented CLI route must exit 0: status=${cliProc.status} stderr=${cliProc.stderr}`
+      );
+      assert.ok(
+        cliProc.stdout.includes(FAKE_ISSUE_URL),
+        `documented CLI route must report the created issue URL: ${cliProc.stdout}`
+      );
+      const cliResult = JSON.parse(cliProc.stdout);
+      assert.ok(
+        isRemoteIssueRoute(cliResult),
+        `documented CLI route must report a remote SCM issue route: ${cliProc.stdout}`
+      );
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.match(invocations, /issue create/, 'the remote issue must be created through the provider CLI');
+
+      // Library call without root/skills stays a pure classifier even on an
+      // active workspace: no remote route and no additional provider create.
+      const libResult = sdwRouter.routePrompt(PROMPT);
+      assert.strictEqual(libResult.matched, true, 'unpinned library call must still match');
+      assert.strictEqual(libResult.targetSkill, 'sdw-spec', 'unpinned library call stays on local sdw-spec');
+      assert.ok(!isRemoteIssueRoute(libResult), 'unpinned library call must not route remotely');
+      assert.strictEqual(libResult.reason, 'intent_match', 'unpinned library call keeps its plain classifier reason');
+      const afterInvocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.strictEqual(afterInvocations, invocations, 'unpinned library call must not invoke the provider CLI');
     });
   } finally {
     cleanupWorkspace(ws);

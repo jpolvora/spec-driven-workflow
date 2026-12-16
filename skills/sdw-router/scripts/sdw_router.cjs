@@ -1914,7 +1914,11 @@ Options:
       process.exit(1);
     }
 
-    const result = routePrompt(promptText, { root: customRoot });
+    // The CLI is a workspace-aware entry point: pin the resolved workspace so
+    // active run/batch detection and SCM config load from the real project
+    // when --root is omitted. Library callers that pass no root/skills remain
+    // pure classifiers (see applyActiveScmAuthoringDefault).
+    const result = routePrompt(promptText, { root: customRoot || findProjectRoot() });
     if (jsonMode) {
       console.log(JSON.stringify(result, null, 2));
     } else {

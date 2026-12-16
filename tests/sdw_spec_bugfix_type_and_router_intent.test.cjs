@@ -28,6 +28,22 @@ function setupWorkspace() {
   return { tmpDir, specsDir, stateDir };
 }
 
+// The documented router CLI pins the workspace resolved from cwd (00172 AC5).
+// Classification assertions therefore need a workspace that owns a canonical
+// sdw-spec skill but no run/batch state, so a developer workspace with an
+// active run never creates a real remote issue as a side effect of classifying.
+function makePureRouterWorkspace() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-router-pure-'));
+  const skillDir = path.join(tmpDir, 'skills', 'sdw-spec');
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(skillDir, 'SKILL.md'),
+    '---\nname: sdw-spec\ndescription: pure fixture\n---\n# sdw-spec\n',
+    'utf8'
+  );
+  return tmpDir;
+}
+
 function parseFrontmatterBlock(content) {
   const match = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
   if (!match) return {};
@@ -145,10 +161,15 @@ test('AC5: sdw-router classifies prompt to fix a bug as sdw-spec with type bugfi
       `Route should include options.type = 'bugfix' for prompt: "${prompt}". Got: ${JSON.stringify(route.options)}`);
   }
 
-  // CLI execution verification
+  // CLI execution verification. The CLI pins the workspace resolved from cwd
+  // (00172 AC5), so this classification assertion runs from an empty directory:
+  // a developer workspace with an active run would otherwise create a real
+  // remote issue as a side effect of classifying a prompt.
+  const pureCwd = makePureRouterWorkspace();
   const cliRes = spawnSync(process.execPath, [
     CLI_ROUTER, 'route', 'create a spec to fix the memory leak', '--json'
-  ], { encoding: 'utf8' });
+  ], { encoding: 'utf8', cwd: pureCwd });
+  fs.rmSync(pureCwd, { recursive: true, force: true });
   assert.equal(cliRes.status, 0);
   const parsed = JSON.parse(cliRes.stdout);
   assert.equal(parsed.targetSkill, 'sdw-spec');
@@ -170,10 +191,14 @@ test('AC6: sdw-router routes standard specification authoring prompts with defau
     assert.equal(resolvedType, 'feature', `Default type should be feature for prompt: "${prompt}"`);
   }
 
-  // CLI execution verification for default feature type
+  // CLI execution verification for default feature type. Same workspace
+  // isolation as AC5: the documented CLI pins cwd, so keep it outside any
+  // real project to assert pure classification.
+  const pureCwd = makePureRouterWorkspace();
   const cliRes = spawnSync(process.execPath, [
     CLI_ROUTER, 'route', 'create a spec for user notifications', '--json'
-  ], { encoding: 'utf8' });
+  ], { encoding: 'utf8', cwd: pureCwd });
+  fs.rmSync(pureCwd, { recursive: true, force: true });
   assert.equal(cliRes.status, 0);
   const parsed = JSON.parse(cliRes.stdout);
   assert.equal(parsed.targetSkill, 'sdw-spec');
