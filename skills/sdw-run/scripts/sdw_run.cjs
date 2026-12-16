@@ -709,9 +709,9 @@ function formatVerificationSummary(summary) {
 }
 
 // Spec 00170: turbo guardrail limits come from the one shared resolver in
-// sdw-config; no second default literal lives here. Accepts a config object
-// (flat turboGuardrailMaxAcs / turboGuardrailMaxTargetFiles keys), a resolved
-// limits object ({ acLimit, targetFileLimit }), or nothing (defaults).
+// sdw-config; no second default literal lives here. Resolves a config object
+// (flat turboGuardrailMaxAcs / turboGuardrailMaxTargetFiles keys) or nothing
+// (defaults) to the resolved limits object ({ acLimit, targetFileLimit }).
 function turboGuardrailLimitsOf(config, targetRoot, options) {
   let helper = null;
   try {
@@ -725,8 +725,7 @@ function turboGuardrailLimitsOf(config, targetRoot, options) {
   throw new Error('sdw-config resolveTurboGuardrailLimits is unavailable; cannot resolve turbo guardrail limits');
 }
 
-function turboGuardrailVerdict(acCount, targetFileCount, limitsOrConfig) {
-  const limits = turboGuardrailLimitsOf(limitsOrConfig);
+function turboGuardrailVerdict(acCount, targetFileCount, limits) {
   const pass = acCount <= limits.acLimit && targetFileCount <= limits.targetFileLimit;
   return { pass, acCount, targetFileCount, acLimit: limits.acLimit, targetFileLimit: limits.targetFileLimit };
 }
@@ -2027,7 +2026,8 @@ function cmdRun(options) {
   if (turboMode && startStep <= 3 && state.steps[3].status !== 'completed' && state.steps[3].status !== 'skipped') {
     const turboAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
     const turboTargetFiles = dagPlanner.resolveDeclaredTargetFiles(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot });
-    const verdict = turboGuardrailVerdict(turboAcs.length, turboTargetFiles.length, turboGuardrailLimitsOf(config, targetRoot, options));
+    const turboLimits = turboGuardrailLimitsOf(config, targetRoot, options);
+    const verdict = turboGuardrailVerdict(turboAcs.length, turboTargetFiles.length, turboLimits);
     if (!verdict.pass && !turboForced && turboAuto) {
       state.mode = 'full';
       state.turboFallback = { acCount: turboAcs.length, targetFileCount: turboTargetFiles.length, basis: 'auto-fallback', at: new Date().toISOString() };

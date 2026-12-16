@@ -2463,6 +2463,24 @@ test('00170 AC2: resolveTurboGuardrailLimits honors configured limits', () => {
   );
 });
 
+test('CR-002: resolveTurboGuardrailLimits reads only the canonical flat keys and ignores alias shapes', () => {
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({ acLimit: 1, targetFileLimit: 1 }),
+    { acLimit: 15, targetFileLimit: 6 },
+    'bare acLimit/targetFileLimit keys are not inputs'
+  );
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({ turboGuardrailLimits: { acLimit: 1, targetFileLimit: 1 } }),
+    { acLimit: 15, targetFileLimit: 6 },
+    'nested acLimit/targetFileLimit keys are not inputs'
+  );
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({ turboGuardrailLimits: { turboGuardrailMaxAcs: 1, turboGuardrailMaxTargetFiles: 1 } }),
+    { acLimit: 15, targetFileLimit: 6 },
+    'nested canonical keys are not inputs'
+  );
+});
+
 test('00170 AC4: validateConfigSchema rejects invalid guardrail limits naming the offending key', () => {
   for (const key of ['turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
     for (const value of [-1, 1.5, '15']) {

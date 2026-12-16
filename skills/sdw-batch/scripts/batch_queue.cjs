@@ -92,8 +92,7 @@ function loadConfig(targetRoot) {
     turboBatch: turboBatchPresent ? raw.turboBatch : 'off',
     turboBatchPresent,
     turboGuardrailMaxAcs: turboGuardrailLimits.acLimit,
-    turboGuardrailMaxTargetFiles: turboGuardrailLimits.targetFileLimit,
-    turboGuardrailLimits
+    turboGuardrailMaxTargetFiles: turboGuardrailLimits.targetFileLimit
   };
 }
 

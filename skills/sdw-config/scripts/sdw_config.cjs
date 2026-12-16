@@ -1318,30 +1318,19 @@ function constitutionPathEscapes(value) {
 // closed instead of silently widening or narrowing the guardrail.
 function resolveTurboGuardrailLimits(config) {
   const source = config && typeof config === 'object' && !Array.isArray(config) ? config : {};
-  const nested = source.turboGuardrailLimits && typeof source.turboGuardrailLimits === 'object' && !Array.isArray(source.turboGuardrailLimits)
-    ? source.turboGuardrailLimits
-    : {};
-  const pick = (key, nestedKey) => {
-    let value;
-    if (Object.prototype.hasOwnProperty.call(source, key) && source[key] !== null && source[key] !== undefined) {
-      value = source[key];
-    } else if (Object.prototype.hasOwnProperty.call(nested, nestedKey) && nested[nestedKey] !== null && nested[nestedKey] !== undefined) {
-      value = nested[nestedKey];
-    } else if (Object.prototype.hasOwnProperty.call(nested, key) && nested[key] !== null && nested[key] !== undefined) {
-      value = nested[key];
-    } else if (Object.prototype.hasOwnProperty.call(source, nestedKey) && source[nestedKey] !== null && source[nestedKey] !== undefined) {
-      value = source[nestedKey];
-    } else {
+  const pick = (key) => {
+    if (!Object.prototype.hasOwnProperty.call(source, key) || source[key] === null || source[key] === undefined) {
       return DEFAULT_CONFIG[key];
     }
+    const value = source[key];
     if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
       throw new Error(`invalid ${key} ${JSON.stringify(value)} in .sdw/config.json: expected a non-negative integer`);
     }
     return value;
   };
   return {
-    acLimit: pick('turboGuardrailMaxAcs', 'acLimit'),
-    targetFileLimit: pick('turboGuardrailMaxTargetFiles', 'targetFileLimit')
+    acLimit: pick('turboGuardrailMaxAcs'),
+    targetFileLimit: pick('turboGuardrailMaxTargetFiles')
   };
 }
 

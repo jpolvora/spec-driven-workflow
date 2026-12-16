@@ -72,9 +72,10 @@ test('AC9/flags: parseArgs records --turbo, --turbo-forced, and --turbo-auto; le
   assert.equal(sdwRun.parseArgs(['resume']).turbo, false);
   assert.equal(sdwRun.runModeOf({}), 'full', 'legacy state without a mode reads as full');
   assert.equal(sdwRun.runModeOf({ mode: 'turbo' }), 'turbo');
-  assert.deepEqual(sdwRun.turboGuardrailVerdict(15, 6), { pass: true, acCount: 15, targetFileCount: 6, acLimit: 15, targetFileLimit: 6 });
-  assert.equal(sdwRun.turboGuardrailVerdict(16, 6).pass, false);
-  assert.equal(sdwRun.turboGuardrailVerdict(15, 7).pass, false);
+  const defaultLimits = { acLimit: 15, targetFileLimit: 6 };
+  assert.deepEqual(sdwRun.turboGuardrailVerdict(15, 6, defaultLimits), { pass: true, acCount: 15, targetFileCount: 6, acLimit: 15, targetFileLimit: 6 });
+  assert.equal(sdwRun.turboGuardrailVerdict(16, 6, defaultLimits).pass, false);
+  assert.equal(sdwRun.turboGuardrailVerdict(15, 7, defaultLimits).pass, false);
 });
 
 test('AC2/AC4: a turbo run records Steps 3/5/7 skipped with one synthetic task and Step 2-lite resolutions', () => {
@@ -496,7 +497,7 @@ test('00170 zero limit: verdict at 0 AC limit rejects a positive-AC spec and unf
   const root = setupRepo(specWithAcs('turbo-demo', acsOf(1)));
   try {
     writeGuardrailConfig(root, { turboGuardrailMaxAcs: 0, turboGuardrailMaxTargetFiles: 6 });
-    const verdict = sdwRun.turboGuardrailVerdict(1, 0, { turboGuardrailMaxAcs: 0, turboGuardrailMaxTargetFiles: 6 });
+    const verdict = sdwRun.turboGuardrailVerdict(1, 0, { acLimit: 0, targetFileLimit: 6 });
     assert.equal(verdict.acLimit, 0, 'resolver keeps the configured 0 AC limit without clamping to 1');
     assert.equal(verdict.pass, false, '1 AC does not fit a 0 AC limit');
     const { result, logs } = captureLogs(() => sdwRun.cmdRun({

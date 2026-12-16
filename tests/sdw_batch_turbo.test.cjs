@@ -320,6 +320,27 @@ test('00170 AC3: forced batch paths bypass the configured guardrail and stay for
   }
 });
 
+test('CR-002: batch loadConfig exposes canonical flat limits only, not a nested turboGuardrailLimits alias', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const config = queue.loadConfig(root);
+    assert.equal(config.turboGuardrailMaxAcs, 20);
+    assert.equal(config.turboGuardrailMaxTargetFiles, 4);
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(config, 'turboGuardrailLimits'),
+      false,
+      'loadConfig does not re-export a nested resolved-limits alias'
+    );
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailLimits: { acLimit: 1, targetFileLimit: 1 } });
+    const nestedOnly = queue.loadConfig(root);
+    assert.equal(nestedOnly.turboGuardrailMaxAcs, 15, 'nested alias is ignored; default 15 applies');
+    assert.equal(nestedOnly.turboGuardrailMaxTargetFiles, 6, 'nested alias is ignored; default 6 applies');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('00170 AC4: an invalid guardrail limit fails batch start naming the key and delegates nothing', () => {
   const cases = [
     ['turboGuardrailMaxAcs', -1],
