@@ -294,7 +294,7 @@
             <span class="step-number" aria-hidden="true">8</span>
             <div class="step-body">
               <h3>PR Preparation, Delivery &amp; Review Convergence</h3>
-              <p><code>sdw-ship-pr</code> runs pre-PR gates, opens the pull request on the configured integration lane (GitHub or Azure DevOps through one provider contract), and converges review threads before the spec index is marked completed.</p>
+              <p><code>sdw-ship-pr</code> runs pre-PR gates, opens the pull request on the configured integration lane (GitHub or Azure DevOps through one provider contract), and converges review threads before the spec index is marked completed. Generated PR bodies include a spec-derived delivery summary (goal, user-visible changes, acceptance-criteria count, tracker id, and split provenance) before the commit list.</p>
               <span class="step-artifact">Gate outcome: pre-PR gates pass and review threads converge; unresolved threads report review_pending instead of merging</span>
             </div>
           </li>

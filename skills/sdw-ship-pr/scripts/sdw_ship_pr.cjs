@@ -102,6 +102,139 @@ function getSpecTitle(projectRoot, specSlug) {
   return null;
 }
 
+// Spec 00175: read the delivery summary source text from a specification's
+// Part 1 prose and Part 2 acceptance criteria, plus split provenance when the
+// child names its parent. Returns null when no readable specification exists.
+function extractSpecSection(content, headingRegex) {
+  const lines = String(content || '').split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const heading = lines[i].match(/^(#{1,6})\s+(.+?)\s*$/);
+    if (!heading || !headingRegex.test(heading[2].trim())) continue;
+    const level = heading[1].length;
+    const body = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      const next = lines[j].match(/^(#{1,6})\s+/);
+      if (next && next[1].length <= level) break;
+      body.push(lines[j]);
+    }
+    return body.join('\n').trim();
+  }
+  return null;
+}
+
+function firstTwoSentences(text) {
+  const normalized = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!normalized) return null;
+  const sentences = normalized.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [normalized];
+  return sentences.slice(0, 2).map((s) => s.trim()).join(' ').trim() || null;
+}
+
+function readSpecDeliverySummary(projectRoot, specSlug) {
+  try {
+    if (!projectRoot || !specSlug) return null;
+    const dir = path.join(projectRoot, '.sdw', 'specs');
+    if (!fs.existsSync(dir)) return null;
+    const normSlug = String(specSlug).replace(/^\d+-/, '');
+    const files = fs.readdirSync(dir)
+      .filter((f) => f === `${specSlug}.md` || f.replace(/^\d+-/, '').replace(/\.md$/, '') === normSlug)
+      .sort();
+    for (const f of files) {
+      const content = fs.readFileSync(path.join(dir, f), 'utf8');
+      const goalSection = extractSpecSection(content, /^goal$/i);
+      const bulletsSection = extractSpecSection(content, /^user-visible changes?$/i);
+      const acSection = extractSpecSection(content, /^acceptance criteria$/i);
+      const acIds = acSection
+        ? [...new Set(acSection.split(/\r?\n/)
+          .map((line) => line.match(/^\s*[-*]\s+\*{0,2}AC\s*(\d+)\b/i))
+          .filter(Boolean)
+          .map((match) => Number(match[1])))]
+          .sort((a, b) => a - b)
+        : [];
+      const parentMatch = content.match(/parent(?:\s+specification)?\s+[`\[]?([0-9][a-z0-9-]*)[`\]]?(?:[^.\n]{0,120}?)\bAC\s*(\d+)\s*[-–—]\s*AC?\s*(\d+)/i);
+      return {
+        goal: goalSection ? firstTwoSentences(goalSection) : null,
+        bullets: bulletsSection
+          ? bulletsSection.split(/\r?\n/)
+            .map((line) => line.match(/^\s*[-*]\s+(.+?)\s*$/))
+            .filter(Boolean)
+            .map((match) => match[1].trim())
+            .slice(0, 5)
+          : [],
+        acceptanceCount: acIds.length,
+        acceptanceIds: acIds,
+        parent: parentMatch
+          ? { specification: parentMatch[1], range: `AC${parentMatch[2]}-AC${parentMatch[3]}` }
+          : null
+      };
+    }
+  } catch (e) {}
+  return null;
+}
+
+function formatAcceptanceCriteria(count, ids) {
+  if (!count || !ids || ids.length === 0) return null;
+  const contiguous = ids.length > 1 && ids.every((id, i) => i === 0 || id === ids[i - 1] + 1);
+  const compact = contiguous
+    ? `AC${ids[0]}-AC${ids[ids.length - 1]}`
+    : ids.map((id) => `AC${id}`).join(', ');
+  return `${count} (${compact})`;
+}
+
+// Spec 00175 AC5: keep the rendered delivery summary within 12 lines and
+// 800 characters so large specifications stay readable.
+const DELIVERY_SUMMARY_MAX_LINES = 12;
+const DELIVERY_SUMMARY_MAX_CHARS = 800;
+
+function truncateDeliveryLine(line, maxChars) {
+  if (line.length <= maxChars) return line;
+  if (maxChars <= 1) return line.slice(0, Math.max(0, maxChars));
+  let slice = line.slice(0, maxChars - 1).trimEnd();
+  const boundary = slice.lastIndexOf(' ');
+  if (boundary > Math.floor(maxChars / 2)) slice = slice.slice(0, boundary).trimEnd();
+  return `${slice}…`;
+}
+
+function boundDeliverySummaryLines(lines) {
+  const bounded = lines.slice(0, DELIVERY_SUMMARY_MAX_LINES);
+  while (bounded.length > 0 && bounded[bounded.length - 1] === '') bounded.pop();
+  const rendered = () => bounded.join('\n');
+  while (rendered().length > DELIVERY_SUMMARY_MAX_CHARS && bounded.length > 1) {
+    let longest = 0;
+    for (let i = 1; i < bounded.length; i++) {
+      if (bounded[i].length > bounded[longest].length) longest = i;
+    }
+    const overflow = rendered().length - DELIVERY_SUMMARY_MAX_CHARS;
+    const target = bounded[longest].length - overflow;
+    if (target <= 1) {
+      bounded.pop();
+      while (bounded.length > 0 && bounded[bounded.length - 1] === '') bounded.pop();
+      continue;
+    }
+    bounded[longest] = truncateDeliveryLine(bounded[longest], target);
+  }
+  if (bounded.length > 0 && rendered().length > DELIVERY_SUMMARY_MAX_CHARS) {
+    bounded[0] = truncateDeliveryLine(bounded[0], DELIVERY_SUMMARY_MAX_CHARS);
+  }
+  return bounded;
+}
+
+function buildDeliverySummaryLines(summary, issueLink) {
+  if (!summary) return [];
+  const blocks = [];
+  if (summary.goal) blocks.push([summary.goal]);
+  if (summary.bullets && summary.bullets.length > 0) {
+    blocks.push(summary.bullets.map((bullet) => `- ${bullet}`));
+  }
+  const meta = [];
+  const acceptance = formatAcceptanceCriteria(summary.acceptanceCount, summary.acceptanceIds);
+  if (acceptance) meta.push(`- Acceptance criteria: ${acceptance}`);
+  if (summary.parent) meta.push(`- Parent: ${summary.parent.specification} (delivered parent ${summary.parent.range})`);
+  const trackerId = issueLink && issueLink.present ? (issueLink.sourceIssue || issueLink.id) : null;
+  if (trackerId) meta.push(`- Tracker item: ${trackerId}`);
+  if (meta.length > 0) blocks.push(meta);
+  return boundDeliverySummaryLines(blocks.flatMap((block, index) => (index === 0 ? block : ['', ...block])));
+}
+
 // Spec 00051: the provider-specific closing keyword is the only SCM syntax the
 // body needs; where it appears is provider-agnostic. Spec 00080: the GitHub form
 // is qualified with the persisted `sourceRepo` when present so cross-repository
@@ -324,7 +457,7 @@ function readRunTurboFlag(projectRoot, runId, specSlug, config) {
   }
 }
 
-function buildPrBody({ explicit, specSlug, specTitle, head, base, commits, files, config, issueLink, turbo }) {
+function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, commits, files, config, issueLink, turbo }) {
   const closingKeyword = issueLink && issueLink.present ? issueLink.keyword : null;
   // Spec 00080 AC7: an explicit body keeps its content and gains the resolved
   // closing reference, appended once.
@@ -349,6 +482,13 @@ function buildPrBody({ explicit, specSlug, specTitle, head, base, commits, files
     lines.push(TURBO_DISCLOSURE);
   }
   if (closingKeyword) lines.push('', closingKeyword);
+  const deliveryLines = buildDeliverySummaryLines(readSpecDeliverySummary(projectRoot, specSlug), issueLink);
+  if (deliveryLines.length > 0) {
+    lines.push('');
+    lines.push('## Delivery summary');
+    lines.push('');
+    lines.push(...deliveryLines);
+  }
   lines.push('');
   if (commits.length > 0) {
     lines.push('## Commits');
@@ -1344,7 +1484,7 @@ async function runShipPr(options = {}, customExecutor = null) {
   const branchFiles = listBranchFiles(executor, base, head);
   const title = buildPrTitle({ explicit: options.title, specSlug, specTitle, head, base, commits: branchCommits });
   const body = buildPrBody({
-    explicit: options.body, specSlug, specTitle, head, base,
+    explicit: options.body, projectRoot, specSlug, specTitle, head, base,
     commits: branchCommits, files: branchFiles, config, issueLink,
     turbo: readRunTurboFlag(projectRoot, options.runId, specSlug, config)
   });
@@ -3337,6 +3477,7 @@ module.exports = {
   listBranchCommits,
   listBranchFiles,
   getSpecTitle,
+  readSpecDeliverySummary,
   resolveIssueLink,
   stripClosingKeywordLines,
   appendClosingKeyword,

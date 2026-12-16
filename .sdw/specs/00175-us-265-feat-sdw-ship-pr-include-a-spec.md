@@ -7,7 +7,7 @@ sourceIssue: 265
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/265
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-16
 ---
 # Specification — Spec delivery summary in generated PR bodies
