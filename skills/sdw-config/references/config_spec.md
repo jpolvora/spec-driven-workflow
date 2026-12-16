@@ -224,6 +224,31 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "default": "none",
       "description": "Configured SCM provider for issues, work items, and pull requests. Allowed: none, ado, github."
     },
+    "dag": {
+      "type": "object",
+      "description": "DAG decomposition thresholds for sdw-run Step 3 (spec 00162): maximum execution units for a complex specification and the maximum acceptance criteria and production files chunked into each unit. Absent keys resolve to the defaults (5 / 5 / 3).",
+      "properties": {
+        "maxUnits": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5,
+          "description": "Maximum number of execution units a complex specification may decompose into before sdw-run refuses with split-required (default 5, the historical cap)."
+        },
+        "maxAcsPerUnit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5,
+          "description": "Maximum acceptance criteria chunked into one complex execution unit (default 5)."
+        },
+        "maxFilesPerUnit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Maximum production files chunked into one complex execution unit (default 3)."
+        }
+      },
+      "additionalProperties": false
+    },
     "requiredBuild": {
       "type": "boolean",
       "description": "Enforce successful build verification in Step 8 before creating delivery commit or PR.",
@@ -351,6 +376,9 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `verification.testScope` | `string` | `"affected"` | Scope of during-run test gates: `"affected"` runs only tests selected for the changed delta, `"full"` runs the whole suite. Absent `verification.testScope` resolves to `"affected"` and the resolution is announced at the gate, in `--dry-run` output, and in the run banner; explicit `"full"` reproduces full-suite behavior at every during-run gate. `sdw-run --full-tests` forces full at Step 4 for one run and locks into `state.verification` (a mismatched flag on resume refuses). The Step 8 ship gate always runs the full suite regardless of this setting |
 | `verification.affectedTestCommand` | `string \| null` | `null` | Command for affected-scope during-run test gates; `{files}` is replaced with the quotePath-quoted selected test files. Required when `runAllTests` is true, testing features are on, and `testScope` resolves to `"affected"` |
 | `verification.timeoutMs` | `integer` | `600000` | Execution timeout for both verification gates |
+| `dag.maxUnits` | `integer` | `5` | Maximum execution units a complex specification may decompose into in sdw-run Step 3 before it refuses with a split proposal (minimum 1; validation names the offending key, e.g. `dag.maxUnits`). Resolved thresholds are snapshotted into `state.dag` at run creation; resume reuses the snapshot, a mid-run config edit applies to the next run, and legacy states without `state.dag` (like configs without `dag`) read the 5 / 5 / 3 defaults |
+| `dag.maxAcsPerUnit` | `integer` | `5` | Maximum acceptance criteria chunked into one complex execution unit in sdw-run Step 3 (minimum 1; validation names the offending key, e.g. `dag.maxAcsPerUnit`) |
+| `dag.maxFilesPerUnit` | `integer` | `3` | Maximum production files chunked into one complex execution unit in sdw-run Step 3 (minimum 1; validation names the offending key, e.g. `dag.maxFilesPerUnit`) |
 | `runAllTests` | `boolean` | `false` | Master switch for test gates. When true, test gates run: during-run gates use `verification.testScope` (affected selection when configured), and the Step 8 ship gate always runs the full suite once |
 | `prePrCommand` | `string` | `""` | Optional project-specific shell command to execute before PR preparation |
 | `prePrInstructions` | `string` | `""` | Optional project-specific instructions or checklist for agents to verify prior to PR |
@@ -410,6 +438,11 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
     "testScope": "affected",
     "affectedTestCommand": null,
     "timeoutMs": 600000
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 5,
+    "maxFilesPerUnit": 3
   },
   "requiredBuild": false,
   "runAllTests": false,

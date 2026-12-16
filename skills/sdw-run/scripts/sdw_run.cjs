@@ -656,6 +656,15 @@ function recordedVerificationOf(state) {
   };
 }
 
+// Spec 00162 AC5: state.dag snapshots the resolved DAG thresholds at
+// creation (the state.mode / state.verification precedent). Resume reads
+// the persisted snapshot instead of the live config, so a mid-run config
+// edit applies to the next run. Legacy states without state.dag read the
+// exact 5 / 5 / 3 defaults through the planner resolver.
+function recordedDagOf(state) {
+  return dagPlanner.resolveDagThresholds({ dag: state && state.dag });
+}
+
 function resolveVerificationTestScope(verification) {
   if (!verification || verification.testScope === 'affected' || verification.testScope === undefined || verification.testScope === null) {
     return 'affected';
@@ -1128,6 +1137,12 @@ function loadProjectConfig(targetRoot, options = {}) {
         testScope: 'affected',
         affectedTestCommand: null,
         ...((resolved && resolved.verification) || {})
+      },
+      dag: {
+        maxUnits: 5,
+        maxAcsPerUnit: 5,
+        maxFilesPerUnit: 3,
+        ...((resolved && resolved.dag && typeof resolved.dag === 'object' && !Array.isArray(resolved.dag)) ? resolved.dag : {})
       }
     };
   }
@@ -1827,7 +1842,8 @@ function cmdRun(options) {
       mode: options.turbo ? 'turbo' : 'full',
       turboForced: Boolean(options.turbo && options.turboForced),
       turboAuto: Boolean(options.turbo && options.turboAuto),
-      verification: verificationSnapshotFor(config, options)
+      verification: verificationSnapshotFor(config, options),
+      dag: dagPlanner.resolveDagThresholds({ config })
     });
   }
 
@@ -1985,6 +2001,8 @@ function cmdRun(options) {
   // guardrail against Step 2-resolved counts before any dispatch. An
   // explicit single run refuses; a batch-auto item falls back to full; a
   // forced batch item records the exceedance as a bypassed warning.
+  // Spec 00162 AC6: dag thresholds are intentionally not consulted under
+  // locked turbo, because Step 3 is skipped with reason turbo here.
   if (turboMode && startStep <= 3 && state.steps[3].status !== 'completed' && state.steps[3].status !== 'skipped') {
     const turboAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
     const turboTargetFiles = dagPlanner.resolveDeclaredTargetFiles(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot });
@@ -2073,7 +2091,7 @@ function cmdRun(options) {
   } else if (startStep <= 3 && state.steps[3].status !== 'completed' && !turboMode) {
     state = stateManager.updateStepState(targetRoot, state.runId, 3, 'in_progress');
     const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
-    dagPlan = dagPlanner.generateDagPlan(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot, segregateTests, testPatterns, config });
+    dagPlan = dagPlanner.generateDagPlan(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot, segregateTests, testPatterns, config, dag: recordedDagOf(state) });
     if (dagPlan.refused) {
       state = refuseDagPlan(targetRoot, state, dagPlan, options);
       return 1;
@@ -2097,7 +2115,7 @@ function cmdRun(options) {
     dagPlan = { tasks: state.dagTasks || [], totalTasks: (state.dagTasks || []).length };
   } else {
     const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
-    dagPlan = dagPlanner.generateDagPlan(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot, segregateTests, testPatterns, config });
+    dagPlan = dagPlanner.generateDagPlan(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot, segregateTests, testPatterns, config, dag: recordedDagOf(state) });
     if (dagPlan.refused) {
       state = refuseDagPlan(targetRoot, state, dagPlan, options);
       return 1;

@@ -230,8 +230,33 @@ function analyzeComplexity(specContent) {
   };
 }
 
+// Defaults while the `dag` config object is absent (spec 00162 AC1): the
+// decomposition the planner shipped before the thresholds became configurable.
+const DEFAULT_DAG_THRESHOLDS = { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 };
+
+/**
+ * Resolves the DAG decomposition thresholds per key: an explicit scalar
+ * option wins, then `opts.dag`, then `opts.config.dag` (the shape sdw_run.cjs
+ * forwards), each falling back to the default. A partial `dag` object never
+ * erases sibling defaults, and a non-positive-integer value resolves to the
+ * default instead of throwing (config validation rejects such values before
+ * a run starts; the planner stays total for direct callers).
+ */
+function resolveDagThresholds(opts) {
+  const options = opts || {};
+  const resolved = {};
+  for (const key of Object.keys(DEFAULT_DAG_THRESHOLDS)) {
+    const candidates = [options[key], options.dag && options.dag[key], options.config && options.config.dag && options.config.dag[key]];
+    const value = candidates.find((candidate) => Number.isInteger(candidate) && candidate > 0);
+    resolved[key] = value === undefined ? DEFAULT_DAG_THRESHOLDS[key] : value;
+  }
+  return resolved;
+}
+
 function generateDagPlan(specContent, options) {
   const opts = options || {};
+  const dagThresholds = resolveDagThresholds(opts);
+  const { maxUnits, maxAcsPerUnit, maxFilesPerUnit } = dagThresholds;
   const targetRoot = path.resolve(opts.targetRoot || '.');
   const complexity = analyzeComplexity(specContent);
   const acs = parseAcceptanceCriteria(specContent);
@@ -334,17 +359,18 @@ function generateDagPlan(specContent, options) {
   const testTargetFiles = defaultTargetFiles.filter(f => isTestFile(f, testPatterns));
   const prodTargetFiles = defaultTargetFiles.filter(f => !isTestFile(f, testPatterns));
 
-  // Complexity-gated decomposition (spec 00097 AC7-AC13): low emits one
-  // execution unit, standard two foundation-plus-integration units, and
-  // complex between three and five units chunked by at most five criteria
-  // and three production files. A decomposition needing more than five
-  // units is refused instead of merging criteria into coarse tasks.
+  // Complexity-gated decomposition (spec 00097 AC7-AC13, thresholds from
+  // spec 00162): low emits one execution unit, standard two
+  // foundation-plus-integration units, and complex at least three units
+  // chunked by at most maxAcsPerUnit criteria and maxFilesPerUnit production
+  // files. A decomposition needing more than maxUnits units is refused
+  // instead of merging criteria into coarse tasks.
   const units = [];
   if (complexity.level === 'complex') {
-    const acUnitCount = Math.ceil(acs.length / 5);
-    const fileUnitCount = Math.ceil(prodTargetFiles.length / 3);
+    const acUnitCount = Math.ceil(acs.length / maxAcsPerUnit);
+    const fileUnitCount = Math.ceil(prodTargetFiles.length / maxFilesPerUnit);
     const unitCount = Math.max(3, acUnitCount, fileUnitCount);
-    if (unitCount > 5) {
+    if (unitCount > maxUnits) {
       const partitionFiles = prodTargetFiles.length > 0 ? prodTargetFiles : defaultTargetFiles;
       const acSplit = Math.ceil(acs.length / 2);
       const fileSplit = Math.ceil(partitionFiles.length / 2);
@@ -355,12 +381,12 @@ function generateDagPlan(specContent, options) {
       return {
         refused: true,
         reason: 'cap-exceeded',
-        error: `split-required tasks-needed=${unitCount} cap=5: decomposition exceeds the cap of five execution units; split the specification`,
-        declaration: 'split the specification into focused specifications within the five-unit cap',
+        error: `split-required tasks-needed=${unitCount} cap=${maxUnits}: decomposition exceeds the cap of ${maxUnits} execution units; split the specification`,
+        declaration: `split the specification into focused specifications within the ${maxUnits}-unit cap`,
         specSlug: slug,
         complexity,
         tasksNeeded: unitCount,
-        cap: 5,
+        cap: maxUnits,
         splitProposal,
         totalTasks: 0,
         tasks: []
@@ -368,7 +394,7 @@ function generateDagPlan(specContent, options) {
     }
     const acChunks = [];
     if (unitCount === acUnitCount) {
-      for (let i = 0; i < acs.length; i += 5) acChunks.push(acs.slice(i, i + 5));
+      for (let i = 0; i < acs.length; i += maxAcsPerUnit) acChunks.push(acs.slice(i, i + maxAcsPerUnit));
     } else {
       let offset = 0;
       for (let u = 0; u < unitCount; u += 1) {
@@ -380,7 +406,7 @@ function generateDagPlan(specContent, options) {
     let fileOffset = 0;
     for (let u = 0; u < unitCount; u += 1) {
       const remaining = prodTargetFiles.slice(fileOffset);
-      const take = remaining.length === 0 ? 0 : Math.min(3, Math.max(1, remaining.length - (unitCount - u - 1)));
+      const take = remaining.length === 0 ? 0 : Math.min(maxFilesPerUnit, Math.max(1, remaining.length - (unitCount - u - 1)));
       units.push({ acs: acChunks[u] || [], prodFiles: remaining.slice(0, take) });
       fileOffset += take;
     }
@@ -536,5 +562,7 @@ module.exports = {
   resolveDeclaredTargetFiles,
   parseAcceptanceCriteria,
   analyzeComplexity,
+  DEFAULT_DAG_THRESHOLDS,
+  resolveDagThresholds,
   generateDagPlan
 };

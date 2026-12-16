@@ -1167,3 +1167,99 @@ test('00155 AC6: committed skills-data island embeds the current sdw-config text
     'island sdw-config entry must be the verbatim skills/sdw-config/SKILL.md text: regenerate with node scripts/build-site.cjs after any description change'
   );
 });
+
+// ---------------------------------------------------------------------------
+// 00162-task-5-test (AC7): DAG-cap documentation contract. Every document
+// that describes the five-unit cap must name the `dag` keys, their defaults
+// (5 / 5 / 3), and the run-state snapshot semantics. TDD red: no document
+// carries the `dag` contract yet, so the sweep fails until the docs and the
+// regenerated site island are updated. Historical .sdw/specs/ records are
+// delivery records and stay out of the sweep.
+// ---------------------------------------------------------------------------
+
+const DAG_CAP_CANDIDATE_SURFACES = [
+  'README.md',
+  'FEATURES.md',
+  'docs/index.html',
+  'skills/sdw-run/SKILL.md',
+  'skills/sdw-run/references/orchestrator_protocol.md'
+];
+const DAG_CAP_BASELINE_SURFACES = [
+  'skills/sdw-run/references/orchestrator_protocol.md',
+  'skills/sdw-run/SKILL.md',
+  'docs/index.html'
+];
+const DAG_THRESHOLD_DEFAULTS = [
+  ['dag.maxUnits', 5],
+  ['dag.maxAcsPerUnit', 5],
+  ['dag.maxFilesPerUnit', 3]
+];
+
+function dagEscapeRegExp(value) {
+  return value.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+}
+
+function dagNamesThreshold(text, key, value) {
+  const leaf = key.slice(key.indexOf('.') + 1);
+  const dotted = new RegExp(`\\bdag\\s*\\.\\s*${dagEscapeRegExp(leaf)}\\b[^\\n]{0,160}\\b${value}\\b`, 'i');
+  const grouped = new RegExp(
+    `\\bdag\\b[\\s\\S]{0,400}?["'\`]?${dagEscapeRegExp(leaf)}["'\`]?\\s*:\\s*["'\`]?${value}\\b`, 'i'
+  );
+  return dotted.test(text) || grouped.test(text);
+}
+
+function describesFiveUnitCap(text) {
+  return (
+    /cap is 5 units|cap of 5 units|cap\s*=\s*5|five[-\s]unit cap/i.test(text) ||
+    /\bdag\.maxUnits\b[^\n]{0,160}\b5\b/i.test(text) ||
+    /\bmaxUnits\b[^\n]{0,120}\b5\b[^\n]{0,80}\bunits\b/i.test(text) ||
+    /\bcap\b[^\n]{0,60}\b5\b\s*(?:execution\s+)?units?/i.test(text)
+  );
+}
+
+function assertDagContractNaming(text, rel) {
+  for (const [key, value] of DAG_THRESHOLD_DEFAULTS) {
+    assert.ok(
+      dagNamesThreshold(text, key, value),
+      `${rel} must name ${key} with its default ${value} (the dag thresholds default to 5 / 5 / 3)`
+    );
+  }
+  assert.match(text, /\bdefaults?\b/i, `${rel} must label the 5 / 5 / 3 threshold values as defaults`);
+  assert.match(text, /snapshot/i, `${rel} must describe the run-state snapshot semantics`);
+  assert.match(
+    text,
+    /resume|next run/i,
+    `${rel} must state that resume reuses the snapshot and mid-run config edits apply to the next run`
+  );
+  assert.match(
+    text,
+    /legacy|states?\s+without|configs?\s+without/i,
+    `${rel} must state that legacy states and configs without dag read the defaults`
+  );
+}
+
+test('00162 AC7: every document describing the five-unit cap names the dag keys, their 5/5/3 defaults, and snapshot semantics', () => {
+  const describing = [];
+  for (const rel of DAG_CAP_CANDIDATE_SURFACES) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    if (describesFiveUnitCap(text)) {
+      describing.push(rel);
+      assertDagContractNaming(text, rel);
+    }
+  }
+  for (const rel of DAG_CAP_BASELINE_SURFACES) {
+    assert.ok(
+      describing.includes(rel),
+      `${rel} is a known five-unit-cap document and must stay in the AC7 sweep (describing: ${describing.join(', ') || 'none'})`
+    );
+  }
+});
+
+test('00162 AC7: committed site island embeds the sdw-run DAG cap contract with keys, defaults, and snapshot semantics', () => {
+  const islandMatch = readRequired(indexPath, 'docs/index.html (00162 AC7 island)')
+    .match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must contain the skills-data island (00162 AC7)');
+  const island = JSON.parse(islandMatch[1].trim());
+  assert.ok(island['sdw-run'], 'skills-data island must embed sdw-run (the DAG cap producer documentation)');
+  assertDagContractNaming(island['sdw-run'], 'docs/index.html skills-data island sdw-run entry');
+});
