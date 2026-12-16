@@ -442,6 +442,20 @@ review, and pull-request shipping.
 - Degenerate inputs: an AC count or production-file count of zero still yields at least 3 complex units through the existing `max(3,...)` floor, and configured thresholds never produce fewer than 3.
 - `dag.maxAcsPerUnit: 2.5`: expect check failure naming `dag.maxAcsPerUnit` because only integers are accepted.
 - A spec needing 6 units with the cap raised to 8 after run creation: expect the resumed run to still refuse at the snapshotted cap 5, while a new run decomposes.
+- AC1: The system shall provide a single role brief catalog in `skills/sdw-run/references/role_briefs.md` keyed by role id, covering planner, test author, implementer, judge, reviewer, review fixer, ship, retro, refiner, and split judge.
+- AC2: When a dispatch prompt is rendered, the system shall place that role's brief at the top of the prompt, before the environment and scope sections.
+- AC3: The system shall render each brief's dispatch identity with the resolved provider, model, effective effort, and harness, and shall state the deviation when the effective effort differs from the requested effort.
+- AC4: If a role, model, effort, provider, or harness cannot be resolved, then the system shall render a named `unresolved` marker and continue the dispatch instead of failing the run.
+- AC5: The system shall keep the role brief catalog free of vendor names, model names, harness-specific tool or command names, and capability assumptions, except the rendered identity block.
+- AC6: The system shall not restate or override acceptance criteria, scope fence, or evidence contract text inside a role brief.
+- Producers: the role catalog produces brief text; the dispatch resolver produces provider/model/effort/harness; both feed the new renderer. No other skill produces these fields today.
+- Consumers: every prompt builder in `sdw-run` (task, judge, review, fix, ship, retro, refine, split judge) consumes the renderer output; `sdw_rules doctor` consumes the catalog for purity scanning.
+- Ordering keys: the brief precedes environment and scope sections by construction; the identity block follows the brief and precedes the task header. No timestamps or mtimes are involved.
+- Legacy data: prompts already written under `.sdw/state/**` are immutable artifacts and are not rewritten; only new renders carry briefs. A role absent from the catalog renders the unresolved marker.
+- Multi-attempt and failure-after-success sequences: re-review rounds and re-judge rounds re-render the brief with the current identity, so an effort change between rounds appears in the next prompt without mutating prior artifacts.
+- Catalog missing a dispatched role: expect the `unresolved role brief` marker and a successful dispatch, not a crash.
+- Harness without the requested variant (for example `xhigh` requested, `high` available): expect the identity block to state the effective effort and the deviation.
+- Brief duplicating acceptance criteria: expect the no-duplication test to fail.
 
 ## Architecture & stack
 
@@ -452,6 +466,7 @@ review, and pull-request shipping.
 
 - The cap is hardcoded in `skills/sdw-run/scripts/dag_planner.cjs`: a complex spec decomposes into `max(3, ceil(ACs/5), ceil(prodFiles/3))` execution units, and needing more than 5 refuses the run with `split-required`. Two live examples halted a batch on 2026-12-15: spec 00145 (13 ACs, 23 blueprint files) needs 8 units, and spec 00151 (9 ACs, ~16 production files) needs 6 units. Both were forced into split-spec authoring even though each is one coherent feature. With segregated test tasks, 8 units is 16 sequential tasks: expensive, but a maintainer tradeoff to choose per project rather than a reason every project must split. The sibling thresholds are equally hardcoded: low is 4 or fewer ACs (1 unit), standard is 5 to 10 ACs (2 units), and complex chunking is at most 5 ACs and 3 production files per unit.
 - In scope: threshold plumbing in `dag_planner.cjs` (options from loaded config, no per-skill literals); the config surface (`DEFAULT_CONFIG`, `DEFAULT_SCHEMA`, and validation in `sdw_config.cjs`, both `config.schema.json` copies, `config_spec.md`, `.sdw/config.json` template values, the `loadProjectConfig` fallback in `sdw_run.cjs`, and a `sdw-project` scaffolding audit); run-state snapshot fields and resume behavior; validation that fails naming the key; and docs (`orchestrator_protocol.md` DAG section, `sdw-run` SKILL, `FEATURES.md`, site copy when claims change).
+- One role catalog in `skills/sdw-run/references/`, a renderer that injects it, wiring into every prompt builder, the identity block with deviation and unresolved markers, an agnosticism check over the catalog, and documentation of the contract in `skills/sdw-run/references/orchestrator_protocol.md` plus `FEATURES.md` and the site island.
 
 ## Configuration
 
@@ -504,4 +519,5 @@ review, and pull-request shipping.
 | 00164 | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes |
 | 00167 | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity |
 | 00162 | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) |
+| 00174 | feat(sdw-run): give every dispatched agent role a capability brief in its prompt |
 <!-- /sdw-constitution:managed -->
