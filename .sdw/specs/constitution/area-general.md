@@ -293,10 +293,10 @@ dispatch, and model configuration.
 - AC3: If the acceptance count is four or fewer, then the system shall assign low complexity.
 - AC6: If touchpoints reach three while acceptance count reaches seven, then the system shall assign complex complexity.
 - AC8: When complexity is standard, the system shall emit exactly two execution units using the foundation-plus-integration split (each unit is one task, or one test-author plus one implementation task when test segregation is enabled).
-- AC9: When complexity is complex, the system shall emit between three and `dag.maxUnits` (default 5) execution units, chunking acceptance criteria by `dag.maxAcsPerUnit` (default 5) and production files by `dag.maxFilesPerUnit` (default 3); resolved thresholds are snapshotted into `state.dag` at run creation.
-- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most `dag.maxFilesPerUnit` (default 3) per execution unit, assigning any remainder to the last unit.
+- AC9: When complexity is complex, the system shall emit between three and five execution units.
+- AC11: When complexity is complex, the system shall slice production target files by blueprint order with at most three per execution unit, assigning any remainder to the last unit.
 - AC12: The system shall assign every acceptance criterion to exactly one execution unit.
-- AC13: If decomposition needs more than `dag.maxUnits` execution units (default 5; siblings `dag.maxAcsPerUnit` default 5 and `dag.maxFilesPerUnit` default 3; resolved thresholds snapshotted into `state.dag` at run creation), then the system shall refuse the plan with a non-zero exit naming the configured cap.
+- AC13: If decomposition needs more than five execution units, then the system shall refuse the plan with a non-zero exit.
 - AC14: When the cap refuses a plan, the system shall emit a split proposal naming two focused specifications.
 - AC15: When decomposition completes, the system shall compute file disjointness across task pairs.
 - AC16: The system shall record execMode with wave levels with parallelizable flags in the DAG plan.

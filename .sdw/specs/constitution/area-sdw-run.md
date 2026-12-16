@@ -426,11 +426,32 @@ review, and pull-request shipping.
 - Doctor purity scan in a consumer workspace where `skills/` does not resolve: doctor keeps the existing unavailable-root behavior and does not crash.
 - Island regeneration produces diffs beyond the intended SKILL.md change: the site tests fail in the gate and the fixer regenerates in the same commit.
 - A fix delta touching only an unrelated file: affected selection runs the subset, not the full suite (no shared-delta widening).
+- AC1: While the `dag` object is absent from config, the system shall decompose exactly as today with a 5-unit cap, at most 5 acceptance criteria and 3 production files per complex unit.
+- AC2: When `dag.maxUnits` is configured above 5, the system shall decompose a specification needing that many units instead of refusing, with any remaining refusal naming the configured cap.
+- AC3: When `dag.maxAcsPerUnit` or `dag.maxFilesPerUnit` is configured, the system shall chunk complex execution units by the configured sizes.
+- Invalid values: non-integer, zero, negative, string, and null values fail `sdw-config check` naming the key before any run starts; the planner does not throw when `dag` is missing and falls back to the defaults.
+- AC5: The system shall snapshot the resolved `dag` thresholds into run state at creation, reuse that snapshot on resume, and read the defaults for legacy run states and configs without the `dag` object.
+- AC6: While a run executes in turbo mode, the system shall skip Step 3 and never consult the `dag` thresholds.
+- AC7: The system shall name the `dag` keys, their defaults, and the snapshot semantics in every document that describes the five-unit cap.
+- Producers: `sdw_run.cjs` run creation resolves config through `sdw-config` and snapshots the thresholds; `dag_planner.cjs` consumes only the resolved options.
+- Consumers: Step 3 decomposition, `--dry-run` plan output, and split-proposal generation.
+- Ordering keys: the thresholds lock at run creation like `state.mode`; batch runs snapshot per item run because each delegated run resolves at its own creation.
+- Legacy data: run states and consumer configs without `dag` read 5 / 5 / 3; over-cap refusal behavior at the defaults is unchanged.
+- Multi-attempt and failure-after-success sequences: a resume after a mid-run config edit keeps the creation snapshot; a refused Step 3 run state persists the split proposal, and re-running after raising the cap creates a new run with the new snapshot.
+- Absent-key defaults masking: a `dag` object with only `maxUnits` set still resolves `maxAcsPerUnit` to 5 and `maxFilesPerUnit` to 3; nested values merge per key, so a partial object never erases sibling defaults.
+- Degenerate inputs: an AC count or production-file count of zero still yields at least 3 complex units through the existing `max(3,...)` floor, and configured thresholds never produce fewer than 3.
+- `dag.maxAcsPerUnit: 2.5`: expect check failure naming `dag.maxAcsPerUnit` because only integers are accepted.
+- A spec needing 6 units with the cap raised to 8 after run creation: expect the resumed run to still refuse at the snapshotted cap 5, while a new run decomposes.
 
 ## Architecture & stack
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Features / behavior
+
+- The cap is hardcoded in `skills/sdw-run/scripts/dag_planner.cjs`: a complex spec decomposes into `max(3, ceil(ACs/5), ceil(prodFiles/3))` execution units, and needing more than 5 refuses the run with `split-required`. Two live examples halted a batch on 2026-12-15: spec 00145 (13 ACs, 23 blueprint files) needs 8 units, and spec 00151 (9 ACs, ~16 production files) needs 6 units. Both were forced into split-spec authoring even though each is one coherent feature. With segregated test tasks, 8 units is 16 sequential tasks: expensive, but a maintainer tradeoff to choose per project rather than a reason every project must split. The sibling thresholds are equally hardcoded: low is 4 or fewer ACs (1 unit), standard is 5 to 10 ACs (2 units), and complex chunking is at most 5 ACs and 3 production files per unit.
+- In scope: threshold plumbing in `dag_planner.cjs` (options from loaded config, no per-skill literals); the config surface (`DEFAULT_CONFIG`, `DEFAULT_SCHEMA`, and validation in `sdw_config.cjs`, both `config.schema.json` copies, `config_spec.md`, `.sdw/config.json` template values, the `loadProjectConfig` fallback in `sdw_run.cjs`, and a `sdw-project` scaffolding audit); run-state snapshot fields and resume behavior; validation that fails naming the key; and docs (`orchestrator_protocol.md` DAG section, `sdw-run` SKILL, `FEATURES.md`, site copy when claims change).
 
 ## Configuration
 
@@ -442,6 +463,10 @@ review, and pull-request shipping.
 - Legacy data: n/a because the check reads only the running `process.version` and the declared pin; no persisted state is touched.
 - Ordering keys: evidence binding compares `state.runId` and `codeReviewState.round` (monotonic, incremented only after a successful commit); `commitSha` returned by `stageAndCommitOnly` identifies the recorded commit; file membership is checked against that commit, not the working tree.
 - Legacy data: evidence files written before this change lack `runId` and `iteration`; the binding gate refuses them and they must be regenerated for the current round. Run states without `codeReviewState.round` read as round 1 through the existing `|| 1` fallback.
+- `dag.maxUnits: "eight"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.
+- `dag.maxAcsPerUnit: 2.5`: expect check failure naming `dag.maxAcsPerUnit` because only integers are accepted.
+- Ordering keys: the thresholds lock at run creation like `state.mode`; batch runs snapshot per item run because each delegated run resolves at its own creation.
+- `dag.maxFilesPerUnit: 0` or `-1`: expect check failure naming `dag.maxFilesPerUnit`.
 
 ## Interfaces
 
@@ -478,4 +503,5 @@ review, and pull-request shipping.
 | 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
 | 00164 | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes |
 | 00167 | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity |
+| 00162 | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) |
 <!-- /sdw-constitution:managed -->
