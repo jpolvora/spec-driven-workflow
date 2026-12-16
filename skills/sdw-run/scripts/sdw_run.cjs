@@ -1416,9 +1416,12 @@ function printRunDryRunPlan(context) {
  */
 function refuseDagPlan(targetRoot, state, plan, options) {
   const isCapRefusal = plan.reason === 'cap-exceeded';
+  const isExactCoverageRefusal = plan.reason === 'exact-files-uncovered';
   const detail = plan.reason === 'missing-target-file'
     ? `fallback rule "${plan.fallbackRule}" names files the repository lacks: ${plan.missingFiles.join(', ')}`
-    : `the specification names no implementation file and declares no new file; ${plan.declaration}`;
+    : (isExactCoverageRefusal
+      ? `Exact files in no task write set: ${(plan.missingExactFiles || []).join(', ')}; ${plan.declaration || 'assign each Exact path to a task write set or record a waiver with a reason'}`
+      : `the specification names no implementation file and declares no new file; ${plan.declaration}`);
   const message = isCapRefusal
     ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=5`)
     : `DAG plan refused (${plan.reason}): ${detail}.`;
@@ -4458,9 +4461,10 @@ function cmdTaskFinish(options) {
 
   // Load spec to validate AC IDs (fail closed: unknown-AC detection requires a known AC set)
   let specAcs = [];
+  let specContent = '';
   if (state.specPath) {
     try {
-      const specContent = fs.readFileSync(path.resolve(targetRoot, state.specPath), 'utf8');
+      specContent = fs.readFileSync(path.resolve(targetRoot, state.specPath), 'utf8');
       specAcs = dagPlanner.parseAcceptanceCriteria(specContent);
     } catch (e) {
       specAcs = [];
@@ -4532,6 +4536,88 @@ function cmdTaskFinish(options) {
   if (evidenceStatus !== 'success') {
     console.error(`Error: Task "${taskId}" reported status "${evidenceStatus || 'unknown'}". Only "success" is accepted; abandon it with task abandon --reason to re-dispatch.`);
     return 1;
+  }
+
+  // Spec 00169 AC3: task-finish write-set enforcement. A non-empty task write
+  // set rejects out-of-set filesChanged entries; Exact files inside the write
+  // set that evidence neither changed nor waived with a reason are flagged.
+  const normalizeWriteSetEntry = (file) => normalizePath(String(file || '').trim()).replace(/^\.\//, '');
+  const taskRecordForWriteSet = state.steps[4].tasks[taskId] || {};
+  const rawWriteSet = Array.isArray(taskRecordForWriteSet.targetFiles) && taskRecordForWriteSet.targetFiles.length > 0
+    ? taskRecordForWriteSet.targetFiles
+    : (Array.isArray(targetTask.targetFiles) ? targetTask.targetFiles : []);
+  const writeSet = rawWriteSet.map(normalizeWriteSetEntry).filter(Boolean);
+  if (writeSet.length > 0 && Array.isArray(evidenceData.filesChanged) && evidenceData.filesChanged.length > 0) {
+    const writeSetCheck = evidenceValidator.validateWriteSet(evidenceData.filesChanged, writeSet, { taskRole, testPatterns });
+    if (!writeSetCheck.allowed) {
+      const existing = state.steps[4].tasks[taskId] || {};
+      state.steps[4].tasks[taskId] = {
+        ...existing,
+        id: taskId,
+        role: existing.role || taskRole,
+        title: existing.title || targetTask.title,
+        status: existing.status || 'dispatched',
+        writeSetViolations: writeSetCheck.violations
+      };
+      stateManager.saveRunState(targetRoot, state);
+      console.error(`Error: Task "${taskId}" modified files outside its task write set: ${writeSetCheck.violations.join(', ')}. The task stays dispatched; revert the out-of-set path(s) and resubmit evidence limited to: ${writeSet.join(', ')}.`);
+      return 1;
+    }
+  }
+  if (writeSet.length > 0 && !state.refineMode && evidenceData.noChange !== true && specContent) {
+    const writeSetSet = new Set(writeSet);
+    const exactFiles = dagPlanner.extractExactFiles(specContent)
+      .map(normalizeWriteSetEntry)
+      .filter((file) => writeSetSet.has(file));
+    const changedSet = new Set((Array.isArray(evidenceData.filesChanged) ? evidenceData.filesChanged : [])
+      .map(normalizeWriteSetEntry)
+      .filter(Boolean));
+    const waivers = new Map();
+    const addWaiver = (rawPath, rawReason) => {
+      const key = normalizeWriteSetEntry(rawPath);
+      const reason = typeof rawReason === 'string' ? rawReason.trim() : '';
+      if (key && reason) waivers.set(key, reason);
+    };
+    const collectWaivers = (source) => {
+      if (!source) return;
+      if (Array.isArray(source)) {
+        for (const entry of source) {
+          if (entry && typeof entry === 'object') addWaiver(entry.path || entry.file, entry.reason);
+        }
+        return;
+      }
+      if (typeof source === 'object') {
+        for (const [rawPath, rawReason] of Object.entries(source)) addWaiver(rawPath, rawReason);
+      }
+    };
+    collectWaivers(evidenceData.exactFileWaivers);
+    collectWaivers(evidenceData.waivedExactFiles);
+    const step3Output = (state.steps[3] && state.steps[3].output) || {};
+    for (const coverage of [step3Output.exactFileCoverage, state.exactFileCoverage]) {
+      if (!coverage || !Array.isArray(coverage.entries)) continue;
+      for (const entry of coverage.entries) {
+        if (entry && entry.waiverReason) addWaiver(entry.path, entry.waiverReason);
+      }
+      if (coverage.waivers) collectWaivers(coverage.waivers);
+    }
+    const unaddressedExactFiles = exactFiles.filter((file) => !changedSet.has(file) && !waivers.has(file));
+    if (unaddressedExactFiles.length > 0) {
+      const existing = state.steps[4].tasks[taskId] || {};
+      state.steps[4].tasks[taskId] = {
+        ...existing,
+        id: taskId,
+        role: existing.role || taskRole,
+        title: existing.title || targetTask.title,
+        status: existing.status || 'dispatched',
+        exactFileFlags: unaddressedExactFiles.map((filePath) => ({
+          path: filePath,
+          reason: 'Exact file inside the task write set was neither changed nor waived'
+        }))
+      };
+      stateManager.saveRunState(targetRoot, state);
+      console.error(`Error: Task "${taskId}" left Exact-files path(s) inside its write set unaddressed: ${unaddressedExactFiles.join(', ')}. Change each path in this task or record a waiver with a non-empty reason (exactFileWaivers), then resubmit; the task stays dispatched.`);
+      return 1;
+    }
   }
 
   // Corroborate changes (Spec 015 AC13-AC15, Spec 028 AC27)

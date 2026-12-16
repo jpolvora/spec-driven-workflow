@@ -48,6 +48,43 @@ function isTestFile(filePath, patterns) {
   return pats.some(pat => globToRegex(pat).test(norm));
 }
 
+function normalizeWriteSetPath(filePath) {
+  return normalizePath(String(filePath || '').trim()).replace(/^\.\//, '');
+}
+
+/**
+ * Checks that every changed file belongs to the task write set (spec 00169
+ * AC3). Mirrors reviewEvaluator.validateFixScope: test-pattern files are
+ * allowed only for roles that may write tests, never for an implementation
+ * task.
+ */
+function validateWriteSet(filesChanged = [], writeSet = [], options = {}) {
+  const { taskRole, testPatterns } = options;
+  const allowed = new Set(
+    (Array.isArray(writeSet) ? writeSet : [])
+      .map(normalizeWriteSetPath)
+      .filter(Boolean)
+  );
+  const violations = [];
+  const files = Array.isArray(filesChanged) ? filesChanged : [];
+  for (const file of files) {
+    const normalized = normalizeWriteSetPath(file);
+    if (!normalized) continue;
+    const testFile = isTestFile(normalized, testPatterns);
+    if (taskRole === 'implementation' && testFile) {
+      violations.push(normalized);
+      continue;
+    }
+    if (allowed.has(normalized)) continue;
+    if (taskRole !== 'implementation' && testFile) continue;
+    violations.push(normalized);
+  }
+  return {
+    allowed: violations.length === 0,
+    violations
+  };
+}
+
 function resolveThroughSymlinks(absPath) {
   const resolved = path.resolve(absPath);
   let current = resolved;
@@ -382,6 +419,7 @@ module.exports = {
   DEFAULT_TEST_PATTERNS,
   globToRegex,
   isTestFile,
+  validateWriteSet,
   validateEvidence,
   validateEvidenceFile,
   turboPointerFile,

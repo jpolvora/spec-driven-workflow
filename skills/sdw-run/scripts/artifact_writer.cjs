@@ -158,6 +158,23 @@ function writeStep3Artifact(options) {
       md += `\n`;
     }
 
+    // Exact Files Coverage (spec 00169 AC2)
+    md += `## Exact Files Coverage\n\n`;
+    const exactCoverage = dagPlan && dagPlan.exactFileCoverage;
+    const exactEntries = exactCoverage && Array.isArray(exactCoverage.entries) ? exactCoverage.entries : [];
+    if (exactEntries.length > 0) {
+      md += `| Path | Assigning Tasks | Status | Waiver Reason |\n`;
+      md += `|---|---|---|---|\n`;
+      for (const entry of exactEntries) {
+        const assigned = (entry.tasks && entry.tasks.length > 0) ? entry.tasks.join(', ') : 'none';
+        const waiver = entry.waiverReason ? String(entry.waiverReason).replace(/\|/g, '\\|') : '-';
+        md += `| \`${entry.path}\` | ${assigned} | ${entry.status || 'uncovered'} | ${waiver} |\n`;
+      }
+      md += `\n`;
+    } else {
+      md += `${(exactCoverage && exactCoverage.note) || 'n/a: no Exact files declared'}\n\n`;
+    }
+
     // Task Context Prompts
     md += `## Task Context Prompts\n\n`;
     const specNumberMatch = String(specSlug || '').match(/^(\d+)(?:-|$)/);
