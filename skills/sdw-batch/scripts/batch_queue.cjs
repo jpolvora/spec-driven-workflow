@@ -286,14 +286,16 @@ function saveManifest(config, manifest) {
   return manifest;
 }
 
-function loadManifest(config, batchId) {
+// Resolve the manifest file shared by the parsed and raw loads so that
+// `status --json` can print the stored bytes exactly as written.
+function findManifestFile(config, batchId) {
   const stateDir = runStateDir(config);
   if (batchId) {
     const clean = String(batchId).replace(/^batch-/, '');
     const direct = path.join(stateDir, `batch-${clean}.json`);
-    if (fs.existsSync(direct)) return JSON.parse(fs.readFileSync(direct, 'utf8'));
+    if (fs.existsSync(direct)) return direct;
     const alt = path.join(stateDir, `${batchId}.json`);
-    if (fs.existsSync(alt)) return JSON.parse(fs.readFileSync(alt, 'utf8'));
+    if (fs.existsSync(alt)) return alt;
     return null;
   }
   const files = fs.readdirSync(stateDir)
@@ -301,7 +303,17 @@ function loadManifest(config, batchId) {
     .map(name => ({ name, mtimeMs: fs.statSync(path.join(stateDir, name)).mtimeMs }))
     .sort((a, b) => b.mtimeMs - a.mtimeMs);
   if (files.length === 0) return null;
-  return JSON.parse(fs.readFileSync(path.join(stateDir, files[0].name), 'utf8'));
+  return path.join(stateDir, files[0].name);
+}
+
+function loadManifestRaw(config, batchId) {
+  const file = findManifestFile(config, batchId);
+  return file ? fs.readFileSync(file, 'utf8') : null;
+}
+
+function loadManifest(config, batchId) {
+  const raw = loadManifestRaw(config, batchId);
+  return raw === null ? null : JSON.parse(raw);
 }
 
 function readRunState(config, runId) {
@@ -1857,6 +1869,7 @@ module.exports = {
   isMergedPr,
   loadConfig,
   loadManifest,
+  loadManifestRaw,
   manifestFilePath,
   observePullRequest,
   printSummary,
