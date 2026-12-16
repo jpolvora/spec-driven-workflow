@@ -96,8 +96,8 @@
   "maxPreemptions": 10,
   "llmConfig": {
     "orch": {
-      "model": "opencode-go/muse-ember-1.1-free",
-      "effort": "default"
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "effort": "xhigh"
     },
     "implement": {
       "model": "opencode-go/deepseek-v4.1-flash",
