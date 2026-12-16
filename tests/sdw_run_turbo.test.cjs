@@ -537,3 +537,204 @@ test('00170 zero limit: verdict at 0 AC limit rejects a positive-AC spec and unf
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00171-turbo-guardrail-snapshot-docs-split-00159-b (AC2). TDD-red: the Step 3
+// skipped/refusal/bypass outputs and state.turboFallback do not yet record the
+// resolved acLimit / targetFileLimit beside the counts.
+// ---------------------------------------------------------------------------
+
+test('00171 AC2: a passing Step 3 records the applied limits beside the counts', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', acsOf(16)));
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, '16 ACs fit the configured 20 and dispatch');
+    const output = stateManager.findLatestRunState(root).steps[3].output;
+    assert.equal(output.guardrail, 'pass');
+    assert.equal(output.acCount, 16);
+    assert.equal(output.acLimit, 20, 'the run state records the applied AC limit');
+    assert.equal(output.targetFileLimit, 4, 'the run state records the applied target-file limit');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC2: an unforced refusal records the applied limits beside the counts', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', acsOf(21)));
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 1);
+    const output = stateManager.findLatestRunState(root).steps[3].output;
+    assert.equal(output.turboIneligible, true);
+    assert.equal(output.acCount, 21);
+    assert.equal(output.acLimit, 20, 'the refusal records the configured AC limit');
+    assert.equal(output.targetFileLimit, 4, 'the refusal records the configured target-file limit');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC2: a forced bypass records the applied limits beside the counts and warning', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', acsOf(21)));
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      turboForced: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, 'forced turbo dispatches beyond the limit');
+    const output = stateManager.findLatestRunState(root).steps[3].output;
+    assert.equal(output.guardrail, 'bypassed');
+    assert.equal(output.acCount, 21);
+    assert.equal(output.acLimit, 20, 'the bypass records the configured AC limit');
+    assert.equal(output.targetFileLimit, 4, 'the bypass records the configured target-file limit');
+    assert.match(output.bypassedWarning, /21/);
+    assert.match(output.bypassedWarning, /20/);
+    assert.match(output.bypassedWarning, /4/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC2: a batch-auto Step 3 fallback records the applied limits in state.turboFallback', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', acsOf(21)));
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      turboAuto: true,
+      segregateTests: false
+    }));
+    const state = stateManager.findLatestRunState(root);
+    assert.ok(state.turboFallback, 'an auto item beyond the limit finalizes to a full-path fallback');
+    assert.equal(state.turboFallback.basis, 'auto-fallback');
+    assert.equal(
+      state.turboFallback.acLimit,
+      20,
+      'the fallback record explains which AC limit caused it'
+    );
+    assert.equal(
+      state.turboFallback.targetFileLimit,
+      4,
+      'the fallback record explains which target-file limit caused it'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC1/AC2: a legacy run state without limit fields stays readable and resumes without rewrite', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    const state = stateManager.findLatestRunState(root);
+    const statePath = stateManager.getStateFilePath(root, state.runId);
+    const legacy = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    delete legacy.steps[3].output.acLimit;
+    delete legacy.steps[3].output.targetFileLimit;
+    if (legacy.turboFallback) {
+      delete legacy.turboFallback.acLimit;
+      delete legacy.turboFallback.targetFileLimit;
+    }
+    fs.writeFileSync(statePath, JSON.stringify(legacy, null, 2), 'utf8');
+
+    const { result } = captureLogs(() => sdwRun.cmdResume({ root, runId: state.runId, segregateTests: false }));
+    assert.equal(result, 4, 'a legacy turbo state resumes to the dispatch pause');
+    const resumed = stateManager.loadRunState(root, state.runId);
+    assert.equal(sdwRun.runModeOf(resumed), 'turbo', 'the locked mode is still readable');
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(resumed.steps[3].output, 'acLimit'),
+      false,
+      'a legacy Step 3 output is not rewritten with a limit field on resume'
+    );
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(resumed.steps[3].output, 'targetFileLimit'),
+      false,
+      'a legacy Step 3 output is not rewritten with a limit field on resume'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC2 sequence: a failure recorded after a passed guardrail keeps the recorded limits', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    const state = stateManager.findLatestRunState(root);
+    const before = state.steps[3].output;
+    assert.equal(before.acLimit, 20, 'the passed guardrail records its limit first');
+
+    const base = {
+      taskId: 'task-turbo',
+      status: 'success',
+      acIds: ['AC1', 'AC2', 'AC3'],
+      filesChanged: ['src/app.cjs'],
+      tests: [],
+      summary: 'turbo implementation'
+    };
+    const rejected = captureLogs(() => sdwRun.cmdTaskFinish({
+      root,
+      runId: state.runId,
+      taskId: 'task-turbo',
+      evidencePath: writeEvidence(root, state.runId, { ...base })
+    }));
+    assert.equal(rejected.result, 1, 'evidence without acEvidence is rejected after the passed guardrail');
+    const after = stateManager.loadRunState(root, state.runId);
+    assert.equal(after.steps[4].dispatch.activeTaskId, 'task-turbo', 'the task stays dispatched');
+    assert.equal(after.steps[3].output.acLimit, 20, 'the recorded AC limit survives the later failure');
+    assert.equal(after.steps[3].output.targetFileLimit, 4, 'the recorded target-file limit survives the later failure');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC4: invalid configured limits fail closed in run consumption naming the key', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: -1, turboGuardrailMaxTargetFiles: 4 });
+    assert.throws(
+      () => sdwRun.cmdRun({
+        root,
+        specPath: '.sdw/specs/turbo-demo.md',
+        turbo: true,
+        segregateTests: false
+      }),
+      /turboGuardrailMaxAcs/,
+      'the downstream consumption surfaces the companion validation failure naming the key'
+    );
+    const state = stateManager.findLatestRunState(root);
+    assert.notEqual(state.steps[3].status, 'skipped', 'no turbo guardrail decision is recorded from an invalid limit');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

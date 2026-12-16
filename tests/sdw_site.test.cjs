@@ -1263,3 +1263,62 @@ test('00162 AC7: committed site island embeds the sdw-run DAG cap contract with 
   assert.ok(island['sdw-run'], 'skills-data island must embed sdw-run (the DAG cap producer documentation)');
   assertDagContractNaming(island['sdw-run'], 'docs/index.html skills-data island sdw-run entry');
 });
+
+// ---------------------------------------------------------------------------
+// 00171-task-1-test (AC3-AC4): turbo guardrail documentation contract. Every
+// document that describes the size guardrail must name both config keys, the
+// 15 / 6 defaults, the creation-time snapshot rule, and the bypassed-warning
+// behavior. TDD red: none of the documents names the configurable keys yet.
+// ---------------------------------------------------------------------------
+
+const TURBO_GUARDRAIL_SURFACES = [
+  'skills/sdw-batch/SKILL.md',
+  'skills/sdw-batch/references/batch_protocol.md',
+  'skills/sdw-run/SKILL.md',
+  'skills/sdw-run/references/orchestrator_protocol.md',
+  'FEATURES.md',
+  'docs/index.html'
+];
+
+function assertTurboGuardrailContractNaming(text, rel) {
+  assert.match(
+    text,
+    /turboGuardrailMaxAcs/,
+    `${rel} must name the turboGuardrailMaxAcs config key`
+  );
+  assert.match(
+    text,
+    /turboGuardrailMaxTargetFiles/,
+    `${rel} must name the turboGuardrailMaxTargetFiles config key`
+  );
+  assert.match(text, /\b15\b/, `${rel} must state the default AC limit 15`);
+  assert.match(text, /\b6\b/, `${rel} must state the default target-file limit 6`);
+  assert.match(text, /snapshot/i, `${rel} must describe the creation-time limit snapshot rule`);
+  assert.match(text, /bypassed|warning/i, `${rel} must describe the bypassed-warning behavior`);
+}
+
+test('00171 AC3: every turbo guardrail document names both config keys, the 15/6 defaults, snapshot, and bypassed warning', () => {
+  for (const rel of TURBO_GUARDRAIL_SURFACES) {
+    assertTurboGuardrailContractNaming(readRequired(path.join(repoRoot, rel), rel), rel);
+  }
+});
+
+test('00171 AC3: committed site island embeds the configurable guardrail keys for sdw-batch and sdw-run', () => {
+  const islandMatch = readRequired(indexPath, 'docs/index.html (00171 AC3 island)')
+    .match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must contain the skills-data island (00171 AC3)');
+  const island = JSON.parse(islandMatch[1].trim());
+  for (const skill of ['sdw-batch', 'sdw-run']) {
+    assert.ok(island[skill], `skills-data island must embed ${skill} (00171 AC3)`);
+    assert.match(island[skill], /turboGuardrailMaxAcs/, `island ${skill} entry must carry the regenerated AC-limit key`);
+    assert.match(island[skill], /turboGuardrailMaxTargetFiles/, `island ${skill} entry must carry the regenerated target-file-limit key`);
+  }
+});
+
+test('00171 AC4: the turbo panel and --turbo flag copy describe configurable limits, not fixed constants', () => {
+  const html = readRequired(indexPath, 'docs/index.html (00171 turbo copy)');
+  const panel = sliceRegion(html, /id=["']how-panel-turbo["']/, [/<\/div>\s*<\/div>/, /data-tab-panel=/i], 'turbo panel');
+  assert.match(panel, /turboGuardrailMaxAcs/, 'the turbo panel must name the configurable AC limit');
+  assert.match(panel, /turboGuardrailMaxTargetFiles/, 'the turbo panel must name the configurable target-file limit');
+  assert.match(panel, /snapshot/i, 'the turbo panel must state the batch snapshot rule');
+});

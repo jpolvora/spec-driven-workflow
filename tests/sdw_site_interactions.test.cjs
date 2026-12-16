@@ -513,3 +513,54 @@ test('00162 AC7: generator embeds the updated sdw-run DAG cap contract and the c
     'committed docs/index.html sdw-run island'
   );
 });
+
+// ---------------------------------------------------------------------------
+// 00171 (AC3-AC4): the configurable guardrail contract must reach the site
+// through scripts/build-site.cjs regeneration, not a hand-edited island.
+// TDD red: the committed island does not yet carry either config key.
+// ---------------------------------------------------------------------------
+
+test('00171 AC3: committed skills-data island carries both guardrail keys for sdw-batch and sdw-run', () => {
+  const island = parseSkillsData(readRequired(indexPath, 'docs/index.html (00171 AC3 committed island)'), 'docs/index.html');
+  for (const skill of ['sdw-batch', 'sdw-run']) {
+    assert.ok(island[skill], `skills-data island must embed ${skill} (00171 AC3)`);
+    assert.match(island[skill], /turboGuardrailMaxAcs/, `${skill} island entry must name the AC-limit key`);
+    assert.match(island[skill], /turboGuardrailMaxTargetFiles/, `${skill} island entry must name the target-file-limit key`);
+  }
+});
+
+test('00171 AC3/AC4: generator embeds an updated sdw-batch guardrail contract verbatim (regeneration, not hand edit)', (t) => {
+  const contract = [
+    'Turbo guardrail limits:',
+    '- `turboGuardrailMaxAcs` default 15',
+    '- `turboGuardrailMaxTargetFiles` default 6',
+    'Limits are snapshotted into the manifest at creation; a resumed batch ignores mid-batch config edits and a forced item records a bypassed warning.'
+  ].join('\n');
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-batch', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      fs.writeFileSync(skillPath, `${original}\n${contract}\n`, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  assert.ok(
+    parseSkillsData(generated, 'fixture docs/index.html')['sdw-batch'].includes(contract),
+    'generator must embed the updated sdw-batch guardrail contract verbatim in the skills-data island'
+  );
+  const committed = parseSkillsData(readRequired(indexPath, 'docs/index.html (00171 AC3/AC4 committed site copy)'), 'docs/index.html');
+  assert.match(committed['sdw-batch'], /turboGuardrailMaxAcs/, 'committed island must carry the regenerated AC-limit key');
+  assert.match(committed['sdw-batch'], /turboGuardrailMaxTargetFiles/, 'committed island must carry the regenerated target-file-limit key');
+});
+
+test('00171 AC4: turbo tab copy describes configurable limits rather than fixed constants', () => {
+  const html = readRequired(indexPath, 'docs/index.html (00171 turbo tab copy)');
+  const turboAt = html.search(/id=["']how-panel-turbo["']/);
+  assert.ok(turboAt !== -1, 'docs/index.html must render a turbo tab panel');
+  const panel = html.slice(turboAt, turboAt + 3000);
+  assert.match(panel, /turboGuardrailMaxAcs/, 'turbo tab copy must name the configurable AC limit');
+  assert.match(panel, /turboGuardrailMaxTargetFiles/, 'turbo tab copy must name the configurable target-file limit');
+  assert.match(panel, /snapshot/i, 'turbo tab copy must state the batch snapshot rule');
+});
