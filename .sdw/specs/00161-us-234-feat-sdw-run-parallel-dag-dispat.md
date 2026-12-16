@@ -7,7 +7,7 @@ sourceIssue: 234
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/234
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-15
 ---
 # Specification — feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false)
