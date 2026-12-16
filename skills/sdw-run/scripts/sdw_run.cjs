@@ -1676,6 +1676,23 @@ function cmdRun(options) {
     }
   }
 
+  const startStep = options.startStep || (options.step ? options.step : 1);
+
+  // Spec 00166 AC8 + CR-004: a non-canonical specification must not create
+  // a sandbox clone as a side effect before failing. Perform the
+  // canonical-format check before sandbox creation for sandbox runs only;
+  // non-sandbox runs keep the gate at its original position after the
+  // preflight refusals (archived, 00168 staleness/batch-delegated exit 6,
+  // second-pass), whose contracts precede the format gate there.
+  if (options.sandbox && startStep <= 3) {
+    const canonicalFormatError = specDerivation.canonicalFormatError(rawSpecContent);
+    if (canonicalFormatError) {
+      console.error(`[sdw-run] Error: ${canonicalFormatError}`);
+      options._runResult = { error: canonicalFormatError };
+      return 1;
+    }
+  }
+
   // Sandbox execution: run the whole pipeline against an isolated local clone
   // of the committed HEAD (spec 029 AC6-AC18).
   if (options.sandbox) {
@@ -1816,13 +1833,12 @@ function cmdRun(options) {
     console.log(`[sdw-run] Second pass mode: refining the delivered implementation${refineBaseCommit ? ` (base ${refineBaseCommit})` : ''}.`);
   }
 
-  const startStep = options.startStep || (options.step ? options.step : 1);
-
   // Spec 00166 AC8: a non-canonical specification stops before planning or
   // blueprint creation, naming the rewrite instruction. Gate only
   // canonical-format findings when the run is about to enter planning;
   // unrelated validation findings keep existing behavior, and preflight
-  // refusals or runs entering past planning keep their contracts.
+  // refusals or runs entering past planning keep their contracts. Sandbox
+  // runs additionally apply this same check before clone creation (CR-004).
   if (startStep <= 3) {
     const canonicalFormatError = specDerivation.canonicalFormatError(rawSpecContent);
     if (canonicalFormatError) {
@@ -2147,7 +2163,21 @@ function cmdRun(options) {
   // Step 1: Spec Ingestion & Derivation (AC3, AC4)
   if (startStep <= 1 && state.steps[1].status !== 'completed' && state.steps[1].status !== 'skipped') {
     state = stateManager.updateStepState(targetRoot, state.runId, 1, 'in_progress');
-    const derivationResult = specDerivation.deriveAgentSpec(rawSpecContent, { slug: specSlug });
+    let derivationResult;
+    try {
+      derivationResult = specDerivation.deriveAgentSpec(rawSpecContent, { slug: specSlug });
+    } catch (err) {
+      // CR-001: a canonical-format spec can still lack EARS criteria or
+      // YAML frontmatter, so deriveAgentSpec throws after run state was
+      // persisted. Return the same controlled error shape as the
+      // canonical-format gate instead of crashing with a stack trace.
+      console.error(`[sdw-run] Error: ${err.message}`);
+      state = stateManager.updateStepState(targetRoot, state.runId, 1, 'failed', { error: err.message });
+      state.status = 'failed';
+      stateManager.saveRunState(targetRoot, state);
+      options._runResult = { runId: state.runId, status: 'failed', error: err.message };
+      return 1;
+    }
     if (derivationResult.derivationNeeded) {
       console.log(`[Step 1: Derivation] Spec reformulated for agentic execution.`);
       effectiveSpecContent = derivationResult.specContent;

@@ -260,7 +260,7 @@ Expected: `16` discoverable skills — the 15 `sdw-*` skills plus `ws-memo`:
 | `sdw-memory` | Central knowledge wrapper: query, record, consolidate, classify traps, gaps, patterns, errors |
 | `sdw-ship-pr` | Pre-PR checks, branch push, PR creation, review convergence |
 | `sdw-changelog` | Appends prompt/work/result delivery entries to the project changelog |
-| `sdw-project` | Maintains the optional Product Constitution: a current-state rollup derived only from implemented specifications (`bootstrap`, `update`, `check`) |
+| `sdw-project` | Maintains the optional Product Constitution: an agent-authored current-state rollup built only from implemented specifications, with script-owned ledger, layout, and agent-state block preservation (`bootstrap`, `update`, `check`) |
 
 ### Copy-paste: install all SDW skills (recommended)
 

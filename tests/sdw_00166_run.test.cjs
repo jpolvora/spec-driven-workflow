@@ -244,7 +244,7 @@ function makeRunProject(t, specContent, label) {
   return { root, specFile };
 }
 
-function captureCmdRun(root, specFile) {
+function captureCmdRun(root, specFile, extraOptions = {}) {
   const logs = [];
   const origLog = console.log;
   const origWarn = console.warn;
@@ -258,7 +258,8 @@ function captureCmdRun(root, specFile) {
     specPath: path.relative(root, specFile),
     skipReview: true,
     skipPr: true,
-    runId: 'run-00166-cmdrun-fixture'
+    runId: 'run-00166-cmdrun-fixture',
+    ...extraOptions
   };
   let result;
   try {
@@ -308,4 +309,91 @@ test('00166 AC8: non-dry-run cmdRun gates only canonical-format findings, not un
   assert.equal(result, 4, `an unrelated validation finding keeps existing behavior and reaches the usual pause, got: ${output}`);
   assert.equal(options._runResult.status, 'awaiting_implementation');
   assert.ok(!output.includes(REWRITE), 'unrelated validation findings do not emit the canonical-format rewrite error');
+});
+
+// CR-001: a spec can pass the canonical-format gate (H1 + plan heading) yet
+// fail deriveAgentSpec (no EARS criteria, or no YAML frontmatter). cmdRun
+// must return a controlled error instead of throwing after persisting state.
+function missingEarsSpec() {
+  return sharedCanonicalSpec({
+    slug: '00166-run-old',
+    title: 'Canonical run fixture',
+    acs: ['Publish the fixture results for reviewers.'],
+  });
+}
+
+function missingFrontmatterSpec() {
+  return [
+    '# Canonical run fixture',
+    '',
+    'Goal: Decide whether the run can start without frontmatter.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Steps',
+    '',
+    '1. Add the canonical format gate.',
+    '   Done when: the run stops cleanly.',
+    '',
+    'Exact files and symbols: skills/sdw-run/scripts/sdw_run.cjs cmdRun().',
+    '',
+    '### Acceptance Criteria',
+    '',
+    '- AC1: The system shall stop cleanly without frontmatter.',
+    '',
+    '## Invariants & Edge Cases',
+    '',
+    '- Producers: sdw-spec authoring.',
+    '- Consumers: sdw-run.',
+    '- Ordering keys: format detection precedes planning.',
+    '- Legacy data: old specs are invalid until rewritten.',
+    '- Multi-attempt and failure-after-success sequences: a rewrite then retry passes.',
+    '',
+    '### Negative scenarios',
+    '',
+    '- A spec without frontmatter never reaches planning.',
+    '',
+    '### Validation commands',
+    '',
+    '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
+  ].join('\n');
+}
+
+for (const [label, buildSpec] of [['missing-ears', missingEarsSpec], ['missing-frontmatter', missingFrontmatterSpec]]) {
+  test(`CR-001: non-dry-run cmdRun on a canonical-but-${label} spec exits 1 with a readable error and no crash`, (t) => {
+    const spec = buildSpec();
+    assert.equal(specDerivation.canonicalFormatError(spec), null, `${label} fixture must pass the canonical-format gate`);
+    assert.equal(specDerivation.isAgentReadySpec(spec), false, `${label} fixture must not be agent-ready`);
+    const { root, specFile } = makeRunProject(t, spec, label);
+    let captured;
+    assert.doesNotThrow(() => {
+      captured = captureCmdRun(root, specFile);
+    }, 'cmdRun must not throw an uncaught derivation error (no stack trace crash)');
+    const { result, output, options } = captured;
+    assert.equal(result, 1, `a ${label} spec must stop with a controlled error (exact fallback 1), got: ${output}`);
+    assert.ok(output.includes(REWRITE), `the failure must name "${REWRITE}", got: ${output}`);
+    assert.ok(options._runResult.error.includes(REWRITE), 'the run result error names the rewrite instruction');
+    assert.ok(!/^\s+at\s+/m.test(output), 'the failure must not print a stack trace');
+    assert.ok(!output.includes('[Step 2: Refinement]'), 'the run must stop before Step 2 planning');
+    const stateFile = path.join(root, '.sdw', 'state', 'run-00166-cmdrun-fixture.state.json');
+    assert.ok(fs.existsSync(stateFile), 'run state was persisted before derivation');
+    const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    assert.equal(state.steps[1].status, 'failed', 'Step 1 must be marked failed, not left in_progress');
+  });
+}
+
+// CR-004: the canonical-format gate runs before sandbox clone creation, so a
+// non-canonical spec with --sandbox fails closed with no clone side effect.
+test('CR-004: non-dry-run cmdRun with --sandbox on a non-canonical spec creates no sandbox clone', (t) => {
+  const { root, specFile } = makeRunProject(t, titleMismatchSpec(), 'sandbox-gate');
+  const { result, output, options } = captureCmdRun(root, specFile, { sandbox: true });
+  assert.equal(result, 1, `a non-canonical spec must stop before sandbox creation (exact fallback 1), got: ${output}`);
+  assert.ok(output.includes(REWRITE), `the failure must name "${REWRITE}", got: ${output}`);
+  assert.ok(options._runResult.error.includes(REWRITE), 'the run result error names the rewrite instruction');
+  assert.ok(!output.includes('[sandbox] Clone created'), 'no sandbox clone is announced');
+  const sandboxClone = path.join(root, '.sdw', 'sandbox', 'run-00166-cmdrun-fixture');
+  assert.ok(!fs.existsSync(sandboxClone), 'no sandbox clone directory is created as a side effect');
+  const stateDir = path.join(root, '.sdw', 'state');
+  const stateEntries = fs.existsSync(stateDir) ? fs.readdirSync(stateDir) : [];
+  assert.deepEqual(stateEntries, [], 'no run state is created');
 });

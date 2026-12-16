@@ -260,7 +260,7 @@ Exact files and symbols: ${remoteFilesLine}
 
 ${remoteAcBody}
 
-### Invariants & Edge Cases
+## Invariants & Edge Cases
 
 ${remoteInvariantsBody}
 
