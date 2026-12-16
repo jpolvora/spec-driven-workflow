@@ -238,3 +238,137 @@ test('invalid turboBatch value fails batch start naming the key and allowed valu
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00170-turbo-guardrail-resolution-split-00159-a (AC1-AC4). TDD-red: the batch
+// config reader still uses the hardcoded 15/6 constants and never validates the
+// new keys, so the configured-limit and invalid-limit cases below fail today.
+// ---------------------------------------------------------------------------
+
+test('00170 AC1: absent guardrail keys keep the 15/6 auto boundary', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto' });
+    const atLimit = writeSpec(root, '00001-at-limit.md', '00001-at-limit', 15);
+    const pastLimit = writeSpec(root, '00002-past-limit.md', '00002-past-limit', 16);
+    const decide = (spec) => queue.resolveBatchTurboDecision({
+      config: queue.loadConfig(root),
+      manifest: { policy: { turboBatch: 'auto', turboBatchPresent: true } },
+      item: { spec: path.relative(root, spec) }
+    });
+    assert.equal(decide(atLimit).mode, 'turbo', '15 ACs still fit the absent-key default');
+    assert.equal(decide(pastLimit).mode, 'full', '16 ACs still exceed the absent-key default');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00170 AC2: configured guardrail limits drive batch auto selection (16 ACs turbo, 21 ACs full)', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const within = writeSpec(root, '00001-within.md', '00001-within', 16);
+    const beyond = writeSpec(root, '00002-beyond.md', '00002-beyond', 21);
+    const calls = [];
+    const code = queue.runBatch([within, beyond], {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        calls.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].mode, 'turbo', '16 ACs fit the configured 20 AC limit');
+    assert.equal(calls[0].basis, 'config-auto');
+    assert.equal(calls[1].mode, 'full', '21 ACs exceed the configured 20 AC limit');
+    assert.equal(calls[1].basis, 'config-auto');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00170 AC3: forced batch paths bypass the configured guardrail and stay forced', () => {
+  for (const scenario of [
+    { name: 'turboBatch on', config: { turboBatch: 'on', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 }, cli: false, basis: 'config-on' },
+    { name: 'batch --turbo', config: { turboBatch: 'off', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 }, cli: true, basis: 'cli-forced' }
+  ]) {
+    const root = setupRoot();
+    try {
+      writeConfig(root, scenario.config);
+      const big = writeSpec(root, '00001-big.md', '00001-big', 21);
+      const calls = [];
+      const code = queue.runBatch([big], {
+        root,
+        noSync: true,
+        turbo: scenario.cli,
+        _invoke: ({ runId, turboDecision }) => {
+          calls.push(turboDecision);
+          writeRunnerState(root, runId);
+          return 0;
+        }
+      });
+      assert.equal(code, 0, `${scenario.name} still delegates`);
+      assert.equal(calls[0].mode, 'turbo', `${scenario.name} bypasses the configured guardrail`);
+      assert.equal(calls[0].basis, scenario.basis);
+      assert.equal(calls[0].forced, true);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('00170 AC4: an invalid guardrail limit fails batch start naming the key and delegates nothing', () => {
+  const cases = [
+    ['turboGuardrailMaxAcs', -1],
+    ['turboGuardrailMaxAcs', 1.5],
+    ['turboGuardrailMaxAcs', '15'],
+    ['turboGuardrailMaxTargetFiles', -1],
+    ['turboGuardrailMaxTargetFiles', 1.5],
+    ['turboGuardrailMaxTargetFiles', '15']
+  ];
+  for (const [key, value] of cases) {
+    const root = setupRoot();
+    try {
+      writeConfig(root, { turboBatch: 'auto', [key]: value });
+      const spec = writeSpec(root, '00001-small.md', '00001-small', 2);
+      let delegated = false;
+      assert.throws(
+        () => queue.runBatch([spec], {
+          root,
+          noSync: true,
+          _invoke: () => { delegated = true; return 0; }
+        }),
+        new RegExp(key),
+        `batch start rejects ${key}=${JSON.stringify(value)} naming the key`
+      );
+      assert.equal(delegated, false, 'nothing is delegated on invalid config');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('00170 AC4 negative: an invalid limit plus batch --turbo still fails closed naming the key', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxTargetFiles: -1 });
+    const spec = writeSpec(root, '00001-small.md', '00001-small', 2);
+    let delegated = false;
+    assert.throws(
+      () => queue.runBatch([spec], {
+        root,
+        noSync: true,
+        turbo: true,
+        _invoke: () => { delegated = true; return 0; }
+      }),
+      /turboGuardrailMaxTargetFiles/,
+      'the forced switch does not bypass config validation'
+    );
+    assert.equal(delegated, false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

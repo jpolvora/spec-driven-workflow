@@ -2403,6 +2403,109 @@ test('00165 AC2: sdw-config check accepts retro.candidateMode without any schema
   }
 });
 
+// ---------------------------------------------------------------------------
+// 00170-turbo-guardrail-resolution-split-00159-a (split-a of parent 00159).
+// TDD-red: the two limit keys, the shared resolver, and their validation do
+// not exist yet, so every test below fails until the implementation lands.
+// Contract pinned for the implementer:
+//   resolveTurboGuardrailLimits(config) -> { acLimit, targetFileLimit }
+//   DEFAULT_CONFIG seeds turboGuardrailMaxAcs 15 / turboGuardrailMaxTargetFiles 6
+//   validateConfigSchema rejects -1, 1.5, "15" naming the offending key.
+// ---------------------------------------------------------------------------
+
+test('00170 AC1: resolveTurboGuardrailLimits falls back to exactly 15/6 for absent and null keys', () => {
+  assert.equal(typeof sdwConfig.resolveTurboGuardrailLimits, 'function',
+    'sdw-config exports one shared turbo guardrail resolver');
+  assert.deepEqual(sdwConfig.resolveTurboGuardrailLimits({}), { acLimit: 15, targetFileLimit: 6 });
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({ turboGuardrailMaxAcs: null, turboGuardrailMaxTargetFiles: null }),
+    { acLimit: 15, targetFileLimit: 6 },
+    'null keys fall back exactly like absent keys'
+  );
+});
+
+test('00170 AC1: resolver defaults equal DEFAULT_CONFIG values so the degraded-path mirror cannot drift', () => {
+  assert.equal(sdwConfig.DEFAULT_CONFIG.turboGuardrailMaxAcs, 15, 'DEFAULT_CONFIG seeds exactly 15');
+  assert.equal(sdwConfig.DEFAULT_CONFIG.turboGuardrailMaxTargetFiles, 6, 'DEFAULT_CONFIG seeds exactly 6');
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({}),
+    {
+      acLimit: sdwConfig.DEFAULT_CONFIG.turboGuardrailMaxAcs,
+      targetFileLimit: sdwConfig.DEFAULT_CONFIG.turboGuardrailMaxTargetFiles
+    },
+    'the resolver default is the DEFAULT_CONFIG authority, never a second literal'
+  );
+});
+
+test('00170 AC1: loadConfig resolves absent guardrail keys to exactly 15/6 (legacy config)', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00170-legacy-limits-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const cfgPath = path.join(tmpDir, '.sdw', 'config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    delete cfg.turboGuardrailMaxAcs;
+    delete cfg.turboGuardrailMaxTargetFiles;
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+
+    const loaded = sdwConfig.loadConfig(tmpDir);
+    assert.equal(loaded.turboGuardrailMaxAcs, 15, 'an absent turboGuardrailMaxAcs resolves to exactly 15');
+    assert.equal(loaded.turboGuardrailMaxTargetFiles, 6, 'an absent turboGuardrailMaxTargetFiles resolves to exactly 6');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00170 AC2: resolveTurboGuardrailLimits honors configured limits', () => {
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({ turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 }),
+    { acLimit: 20, targetFileLimit: 4 },
+    'configured values win over the defaults'
+  );
+});
+
+test('00170 AC4: validateConfigSchema rejects invalid guardrail limits naming the offending key', () => {
+  for (const key of ['turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
+    for (const value of [-1, 1.5, '15']) {
+      const result = sdwConfig.validateConfigSchema({ specsDir: '.sdw/specs', [key]: value });
+      assert.equal(result.valid, false, `${key}=${JSON.stringify(value)} is rejected`);
+      assert.ok(result.errors.some((e) => e.includes(key)), `rejection of ${key}=${JSON.stringify(value)} names the key`);
+    }
+    const valid = sdwConfig.validateConfigSchema({ specsDir: '.sdw/specs', [key]: 9 });
+    assert.equal(valid.valid, true, `a non-negative integer ${key} is valid`);
+  }
+});
+
+test('00170 AC4: the shared resolver throws naming the offending guardrail key', () => {
+  for (const key of ['turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
+    for (const value of [-1, 1.5, '15']) {
+      assert.throws(
+        () => sdwConfig.resolveTurboGuardrailLimits({ [key]: value }),
+        new RegExp(key),
+        `the resolver names ${key} for ${JSON.stringify(value)}`
+      );
+    }
+  }
+});
+
+test('00170 AC4: sdw-config check fails naming the offending key and leaves the config untouched', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00170-check-limits-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const cfgPath = path.join(tmpDir, '.sdw', 'config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    cfg.turboGuardrailMaxAcs = -1;
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+    const before = fs.readFileSync(cfgPath);
+
+    const result = checkJson00165(tmpDir);
+    assert.notEqual(result.code, 0, 'check exits non-zero on a negative guardrail limit');
+    assert.match(`${result.stdout}${result.stderr}`, /turboGuardrailMaxAcs/, 'the error names the offending key');
+    assert.equal(fs.readFileSync(cfgPath).toString(), before.toString(), 'check never rewrites the config');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 
 
 

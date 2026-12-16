@@ -391,3 +391,103 @@ test('00153 AC3: --full-tests does not bypass the turbo mode lock', () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00170-turbo-guardrail-resolution-split-00159-a (AC1-AC3). TDD-red: sdw-run
+// still uses the hardcoded 15/6 constants, so configured-limit cases below fail
+// until the resolved limits are threaded into Step 3 and the dry-run plan.
+// ---------------------------------------------------------------------------
+
+function writeGuardrailConfig(root, limits) {
+  fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(limits, null, 2), 'utf8');
+}
+
+function acsOf(count) {
+  return Array.from({ length: count }, (_, i) => `The system shall handle case ${i + 1}.`);
+}
+
+test('00170 AC2: a configured AC limit lets a 16-AC single-run --turbo pass (default 15 would refuse)', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', acsOf(16)));
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, '16 ACs fit the configured limit 20 and dispatch like a normal turbo run');
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[3].status, 'skipped');
+    assert.equal(state.steps[3].output.guardrail, 'pass');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00170 AC2: unforced --turbo beyond a configured limit refuses naming the configured values and remedy', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', acsOf(21)));
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const { result, logs } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 1);
+    assert.match(logs.join('\n'), /21 acceptance criteria \(limit 20\)/, 'the refusal prints the configured 20');
+    assert.match(logs.join('\n'), /new full run/, 'the remedy is still offered');
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[3].output.acCount, 21);
+    assert.equal(state.steps[3].output.turboIneligible, true);
+    assert.equal(state.dagTasks.length, 0, 'no synthetic task dispatched');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00170 AC3: --turbo-forced bypasses the configured guardrail and records counts plus limits in the bypassed warning', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', acsOf(21)));
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      turboForced: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, 'forced turbo dispatches despite exceeding the configured limit');
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[3].output.guardrail, 'bypassed');
+    const warning = state.steps[3].output.bypassedWarning || '';
+    assert.match(warning, /21/, 'the warning records the actual AC count');
+    assert.match(warning, /20/, 'the warning records the configured AC limit');
+    assert.match(warning, /4/, 'the warning records the configured target-file limit');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00170 AC2: dry-run preliminary guardrail prints the configured AC limit', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const logs = [];
+  const orig = console.log;
+  console.log = (...args) => logs.push(args.join(' '));
+  try {
+    const code = sdwRun.printRunDryRunPlan({
+      targetRoot: repoRoot,
+      resolvedSpec: path.join(repoRoot, '.sdw/specs/00142-feat-sdw-run-turbo-short-path-skips-dag-.md'),
+      specSlug: '00142-feat-sdw-run-turbo-short-path-skips-dag-',
+      config: { turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 },
+      options: { turbo: true }
+    });
+    assert.equal(code, 0);
+    assert.match(logs.join('\n'), /18 acceptance criteria \(limit 20\) -> pass/,
+      'the preliminary guardrail uses the configured 20, not the hardcoded 15');
+  } finally {
+    console.log = orig;
+  }
+});
