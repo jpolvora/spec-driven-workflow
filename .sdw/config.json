@@ -41,6 +41,8 @@
   "autoResolveGaps": true,
   "securityChecksEnabled": true,
   "useWorktrees": false,
+  "enableParallelDAG": false,
+  "parallelDagMinAcs": 6,
   "turboBatch": "auto",
   "turboGuardrailMaxAcs": 15,
   "turboGuardrailMaxTargetFiles": 10,

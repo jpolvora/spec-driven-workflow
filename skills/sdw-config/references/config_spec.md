@@ -164,6 +164,17 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "description": "Enable per-task isolated git worktrees for dispatched subagents under .sdw/worktrees/{runId}/.",
       "default": false
     },
+    "enableParallelDAG": {
+      "type": "boolean",
+      "description": "Enable parallel DAG dispatch of co-dispatchable tasks in a wave. When absent or false, Step 4 dispatches one task at a time with execMode sequential.",
+      "default": false
+    },
+    "parallelDagMinAcs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Minimum acceptance-criteria count for parallel DAG planning. Below this threshold the planner skips parallel calculation and plans sequentially with reason small-work. Absent resolves to 6.",
+      "default": 6
+    },
     "turboBatch": {
       "type": "string",
       "enum": ["auto", "on", "off"],
@@ -373,6 +384,8 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `autoResolveGaps` | `boolean` | `true` | Whether to auto-apply recommended grilling defaults when non-interactive |
 | `securityChecksEnabled` | `boolean` | `false` | Enable pre-commit secrets and credentials leak scanning |
 | `useWorktrees` | `boolean` | `false` | Enable per-task isolated git worktrees for dispatched subagents under `.sdw/worktrees/{runId}/` |
+| `enableParallelDAG` | `boolean` | `false` | Enable parallel DAG dispatch of co-dispatchable tasks in a wave; absent or `false` keeps one-at-a-time sequential dispatch |
+| `parallelDagMinAcs` | `integer` (non-negative) | `6` | Minimum acceptance-criteria count for parallel DAG planning; below it the planner skips parallel calculation and plans sequentially with reason `small-work`, absent resolves to 6, `0` disables the small-work gate |
 | `turboBatch` | `string` (`auto` \| `on` \| `off`) | `"off"` | sdw-batch turbo selection (spec 00142): `auto` runs small items (within the `turboGuardrailMaxAcs` / `turboGuardrailMaxTargetFiles` limits, default 15 ACs and 6 named target files) on the sdw-run turbo short path, `on` forces turbo for every item, `off` (and an absent key) keeps every item on the full path; a batch `--turbo` switch overrides this value |
 | `turboGuardrailMaxAcs` | `integer` (non-negative) | `15` | Turbo size guardrail AC limit, enforced by batch `auto` selection and unforced single-run `--turbo`; absent or `null` resolves to 15, `0` allows no positive-AC spec |
 | `turboGuardrailMaxTargetFiles` | `integer` (non-negative) | `6` | Turbo size guardrail target-file limit, enforced by batch `auto` selection and unforced single-run `--turbo`; absent or `null` resolves to 6, `0` allows no spec with a target file |
@@ -435,6 +448,8 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
   "autoResolveGaps": true,
   "securityChecksEnabled": false,
   "useWorktrees": false,
+  "enableParallelDAG": false,
+  "parallelDagMinAcs": 6,
   "turboBatch": "off",
   "turboGuardrailMaxAcs": 15,
   "turboGuardrailMaxTargetFiles": 6,

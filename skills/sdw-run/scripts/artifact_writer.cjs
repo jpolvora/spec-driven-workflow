@@ -138,6 +138,12 @@ function writeStep3Artifact(options) {
     if (refused) {
       md += `- **Refusal:** ${dagPlan.reason || dagPlan.refused}${dagPlan.error ? ` (${dagPlan.error})` : ''}\n`;
     }
+    if (dagPlan && dagPlan.execMode) {
+      md += `- **Exec Mode:** ${dagPlan.execMode}\n`;
+    }
+    if (!refused && dagPlan && dagPlan.fallbackReason) {
+      md += `- **Fallback Reason:** ${dagPlan.fallbackReason}\n`;
+    }
     md += `- **Generated At:** ${now}\n\n`;
 
     // Complexity Analysis

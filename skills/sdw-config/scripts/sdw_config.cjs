@@ -533,6 +533,8 @@ const DEFAULT_CONFIG = {
   autoResolveGaps: true,
   securityChecksEnabled: false,
   useWorktrees: false,
+  enableParallelDAG: false,
+  parallelDagMinAcs: 6,
   turboBatch: 'off',
   turboGuardrailMaxAcs: 15,
   turboGuardrailMaxTargetFiles: 6,
@@ -803,6 +805,17 @@ const DEFAULT_SCHEMA = {
       "type": "boolean",
       "description": "Enable per-task isolated git worktrees under .sdw/worktrees/{runId}/ for implementation.mode: command.",
       "default": false
+    },
+    "enableParallelDAG": {
+      "type": "boolean",
+      "description": "Enable parallel DAG dispatch of co-dispatchable tasks in a wave. When absent or false, Step 4 dispatches one task at a time with execMode sequential.",
+      "default": false
+    },
+    "parallelDagMinAcs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Minimum acceptance-criteria count for parallel DAG planning. Below this threshold the planner skips parallel calculation and plans sequentially with reason small-work. Absent resolves to 6.",
+      "default": 6
     },
     "turboBatch": {
       "type": "string",
@@ -1538,6 +1551,21 @@ function validateConfigSchema(config, projectRoot) {
   if ('useWorktrees' in config) {
     if (typeof config.useWorktrees !== 'boolean') {
       errors.push('Property "useWorktrees" must be a boolean.');
+    }
+  }
+
+  // enableParallelDAG
+  if ('enableParallelDAG' in config) {
+    if (typeof config.enableParallelDAG !== 'boolean') {
+      errors.push('Property "enableParallelDAG" must be a boolean.');
+    }
+  }
+
+  // parallelDagMinAcs (spec 00161): non-negative integer threshold.
+  if ('parallelDagMinAcs' in config) {
+    const value = config.parallelDagMinAcs;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+      errors.push(`Property "parallelDagMinAcs" must be a non-negative integer (got ${JSON.stringify(value)}).`);
     }
   }
 
