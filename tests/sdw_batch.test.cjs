@@ -1487,3 +1487,152 @@ test('00146 AC17: batch_protocol.md documents the queue table, the no-batch exit
   assert.ok(doc.includes('--json'), 'expected batch_protocol.md to document --json as the machine path');
   assert.match(doc, /machine/, 'expected batch_protocol.md to name --json as the machine path');
 });
+
+// 00163 (issue #241) Task 1 (AC1-AC2): per-item Start / End / Elapsed timing in
+// `sdw-batch status`. TDD-red by design: the current renderer still emits one
+// Duration column from durationMs and ignores the injected `now`, so every test
+// below fails until the timestamp fields and timing renderer land. AC3-AC7
+// (queue header, human-duration unit coverage, legacy fallback, stamping
+// purity, --json) are owned by other tasks and are deliberately not asserted.
+
+const TIMING_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Start\s*\|\s*End\s*\|\s*Elapsed/;
+
+function minuteStamp(ms) {
+  const d = new Date(ms);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}Z`;
+}
+
+function timingCells(output, slug) {
+  const lines = output.split('\n');
+  const headerIndex = lines.findIndex(line => TIMING_HEADER_RE.test(line));
+  assert.ok(headerIndex >= 0, `expected a Start/End/Elapsed table header, got:\n${output}`);
+  const headers = lines[headerIndex].split('|').map(cell => cell.trim());
+  const indexOf = name => {
+    const index = headers.indexOf(name);
+    assert.ok(index >= 0, `expected a ${name} column, got:\n${lines[headerIndex]}`);
+    return index;
+  };
+  const startIndex = indexOf('Start');
+  const endIndex = indexOf('End');
+  const elapsedIndex = indexOf('Elapsed');
+  const row = lines.find(line => line.split('|').some(cell => cell.includes(slug)));
+  assert.ok(row, `expected a row for ${slug}, got:\n${output}`);
+  const cells = row.split('|').map(cell => cell.trim());
+  return { start: cells[startIndex], end: cells[endIndex], elapsed: cells[elapsedIndex] };
+}
+
+function timingItem(index, slug, status, extra = {}) {
+  return { index, slug, spec: `${slug}.md`, status, runId: `run-${index + 1}`, ...extra };
+}
+
+test('00163 AC1: an executing item shows its start stamp and running elapsed computed from the injected now', () => {
+  const startedAt = '2026-12-15T08:46:00.000Z';
+  const manifest = {
+    batchId: 'batch-ac1-exec', status: 'in_progress', total: 1, currentIndex: 0,
+    queue: [timingItem(0, '00001-alpha', 'awaiting_implementation', { startedAt, endedAt: null })]
+  };
+  const at = offsetMs => queue.formatStatus(manifest, { now: Date.parse(startedAt) + offsetMs });
+
+  assert.deepEqual(timingCells(at(42_000), '00001-alpha'),
+    { start: '2026-12-15 08:46Z', end: 'running', elapsed: '42s' });
+  assert.deepEqual(timingCells(at(12 * 60_000 + 20_000), '00001-alpha'),
+    { start: '2026-12-15 08:46Z', end: 'running', elapsed: '12m20s' });
+  assert.deepEqual(timingCells(at(7 * 60 * 60_000 + 58 * 60_000), '00001-alpha'),
+    { start: '2026-12-15 08:46Z', end: 'running', elapsed: '7h58m' });
+});
+
+test('00163 AC1 adversarial: a paused-for-hours item keeps running elapsed and a later render grows it', () => {
+  const startedAt = '2026-12-15T08:46:00.000Z';
+  const manifest = {
+    batchId: 'batch-ac1-paused', status: 'paused', total: 2, currentIndex: 0,
+    queue: [
+      timingItem(0, '00001-alpha', 'awaiting_implementation', { startedAt, endedAt: null }),
+      timingItem(1, '00002-beta', 'pending')
+    ]
+  };
+  const first = timingCells(
+    queue.formatStatus(manifest, { now: Date.parse(startedAt) + 7 * 60 * 60_000 + 58 * 60_000 }),
+    '00001-alpha'
+  );
+  assert.deepEqual(first, { start: '2026-12-15 08:46Z', end: 'running', elapsed: '7h58m' });
+
+  const second = timingCells(
+    queue.formatStatus(manifest, { now: Date.parse(startedAt) + 8 * 60 * 60_000 + 5 * 60_000 }),
+    '00001-alpha'
+  );
+  assert.equal(second.start, first.start, 'the pause does not restamp the start');
+  assert.equal(second.elapsed, '8h05m', 'elapsed is recomputed at render time and the pause does not reset it');
+});
+
+test('00163 AC1 consumer: sdw-batch status prints Start/End/Elapsed for an item started by createManifest', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-cli-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-163-cli' }, config });
+    const anchor = Date.now();
+    manifest.status = 'in_progress';
+    manifest.queue[0].status = 'awaiting_implementation';
+    manifest.queue[0].startedAt = new Date(anchor - 90_000).toISOString();
+    manifest.queue[0].endedAt = null;
+    queue.saveManifest(config, manifest);
+
+    const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
+    assert.equal(code, 0, `expected status to exit 0, got ${code}: ${out}`);
+    const cells = timingCells(out, '00001-alpha');
+    assert.equal(cells.start, minuteStamp(anchor - 90_000), 'the CLI shows the persisted UTC start stamp');
+    assert.equal(cells.end, 'running', 'an unresolved item with a start stamp shows running');
+    assert.match(cells.elapsed, /^1m3[01]s$/, 'elapsed is the wall-clock time since the start stamp');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC2: completed and failed items show start, end and total elapsed; a pending item shows "-" in all three columns', () => {
+  const manifest = {
+    batchId: 'batch-ac2', status: 'completed_with_errors', total: 3, currentIndex: 2,
+    queue: [
+      timingItem(0, '00001-alpha', 'completed', { startedAt: '2026-12-15T08:46:00.000Z', endedAt: '2026-12-15T08:58:20.000Z' }),
+      timingItem(1, '00002-beta', 'failed', { startedAt: '2026-12-15T09:00:00.000Z', endedAt: '2026-12-15T10:05:00.000Z', error: 'boom' }),
+      timingItem(2, '00003-gamma', 'pending')
+    ]
+  };
+  const before = JSON.parse(JSON.stringify(manifest));
+  const output = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T12:00:00.000Z') });
+  assert.deepEqual(manifest, before, 'rendering does not write timing fields back to the manifest');
+
+  // A far-later injected now must not change a terminal item's elapsed: it is
+  // the total between its start and end, not now minus start.
+  assert.deepEqual(timingCells(output, '00001-alpha'),
+    { start: '2026-12-15 08:46Z', end: '2026-12-15 08:58Z', elapsed: '12m20s' });
+  assert.deepEqual(timingCells(output, '00002-beta'),
+    { start: '2026-12-15 09:00Z', end: '2026-12-15 10:05Z', elapsed: '1h05m' });
+  assert.deepEqual(timingCells(output, '00003-gamma'),
+    { start: '-', end: '-', elapsed: '-' }, 'a pending item pins the exact "-" fallback in every timing column');
+});
+
+test('00163 AC2 adversarial: a retried failure shows running instead of a stale end, and a failure after completion keeps its total', () => {
+  const startedAt = '2026-12-15T08:46:00.000Z';
+  const retried = {
+    batchId: 'batch-ac2-retry', status: 'in_progress', total: 1, currentIndex: 0,
+    queue: [timingItem(0, '00001-alpha', 'in_progress', { startedAt, endedAt: null, error: 'previous failure' })]
+  };
+  assert.deepEqual(
+    timingCells(queue.formatStatus(retried, { now: Date.parse(startedAt) + 5 * 60_000 + 5_000 }), '00001-alpha'),
+    { start: '2026-12-15 08:46Z', end: 'running', elapsed: '5m05s' },
+    'a failed item re-delegated on resume keeps its start and shows running until the next terminal stamp'
+  );
+
+  const failedAfterSuccess = {
+    batchId: 'batch-ac2-late-failure', status: 'halted', total: 1, currentIndex: 0,
+    queue: [timingItem(0, '00001-beta', 'failed', {
+      startedAt: '2026-12-15T08:46:00.000Z', endedAt: '2026-12-15T08:58:20.000Z', error: 'post-completion failure'
+    })]
+  };
+  assert.deepEqual(
+    timingCells(queue.formatStatus(failedAfterSuccess, { now: Date.parse('2026-12-15T18:00:00.000Z') }), '00001-beta'),
+    { start: '2026-12-15 08:46Z', end: '2026-12-15 08:58Z', elapsed: '12m20s' },
+    'a failure recorded after completion keeps the original start-to-end total'
+  );
+});
