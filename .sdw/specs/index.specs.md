@@ -166,6 +166,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00166 | 00166-us-246-spec-template-full-title-on-top | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent | pending | medium | github | 2026-12-15 | PASS | - |
 | 00167 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity | completed | medium | github | 2026-12-15 | PASS | - |
 | 00168 | 00168-us-251-feat-sdw-run-pre-flight-stalenes | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) | pending | medium | github | 2026-12-15 | PASS | - |
+| 00169 | 00169-us-254-fix-sdw-run-dag-task-fences-can | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) | pending | medium | github | 2026-12-16 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
