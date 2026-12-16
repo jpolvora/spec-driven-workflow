@@ -1,0 +1,247 @@
+'use strict';
+
+// 00172-a AC3 (Test Authoring, Core Logic & Foundation).
+// TDD RED: importRemoteSpec() currently regenerates a fresh dual-layer
+// scaffold from item.description / item.acceptanceCriteria, so an authored
+// SCM issue body loses its Part 1 narrative and its Part 2 criterion
+// count, order, and wording. Every assertion below pins the round-trip
+// preservation this split must deliver.
+//
+// Contract handed to task-1-impl:
+// - `gh issue view` returns the authored dual-layer body as item.description;
+//   this fixture feeds that exact shape through a fake provider.
+// - importRemoteSpec() must preserve an already-dual-layer body, adding only
+//   the normal import envelope (frontmatter + registry row), then pass
+//   authoring validation on the dual-layer path.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+const { importRemoteSpec } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+const validateSpec = require('../skills/sdw-spec/scripts/validate_spec.cjs');
+const { validate } = validateSpec;
+const { extractAcceptanceCriteria } = require('../skills/sdw-spec/scripts/providers/base.cjs');
+
+const AREA1 = '## Part 1 — For humans';
+const AREA2 = '## Part 2 — For the implementing agent';
+const NARRATIVE_LINES = [
+  'Goal: Preserve the authored Part 1 narrative verbatim through SCM issue import.',
+  'Why: Rework after import wastes a review round and loses reviewer intent.',
+  'User-visible change: Authors see identical two areas in an issue and a local spec.',
+  'Scope: SCM issue authoring and later import of that issue.',
+  'Out of scope: Auto-importing a created issue; legacy free-form issues keep today\'s behavior.',
+  'Human-owned decisions: The pinned area headings and Part 2 criterion order stay authoritative.',
+];
+const EXPECTED_ACS = [
+  '- AC1: The system shall preserve the first authored criterion verbatim.',
+  '- AC2: When the issue body is imported, the system shall keep the second criterion in position two.',
+  '- AC3: The system shall retain the third criterion wording without paraphrase.',
+];
+
+// The body as `gh issue view --json body` would return for an issue authored
+// through the new SCM path. No frontmatter: the importer adds that envelope.
+function authoredIssueBody(acs = EXPECTED_ACS) {
+  return `# Specification — Round trip issue fixture
+
+${AREA1}
+
+${NARRATIVE_LINES.join('\n')}
+
+## Description
+
+The issue body is authored once and imported later without rewriting its narrative.
+
+### Design Intent
+
+One shared dual-layer format for local specs and SCM issues.
+
+### Prior Work Sweep
+
+Reviewed existing dual-layer spec authoring before drafting this fixture.
+
+${AREA2}
+
+### Steps
+
+1. Build the SCM issue body from the existing two-layer scaffold.
+   Done when: the pinned area headings are present in order.
+2. Validate the body in authoring mode before any remote call.
+   Done when: a near-miss marker fails closed with the dual-layer validation error.
+
+Exact files and symbols: skills/sdw-spec/scripts/spec_creator.cjs synthesizeCanonicalSpec(), skills/sdw-spec/scripts/validate_spec.cjs validate().
+
+### Acceptance Criteria
+
+${acs.join('\n')}
+
+### Invariants & Edge Cases
+
+- Producers: the SCM issue create path and the authored issue body.
+- Consumers: sdw-spec import and the authoring validator.
+- Ordering keys: Part 2 checklist order is preserved verbatim through import.
+- Legacy data: single-layer specs and free-form issues keep their import behavior.
+- Multi-attempt and failure-after-success sequences: a refused create leaves no remote item and can be retried.
+
+### Negative scenarios
+
+- A near-miss marker is refused with area-malformed before creation.
+- A missing Area 2 is refused with area-missing before creation.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Auto-import | Import stays an explicit later step |
+
+## Assumptions & Open Questions
+
+| Assumption | Chosen default | Rationale | Confirmed |
+|------------|----------------|-----------|-----------|
+| Dual layer reuse | Reuse the existing spec format | One format avoids rework | y |
+
+## Invariants & Edge Cases
+
+- Producers: the SCM issue create path and the authored issue body.
+- Consumers: sdw-spec import and the authoring validator.
+- Ordering keys: Part 2 checklist order is preserved verbatim through import.
+- Legacy data: single-layer specs and free-form issues keep their import behavior.
+- Multi-attempt and failure-after-success sequences: a refused create leaves no remote item and can be retried.
+
+## Memory Reconciliation
+
+- Consulted: the dual-layer spec authoring standard.
+- Fixed by this spec: n/a because this is a round-trip fixture.
+- Not fixed: n/a because no defect is asserted by the fixture.
+`;
+}
+
+function makeRepo(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-roundtrip-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  sdwConfig.cmdInit({ root, force: true });
+  const cfgPath = path.join(root, '.sdw', 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  cfg.scmProvider = 'github';
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+  return root;
+}
+
+function fakeIssueProvider(body) {
+  return {
+    async fetchWorkItem() {
+      return {
+        id: '42',
+        title: 'Round trip issue fixture',
+        description: body,
+        acceptanceCriteria: extractAcceptanceCriteria(body),
+        source: 'github',
+        repo: 'jpolvora/spec-driven-workflow',
+        url: 'https://github.com/jpolvora/spec-driven-workflow/issues/42',
+        state: 'open',
+        tags: [],
+      };
+    },
+    async createWorkItem() {
+      throw new Error('createWorkItem must not be called by import.');
+    },
+  };
+}
+
+async function importBody(t, body, root = makeRepo(t)) {
+  const imported = await importRemoteSpec({
+    root,
+    id: '42',
+    provider: 'github',
+    scmProvider: fakeIssueProvider(body),
+  });
+  return { imported, content: fs.readFileSync(imported.filePath, 'utf8') };
+}
+
+function areaBody(content, heading, other) {
+  const start = content.indexOf(heading);
+  assert.ok(start >= 0, `heading present: ${heading}`);
+  const after = content.slice(start + heading.length);
+  const end = after.indexOf(other);
+  return end < 0 ? after : after.slice(0, end);
+}
+
+function acLines(content) {
+  return content.match(/^- AC\d+:[^\r\n]*$/gm) || [];
+}
+
+// Sanity: the authored issue body becomes authoring-valid once the importer
+// adds only its frontmatter envelope. If this fails the fixture itself is
+// wrong, not the implementation under test.
+test('00172 AC3 fixture: authored issue body is dual-layer-valid with the import envelope', () => {
+  const envelope = `---\nid: "42"\nslug: 00172-us-42-round-trip\ntitle: "Round trip issue fixture"\nsource: github\nsourceIssue: "42"\nsourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/42\ntype: feature\nstatus: draft\nspecDate: 2026-12-15\n---\n\n`;
+  const res = validate(envelope + authoredIssueBody(), { mode: 'authoring' });
+  assert.equal(res.ok, true, `fixture must be authoring-valid after the envelope: ${JSON.stringify(res.errors)}`);
+  assert.equal(res.format, 'dual-layer', 'fixture reads exactly "dual-layer"');
+});
+
+test('00172 AC3: import preserves the Part 1 narrative verbatim', async (t) => {
+  const body = authoredIssueBody();
+  const { content } = await importBody(t, body);
+
+  const authoredP1 = areaBody(body, AREA1, AREA2).trim();
+  const importedP1 = areaBody(content, AREA1, AREA2).trim();
+  assert.equal(importedP1, authoredP1, 'Part 1 prose must survive import verbatim, not be replaced by a scaffold summary');
+  for (const line of NARRATIVE_LINES) {
+    assert.ok(importedP1.includes(line), `Part 1 must keep the authored line verbatim: ${line}`);
+  }
+  assert.ok(!importedP1.includes('Goal: Deliver '), 'import must not substitute the generic canonical-scaffold narrative');
+});
+
+test('00172 AC3: import preserves Part 2 acceptance-criteria count, order, and wording', async (t) => {
+  const body = authoredIssueBody();
+  const { content } = await importBody(t, body);
+
+  assert.deepEqual(acLines(content), EXPECTED_ACS, 'Part 2 ACs must keep exact count, order, and wording');
+  assert.equal(acLines(content).length, 3, 'Part 2 must carry exactly the three authored criteria, no fabricated extras');
+  assert.ok(!acLines(content).some((l) => /^- AC4:/.test(l)), 'import must not invent a fourth criterion');
+  assert.deepEqual(extractAcceptanceCriteria(content), EXPECTED_ACS.map((l) => l.replace(/^- AC\d+:\s*/, '')), 'extracted ACs must match the authored text verbatim');
+});
+
+test('00172 AC3: imported issue passes authoring validation on the dual-layer path', async (t) => {
+  const { content } = await importBody(t, authoredIssueBody());
+  const res = validate(content, { mode: 'authoring' });
+  assert.equal(res.format, 'dual-layer', 'the imported spec must read exactly "dual-layer"');
+  assert.equal(res.ok, true, `imported spec must pass authoring validation: ${JSON.stringify(res.errors)}`);
+  assert.deepEqual(res.errors, [], 'no authoring error may remain after the import envelope');
+});
+
+test('00172 AC3 multi-attempt: repeated imports preserve the same narrative and criteria', async (t) => {
+  const body = authoredIssueBody();
+  const first = await importBody(t, body);
+  const second = await importBody(t, body);
+
+  assert.equal(areaBody(first.content, AREA1, AREA2), areaBody(second.content, AREA1, AREA2), 'repeated imports must preserve identical Part 1 prose');
+  assert.deepEqual(acLines(first.content), acLines(second.content), 'repeated imports must preserve identical Part 2 criteria');
+  assert.deepEqual(acLines(first.content), EXPECTED_ACS, 'both attempts pin the authored criteria, never a regeneration');
+});
+
+test('00172 AC3 failure-after-success: a refused second import leaves the first spec byte-identical', async (t) => {
+  const root = makeRepo(t);
+  const body = authoredIssueBody();
+  const { content } = await importBody(t, body, root);
+  const pathToFirst = path.join(root, '.sdw', 'specs');
+
+  await assert.rejects(
+    () => importRemoteSpec({ root, id: '42', provider: 'github', scmProvider: fakeIssueProvider(body) }),
+    /already exists on disk/,
+    'a second import without --force keeps failing closed'
+  );
+
+  const files = fs.readdirSync(pathToFirst).filter((f) => f.endsWith('.md') && f !== 'index.specs.md');
+  assert.equal(files.length, 1, 'the refused retry must add no second specification');
+  const after = fs.readFileSync(path.join(pathToFirst, files[0]), 'utf8');
+  assert.equal(after, content, 'the failed retry must leave the successful import byte-identical');
+});

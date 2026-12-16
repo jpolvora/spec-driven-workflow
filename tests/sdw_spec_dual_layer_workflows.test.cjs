@@ -31,6 +31,25 @@ const { validate } = validateSpec;
 const creator = require('../skills/sdw-spec/scripts/spec_creator.cjs');
 const sdwSpec = require('../skills/sdw-spec/scripts/sdw_spec.cjs');
 
+// 00172-a AC2 create surface. Accepted export names mirror the areas file;
+// all resolve to the same remote-only authoring contract.
+function loadRemoteCreate() {
+  const fn = creator.createRemoteIssue || creator.createScmIssue || creator.authorRemoteIssue;
+  if (typeof fn !== 'function') {
+    throw new Error('00172 AC2: spec_creator.cjs must export the remote-only create surface (createRemoteIssue(options)).');
+  }
+  return fn;
+}
+
+function issueProviderSpy(calls) {
+  return {
+    async createWorkItem(options) {
+      calls.push(options);
+      return { id: '42', title: options.title || '', url: 'https://github.com/org/repo/issues/42', state: 'open' };
+    },
+  };
+}
+
 const AREA1 = '## Part 1 — For humans';
 const AREA2 = '## Part 2 — For the implementing agent';
 
@@ -338,4 +357,58 @@ test('00149 AC5+AC6 consumer (sdw-spec validate): subcommand exit codes follow a
   assert.equal(badCode, 1, 'out-of-order dual-layer spec exits exactly 1 through the sdw-spec validate consumer');
   const goodCode = sdwSpec.cmdValidate({ target: good, mode: 'authoring' });
   assert.equal(goodCode, 0, 'legacy single-layer spec exits exactly 0 through the sdw-spec validate consumer');
+});
+
+// --- 00172-a AC2: malformed/partial markers fail closed before remote create -
+
+async function expectRemoteRefusal(createRemoteIssue, body, codeRe, calls, label) {
+  const before = body;
+  await assert.rejects(
+    () => createRemoteIssue({
+      title: label,
+      body,
+      scmProvider: issueProviderSpy(calls),
+      provider: issueProviderSpy(calls),
+    }),
+    (err) => {
+      assert.match(err.message, codeRe, `${label} must report the existing dual-layer near-miss error`);
+      return true;
+    }
+  );
+  assert.equal(calls.length, 0, `${label} must refuse before createWorkItem runs`);
+  assert.equal(body, before, `${label} validation is read-only on its input body`);
+}
+
+test('00172 AC2: near-miss "## Part 1: For humans" marker is refused before gh issue create runs', async () => {
+  const createRemoteIssue = loadRemoteCreate();
+  const calls = [];
+  const nearMiss = dualLayerWellFormed().replace(AREA1, '## Part 1: For humans');
+  await expectRemoteRefusal(createRemoteIssue, nearMiss, /area-malformed/, calls, 'near-miss Area 1 marker');
+});
+
+test('00172 AC2: body missing Area 2 is refused with area-missing before createWorkItem runs', async () => {
+  const createRemoteIssue = loadRemoteCreate();
+  const calls = [];
+  const missing = `${frontmatter('00172-missing-a2')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n`;
+  await expectRemoteRefusal(createRemoteIssue, missing, /area-missing/, calls, 'missing Area 2');
+});
+
+test('00172 AC2 multi-attempt: distinct near-miss errors refuse twice, then a valid body creates exactly once', async () => {
+  const createRemoteIssue = loadRemoteCreate();
+  const calls = [];
+  const nearMiss = dualLayerWellFormed().replace(AREA1, '## Part 2 - For the implementing agent');
+  const missing = `${frontmatter('00172-missing-a2')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n`;
+
+  await expectRemoteRefusal(createRemoteIssue, nearMiss, /area-malformed/, calls, 'first attempt: malformed marker');
+  await expectRemoteRefusal(createRemoteIssue, missing, /area-missing/, calls, 'second attempt: missing Area 2');
+  assert.equal(calls.length, 0, 'neither failed attempt may create a remote issue');
+
+  // Failure after completion: the two refusals do not poison a later valid authoring.
+  await createRemoteIssue({
+    title: 'valid after two refusals',
+    body: dualLayerWellFormed(),
+    scmProvider: issueProviderSpy(calls),
+    provider: issueProviderSpy(calls),
+  });
+  assert.equal(calls.length, 1, 'a valid body after two refusals creates exactly one remote issue');
 });
