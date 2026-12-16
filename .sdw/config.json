@@ -97,11 +97,11 @@
   "llmConfig": {
     "orch": {
       "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "xhigh"
+      "effort": "max"
     },
     "implement": {
       "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "xhigh"
+      "effort": "max"
     },
     "test": {
       "model": "opencode-go/hy4-flash",
