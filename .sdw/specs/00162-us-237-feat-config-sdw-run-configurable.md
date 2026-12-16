@@ -7,10 +7,9 @@ sourceIssue: 237
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/237
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit)
 
 ## Part 1 — For humans
