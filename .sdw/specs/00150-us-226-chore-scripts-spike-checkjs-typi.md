@@ -7,10 +7,9 @@ sourceIssue: 226
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/226
 type: feature
-status: draft
+status: ready-to-implement
 specDate: 2026-12-15
 ---
-
 # Specification — chore(scripts): spike checkJs typing and per-entry bundle to evaluate a TypeScript migration
 
 ## Description

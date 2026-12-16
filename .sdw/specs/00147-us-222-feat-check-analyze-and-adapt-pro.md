@@ -7,7 +7,7 @@ sourceIssue: 222
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/222
 type: feature
-status: draft
+status: ready-to-implement
 specDate: 2026-12-15
 ---
 # Specification — feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+)
