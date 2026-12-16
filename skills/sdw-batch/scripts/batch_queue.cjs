@@ -142,29 +142,23 @@ function countSpecAcceptanceCriteria(content) {
   return (String(content || '').match(/^- AC\d+:/gm) || []).length;
 }
 
+// Spec 00176 AC4/AC6: the batch turbo count is the shared declared-target
+// count from the DAG planner (acceptance-criterion targets, ordered-step
+// deliverables, declared new files, and exact-file declarations), so batch
+// preflight and the sdw-run Step 3 guardrail always agree. Validation
+// commands, regeneration scripts, and the specification file itself count
+// only when a declaration names them; declared new files count before they
+// exist. Loaded lazily, mirroring the sdw-config resolver above.
+let declaredTargetResolver = null;
 function countNamedExistingTargetFiles(content, root) {
-  const files = new Set();
-  const consider = (raw) => {
-    let candidate = String(raw || '').trim().replace(/\\/g, '/');
-    if (!candidate) return;
-    if (candidate.includes('::')) candidate = candidate.split('::')[0];
-    else {
-      const lineMatch = candidate.match(/^(.*):(\d+)$/);
-      if (lineMatch) candidate = lineMatch[1];
+  if (!declaredTargetResolver) {
+    const dagPlanner = require('../../sdw-run/scripts/dag_planner.cjs');
+    if (!dagPlanner || typeof dagPlanner.resolveDeclaredTargetFiles !== 'function') {
+      throw new Error('dag_planner resolveDeclaredTargetFiles is unavailable; cannot count declared target files');
     }
-    candidate = candidate.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
-    if (!candidate || path.isAbsolute(candidate) || /^[a-zA-Z]:/.test(candidate)) return;
-    if (candidate.split('/').includes('..')) return;
-    if (!candidate.includes('/') && !/^[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z0-9]{1,6}$/.test(candidate)) return;
-    try {
-      if (fs.statSync(path.join(root, candidate)).isFile()) files.add(candidate);
-    } catch (e) {}
-  };
-  for (const match of String(content || '').matchAll(/`([^`\n]+)`/g)) {
-    consider(match[1].trim());
-    for (const token of match[1].trim().split(/\s+/)) consider(token);
+    declaredTargetResolver = dagPlanner.resolveDeclaredTargetFiles;
   }
-  return files.size;
+  return declaredTargetResolver(content || '', { targetRoot: root || process.cwd() }).length;
 }
 
 // Batch turbo selection (spec 00142 AC14-AC17): CLI switch over the manifest

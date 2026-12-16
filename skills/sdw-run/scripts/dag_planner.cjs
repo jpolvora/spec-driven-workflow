@@ -168,34 +168,38 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
 }
 
 /**
- * Declared target resolution for the turbo synthetic task (spec 00142):
- * Step 2 blueprint targets first, then explicit targets, then the paths the
- * specification itself names plus its declared new files, unioned with the
- * files acceptance criteria name outright. No slug fallback bucket is ever
- * consulted: a turbo task must fence only files the specification promised.
+ * Declared target resolution for the turbo synthetic task (spec 00142,
+ * narrowed by spec 00176 AC4): only files the specification declares as
+ * targets count: files acceptance criteria name outright, Exact-file
+ * declarations, ordered-step deliverables, and declared new files, plus any
+ * explicit caller-supplied targets. Validation-command arguments,
+ * regeneration script paths, and the specification file itself are never
+ * counted unless a declaration above names them. The Step 2 blueprint is a
+ * whole-specification scan, not a declaration, so it never seeds this set.
+ * Declared new files count before they exist; no existence check applies.
+ * No slug fallback bucket is ever consulted.
  */
 function resolveDeclaredTargetFiles(specContent, options) {
   const opts = options || {};
   const targetRoot = path.resolve(opts.targetRoot || '.');
-  let base = [];
-  if (opts.blueprint && Array.isArray(opts.blueprint.targetFiles) && opts.blueprint.targetFiles.length > 0) {
-    base = opts.blueprint.targetFiles.slice();
-  } else if (Array.isArray(opts.targetFiles) && opts.targetFiles.length > 0) {
-    base = opts.targetFiles.slice();
-  } else {
-    const namedFiles = specGrilling.extractTargetFiles(specContent || '');
-    const declaredNewFiles = readDeclaredNewFiles(opts, specContent);
-    base = [...new Set([...namedFiles, ...declaredNewFiles])];
-  }
-  const specNamedFiles = extractSpecNamedTargetFiles(specContent || '', targetRoot);
+  const text = specContent || '';
+  const slugMatch = text ? text.match(/slug:\s*([^\r\n]+)/) : null;
+  const slug = opts.slug || (slugMatch ? slugMatch[1].trim() : 'task');
   const seen = new Set();
   const resolved = [];
-  for (const file of [...base, ...specNamedFiles]) {
+  const add = (file) => {
     const normalized = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
-    if (!normalized || seen.has(normalized)) continue;
+    if (!normalized || seen.has(normalized)) return;
     seen.add(normalized);
     resolved.push(normalized);
+  };
+  if (Array.isArray(opts.targetFiles)) opts.targetFiles.forEach(add);
+  extractSpecNamedTargetFiles(text, targetRoot).forEach(add);
+  extractExactFiles(text).forEach(add);
+  for (const step of parseOrderedSteps(text)) {
+    extractOrderedStepFiles(step, { slug, targetRoot }).targetFiles.forEach(add);
   }
+  readDeclaredNewFiles(opts, text).forEach(add);
   return resolved;
 }
 
@@ -302,6 +306,69 @@ function isUnassignableOrderedStep(info) {
   const mainText = info.mainText || '';
   if (/^(run|execute|verify|validate|check)\b/i.test(mainText.replace(/^\s*\*+/, ''))) return false;
   return /\b(?:regenerat\w*|refresh\w*|rebuild\w*|publish\w*|generate\w*)\b/i.test(mainText);
+}
+
+// Ordered-step coverage (spec 00176 AC3): one entry per ordered step mapping
+// it to its covering task, or to the `unmapped-ordered-step` notice when the
+// step names no assignable file. The record rides on the Step 3 plan so judge
+// scoring and Step 7 review are never the first detectors of a dropped step.
+function normalizeCoveragePath(file) {
+  return String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
+}
+
+function orderedCoverageFromTasks(orderedStepInfos, tasks) {
+  const taskFiles = tasks.map((task) => ({
+    task,
+    files: new Set((task.targetFiles || []).map(normalizeCoveragePath))
+  }));
+  return (orderedStepInfos || []).map((info) => {
+    if (isUnassignableOrderedStep(info)) {
+      return { step: info.number, reason: 'unmapped-ordered-step', targetFiles: info.targetFiles || [], deliverable: info.text };
+    }
+    const wanted = (info.targetFiles || []).map(normalizeCoveragePath);
+    let match = wanted.length > 0
+      ? taskFiles.find((entry) => wanted.every((file) => entry.files.has(file)))
+      : null;
+    if (!match && wanted.length > 0) {
+      match = taskFiles.find((entry) => wanted.some((file) => entry.files.has(file)));
+    }
+    if (!match) {
+      const fallback = taskFiles.find((entry) => entry.task.role !== 'test_author') || taskFiles[0] || null;
+      match = fallback && wanted.length === 0 ? fallback : null;
+    }
+    if (match) {
+      return { step: info.number, taskId: match.task.id, targetFiles: info.targetFiles || [] };
+    }
+    return { step: info.number, reason: 'unmapped-ordered-step', targetFiles: info.targetFiles || [], deliverable: info.text };
+  });
+}
+
+// Coverage for the refused plan, computed before any task exists: covered
+// steps name the first acceptance-criterion unit, uncovered steps name the
+// ordered-step unit they would have received after the AC units, and an
+// unassignable step carries the refusal notice.
+function predictedOrderedCoverage(orderedStepInfos, options) {
+  const opts = options || {};
+  const assigned = opts.assignedTargetFiles || new Set();
+  const acUnitCount = opts.acUnitCount || 1;
+  const firstAcTaskId = opts.segregateTests ? 'task-1-impl' : 'task-1';
+  let uncoveredIndex = 0;
+  return (orderedStepInfos || []).map((info) => {
+    if (isUnassignableOrderedStep(info)) {
+      return { step: info.number, reason: 'unmapped-ordered-step', targetFiles: info.targetFiles || [], deliverable: info.text };
+    }
+    const wanted = (info.targetFiles || []).map(normalizeCoveragePath);
+    if (wanted.length === 0 || wanted.every((file) => assigned.has(file))) {
+      return { step: info.number, taskId: firstAcTaskId, targetFiles: info.targetFiles || [] };
+    }
+    const unitNumber = acUnitCount + uncoveredIndex + 1;
+    uncoveredIndex += 1;
+    return {
+      step: info.number,
+      taskId: opts.segregateTests ? `task-${unitNumber}-impl` : `task-${unitNumber}`,
+      targetFiles: info.targetFiles || []
+    };
+  });
 }
 
 function normalizeExactFilePath(raw) {
@@ -517,6 +584,9 @@ function generateDagPlan(specContent, options) {
   const normalizePlanPath = (file) => String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
   const unassignableStep = orderedStepInfos.find((info) => isUnassignableOrderedStep(info));
   if (unassignableStep) {
+    const acUnitCount = complexity.level === 'complex'
+      ? Math.max(3, Math.ceil(acs.length / maxAcsPerUnit), Math.ceil(prodTargetFiles.length / maxFilesPerUnit))
+      : (complexity.level === 'standard' ? 2 : 1);
     return {
       refused: true,
       reason: 'unmapped-ordered-step',
@@ -526,6 +596,11 @@ function generateDagPlan(specContent, options) {
       step: unassignableStep.number,
       deliverable: unassignableStep.text,
       orderedStep: { number: unassignableStep.number, text: unassignableStep.text },
+      orderedStepCoverage: predictedOrderedCoverage(orderedStepInfos, {
+        assignedTargetFiles: new Set(defaultTargetFiles.map(normalizePlanPath)),
+        acUnitCount,
+        segregateTests
+      }),
       specSlug: slug,
       complexity,
       totalTasks: 0,
@@ -858,6 +933,7 @@ function generateDagPlan(specContent, options) {
     uncovered: uncoveredExactFiles,
     ...(exactFiles.length === 0 ? { note: 'n/a: no Exact files declared' } : {})
   };
+  const orderedStepCoverage = orderedCoverageFromTasks(orderedStepInfos, tasks);
   if (uncoveredExactFiles.length > 0) {
     return {
       refused: true,
@@ -866,6 +942,7 @@ function generateDagPlan(specContent, options) {
       declaration: 'assign each Exact path to a task write set or split the specification',
       missingExactFiles: uncoveredExactFiles,
       exactFileCoverage,
+      orderedStepCoverage,
       specSlug: slug,
       complexity,
       taskCount: units.length,
@@ -884,6 +961,7 @@ function generateDagPlan(specContent, options) {
     fileDisjointness,
     taskFileDisjointness,
     exactFileCoverage,
+    orderedStepCoverage,
     tasks
   };
 }
