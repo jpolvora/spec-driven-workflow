@@ -1322,3 +1322,66 @@ test('00171 AC4: the turbo panel and --turbo flag copy describe configurable lim
   assert.match(panel, /turboGuardrailMaxTargetFiles/, 'the turbo panel must name the configurable target-file limit');
   assert.match(panel, /snapshot/i, 'the turbo panel must state the batch snapshot rule');
 });
+
+// ---------------------------------------------------------------------------
+// 00173 / split 00160-b AC4: the router, spec, contract, feature, and site
+// docs must describe the same SCM routing contract as the implementation:
+// active-run default to a two-layer remote issue, unchanged inactive routing,
+// and a local-spec fallback with a named notice when SCM is unavailable.
+// These are TDD red until the docs land in the same change.
+// ---------------------------------------------------------------------------
+
+function assertRouterRoutingContract(text, label) {
+  assert.match(text, /active\s+(?:sdw-)?(?:run|batch)|active work|while an?\s+(?:sdw-)?run/i, `${label} must describe the active-run branch`);
+  assert.match(text, /scm/i, `${label} must name SCM`);
+  assert.match(text, /issue/i, `${label} must describe the SCM issue destination`);
+  assert.match(text, /two[-\s]?layer/i, `${label} must describe the two-layer issue body format`);
+  assert.match(text, /local\s+(?:sdw-)?spec/i, `${label} must describe the local specification path`);
+  assert.match(text, /fall\s?back/i, `${label} must describe the fallback`);
+  assert.match(text, /notice/i, `${label} must describe the one-line fallback notice`);
+  assert.match(text, /unconfigured|unauthenticated|not authenticated|disabled/i, `${label} must name the unavailable-SCM reason`);
+}
+
+test('00173 AC4: router SKILL.md and routing table document the active default, inactive routing, two-layer body, and fallback notice', () => {
+  assertRouterRoutingContract(
+    readRequired(path.join(repoRoot, 'skills', 'sdw-router', 'SKILL.md'), 'skills/sdw-router/SKILL.md (00173 AC4)'),
+    'skills/sdw-router/SKILL.md'
+  );
+  assertRouterRoutingContract(
+    readRequired(path.join(repoRoot, 'skills', 'sdw-router', 'references', 'routing_table.md'), 'skills/sdw-router/references/routing_table.md (00173 AC4)'),
+    'skills/sdw-router/references/routing_table.md'
+  );
+});
+
+test('00173 AC4: sdw-spec SKILL.md and scm_contract.md document the create operation, two-layer body, and NormalizedWorkItem', () => {
+  const specSkill = readRequired(path.join(repoRoot, 'skills', 'sdw-spec', 'SKILL.md'), 'skills/sdw-spec/SKILL.md (00173 AC4)');
+  assert.match(specSkill, /issue create|create[^\n]{0,40}issue|create[^\n]{0,40}spec/i, 'sdw-spec/SKILL.md must describe the SCM issue create operation');
+  assert.match(specSkill, /two[-\s]?layer/i, 'sdw-spec/SKILL.md must describe the two-layer issue body');
+  assert.match(specSkill, /active\s+(?:sdw-)?(?:run|batch)|fall\s?back/i, 'sdw-spec/SKILL.md must describe the active-run default or its fallback');
+
+  const contract = readRequired(
+    path.join(repoRoot, 'skills', 'sdw-spec', 'references', 'scm_contract.md'),
+    'skills/sdw-spec/references/scm_contract.md (00173 AC4)'
+  );
+  assert.match(contract, /NormalizedWorkItem/i, 'scm_contract.md must document the NormalizedWorkItem result');
+  assert.match(contract, /createWorkItem|create operation|create[^\n]{0,40}issue/i, 'scm_contract.md must document the create operation');
+  assert.match(contract, /two[-\s]?layer/i, 'scm_contract.md must describe the two-layer issue body');
+});
+
+test('00173 AC4: FEATURES.md and docs/index.html describe the active-run default, fallback, and tree-clean guarantee', () => {
+  const features = readRequired(featuresPath, 'FEATURES.md (00173 AC4)');
+  assert.match(features, /active\s+(?:sdw-)?(?:run|batch)|active work/i, 'FEATURES.md must describe the active-run SCM issue default');
+  assert.match(features, /two[-\s]?layer/i, 'FEATURES.md must describe the two-layer issue body');
+  assert.match(features, /fall\s?back/i, 'FEATURES.md must describe the unavailable-SCM fallback');
+  assert.match(
+    features,
+    /byte-identical|tree[\s-]?clean|working tree[^\n]{0,40}(?:unchanged|clean|identical)|no local (?:spec|file)/i,
+    'FEATURES.md must describe the tree-clean guarantee'
+  );
+
+  const html = readRequired(indexPath, 'docs/index.html (00173 AC4)');
+  assert.match(html, /active\s+(?:sdw-)?(?:run|batch)|active work/i, 'docs/index.html must describe the active-run SCM issue default');
+  assert.match(html, /two[-\s]?layer/i, 'docs/index.html must describe the two-layer issue body');
+  assert.match(html, /fall\s?back/i, 'docs/index.html must describe the unavailable-SCM fallback');
+  assert.match(html, /unconfigured|unauthenticated|not authenticated|disabled/i, 'docs/index.html must name the unavailable-SCM reason');
+});

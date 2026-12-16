@@ -170,7 +170,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00170 | 00170-turbo-guardrail-resolution-split-00159-a | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) | completed | medium | local | 2026-12-15 | PASS | - |
 | 00171 | 00171-turbo-guardrail-snapshot-docs-split-00159-b | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) | completed | medium | local | 2026-12-15 | PASS | - |
 | 00172 | 00172-scm-issue-create-two-layer-active-routing-split-00160-a | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) | completed | medium | local | 2026-12-16 | PASS | - |
-| 00173 | 00173-scm-routing-fallback-tests-docs-split-00160-b | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) | pending | medium | local | 2026-12-16 | PASS | - |
+| 00173 | 00173-scm-routing-fallback-tests-docs-split-00160-b | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) | completed | medium | local | 2026-12-16 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

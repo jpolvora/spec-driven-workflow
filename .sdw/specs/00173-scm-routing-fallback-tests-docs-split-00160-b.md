@@ -4,7 +4,7 @@ slug: 00173-scm-routing-fallback-tests-docs-split-00160-b
 title: "SCM routing fallback tests and documentation sync (split 00160-b of issue 233)"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-16
 ---
 # Specification — SCM routing fallback tests and documentation sync (split 00160-b of issue 233)

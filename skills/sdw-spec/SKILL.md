@@ -25,11 +25,16 @@ Specification lifecycle, authoring, synchronization, and formatting manager inte
 - `init`: Bootstraps `{specsDir}/index.specs.md` with standard tables and status definitions.
 - `list`: Displays registered specifications with statuses and validation health.
 - `new <text> [--type bugfix|feature|task]`: Synthesizes a canonical specification with autoincremented numerical prefix; defaults to `feature`; header status `draft`.
+- `issue create [--input <structured.json>] [--body-file <body.md>] [--provider <github|ado>] [--root <dir>] [--json]`: Creates a remote SCM issue only (GitHub or Azure DevOps) through the shared two-layer authoring path; the body is rendered and validated as a two-layer spec (Part 1 for humans, Part 2 for the implementing agent), and no local specification, registry row, or tree change is written.
 - `import [--candidate <path>] [--invariants-touched <hint>]... [--known-consumers <hint>]...`: Imports remote tracker items from GitHub issues or Azure DevOps work items using unified SCM contract, scaffolding an `## Invariants & Edge Cases` section; optional retro `invariantsTouched` and `knownConsumers` hints from the retro candidate JSON at `--candidate`, the repeated hint flags, or the fetched item are lifted verbatim into that section on import. Untouched scaffold prompts are flagged by authoring validation (`invariants-scaffold`) until replaced with filled facts or `n/a because <reason>`.
 - `sync`: Reconciles `index.specs.md` against on-disk specification files and orchestrator run state files.
 - `validate <specPath>`: Enforces validation against YAML frontmatter, section hierarchy, and EARS syntax rules.
 - `status <slug> <status>`: Changes the spec header status through the defined transitions.
 - `archive <slug>`: Transitions completed specifications to `archived` in `index.specs.md`.
+
+## SCM Issue Authoring and Routing
+
+`issue create` creates a remote SCM issue only, reusing the shared two-layer spec body format (Part 1 for humans, Part 2 for the implementing agent) through `createRemoteIssue`; malformed bodies are refused before any provider call and nothing local is written. While an sdw-run or sdw-batch is active, spec/issue authoring defaults to this SCM issue path when the provider is configured and authenticated; when SCM is unavailable (unconfigured/disabled, unsupported, CLI-missing, or unauthenticated), the router falls back to a local sdw-spec specification with a one-line notice naming the reason and starts no interactive login. With no active run or batch, routing is unchanged. Contract details: [`references/scm_contract.md`](references/scm_contract.md).
 
 ## Imported Item Frontmatter
 
