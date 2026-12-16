@@ -1198,9 +1198,20 @@ function printSummary(manifest, options = {}) {
   }
 }
 
+// Spec 00163 AC2/AC3: terminal transitions stamp the wall-clock end through
+// the existing save path. An existing end is kept until re-delegation clears it.
+function stampItemEndedAt(item) {
+  if (item && !item.endedAt) item.endedAt = new Date(Date.now()).toISOString();
+}
+
+function stampManifestEndedAt(manifest) {
+  if (manifest && !manifest.endedAt) manifest.endedAt = new Date(Date.now()).toISOString();
+}
+
 function finishFailure(manifest, config, item, exitCode, message, options, continueOnError) {
   item.status = 'failed';
   item.error = message || `sdw-run exited with code ${exitCode}`;
+  stampItemEndedAt(item);
   saveManifest(config, manifest);
   if (!continueOnError) {
     manifest.status = 'halted';
@@ -1244,6 +1255,7 @@ function executeQueue(manifest, config, options) {
         item.status = 'completed';
         item.error = null;
         item.blockingReason = null;
+        stampItemEndedAt(item);
         applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
         // autoMerge off advances without waiting, but an already-observed
         // MERGED pull request still discharges the source-issue closure;
@@ -1326,6 +1338,7 @@ function executeQueue(manifest, config, options) {
       item.status = 'completed';
       item.error = null;
       item.blockingReason = null;
+      stampItemEndedAt(item);
       say(options, `[sdw-batch] Pull request ${prLabel} for "${item.slug}" is MERGED; cleared awaiting_merge without re-executing its run${sync.status === 'synced' ? ` and synchronized work branch "${sync.workBranch}" to ${sync.sha}` : ''}.`);
       saveManifest(config, manifest);
       if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
@@ -1348,10 +1361,13 @@ function executeQueue(manifest, config, options) {
     if (!hasOpenRun && item.status !== 'already_implemented' && implemented.has(item.slug)) {
       item.status = 'already_implemented';
       item.skipReason = `already implemented (index.specs.md status: ${implemented.get(item.slug)})`;
+      stampItemEndedAt(item);
       saveManifest(config, manifest);
     }
     if (item.status === 'already_implemented') {
       if (!hasOpenRun) {
+        stampItemEndedAt(item);
+        saveManifest(config, manifest);
         say(options, `[sdw-batch] Skipping already-implemented specification [${item.index + 1}/${manifest.total}]: ${item.slug} (${item.skipReason})`);
         if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
         continue;
@@ -1542,6 +1558,7 @@ function executeQueue(manifest, config, options) {
       item.status = 'completed';
       item.error = null;
       item.blockingReason = null;
+      stampItemEndedAt(item);
       if (!retroApplied) applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
       const followUp = item.retroFollowUp || {};
       const queued = Array.isArray(followUp.queued) ? followUp.queued.length : 0;
@@ -1576,6 +1593,7 @@ function executeQueue(manifest, config, options) {
   // derived from the whole queue, not only from failures observed this pass.
   const stillFailed = manifest.queue.some(item => item.status === 'failed');
   manifest.status = (anyFailed || stillFailed) ? 'completed_with_errors' : 'completed';
+  stampManifestEndedAt(manifest);
   saveManifest(config, manifest);
   printSummary(manifest, options);
   return manifest.status === 'completed' ? 0 : 1;

@@ -114,7 +114,7 @@ test('run: delegates every item to one single-spec run and completes the queue',
     assert.equal(manifest.queue[1].deliveryCommit, 'commit-2');
 
     const output = logs.join('\n');
-    assert.match(output, /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Duration/, 'unified closing table is printed');
+    assert.match(output, /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Start\s*\|\s*End\s*\|\s*Elapsed/, 'unified closing table is printed');
     assert.ok(output.includes('00001-alpha') && output.includes('00002-beta'), 'summary names both items');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -666,7 +666,7 @@ test('00146 AC1: status without an id auto-selects the newest paused batch and p
     // Newest-by-mtime auto-selection: the fresh batch id must be shown.
     assert.ok(out.includes(fresh.manifest.batchId), `expected newest batch id in output, got:\n${out}`);
     // Aligned table column vocabulary from the spec.
-    for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Duration']) {
+    for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Start', 'End', 'Elapsed']) {
       assert.ok(out.includes(col), `expected column ${col} in output, got:\n${out}`);
     }
     // Paused header names the item position and the exact resume command.
@@ -777,7 +777,7 @@ test('00146 AC5: status while a batch/run is in flight writes neither the manife
 // call outside `status`), printSummary uses its own legacy format, and
 // transition renders have no best-effort guard by design.
 
-const NEW_QUEUE_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Duration/;
+const NEW_QUEUE_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Start\s*\|\s*End\s*\|\s*Elapsed/;
 
 function rowFor(output, slug, fragment) {
   const line = output.split('\n').find(entry => entry.includes(slug) && (!fragment || entry.includes(fragment)));
@@ -1271,8 +1271,8 @@ test('00146 AC12: the human table derives aligned columns from existing item fie
     assert.deepEqual(pipePositions(row), expected, `columns must align:\n${lines[headerIdx]}\n${row}`);
   }
   const cells = row => row.split('|').map(cell => cell.trim());
-  assert.deepEqual(cells(rowLines[0]).slice(0, 6), ['1', '00001-alpha', 'completed', 'turbo:config-auto', '#12 OPEN', '2.5s']);
-  assert.deepEqual(cells(rowLines[1]).slice(0, 6), ['2', '00002-beta', 'pending', '-', '-', '-']);
+  assert.deepEqual(cells(rowLines[0]).slice(0, 8), ['1', '00001-alpha', 'completed', 'turbo:config-auto', '#12 OPEN', '-', '-', '2s']);
+  assert.deepEqual(cells(rowLines[1]).slice(0, 8), ['2', '00002-beta', 'pending', '-', '-', '-', '-', '-']);
 });
 
 test('00146 AC13: a slug past the bounded Spec width truncates with an ellipsis while --json keeps exact data (consumer: --json machine reader)', () => {
@@ -1297,7 +1297,7 @@ test('00146 AC13: a slug past the bounded Spec width truncates with an ellipsis 
   }
 });
 
-test('00146 AC14: missing PR text or durationMs renders exactly "-" in the PR and Duration cells', () => {
+test('00146 AC14: missing PR text or durationMs renders exactly "-" in the PR and Elapsed cells', () => {
   const manifest = {
     batchId: 'batch-ac14',
     status: 'in_progress',
@@ -1313,12 +1313,14 @@ test('00146 AC14: missing PR text or durationMs renders exactly "-" in the PR an
   const cells = slug => rowFor(output, slug).split('|').map(cell => cell.trim());
   // Exact fallback pins: the cell is "-", not merely the absence of data.
   assert.equal(cells('00001-alpha')[4], '-', 'missing PR text renders exactly "-"');
-  assert.equal(cells('00001-alpha')[5], '-', 'missing durationMs renders exactly "-"');
+  assert.equal(cells('00001-alpha')[7], '-', 'missing durationMs renders exactly "-" in Elapsed');
   assert.equal(cells('00001-alpha')[3], '-', 'missing modeDecision renders exactly "-"');
   assert.equal(cells('00002-beta')[4], '-', 'missing PR text renders exactly "-"');
-  assert.equal(cells('00002-beta')[5], '-', 'null durationMs renders exactly "-"');
+  assert.equal(cells('00002-beta')[7], '-', 'null durationMs renders exactly "-" in Elapsed');
   assert.equal(cells('00003-gamma')[4], '#7', 'a PR number without state renders the bare number');
-  assert.equal(cells('00003-gamma')[5], '1.5s', 'a recorded durationMs renders humanized');
+  assert.equal(cells('00003-gamma')[5], '-', 'a legacy item without stamps renders "-" Start');
+  assert.equal(cells('00003-gamma')[6], '-', 'a legacy item without stamps renders "-" End');
+  assert.equal(cells('00003-gamma')[7], '1s', 'a recorded durationMs renders humanized in Elapsed');
 });
 
 test('00146 AC15: the header state sentence derives paused, in-progress, halted, completed, and completed-with-errors wording from status and the first non-completed item', () => {
@@ -1462,7 +1464,7 @@ test('00146 AC16: formatStatus renders the default table for an awaiting_merge i
   // Missing modeDecision/durationMs pin the exact "-" fallback cell.
   const pendingRow = rowFor(queue.formatStatus(cases[0].manifest), '00002-beta').split('|').map(cell => cell.trim());
   assert.equal(pendingRow[3], '-', 'missing modeDecision renders exactly "-"');
-  assert.equal(pendingRow[5], '-', 'missing durationMs renders exactly "-"');
+  assert.equal(pendingRow[7], '-', 'missing durationMs renders exactly "-" in Elapsed');
 });
 
 test('00146 AC17: sdw-batch SKILL.md documents the queue table, the no-batch exit-0 behavior, and --json as the machine path', () => {
@@ -2302,6 +2304,182 @@ test('00163 AC7 consumer: a stamp written by executeQueue delegation surfaces ve
       'the printed document equals the on-disk manifest'
     );
     assert.equal(JSON.parse(out).queue[0].startedAt, stamped, 'the producer stamp reaches the --json consumer unchanged');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// 00163 remediation (judge AC2/AC3): producer paths stamp item.endedAt at
+// terminal transitions and manifest.endedAt at the terminal queue transition.
+// These tests drive the real runBatch/executeQueue delegation paths with the
+// fake-runner fixtures above; no test injects an endedAt into a manifest.
+
+test('00163 AC2 producer: a completed item is stamped endedAt by executeQueue and renders a fixed End/Elapsed', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac2-done-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const before = Date.now();
+    const { result } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'done' }); return 0; }
+    }));
+    const after = Date.now();
+    assert.equal(result, 0);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    const item = manifest.queue[0];
+    assert.equal(item.status, 'completed');
+    assert.ok(item.startedAt && Number.isFinite(Date.parse(item.startedAt)),
+      'delegation stamped the item start');
+    assert.ok(item.endedAt && Number.isFinite(Date.parse(item.endedAt)),
+      'the completion transition stamped the item end');
+    assert.ok(Date.parse(item.endedAt) >= Date.parse(item.startedAt),
+      'the item end is not before its start');
+    assert.ok(Date.parse(item.endedAt) >= before - 2000 && Date.parse(item.endedAt) <= after + 2000,
+      'the item end is stamped at the completion transition time');
+
+    const later = queue.formatStatus(manifest, { now: Date.parse(item.endedAt) + 3600_000 });
+    const cells = timingCells(later, '00001-alpha');
+    assert.equal(cells.start, minuteStamp(Date.parse(item.startedAt)));
+    assert.equal(cells.end, minuteStamp(Date.parse(item.endedAt)),
+      'a real completed item renders its end stamp, not running');
+    const evenLater = timingCells(
+      queue.formatStatus(manifest, { now: Date.parse(item.endedAt) + 7200_000 }), '00001-alpha');
+    assert.equal(evenLater.elapsed, cells.elapsed, 'a terminal item elapsed does not grow with now');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC2 producer: finishFailure stamps endedAt on the failed item and leaves the halted queue unstamped', () => {
+  const { root, specs } = setup();
+  try {
+    const before = Date.now();
+    assert.equal(queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'failed'); return 1; }
+    }), 1);
+    const after = Date.now();
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.status, 'halted');
+    const item = manifest.queue[0];
+    assert.equal(item.status, 'failed');
+    assert.ok(item.endedAt && Number.isFinite(Date.parse(item.endedAt)),
+      'finishFailure stamped the failed item end');
+    assert.ok(Date.parse(item.endedAt) >= Date.parse(item.startedAt),
+      'the failed item end is not before its start');
+    assert.ok(Date.parse(item.endedAt) >= before - 2000 && Date.parse(item.endedAt) <= after + 2000,
+      'the failed item end is stamped at the failure transition time');
+    assert.equal(manifest.endedAt, null,
+      'a halted queue is resumable, not terminal, so the queue end stays unstamped');
+
+    const cells = timingCells(
+      queue.formatStatus(manifest, { now: Date.parse(item.endedAt) + 3600_000 }), '00001-alpha');
+    assert.equal(cells.end, minuteStamp(Date.parse(item.endedAt)),
+      'a real failed item renders its end stamp, not running');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC2 producer: the already_implemented skip stamps endedAt without delegating', () => {
+  const { root, specs } = setup();
+  try {
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+    const before = Date.now();
+    const { result } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'beta-done' }); return 0; }
+    }));
+    const after = Date.now();
+    assert.equal(result, 0);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.queue[0].status, 'already_implemented');
+    assert.ok(manifest.queue[0].endedAt && Number.isFinite(Date.parse(manifest.queue[0].endedAt)),
+      'the already_implemented skip stamped the item end');
+    assert.ok(Date.parse(manifest.queue[0].endedAt) >= before - 2000 && Date.parse(manifest.queue[0].endedAt) <= after + 2000,
+      'the skip end is stamped at the transition time');
+    assert.equal(manifest.queue[1].status, 'completed');
+    assert.ok(manifest.queue[1].endedAt && Number.isFinite(Date.parse(manifest.queue[1].endedAt)),
+      'the delegated item after the skip also carries its end stamp');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC3 producer: a terminal queue stamps manifest.endedAt once and the header shows Ended plus total elapsed', () => {
+  const { root, specs } = setup();
+  try {
+    const before = Date.now();
+    const { result } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      continueOnError: true,
+      _invoke: ({ runId, specPath }) => {
+        if (specPath.includes('alpha')) { writeState(root, runId, 'failed'); return 1; }
+        writeState(root, runId, 'completed', { deliveryCommit: 'beta-done' });
+        return 0;
+      }
+    }));
+    const after = Date.now();
+    assert.equal(result, 1, 'a queue with a failed item finishes with errors');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.status, 'completed_with_errors');
+    assert.ok(manifest.endedAt && Number.isFinite(Date.parse(manifest.endedAt)),
+      'the terminal transition stamped the queue end');
+    assert.ok(Date.parse(manifest.endedAt) >= before - 2000 && Date.parse(manifest.endedAt) <= after + 2000,
+      'the queue end is stamped at the terminal transition time');
+    assert.ok(Date.parse(manifest.endedAt) >= Date.parse(manifest.startedAt),
+      'the queue end is not before the queue start');
+    for (const item of manifest.queue) {
+      assert.ok(Date.parse(manifest.endedAt) >= Date.parse(item.endedAt),
+        'the queue end is stamped after every item end');
+    }
+
+    const output = queue.formatStatus(manifest, { now: Date.parse(manifest.endedAt) + 7200_000 });
+    assert.match(output, new RegExp(`Ended: ${minuteStamp(Date.parse(manifest.endedAt))}`),
+      'the terminal header renders the producer-stamped queue end, not "-"');
+    const timingLine = output.split('\n').find(line => line.startsWith('Started:'));
+    assert.ok(timingLine, 'expected a Started timing line');
+    assert.match(timingLine, /Elapsed: (?!-)\d/, 'the terminal header renders a total elapsed, not "-"');
+    const laterLine = queue.formatStatus(manifest, { now: Date.parse(manifest.endedAt) + 14400_000 })
+      .split('\n').find(line => line.startsWith('Started:'));
+    assert.equal(laterLine, timingLine, 'a terminal queue header is fixed and ignores a later now');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC2 producer: an awaiting_merge item stays running and unstamped while the queue is paused', () => {
+  const { root, specs } = setup();
+  try {
+    const { result } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: ({ runId }) => {
+        fs.writeFileSync(
+          path.join(root, '.sdw', 'state', `${runId}.state.json`),
+          JSON.stringify({ runId, status: 'completed', specSlug: 'fixture', deliveryCommit: 'c1', branch: 'develop', pullRequest: { number: 7, state: 'OPEN' } }, null, 2),
+          'utf8'
+        );
+        return 0;
+      }
+    }));
+    assert.equal(result, 1, 'the queue pauses while the pull request is unmerged');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.queue[0].status, 'awaiting_merge');
+    assert.ok(manifest.queue[0].startedAt, 'the delegated item carries its start stamp');
+    assert.equal(manifest.queue[0].endedAt, null,
+      'awaiting_merge is non-terminal, so no item end is stamped');
+    assert.equal(manifest.endedAt, null, 'a paused queue has no queue end stamp');
+    const cells = timingCells(queue.formatStatus(manifest), '00001-alpha');
+    assert.equal(cells.end, 'running', 'an awaiting_merge item renders as running');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

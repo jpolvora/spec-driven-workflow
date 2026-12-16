@@ -7,10 +7,9 @@ sourceIssue: 241
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/241
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-15
 ---
-
 # Specification — feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue
 
 ## Part 1 — For humans
