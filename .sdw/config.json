@@ -100,16 +100,16 @@
       "effort": "high"
     },
     "implement": {
-      "model": "current",
-      "effort": "max"
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "effort": "xhigh"
     },
     "test": {
       "model": "opencode-go/hy4-flash",
       "effort": "high"
     },
     "judge": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "high"
+      "model": "opencode-go/subq-savant-1.4-free",
+      "effort": "default"
     },
     "reviewer": {
      "model": "opencode-go/beam-contributor",
