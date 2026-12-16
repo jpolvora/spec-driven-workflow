@@ -168,6 +168,15 @@ The router is designed to be completely unobtrusive:
 
 ---
 
+## 4a. Active-Work SCM Issue Default (spec 00172)
+
+- When a spec/issue authoring prompt routes to `sdw-spec` for a caller that pins the workspace (`root` and/or pre-scanned `skills`), the router reads `{stateDir}` state files read-only via `isRunOrBatchActive(config)`: a non-terminal `*.state.json` run (terminal: `completed`/`failed`) or an in-flight `batch-*.json` manifest/item (`in_progress`/`paused`/`halted`, or an item in `in_progress`/`awaiting_implementation`/`awaiting_judgment`/`failed`) counts as active. A missing state directory, an unreadable file, or terminal records read as inactive.
+- Active + `scmProvider` configured (`github`/`ado`) + provider CLI authenticated (no interactive login): route options carry `target: "scm"` / `subcommand: "issue"`, the remote issue is created, and the route reports its normalized `id` and `url` (`issueUrl`). No local spec, registry row, or run state is written.
+- Active but SCM disabled, unsupported, CLI-missing, or unauthenticated: stay on the local `sdw-spec` path and carry a one-line `notice` naming the reason.
+- Inactive work: routing is unchanged (local `sdw-spec`).
+
+---
+
 ## 5. Missing Skill Directory Handling
 
 If an intent matches a skill whose directory does not exist or is unreadable on disk:

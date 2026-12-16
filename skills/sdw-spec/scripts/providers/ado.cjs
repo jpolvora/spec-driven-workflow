@@ -115,6 +115,37 @@ class AzureDevOpsProvider extends ScmProvider {
     }
   }
 
+  async createWorkItem(options = {}) {
+    const { title, body = '', organization, project } = options;
+    const type = options.type || options.workItemType || 'Task';
+    if (!title) {
+      throw new Error('title is required for Azure DevOps createWorkItem.');
+    }
+    const quote = (value) => `"${String(value).replace(/(["\\$`])/g, '\\$1')}"`;
+    try {
+      const parts = [
+        'az boards work-item create',
+        `--type ${quote(type)}`,
+        `--title ${quote(title)}`
+      ];
+      if (organization) parts.push(`--organization ${quote(organization)}`);
+      if (project) parts.push(`--project ${quote(project)}`);
+      parts.push(`--description ${String(body || '').split(/\r?\n/).map(quote).join(' ')}`);
+      const stdout = this.executor(parts.join(' '));
+      const data = JSON.parse(stdout || '{}');
+      const fields = data.fields || {};
+      return {
+        id: String(data.id || ''),
+        title: fields['System.Title'] || title,
+        url: (data._links && data._links.html && data._links.html.href) || data.url || '',
+        state: String(fields['System.State'] || 'new').toLowerCase()
+      };
+    } catch (err) {
+      const errMsg = err.stderr ? err.stderr.toString().trim() : err.message;
+      throw new Error(`Azure DevOps SCM Provider failed to create work item: ${errMsg}`);
+    }
+  }
+
   async findActivePullRequest(options = {}) {
     const { head, base } = options;
     if (!head) throw new Error('head branch is required for Azure DevOps findActivePullRequest.');

@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { execSync } = require('child_process');
 
 /**
  * Finds the project root by locating .git, .sdw, or package.json, or skills directory.
@@ -255,6 +256,222 @@ function resolveSkillOptions(skillName, lower) {
   return undefined;
 }
 
+// Spec 00172 AC4/AC5: while an sdw-run or sdw-batch is active, spec/issue
+// authoring with SCM configured and authenticated creates only the remote
+// issue. This module is builtin-only, so the run/batch scan, capability
+// probe, and gh/az create call are implemented here and mirror the argv in
+// skills/sdw-spec/scripts/providers/{github,ado}.cjs. Detection is read-only:
+// a missing state directory, an unreadable file, or a terminal record reads
+// as inactive. Run terminal statuses follow findOpenRunsForSpec in sdw-run
+// (completed/failed); batch in-flight statuses follow sdw-batch manifests.
+function normalizeActiveConfig(config) {
+  let cfg = (config && typeof config === 'object') ? config : {};
+  if (cfg.config && typeof cfg.config === 'object') {
+    cfg = { ...cfg.config, ...cfg };
+    delete cfg.config;
+  }
+  const root = path.resolve(String(cfg.projectRoot || cfg.root || cfg.rootDir || findProjectRoot()));
+  return { cfg, root };
+}
+
+function resolveStateDir(cfg, root) {
+  const raw = (typeof cfg.stateDir === 'string' && cfg.stateDir.trim()) ? cfg.stateDir : '{projectRoot}/.sdw/state';
+  const base = cfg.projectRoot || cfg.root || root;
+  const resolved = raw
+    .split('{projectRoot}').join(base)
+    .split('{skillsRoot}').join(path.join(base, 'skills'));
+  return path.isAbsolute(resolved) ? resolved : path.resolve(base, resolved);
+}
+
+function isRunOrBatchActive(config) {
+  try {
+    const { cfg, root } = normalizeActiveConfig(config);
+    const stateDir = resolveStateDir(cfg, root);
+    if (!fs.existsSync(stateDir)) return false;
+    let entries;
+    try {
+      entries = fs.readdirSync(stateDir);
+    } catch (e) {
+      return false;
+    }
+    const terminalRunStatuses = new Set(['completed', 'failed']);
+    const activeBatchStatuses = new Set(['in_progress', 'paused', 'halted']);
+    const inFlightItemStatuses = new Set(['in_progress', 'awaiting_implementation', 'awaiting_judgment', 'failed']);
+    for (const name of entries) {
+      const isRun = name.endsWith('.state.json');
+      const isBatch = /^batch-.*\.json$/.test(name);
+      if (!isRun && !isBatch) continue;
+      let data;
+      try {
+        data = JSON.parse(fs.readFileSync(path.join(stateDir, name), 'utf8'));
+      } catch (e) {
+        continue;
+      }
+      if (!data || typeof data !== 'object') continue;
+      const status = String(data.status || '').toLowerCase();
+      if (isRun) {
+        if (status && !terminalRunStatuses.has(status)) return true;
+      } else {
+        if (activeBatchStatuses.has(status)) return true;
+        const items = Array.isArray(data.items) ? data.items : [];
+        if (items.some((item) => item && inFlightItemStatuses.has(String(item.status || '').toLowerCase()))) return true;
+      }
+    }
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+
+function loadWorkspaceConfig(root) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function checkScmCapabilitySync(providerName) {
+  const bin = providerName === 'github' ? 'gh' : 'az';
+  const run = (cmd) => execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000 });
+  try {
+    const probe = process.platform === 'win32' ? `where ${bin}` : `command -v ${bin}`;
+    if (!String(run(probe) || '').trim()) {
+      return { available: false, reason: `CLI "${bin}" is not installed or not found on PATH` };
+    }
+  } catch (e) {
+    return { available: false, reason: `CLI "${bin}" is not installed or not found on PATH` };
+  }
+  try {
+    run(bin === 'gh' ? 'gh auth status' : 'az account show');
+    return { available: true, reason: null };
+  } catch (e) {
+    return { available: false, reason: `CLI "${bin}" is not authenticated` };
+  }
+}
+
+function quoteShellArg(value) {
+  return `"${String(value).replace(/(["\\$`])/g, '\\$1')}"`;
+}
+
+function scmIssueBody(title) {
+  return [
+    '## Part 1 — For humans',
+    '',
+    `Goal: Deliver ${title}.`,
+    `Why: ${title} needs a clear specification that a reviewer can decide on quickly.`,
+    'User-visible change: Authoring during active work creates only the remote SCM issue.',
+    '',
+    '## Part 2 — For the implementing agent',
+    '',
+    '### Acceptance Criteria',
+    '',
+    `- AC1: The system shall create the remote SCM issue for ${title}.`,
+    ''
+  ].join('\n');
+}
+
+function createScmIssueSync(providerName, title, body) {
+  if (providerName === 'github') {
+    const tempBodyFile = path.join(os.tmpdir(), `sdw-issue-body-${Date.now()}-${Math.random().toString(36).slice(2)}.md`);
+    try {
+      fs.writeFileSync(tempBodyFile, body, 'utf8');
+      const cmd = ['gh issue create', `--title ${quoteShellArg(title)}`, `--body-file "${tempBodyFile.replace(/\\/g, '/')}"`].join(' ');
+      const stdout = String(execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 }) || '');
+      const urlMatch = stdout.match(/https?:\/\/\S+/);
+      const url = urlMatch ? urlMatch[0] : stdout.trim().split(/\s+/).filter(Boolean)[0] || '';
+      const idMatch = url.match(/\/issues\/(\d+)/);
+      if (!url || !idMatch) throw new Error(`GitHub createWorkItem returned no issue URL: ${stdout.trim()}`);
+      return { id: idMatch[1], title, url, state: 'open' };
+    } finally {
+      if (fs.existsSync(tempBodyFile)) {
+        try { fs.unlinkSync(tempBodyFile); } catch (e) {}
+      }
+    }
+  }
+  const parts = [
+    'az boards work-item create',
+    `--type ${quoteShellArg('Task')}`,
+    `--title ${quoteShellArg(title)}`,
+    `--description ${String(body).split(/\r?\n/).map(quoteShellArg).join(' ')}`
+  ];
+  const stdout = String(execSync(parts.join(' '), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 }) || '');
+  const data = JSON.parse(stdout || '{}');
+  const fields = data.fields || {};
+  return {
+    id: String(data.id || ''),
+    title: fields['System.Title'] || title,
+    url: (data._links && data._links.html && data._links.html.href) || data.url || '',
+    state: String(fields['System.State'] || 'new').toLowerCase()
+  };
+}
+
+function isSpecAuthoringPrompt(lower) {
+  return /\b(?:create|author|draft|write|new|open|file)\b[^.]{0,80}\b(?:spec|specification|issue)\b/.test(lower);
+}
+
+function titleFromAuthoringPrompt(prompt) {
+  const text = String(prompt || '').trim().replace(/^["']|["']$/g, '');
+  const match = text.match(/\b(?:spec|specification|issue)\b\s*(?:for\s+|to\s+)?(.+)$/i);
+  let title = (match && match[1].trim()) ? match[1].trim().replace(/^["']|["']$/g, '') : text;
+  title = title.replace(/^(?:a|an|the)\s+/i, '').trim() || text;
+  return title.charAt(0).toUpperCase() + title.slice(1);
+}
+
+// Actual remote creation runs only for a caller that pins the workspace
+// (root and/or pre-scanned skills): an unpinned routePrompt call stays a
+// pure classifier, so diagnostic/test routing never creates a real issue.
+function applyActiveScmAuthoringDefault(route, prompt, options, root) {
+  if (!route || route.hasError || route.isAmbiguous || route.targetSkill !== 'sdw-spec') return route;
+  if (!options || (!options.root && !options.skills)) return route;
+  const lower = String(prompt || '').toLowerCase();
+  if (!isSpecAuthoringPrompt(lower)) return route;
+  const cfg = loadWorkspaceConfig(root);
+  const activeCfg = { ...cfg, projectRoot: cfg.projectRoot || root, root };
+  if (!isRunOrBatchActive(activeCfg)) return route;
+  const rawProvider = String(cfg.scmProvider || 'none').toLowerCase().trim();
+  const provider = (rawProvider === 'github' || rawProvider === 'gh') ? 'github'
+    : ((rawProvider === 'ado' || rawProvider === 'az' || rawProvider === 'azure-devops' || rawProvider === 'azure_devops') ? 'ado' : null);
+  if (!provider) {
+    const reason = rawProvider === 'none'
+      ? 'SCM provider is disabled (none)'
+      : `Unsupported SCM provider "${rawProvider}"`;
+    return { ...route, notice: `${reason}; falling back to local sdw-spec.`, scmFallbackReason: reason };
+  }
+  const capability = checkScmCapabilitySync(provider);
+  if (!capability.available) {
+    return { ...route, notice: `${capability.reason}; falling back to local sdw-spec.`, scmFallbackReason: capability.reason };
+  }
+  try {
+    const title = titleFromAuthoringPrompt(prompt);
+    const created = createScmIssueSync(provider, title, scmIssueBody(title));
+    const baseOptions = (route.options && typeof route.options === 'object') ? route.options : {};
+    return {
+      ...route,
+      reason: 'active_run_scm_issue',
+      options: {
+        ...baseOptions,
+        target: 'scm',
+        subcommand: 'issue',
+        mode: 'remote',
+        destination: 'scm-issue',
+        provider,
+        id: created.id,
+        url: created.url,
+        issueUrl: created.url
+      },
+      issue: created,
+      issueUrl: created.url,
+      url: created.url,
+      scm: { provider, id: created.id, title: created.title, url: created.url, state: created.state, created: true }
+    };
+  } catch (err) {
+    const reason = `SCM issue creation failed for provider "${provider}": ${(err && err.message) || err}`;
+    return { ...route, notice: `${reason}; falling back to local sdw-spec.`, scmFallbackReason: reason };
+  }
+}
+
 /**
  * Evaluates a user prompt and determines target skill, confidence, and ambiguity status.
  */
@@ -306,7 +523,7 @@ function routePrompt(prompt, options) {
         }
 
         const skillOpts = resolveSkillOptions(skill.name, lower);
-        return {
+        return applyActiveScmAuthoringDefault({
           matched: true,
           targetSkill: skill.name,
           confidence: 1.0,
@@ -314,7 +531,7 @@ function routePrompt(prompt, options) {
           skill,
           isAmbiguous: false,
           ...(skillOpts ? { options: skillOpts } : {})
-        };
+        }, normalized, options, root);
       }
     }
   }
@@ -468,7 +685,7 @@ function routePrompt(prompt, options) {
   }
 
   const winningOpts = resolveSkillOptions(winningSkillName, lower);
-  return {
+  return applyActiveScmAuthoringDefault({
     matched: true,
     targetSkill: winningSkillName,
     confidence: Math.min(1.0, topScore / 6),
@@ -476,7 +693,7 @@ function routePrompt(prompt, options) {
     skill: targetSkillInfo,
     isAmbiguous: false,
     ...(winningOpts ? { options: winningOpts } : {})
-  };
+  }, normalized, options, root);
 }
 
 /**
@@ -642,5 +859,6 @@ module.exports = {
   scanSkills,
   routePrompt,
   doctorCheck,
+  isRunOrBatchActive,
   INTENT_RULES
 };

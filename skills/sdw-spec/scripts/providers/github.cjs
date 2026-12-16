@@ -108,6 +108,53 @@ class GitHubProvider extends ScmProvider {
     }
   }
 
+  async createWorkItem(options = {}) {
+    const { title, body = '', label, labels, repo } = options;
+    if (!title) {
+      throw new Error('title is required for GitHub createWorkItem.');
+    }
+    if (repo && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(String(repo))) {
+      throw new Error(`repo must be in owner/repo form for GitHub createWorkItem: ${repo}`);
+    }
+    const labelValues = [
+      ...(label ? [label] : []),
+      ...(Array.isArray(labels) ? labels : [])
+    ].map((value) => String(value).trim()).filter(Boolean);
+    const quote = (value) => `"${String(value).replace(/(["\\$`])/g, '\\$1')}"`;
+
+    let tempBodyFile = null;
+    try {
+      const tmpDir = os.tmpdir();
+      tempBodyFile = path.join(tmpDir, `sdw-issue-body-${Date.now()}-${Math.random().toString(36).slice(2)}.md`);
+      fs.writeFileSync(tempBodyFile, body || '', 'utf8');
+      const parts = [
+        'gh issue create',
+        `--title ${quote(title)}`,
+        `--body-file "${tempBodyFile.replace(/\\/g, '/')}"`
+      ];
+      if (repo) parts.push(`--repo ${repo}`);
+      for (const labelValue of labelValues) {
+        parts.push(`--label ${quote(labelValue)}`);
+      }
+      const stdout = String(this.executor(parts.join(' ')) || '');
+      const urlMatch = stdout.match(/https?:\/\/\S+/);
+      const url = urlMatch ? urlMatch[0] : stdout.trim().split(/\s+/).filter(Boolean)[0] || '';
+      const idMatch = url.match(/\/issues\/(\d+)/) || stdout.match(/\/issues\/(\d+)/);
+      return {
+        id: idMatch ? idMatch[1] : '',
+        title,
+        url,
+        state: 'open'
+      };
+    } catch (err) {
+      throw cliFailure('GitHub createWorkItem', err);
+    } finally {
+      if (tempBodyFile && fs.existsSync(tempBodyFile)) {
+        try { fs.unlinkSync(tempBodyFile); } catch (e) {}
+      }
+    }
+  }
+
   async findActivePullRequest(options = {}) {
     const { head, base } = options;
     if (!head) throw new Error('head branch is required for GitHub findActivePullRequest.');
