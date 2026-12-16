@@ -246,6 +246,8 @@ function createManifest({ specs, options, config }) {
       deliveryCommit: null,
       branch: null,
       durationMs: null,
+      startedAt: null,
+      endedAt: null,
       error: null
     };
   });
@@ -253,6 +255,8 @@ function createManifest({ specs, options, config }) {
   const manifest = {
     batchId,
     createdAt: now,
+    startedAt: now,
+    endedAt: null,
     updatedAt: now,
     status: 'in_progress',
     policy: {
@@ -409,6 +413,8 @@ function appendFollowUpQueueEntry(manifest, item, candidate, created, config) {
     spec: normalizePath(path.relative(config.root, absolute)),
     slug: created.slug || inferSlug(absolute),
     status: 'pending',
+    startedAt: null,
+    endedAt: null,
     followUpDepth: 1,
     origin: { candidateId: candidate.id || null, runId: item.runId || null }
   };
@@ -1648,10 +1654,28 @@ function truncateSpec(value) {
 
 function formatDurationMs(durationMs) {
   if (durationMs === null || durationMs === undefined || !Number.isFinite(Number(durationMs))) return '-';
-  return `${(Number(durationMs) / 1000).toFixed(1)}s`;
+  const totalSeconds = Math.floor(Math.max(0, Number(durationMs)) / 1000);
+  if (totalSeconds < 60) return `${totalSeconds}s`;
+  const pad2 = value => String(value).padStart(2, '0');
+  if (totalSeconds < 3600) return `${Math.floor(totalSeconds / 60)}m${pad2(totalSeconds % 60)}s`;
+  return `${Math.floor(totalSeconds / 3600)}h${pad2(Math.floor(totalSeconds / 60) % 60)}m`;
 }
 
-function formatStatus(manifest) {
+function parseTimestampMs(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const ms = value instanceof Date ? value.getTime()
+    : typeof value === 'number' ? value
+    : Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function formatTimestampMs(ms) {
+  const d = new Date(ms);
+  const pad2 = value => String(value).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}Z`;
+}
+
+function formatStatus(manifest, options = {}) {
   if (!manifest) {
     return ['No batch running', 'Start one with: sdw-batch run <specPath...>'].join('\n');
   }
@@ -1664,6 +1688,7 @@ function formatStatus(manifest) {
   const firstOpenNumber = firstOpen ? itemNumberOf(firstOpen, firstOpenPosition) : null;
   const doneCount = queueItems.filter(isDone).length;
   const slugOf = item => (item && (item.slug || item.spec)) || '-';
+  const now = parseTimestampMs(options && options.now !== undefined && options.now !== null ? options.now : Date.now()) ?? Date.now();
 
   let header;
   if (manifest.status === 'paused') {
@@ -1702,13 +1727,32 @@ function formatStatus(manifest) {
       const prState = rawState ? String(rawState).trim().toUpperCase() : '';
       pr = prState ? `#${prNumber} ${prState}` : `#${prNumber}`;
     }
+    const startMs = parseTimestampMs(item && item.startedAt);
+    const endMs = parseTimestampMs(item && item.endedAt);
+    let start = '-';
+    let end = '-';
+    let elapsed = '-';
+    if (startMs !== null) {
+      start = formatTimestampMs(startMs);
+      if (endMs !== null) {
+        end = formatTimestampMs(endMs);
+        elapsed = formatDurationMs(endMs - startMs);
+      } else {
+        end = 'running';
+        elapsed = formatDurationMs(now - startMs);
+      }
+    } else if (item && item.durationMs !== null && item.durationMs !== undefined) {
+      elapsed = formatDurationMs(item.durationMs);
+    }
     return {
       index: String(itemNumberOf(item, position)),
       spec: truncateSpec(slugOf(item)),
       status: String((item && item.status) || 'unknown'),
       mode,
       pr,
-      duration: formatDurationMs(item && item.durationMs)
+      start,
+      end,
+      elapsed
     };
   });
   const widths = {
@@ -1717,7 +1761,9 @@ function formatStatus(manifest) {
     status: Math.max('Status'.length, ...rows.map(row => row.status.length)),
     mode: Math.max('Mode'.length, ...rows.map(row => row.mode.length)),
     pr: Math.max('PR'.length, ...rows.map(row => row.pr.length)),
-    duration: Math.max('Duration'.length, ...rows.map(row => row.duration.length))
+    start: Math.max('Start'.length, ...rows.map(row => row.start.length)),
+    end: Math.max('End'.length, ...rows.map(row => row.end.length)),
+    elapsed: Math.max('Elapsed'.length, ...rows.map(row => row.elapsed.length))
   };
   const pad = (value, width) => String(value).padEnd(width);
   const lines = [
@@ -1729,7 +1775,9 @@ function formatStatus(manifest) {
       pad('Status', widths.status),
       pad('Mode', widths.mode),
       pad('PR', widths.pr),
-      'Duration'
+      pad('Start', widths.start),
+      pad('End', widths.end),
+      'Elapsed'
     ].join(' | '),
     [
       '-'.repeat(widths.index),
@@ -1737,7 +1785,9 @@ function formatStatus(manifest) {
       '-'.repeat(widths.status),
       '-'.repeat(widths.mode),
       '-'.repeat(widths.pr),
-      '-'.repeat(widths.duration)
+      '-'.repeat(widths.start),
+      '-'.repeat(widths.end),
+      '-'.repeat(widths.elapsed)
     ].join('-+-')
   ];
   for (const row of rows) {
@@ -1747,7 +1797,9 @@ function formatStatus(manifest) {
       pad(row.status, widths.status),
       pad(row.mode, widths.mode),
       pad(row.pr, widths.pr),
-      row.duration
+      pad(row.start, widths.start),
+      pad(row.end, widths.end),
+      row.elapsed
     ].join(' | '));
   }
   // State sentence after the table: the first line naming an item status stays
