@@ -1843,3 +1843,141 @@ test('00163 AC4 adversarial: a clock-skewed now renders the exact "0s" fallback 
   assert.equal(timing.Elapsed, '0s', 'negative queue elapsed clamps to the exact "0s" fallback');
   assert.equal(timingCells(output, '00001-alpha').elapsed, '0s', 'negative item elapsed clamps to "0s" too');
 });
+
+// 00163 (issue #241) Task 3 (AC5): a manifest with no timing fields renders item
+// elapsed from the recorded durationMs with "-" start/end stamps and needs no
+// migration. The legacy fallback already landed with the shared renderer in an
+// earlier task, so these are strict pins of the assigned criterion, not TDD-red.
+// AC1-AC4 and AC6-AC7 are owned by other tasks and are not claimed here.
+
+test('00163 AC5: legacy items with only durationMs render "-" stamps and humanized elapsed', () => {
+  const manifest = {
+    batchId: 'batch-ac5-legacy', status: 'completed', total: 3, currentIndex: 2,
+    createdAt: '2026-12-15T08:46:00.000Z',
+    queue: [
+      timingItem(0, '00001-alpha', 'completed', { durationMs: 42_000 }),
+      timingItem(1, '00002-beta', 'failed', { durationMs: 12 * 60_000 + 20_000, error: 'boom' }),
+      timingItem(2, '00003-gamma', 'awaiting_implementation', { durationMs: 2_893_497 })
+    ]
+  };
+  const output = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T09:00:00.000Z') });
+  assert.deepEqual(timingCells(output, '00001-alpha'),
+    { start: '-', end: '-', elapsed: '42s' }, 'a completed legacy item falls back to its durationMs with "-" stamps');
+  assert.deepEqual(timingCells(output, '00002-beta'),
+    { start: '-', end: '-', elapsed: '12m20s' }, 'a failed legacy item falls back to its own durationMs');
+  assert.deepEqual(timingCells(output, '00003-gamma'),
+    { start: '-', end: '-', elapsed: '48m13s' }, 'a still-unresolved legacy item shows "-" end, not a fabricated running stamp');
+});
+
+test('00163 AC5 adversarial: a legacy item without a durationMs pins the exact "-" elapsed fallback', () => {
+  const manifest = {
+    batchId: 'batch-ac5-noduration', status: 'paused', total: 3, currentIndex: 0,
+    createdAt: '2026-12-15T08:46:00.000Z',
+    queue: [
+      timingItem(0, '00001-alpha', 'awaiting_implementation'),
+      timingItem(1, '00002-beta', 'in_progress', { durationMs: null }),
+      timingItem(2, '00003-gamma', 'pending', { durationMs: undefined })
+    ]
+  };
+  const output = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T09:00:00.000Z') });
+  for (const slug of ['00001-alpha', '00002-beta', '00003-gamma']) {
+    assert.deepEqual(timingCells(output, slug),
+      { start: '-', end: '-', elapsed: '-' }, `${slug} pins exact "-" fallbacks in all three timing cells`);
+  }
+});
+
+test('00163 AC5 adversarial: repeated renders of a legacy manifest never migrate it and never grow elapsed', () => {
+  const manifest = {
+    batchId: 'batch-ac5-readonly', status: 'paused', total: 2, currentIndex: 0,
+    createdAt: '2026-12-15T08:46:00.000Z',
+    queue: [
+      timingItem(0, '00001-alpha', 'in_progress', { durationMs: 913 }),
+      timingItem(1, '00002-beta', 'pending', { durationMs: null })
+    ]
+  };
+  const before = JSON.parse(JSON.stringify(manifest));
+  const first = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T08:46:00.000Z') });
+  const later = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T18:00:00.000Z') });
+  assert.deepEqual(manifest, before, 'rendering a legacy manifest adds no timing fields (no migration)');
+  const earlyItem = timingCells(first, '00001-alpha');
+  const laterItem = timingCells(later, '00001-alpha');
+  assert.deepEqual(earlyItem, laterItem,
+    'legacy item elapsed is fixed from durationMs, so a later now cannot grow it');
+  assert.deepEqual(earlyItem,
+    { start: '-', end: '-', elapsed: '0s' }, 'durationMs 913 pins the exact "0s" fallback, not a live elapsed');
+});
+
+test('00163 AC5 adversarial: the durationMs fallback is per item and leaves stamped items untouched', () => {
+  const startedAt = '2026-12-15T08:46:00.000Z';
+  const manifest = {
+    batchId: 'batch-ac5-mixed', status: 'in_progress', total: 3, currentIndex: 1,
+    startedAt, endedAt: null,
+    queue: [
+      timingItem(0, '00001-alpha', 'completed', {
+        startedAt, endedAt: '2026-12-15T08:58:20.000Z', durationMs: 999
+      }),
+      timingItem(1, '00002-beta', 'awaiting_implementation', { durationMs: 5 * 60_000 + 5_000 }),
+      timingItem(2, '00003-gamma', 'pending', { startedAt: null, endedAt: null, durationMs: null })
+    ]
+  };
+  const output = queue.formatStatus(manifest, { now: Date.parse(startedAt) + 42_000 });
+  assert.deepEqual(timingCells(output, '00001-alpha'),
+    { start: '2026-12-15 08:46Z', end: '2026-12-15 08:58Z', elapsed: '12m20s' },
+    'a stamped item keeps its start-to-end total and does not fall back to durationMs');
+  assert.deepEqual(timingCells(output, '00002-beta'),
+    { start: '-', end: '-', elapsed: '5m05s' }, 'a legacy neighbour falls back to durationMs');
+  assert.deepEqual(timingCells(output, '00003-gamma'),
+    { start: '-', end: '-', elapsed: '-' }, 'a legacy pending item pins the exact "-" fallbacks');
+});
+
+test('00163 AC5 adversarial: a retried legacy failure and a late legacy failure keep durationMs elapsed with "-" stamps', () => {
+  const attempts = [
+    ['00001-alpha', 'in_progress', { durationMs: 2 * 60_000 + 3_000, error: 'first failure' }],
+    ['00002-beta', 'failed', { durationMs: 3 * 60_000 + 7_000, error: 'second, distinct failure' }],
+    ['00003-gamma', 'completed', { durationMs: 4 * 60_000 + 11_000, error: 'failure recorded after completion' }]
+  ];
+  const manifest = {
+    batchId: 'batch-ac5-retry', status: 'in_progress', total: attempts.length, currentIndex: 0,
+    createdAt: '2026-12-15T08:46:00.000Z',
+    queue: attempts.map(([slug, status, extra], index) => timingItem(index, slug, status, extra))
+  };
+  const output = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T18:00:00.000Z') });
+  assert.deepEqual(timingCells(output, '00001-alpha'),
+    { start: '-', end: '-', elapsed: '2m03s' }, 'a re-delegated legacy failure shows no fabricated start or running end');
+  assert.deepEqual(timingCells(output, '00002-beta'),
+    { start: '-', end: '-', elapsed: '3m07s' }, 'a distinct legacy failure still falls back to its own durationMs');
+  assert.deepEqual(timingCells(output, '00003-gamma'),
+    { start: '-', end: '-', elapsed: '4m11s' }, 'a late failure after completion keeps the recorded durationMs with no invented stamp');
+});
+
+test('00163 AC5 consumer: sdw-batch status prints the legacy durationMs fallback without migrating the manifest (producer: createManifest, consumer: status case)', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac5-cli-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-163-ac5' }, config });
+    // Model a record written before the timing fields existed: strip every
+    // startedAt/endedAt and keep only the recorded durationMs.
+    delete manifest.startedAt;
+    delete manifest.endedAt;
+    for (const item of manifest.queue) {
+      delete item.startedAt;
+      delete item.endedAt;
+      item.durationMs = 2 * 60_000 + 3_000;
+    }
+    manifest.status = 'in_progress';
+    manifest.queue[0].status = 'awaiting_implementation';
+    queue.saveManifest(config, manifest);
+    const manifestFile = path.join(root, '.sdw', 'state', `${manifest.batchId}.json`);
+    const onDiskBefore = fs.readFileSync(manifestFile, 'utf8');
+
+    const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
+    assert.equal(code, 0, `expected status to exit 0, got ${code}: ${out}`);
+    assert.deepEqual(timingCells(out, '00001-alpha'),
+      { start: '-', end: '-', elapsed: '2m03s' }, 'the CLI renders the legacy fallback with "-" stamps');
+    assert.equal(fs.readFileSync(manifestFile, 'utf8'), onDiskBefore,
+      'status does not migrate the legacy manifest on disk');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
