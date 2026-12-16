@@ -875,3 +875,167 @@ test('00171 CR-001: legacy fallback snapshot limits 15/6 outrank a lowered live 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00176 AC4: the Step 3 turbo guardrail consumes the same declared target-file
+// set as the batch auto decision. Command arguments, regeneration scripts, and
+// the specification file itself never inflate it; declared new files count
+// before they exist.
+// ---------------------------------------------------------------------------
+
+const DECLARED_TURBO_FILES = [
+  'skills/widget/scripts/widget.cjs',
+  'tests/widget.test.cjs',
+  'docs/index.html',
+  'scripts/build-site.cjs',
+  'skills/sdw-rules/scripts/sdw_rules.cjs',
+  'tests/sdw_site.test.cjs',
+  'tests/sdw_site_interactions.test.cjs',
+  'skills/sdw-spec/scripts/validate_spec.cjs'
+];
+
+function writeDeclaredTurboFiles(root) {
+  for (const file of DECLARED_TURBO_FILES) {
+    const absolute = path.join(root, file);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, `// fixture ${file}\n`, 'utf8');
+  }
+}
+
+function declaredTargetSpec(options = {}) {
+  const acs = options.acs || [
+    '- AC1: The system shall add `fetchWidget` in `skills/widget/scripts/widget.cjs`.',
+    '- AC2: The system shall add exact-text tests in `tests/widget.test.cjs`.',
+    '- AC3: The system shall keep the explicit-body path unchanged.',
+    '- AC4: The system shall preserve the turbo disclosure.',
+    '- AC5: The system shall bound the delivery summary.',
+    '- AC6: The system shall preserve a caller-supplied body.'
+  ];
+  const steps = options.steps === undefined ? [
+    '5. **Document the contract.** Update `docs/index.html` to describe the widget contract,',
+    '   regenerate the skills-data island with `node scripts/build-site.cjs`, and run the site tests.',
+    '   Done when: `node scripts/build-site.cjs` succeeds and',
+    '   `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs` passes.'
+  ] : options.steps;
+  const exactLine = options.exactLine === undefined
+    ? 'Exact files and symbols: `skills/widget/scripts/widget.cjs`, `tests/widget.test.cjs`.'
+    : options.exactLine;
+  const newFile = options.newFile === undefined
+    ? '- `skills/widget/references/widget.md`'
+    : options.newFile;
+  return [
+    '---',
+    'slug: turbo-demo',
+    '---',
+    '# turbo-demo',
+    '',
+    'Declared target count fixture.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Ordered steps',
+    '',
+    ...steps,
+    '',
+    '### Acceptance Criteria',
+    ...acs,
+    '',
+    exactLine,
+    '',
+    '## New files',
+    '',
+    newFile,
+    '',
+    '### Validation commands',
+    '',
+    '- `node scripts/build-site.cjs`',
+    '- `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`',
+    '- `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`',
+    '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/turbo-demo.md`',
+    ''
+  ].join('\n');
+}
+
+function runDeclaredTurbo(root) {
+  return captureLogs(() => sdwRun.cmdRun({
+    root,
+    specPath: '.sdw/specs/turbo-demo.md',
+    turbo: true,
+    segregateTests: false
+  }));
+}
+
+test('00176 AC4: Step 3 counts four declared targets and keeps the spec-00175 shape turbo-eligible', () => {
+  const root = setupRepo(declaredTargetSpec());
+  try {
+    writeDeclaredTurboFiles(root);
+    const { result } = runDeclaredTurbo(root);
+    assert.equal(result, 4, 'a declared target count within 6 dispatches instead of refusing');
+    const state = stateManager.findLatestRunState(root);
+    const output = state.steps[3].output;
+    assert.equal(output.guardrail, 'pass');
+    assert.equal(output.targetFileCount, 4, 'validation commands, scripts and the spec path are excluded');
+    assert.deepEqual(
+      [...(output.targetFiles || [])].sort(),
+      [
+        'docs/index.html',
+        'skills/widget/references/widget.md',
+        'skills/widget/scripts/widget.cjs',
+        'tests/widget.test.cjs'
+      ],
+      'the exact declared target set is recorded at Step 3'
+    );
+    assert.equal(state.dagTasks[0].targetFiles.length, 4, 'the synthetic task fences only declared files');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4 negative: with no declarations Step 3 counts exactly zero target files', () => {
+  const root = setupRepo(declaredTargetSpec({
+    acs: [
+      '- AC1: The system shall preserve the first behaviour.',
+      '- AC2: The system shall preserve the second behaviour.',
+      '- AC3: The system shall preserve the third behaviour.'
+    ],
+    steps: [],
+    exactLine: '',
+    newFile: ''
+  }));
+  try {
+    writeDeclaredTurboFiles(root);
+    const { result } = runDeclaredTurbo(root);
+    assert.equal(result, 4);
+    const output = stateManager.findLatestRunState(root).steps[3].output;
+    assert.equal(output.targetFileCount, 0, 'backticked validation paths are not declared targets');
+    assert.deepEqual(output.targetFiles, [], 'the exact fallback is an empty target set');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4: Step 3 counts a declared new file before it exists', () => {
+  const root = setupRepo(declaredTargetSpec({
+    acs: [
+      '- AC1: The system shall preserve the first behaviour.',
+      '- AC2: The system shall preserve the second behaviour.'
+    ],
+    steps: [],
+    exactLine: ''
+  }));
+  try {
+    writeDeclaredTurboFiles(root);
+    assert.equal(
+      fs.existsSync(path.join(root, 'skills/widget/references/widget.md')),
+      false,
+      'the declared new file is absent on disk'
+    );
+    const { result } = runDeclaredTurbo(root);
+    assert.equal(result, 4, 'the declared count of one stays under the default guardrail');
+    const output = stateManager.findLatestRunState(root).steps[3].output;
+    assert.equal(output.targetFileCount, 1, 'the new file is counted without an existence check');
+    assert.deepEqual(output.targetFiles, ['skills/widget/references/widget.md']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -85,7 +85,10 @@ test('AC14-AC17: resolveBatchTurboDecision applies CLI over snapshot over absent
   try {
     fs.writeFileSync(path.join(root, 'target-a.cjs'), '// a\n');
     fs.writeFileSync(path.join(root, 'target-b.md'), '# b\n');
-    const small = writeSpec(root, '00001-small.md', '00001-small', 3, 'Targets: `target-a.cjs` and `target-b.md`.');
+    // 00176 AC4: targets must be declared, so the fixture names them as Exact
+    // files rather than in a free-text `Targets:` line. The count and mode
+    // assertions below stay unchanged.
+    const small = writeSpec(root, '00001-small.md', '00001-small', 3, 'Exact files and symbols: `target-a.cjs`, `target-b.md`.');
     const big = writeSpec(root, '00002-big.md', '00002-big', 16);
     const config = { root };
 
@@ -793,4 +796,177 @@ test('00171 CR-001 end-to-end: a legacy manifest without limit fields delegates 
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+// ---------------------------------------------------------------------------
+// 00176 AC4: the turbo auto target-file count includes only declared files
+// (acceptance-criterion targets, ordered-step deliverables, declared new files,
+// and exact-file declarations). Validation-command arguments, regeneration
+// scripts and the specification file itself do not count unless declared.
+// ---------------------------------------------------------------------------
+
+const DECLARED_TARGET_PATHS = [
+  'skills/widget/scripts/widget.cjs',
+  'tests/widget.test.cjs',
+  'docs/index.html',
+  'scripts/build-site.cjs',
+  'skills/sdw-rules/scripts/sdw_rules.cjs',
+  'tests/sdw_site.test.cjs',
+  'tests/sdw_site_interactions.test.cjs',
+  'skills/sdw-spec/scripts/validate_spec.cjs'
+];
+
+function writeDeclaredTargetSpec(root, options = {}) {
+  const slug = options.slug || '00175-shape';
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  for (const file of DECLARED_TARGET_PATHS) {
+    const absolute = path.join(root, file);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, `// fixture ${file}\n`, 'utf8');
+  }
+  const acs = options.acs || [
+    '- AC1: The system shall add `fetchWidget` in `skills/widget/scripts/widget.cjs`.',
+    '- AC2: The system shall add exact-text tests in `tests/widget.test.cjs`.',
+    '- AC3: The system shall keep the explicit-body path unchanged.',
+    '- AC4: The system shall preserve the turbo disclosure.',
+    '- AC5: The system shall bound the delivery summary.',
+    '- AC6: The system shall preserve a caller-supplied body.'
+  ];
+  const orderedSteps = options.orderedSteps === undefined ? [
+    '5. **Document the contract.** Update `docs/index.html` to describe the widget contract,',
+    '   regenerate the skills-data island with `node scripts/build-site.cjs`, and run the site tests.',
+    '   Done when: `node scripts/build-site.cjs` succeeds and',
+    '   `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs` passes.'
+  ] : options.orderedSteps;
+  const exactLine = options.exactLine === undefined
+    ? 'Exact files and symbols: `skills/widget/scripts/widget.cjs`, `tests/widget.test.cjs`.'
+    : options.exactLine;
+  const newFileLine = options.newFile === undefined
+    ? '- `skills/widget/references/widget.md`'
+    : options.newFile;
+  const lines = [
+    '---',
+    `slug: ${slug}`,
+    'title: "declared target count fixture"',
+    '---',
+    '# declared target count fixture',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Ordered steps',
+    '',
+    ...orderedSteps,
+    '',
+    '### Acceptance Criteria',
+    ...acs,
+    '',
+    exactLine,
+    '',
+    '## New files',
+    '',
+    newFileLine,
+    '',
+    '### Validation commands',
+    '',
+    '- `node scripts/build-site.cjs`',
+    '- `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`',
+    '- `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`',
+    `- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/${slug}.md\``,
+    ''
+  ];
+  const spec = path.join(specsDir, `${slug}.md`);
+  fs.writeFileSync(spec, lines.join('\n'), 'utf8');
+  return spec;
+}
+
+function autoDecision(root, spec, policy = { turboBatch: 'auto', turboBatchPresent: true }) {
+  return queue.resolveBatchTurboDecision({
+    config: { root },
+    manifest: { policy },
+    item: { spec: path.relative(root, spec) }
+  });
+}
+
+test('00176 AC4: declared targets count as four and a spec-00175 shape stays turbo under the default 6', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root);
+    const content = fs.readFileSync(spec, 'utf8');
+    const decision = autoDecision(root, spec);
+
+    assert.equal(decision.acCount, 6);
+    assert.equal(
+      decision.targetFileCount,
+      4,
+      'exactly the two AC/exact files, the ordered-step doc, and the declared new file count'
+    );
+    assert.equal(decision.mode, 'turbo', 'validation commands and scripts do not inflate the count past 6');
+    assert.equal(decision.basis, 'config-auto');
+    assert.equal(content.includes('`scripts/build-site.cjs`'), true, 'fixture still names the regeneration script');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4 negative: command, script and spec paths with no declarations count as exactly zero', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root, {
+      slug: 'validation-only',
+      acs: [
+        '- AC1: The system shall preserve the first behaviour.',
+        '- AC2: The system shall preserve the second behaviour.',
+        '- AC3: The system shall preserve the third behaviour.'
+      ],
+      orderedSteps: [],
+      exactLine: '',
+      newFile: ''
+    });
+    const decision = autoDecision(root, spec);
+
+    assert.equal(decision.acCount, 3);
+    assert.equal(decision.targetFileCount, 0, 'no declared target file exists in this specification');
+    assert.equal(decision.mode, 'turbo');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4: a declared new file counts before it exists', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root, {
+      slug: 'declared-new-file',
+      acs: [
+        '- AC1: The system shall preserve the first behaviour.',
+        '- AC2: The system shall preserve the second behaviour.'
+      ],
+      orderedSteps: [],
+      exactLine: ''
+    });
+    const declared = path.join(root, 'skills/widget/references/widget.md');
+    assert.equal(fs.existsSync(declared), false, 'the declared new file is absent on disk');
+    assert.equal(autoDecision(root, spec).targetFileCount, 1, 'the declared new file is counted entirely');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4: spec 00175 stays turbo-eligible at default limits despite its validation paths', () => {
+  const spec = path.join(
+    path.resolve(__dirname, '..'),
+    '.sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md'
+  );
+  const content = fs.readFileSync(spec, 'utf8');
+  const decision = queue.resolveBatchTurboDecision({
+    config: { root: path.resolve(__dirname, '..') },
+    manifest: { policy: { turboBatch: 'auto', turboBatchPresent: true } },
+    item: { spec: path.relative(path.resolve(__dirname, '..'), spec) }
+  });
+  assert.equal(decision.acCount, 6);
+  assert.ok(decision.targetFileCount <= 6, 'declared targets fit the default target-file guardrail');
+  assert.ok(decision.targetFileCount < 9, 'validation commands, scripts and the spec path are not counted');
+  assert.equal(decision.mode, 'turbo', 'the one-script-plus-one-test-shaped item stays on the turbo path');
+  assert.equal(content.includes('`node scripts/build-site.cjs`'), true, 'the producer still names regeneration in validation');
 });

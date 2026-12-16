@@ -11,8 +11,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+const { execSync } = require('child_process');
 
 const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const { installJudgeEnv } = require('./fixtures/judge_env.cjs');
+
+installJudgeEnv();
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SPEC_00175 = path.join(
@@ -200,4 +207,303 @@ test('AC2 sequence: a corrected ordered-step deliverable re-plans and is covered
   });
   assert.notEqual(planned.refused, true, 'corrected specification plans');
   assert.ok(taskOwning(planned, ['docs/index.html']), 'corrected deliverable is covered by a task');
+});
+
+// ---------------------------------------------------------------------------
+// AC3: Step 3 plan output records ordered-step coverage (spec 00176).
+//
+// The coverage field name is an implementation choice, so these tests locate
+// the record structurally: an array of per-step entries where each entry has a
+// step number and either a covering task id or a refusal reason. The record is
+// asserted on the planner plan, on the refusal plan, and on the Step 3 state
+// output so judge scoring or Step 7 review are not the first detectors.
+// ---------------------------------------------------------------------------
+
+const COVERAGE_DISPOSITION_KEYS = ['task', 'taskId', 'coveredBy', 'coveringTask', 'tasks', 'reason', 'status', 'refusal', 'notice'];
+
+function looksLikeCoverageEntry(entry) {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+  const stepValue = entry.step !== undefined ? entry.step
+    : entry.stepNumber !== undefined ? entry.stepNumber
+    : entry.number !== undefined ? entry.number
+    : entry.orderedStep;
+  const hasStep = typeof stepValue === 'number'
+    || (stepValue && typeof stepValue === 'object' && typeof stepValue.number === 'number');
+  const hasDisposition = COVERAGE_DISPOSITION_KEYS.some(
+    (key) => entry[key] !== undefined && entry[key] !== null
+  );
+  return hasStep && hasDisposition;
+}
+
+function coverageEntriesOf(carrier) {
+  const found = [];
+  const seen = new WeakSet();
+  const visit = (value, key) => {
+    if (!value || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      if (value.length > 0 && value.every(looksLikeCoverageEntry)) found.push({ key, entries: value });
+      for (const item of value) visit(item, key);
+      return;
+    }
+    for (const [childKey, child] of Object.entries(value)) visit(child, childKey);
+  };
+  visit(carrier, null);
+  return found;
+}
+
+function stepNumberOf(entry) {
+  const value = entry.step !== undefined ? entry.step
+    : entry.stepNumber !== undefined ? entry.stepNumber
+    : entry.number !== undefined ? entry.number
+    : entry.orderedStep;
+  return typeof value === 'number' ? value : (value && value.number);
+}
+
+function dispositionOf(entry) {
+  const task = entry.task !== undefined ? entry.task
+    : entry.taskId !== undefined ? entry.taskId
+    : entry.coveredBy !== undefined ? entry.coveredBy
+    : entry.coveringTask !== undefined ? entry.coveringTask
+    : (Array.isArray(entry.tasks) && entry.tasks.length > 0 ? entry.tasks[0] : undefined);
+  if (task !== undefined && task !== null) return { kind: 'task', id: String(task) };
+  const reason = entry.reason !== undefined ? entry.reason
+    : entry.refusal !== undefined ? entry.refusal
+    : entry.notice !== undefined ? entry.notice
+    : entry.status;
+  return { kind: 'notice', reason: String(reason === undefined ? '' : reason) };
+}
+
+function coverageWithSteps(carrier, count) {
+  const candidates = coverageEntriesOf(carrier)
+    .map(({ entries }) => entries)
+    .filter((entries) => entries.length === count);
+  assert.ok(candidates.length > 0, `carrier records one coverage entry per ordered step (${count})`);
+  return candidates[0];
+}
+
+// AC3: every ordered step maps to a covering task, including the uncovered
+// documentation step that earns its own unit. No step is silently dropped.
+test('AC3: the Step 3 plan records coverage for every ordered step with its covering task', () => {
+  const content = buildSpec(
+    [
+      '- AC1: The system shall add `fetchWidget` in `skills/widget/scripts/widget.cjs`.',
+      '- AC2: The system shall keep the widget counter stable.'
+    ],
+    [
+      '1. **Wire the helper.** Extend `skills/widget/scripts/widget.cjs` with `fetchWidget`.',
+      '   Done when: the helper is callable.',
+      '2. **Document the helper.** Update `docs/index.html` and',
+      '   `skills/sdw-batch/references/batch_protocol.md` to describe the widget reference page.',
+      '   Done when: the generated site reflects the helper.',
+      '3. **Record the decision.** Update `FEATURES.md` with the widget reference page note.',
+      '   Done when: the feature list names the helper.'
+    ]
+  );
+
+  const plan = planFor(content, {
+    blueprint: { targetFiles: ['skills/widget/scripts/widget.cjs'] }
+  });
+
+  assert.notEqual(plan.refused, true, 'plan is not refused');
+  const coverage = coverageWithSteps(plan, 3);
+  assert.deepEqual(coverage.map(stepNumberOf), [1, 2, 3], 'coverage follows ordered-step order');
+
+  const expectedFiles = [
+    ['skills/widget/scripts/widget.cjs'],
+    ['docs/index.html', 'skills/sdw-batch/references/batch_protocol.md'],
+    ['FEATURES.md']
+  ];
+  for (const [index, files] of expectedFiles.entries()) {
+    const disposition = dispositionOf(coverage[index]);
+    assert.equal(disposition.kind, 'task', `step ${index + 1} maps to a covering task`);
+    const task = plan.tasks.find((candidate) => candidate.id === disposition.id);
+    assert.ok(task, `step ${index + 1} names a task present in the plan`);
+    for (const file of files) {
+      assert.ok((task.targetFiles || []).includes(file), `covering task ${task.id} owns ${file}`);
+    }
+  }
+});
+
+// AC3 adversarial path: the coverage record must still enumerate every ordered
+// step when one of them is unassignable, mapping that step to the
+// `unmapped-ordered-step` notice instead of only exposing a single reason.
+test('AC3: an unmapped-ordered-step refusal still records coverage for every ordered step', () => {
+  const content = buildSpec(
+    [
+      '- AC1: The system shall add `fetchWidget` in `skills/widget/scripts/widget.cjs`.',
+      '- AC2: The system shall keep the widget counter stable.'
+    ],
+    [
+      '1. **Wire the helper.** Extend `skills/widget/scripts/widget.cjs` with `fetchWidget`.',
+      '   Done when: the helper is callable.',
+      '2. **Document the helper.** Update `docs/index.html` to describe the widget reference page.',
+      '   Done when: the generated site reflects the helper.',
+      '3. **Regenerate the site island.** Run `node scripts/build-site.cjs` to refresh the',
+      '   skills-data island for the operator; no other file is changed.',
+      '   Done when: the island reflects the helper.'
+    ]
+  );
+
+  const plan = planFor(content, {
+    blueprint: { targetFiles: ['skills/widget/scripts/widget.cjs'] }
+  });
+
+  assert.equal(plan.refused, true, 'Step 3 refuses the plan');
+  assert.equal(plan.reason, 'unmapped-ordered-step', 'refusal reason is explicit');
+  const coverage = coverageWithSteps(plan, 3);
+  assert.deepEqual(coverage.map(stepNumberOf), [1, 2, 3], 'coverage names all three steps');
+  assert.equal(dispositionOf(coverage[0]).kind, 'task', 'step 1 maps to a task');
+  assert.equal(dispositionOf(coverage[1]).kind, 'task', 'step 2 maps to a task');
+  const refused = dispositionOf(coverage[2]);
+  assert.equal(refused.kind, 'notice', 'step 3 maps to a refusal notice');
+  assert.match(refused.reason, /unmapped-ordered-step/, 'the notice is the unmapped-ordered-step reason');
+});
+
+// A canonical-format spec (H1 matches the frontmatter title and exactly one
+// `## Implementation Plan` heading) for the full cmdRun consumer tests.
+function fullRunSpec(slug, criteria, orderedSteps) {
+  const title = `Ordered step widget ${slug}`;
+  return [
+    '---',
+    'id: "999"',
+    `slug: ${slug}`,
+    `title: "${title}"`,
+    'type: feature',
+    'status: ready-to-implement',
+    'specDate: 2026-12-16',
+    '---',
+    `# ${title}`,
+    '',
+    'Goal: Exercise ordered-step coverage in the Step 3 plan output.',
+    'Why: Coverage must surface before judge scoring and Step 7 review.',
+    'User-visible change: Uncovered ordered steps stop at Step 3.',
+    'Scope: This fixture.',
+    'Out of scope: Legacy spec formats.',
+    'Human-owned decisions: Canonical format only.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Ordered steps',
+    '',
+    ...orderedSteps,
+    '',
+    '### Acceptance Criteria',
+    '',
+    ...criteria,
+    '',
+    '## Invariants & Edge Cases',
+    '',
+    '- Producers: this fixture.',
+    '- Consumers: the Step 3 plan output.',
+    '- Ordering keys: ordered-step order.',
+    '- Legacy data: none.',
+    '- Multi-attempt and failure-after-success sequences: repeated planning stays stable.',
+    '',
+    '### Validation commands',
+    '',
+    '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
+    ''
+  ].join('\n');
+}
+
+function setupFullRepo(specContent, slug) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ordered-step-'));
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.writeFileSync(path.join(specsDir, `${slug}.md`), specContent, 'utf8');
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+  execSync('git add .sdw', { cwd: root, stdio: 'ignore' });
+  execSync('git commit -qm "baseline"', { cwd: root, stdio: 'ignore' });
+  return root;
+}
+
+function captureLogs(fn) {
+  const logs = [];
+  const origLog = console.log;
+  const origErr = console.error;
+  console.log = (...args) => logs.push(args.join(' '));
+  console.error = (...args) => logs.push(args.join(' '));
+  try {
+    return { result: fn(), logs };
+  } finally {
+    console.log = origLog;
+    console.error = origErr;
+  }
+}
+
+// AC3 consumer: the Step 3 state output is what judge and review read. The
+// coverage record from generateDagPlan must be carried there unchanged.
+test('AC3: the Step 3 state output carries one coverage entry per ordered step', () => {
+  const slug = '00999-ordered-state';
+  const specPath = `.sdw/specs/${slug}.md`;
+  const content = fullRunSpec(slug, [
+    '- AC1: The system shall add `fetchWidget` in `src/widget.cjs`.',
+    '- AC2: The system shall keep the widget counter stable.'
+  ], [
+    '1. **Wire the helper.** Extend `src/widget.cjs` with `fetchWidget`.',
+    '   Done when: the helper is callable.',
+    '2. **Document the helper.** Update `FEATURES.md` with the widget reference page.',
+    '   Done when: the feature list names the helper.'
+  ]);
+  const root = setupFullRepo(content, slug);
+  try {
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath,
+      skipReview: true,
+      skipPr: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, 'a covered plan pauses at dispatch');
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[3].status, 'completed');
+    const coverage = coverageWithSteps(state.steps[3].output, 2);
+    assert.deepEqual(coverage.map(stepNumberOf), [1, 2]);
+    for (const entry of coverage) {
+      assert.equal(dispositionOf(entry).kind, 'task', 'each ordered step maps to a covering task');
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// AC3 refusal surface: refuseDagPlan prints an unmapped-ordered-step notice that
+// names the step number and deliverable and leaves no Step 4 dispatch.
+test('AC3: an unmapped-ordered-step refusal prints the notice and dispatches no task', () => {
+  const slug = '00999-ordered-refused';
+  const specPath = `.sdw/specs/${slug}.md`;
+  const content = fullRunSpec(slug, [
+    '- AC1: The system shall add `fetchWidget` in `src/widget.cjs`.',
+    '- AC2: The system shall keep the widget counter stable.'
+  ], [
+    '1. **Regenerate the site island.** Run `node scripts/build-site.cjs` to refresh the',
+    '   skills-data island for the operator; no other file is changed.',
+    '   Done when: the island reflects the helper.'
+  ]);
+  const root = setupFullRepo(content, slug);
+  try {
+    const { result, logs } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath,
+      skipReview: true,
+      skipPr: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 1, 'the run fails at Step 3');
+    const output = logs.join('\n');
+    const refusalLine = output.split('\n').find((line) => /DAG plan refused \(unmapped-ordered-step\)/.test(line));
+    assert.ok(refusalLine, 'console names the unmapped-ordered-step refusal reason');
+    assert.match(refusalLine, /\b1\b/, 'the refusal notice names the step number');
+    assert.match(refusalLine, /skills-data island/, 'the refusal notice names the deliverable');
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[3].status, 'failed');
+    assert.deepEqual(state.dagTasks || [], [], 'no Step 4 task is dispatched');
+    const coverage = coverageWithSteps(state.steps[3].output, 1);
+    assert.match(dispositionOf(coverage[0]).reason, /unmapped-ordered-step/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
