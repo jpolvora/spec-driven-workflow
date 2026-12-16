@@ -102,7 +102,7 @@ outcomes.
 - AC1: When `sdw-batch status` runs without an id against a paused batch, the system shall auto-select the newest manifest by mtime and print an aligned table with a `paused at item N/total` header and the exact resume command.
 - AC2: When `sdw-batch status` runs and no batch manifest exists, the system shall print `No batch running` guidance with `sdw-batch run <specPath...>` and exit 0.
 - AC3: If an explicit batch id names no manifest, then the system shall exit non-zero with an error naming that id.
-- AC4: Where `--json` is passed to `sdw-batch status`, the system shall print byte-identical raw manifest JSON unchanged from current behavior.
+- AC7: Where `--json` is passed to `sdw-batch status`, the system shall print the raw manifest unchanged, including the new timestamp fields.
 - AC5: When `sdw-batch status` runs while a batch or run is in flight, the system shall not write the batch manifest or run state.
 - AC6: When batch manifest creation completes during `run`, the system shall print the full queue table with every item pending to stdout immediately after creation, without a manual `status` call.
 - AC7: When an item transitions to completed, failed, halted, awaiting_merge, awaiting_implementation, awaiting_judgment, or skip during `run` or `resume`, the system shall re-render the full table with updated statuses, counts, and header before advancing, pausing, or exiting.
@@ -124,11 +124,32 @@ outcomes.
 - Items missing PR text, `modeDecision`, or `durationMs`: expect `-` placeholders in PR and Duration columns and aligned Mode cells.
 - Halted batch with a failed item: expect the `halted: item N failed: <error>` header; completed-with-errors batch: expect the completed-with-errors closing header.
 - `status` invoked while a batch is in flight: expect manifest and run state byte-identical before and after.
+- AC1: While a batch item is executing, the system shall show its start timestamp and its running elapsed wall-clock time, computed at render time from the injected now, in `sdw-batch status`.
+- AC2: When an item completes or fails, the system shall show its start timestamp, end timestamp, and total elapsed wall-clock time, and for a pending item the system shall show `-` in the start, end, and elapsed columns.
+- AC3: The queue header shall show the batch start time and, for a non-terminal queue, the total elapsed time, or for a terminal queue, the end time plus the total elapsed time.
+- AC4: The system shall render durations human-readably as `Ns` under a minute, `NmNNs` under an hour, and `NhNNm` from an hour upward instead of raw seconds.
+- AC5: Where a manifest carries no timing fields, the system shall render elapsed from the recorded `durationMs` with `-` timestamps and shall not require a manifest migration.
+- AC6: When an item is first delegated, the system shall stamp its start timestamp once and preserve it across pause and resume, and status rendering shall never write to the manifest.
+- Producers: `createManifest` writes manifest `startedAt`/`endedAt` and the null item fields; `executeQueue` delegation writes `item.startedAt` on the first stamp; terminal reconciliation writes `item.endedAt` in the completion branch, `finishFailure`, and the `already_implemented` skip; the terminal manifest write sets `manifest.endedAt` for `completed` and `completed_with_errors`. `resumeBatch` writes only the manifest status and preserves every timing field. No other skill writes the batch manifest; `sdw-run` writes only run state.
+- Consumers: `formatStatus` (the `sdw-batch status` CLI, `renderQueueTable`, `printSummary`), the `--json` raw output path, `tests/sdw_batch.test.cjs`, and the retro follow-up and issue-closure reconciliation, which read the manifest but ignore timing fields. No consumer uses timing fields to select, order, or gate work.
+- Ordering keys: queue order stays `index`, `currentIndex`, and `total`; manifest discovery stays newest `batch-*.json` by mtime; timestamps never reorder items or select a manifest, and `updatedAt` keeps its existing save-time meaning.
+- Legacy terminal manifest with no `endedAt`: the header shows `-` end and elapsed instead of `now - createdAt`.
+- Multi-attempt and failure-after-success: a failed item keeps its `startedAt`; re-delegation clears `endedAt` and the next terminal transition stamps a new one, so elapsed stays start-to-latest-end. A completed item is reconciled, not re-executed, so its `endedAt` stays. A render never changes an outcome.
+- Paused and resumed segments: wall-clock elapsed spans every pause; `durationMs` remains the active-segment sum and is displayed only when timestamps are absent.
+- Read-only status: `formatStatus` is a pure function of the manifest plus injected `now`; it writes nothing.
+- Clock skew (`now` before `startedAt`): elapsed renders `0s`.
+- Item delegated, batch paused for hours, then `status`: the unresolved item shows `running` with multi-hour elapsed and the queue header elapsed matches; the pause does not reset either.
+- Legacy manifest with only `durationMs`: the table renders the fallback elapsed and `-` start/end without crashing.
+- `formatStatus` called with no manifest: the existing `No batch running` guidance is unchanged.
 
 ## Architecture & stack
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Features / behavior
+
+- In scope: manifest fields for queue start/end and per-item start/end; stamping at delegation and terminal transitions; `formatStatus` timing lines and columns; the human duration formatter; `sdw-batch status` output tests; and docs (`skills/sdw-batch/SKILL.md`, `skills/sdw-batch/references/batch_protocol.md`, `FEATURES.md`, plus the generated site island when skill copy changes).
 
 ## Configuration
 
@@ -136,6 +157,11 @@ outcomes.
 - AC1: When a batch item completes and its run recorded `state.retro.reportJson`, the batch shall read the candidates and record `retroFollowUp` in the manifest with the candidate count, the severity breakdown, and the report path.
 - AC5: While `automation.autoMerge` is disabled, the system shall advance on run completion as today, recording the open pull request number and state on the queue item.
 - Ordering keys: delegation choice keys on recorded run-state status first (completed reconciles without re-execution; paused/in_progress resume; failed re-delegates), then on the locked `state.mode`; step statuses are progress records within a mode, never mode selectors. Ties/stale values: a stale step status from a prior mode decision must not override the lock.
+- Producers: `createManifest` writes manifest `startedAt`/`endedAt` and the null item fields; `executeQueue` delegation writes `item.startedAt` on the first stamp; terminal reconciliation writes `item.endedAt` in the completion branch, `finishFailure`, and the `already_implemented` skip; the terminal manifest write sets `manifest.endedAt` for `completed` and `completed_with_errors`. `resumeBatch` writes only the manifest status and preserves every timing field. No other skill writes the batch manifest; `sdw-run` writes only run state.
+
+## Interfaces
+
+- Consumers: `formatStatus` (the `sdw-batch status` CLI, `renderQueueTable`, `printSummary`), the `--json` raw output path, `tests/sdw_batch.test.cjs`, and the retro follow-up and issue-closure reconciliation, which read the manifest but ignore timing fields. No consumer uses timing fields to select, order, or gate work.
 
 ## Delivered features
 
@@ -148,4 +174,5 @@ outcomes.
 | 00113 | sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record) |
 | 00143 | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo |
 | 00146 | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) |
+| 00163 | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue |
 <!-- /sdw-constitution:managed -->

@@ -246,6 +246,8 @@ function createManifest({ specs, options, config }) {
       deliveryCommit: null,
       branch: null,
       durationMs: null,
+      startedAt: null,
+      endedAt: null,
       error: null
     };
   });
@@ -253,6 +255,8 @@ function createManifest({ specs, options, config }) {
   const manifest = {
     batchId,
     createdAt: now,
+    startedAt: now,
+    endedAt: null,
     updatedAt: now,
     status: 'in_progress',
     policy: {
@@ -282,14 +286,16 @@ function saveManifest(config, manifest) {
   return manifest;
 }
 
-function loadManifest(config, batchId) {
+// Resolve the manifest file shared by the parsed and raw loads so that
+// `status --json` can print the stored bytes exactly as written.
+function findManifestFile(config, batchId) {
   const stateDir = runStateDir(config);
   if (batchId) {
     const clean = String(batchId).replace(/^batch-/, '');
     const direct = path.join(stateDir, `batch-${clean}.json`);
-    if (fs.existsSync(direct)) return JSON.parse(fs.readFileSync(direct, 'utf8'));
+    if (fs.existsSync(direct)) return direct;
     const alt = path.join(stateDir, `${batchId}.json`);
-    if (fs.existsSync(alt)) return JSON.parse(fs.readFileSync(alt, 'utf8'));
+    if (fs.existsSync(alt)) return alt;
     return null;
   }
   const files = fs.readdirSync(stateDir)
@@ -297,7 +303,17 @@ function loadManifest(config, batchId) {
     .map(name => ({ name, mtimeMs: fs.statSync(path.join(stateDir, name)).mtimeMs }))
     .sort((a, b) => b.mtimeMs - a.mtimeMs);
   if (files.length === 0) return null;
-  return JSON.parse(fs.readFileSync(path.join(stateDir, files[0].name), 'utf8'));
+  return path.join(stateDir, files[0].name);
+}
+
+function loadManifestRaw(config, batchId) {
+  const file = findManifestFile(config, batchId);
+  return file ? fs.readFileSync(file, 'utf8') : null;
+}
+
+function loadManifest(config, batchId) {
+  const raw = loadManifestRaw(config, batchId);
+  return raw === null ? null : JSON.parse(raw);
 }
 
 function readRunState(config, runId) {
@@ -409,6 +425,8 @@ function appendFollowUpQueueEntry(manifest, item, candidate, created, config) {
     spec: normalizePath(path.relative(config.root, absolute)),
     slug: created.slug || inferSlug(absolute),
     status: 'pending',
+    startedAt: null,
+    endedAt: null,
     followUpDepth: 1,
     origin: { candidateId: candidate.id || null, runId: item.runId || null }
   };
@@ -1180,9 +1198,21 @@ function printSummary(manifest, options = {}) {
   }
 }
 
+// Spec 00163 AC2/AC3: terminal transitions stamp the wall-clock end through
+// the existing save path only when a start stamp exists. An existing end is
+// kept until re-delegation clears it.
+function stampItemEndedAt(item) {
+  if (item && item.startedAt && !item.endedAt) item.endedAt = new Date(Date.now()).toISOString();
+}
+
+function stampManifestEndedAt(manifest) {
+  if (manifest && !manifest.endedAt) manifest.endedAt = new Date(Date.now()).toISOString();
+}
+
 function finishFailure(manifest, config, item, exitCode, message, options, continueOnError) {
   item.status = 'failed';
   item.error = message || `sdw-run exited with code ${exitCode}`;
+  stampItemEndedAt(item);
   saveManifest(config, manifest);
   if (!continueOnError) {
     manifest.status = 'halted';
@@ -1226,6 +1256,7 @@ function executeQueue(manifest, config, options) {
         item.status = 'completed';
         item.error = null;
         item.blockingReason = null;
+        stampItemEndedAt(item);
         applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
         // autoMerge off advances without waiting, but an already-observed
         // MERGED pull request still discharges the source-issue closure;
@@ -1308,6 +1339,7 @@ function executeQueue(manifest, config, options) {
       item.status = 'completed';
       item.error = null;
       item.blockingReason = null;
+      stampItemEndedAt(item);
       say(options, `[sdw-batch] Pull request ${prLabel} for "${item.slug}" is MERGED; cleared awaiting_merge without re-executing its run${sync.status === 'synced' ? ` and synchronized work branch "${sync.workBranch}" to ${sync.sha}` : ''}.`);
       saveManifest(config, manifest);
       if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
@@ -1330,10 +1362,13 @@ function executeQueue(manifest, config, options) {
     if (!hasOpenRun && item.status !== 'already_implemented' && implemented.has(item.slug)) {
       item.status = 'already_implemented';
       item.skipReason = `already implemented (index.specs.md status: ${implemented.get(item.slug)})`;
+      stampItemEndedAt(item);
       saveManifest(config, manifest);
     }
     if (item.status === 'already_implemented') {
       if (!hasOpenRun) {
+        stampItemEndedAt(item);
+        saveManifest(config, manifest);
         say(options, `[sdw-batch] Skipping already-implemented specification [${item.index + 1}/${manifest.total}]: ${item.slug} (${item.skipReason})`);
         if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
         continue;
@@ -1372,10 +1407,16 @@ function executeQueue(manifest, config, options) {
       if (turboDecision.mode === 'turbo') {
         say(options, `[sdw-batch] Turbo decision for "${item.slug}": ${turboDecision.basis} (ACs ${turboDecision.acCount}, target files ${turboDecision.targetFileCount})`);
       }
+      // Spec 00163 AC6: stamp the item start once at its first delegation
+      // (a resumed or legacy unstamped item keeps/gets exactly one stamp)
+      // and clear any prior end so a re-delegated item shows running.
+      const timingStamped = !item.startedAt || Boolean(item.endedAt);
+      if (!item.startedAt) item.startedAt = new Date(started).toISOString();
+      item.endedAt = null;
       // The digest and any reload record must be persisted before the
       // delegation happens (spec 00113 AC1-AC3); a resumed item keeps the
       // record it was first delegated with.
-      if (recordHarnessAtDelegation({ config, manifest, item, index: i, options }) || turboDecisionNew) {
+      if (recordHarnessAtDelegation({ config, manifest, item, index: i, options }) || turboDecisionNew || timingStamped) {
         saveManifest(config, manifest);
       }
       const turboLimits = guardrailLimitsFromPolicy(manifest.policy);
@@ -1518,6 +1559,7 @@ function executeQueue(manifest, config, options) {
       item.status = 'completed';
       item.error = null;
       item.blockingReason = null;
+      stampItemEndedAt(item);
       if (!retroApplied) applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
       const followUp = item.retroFollowUp || {};
       const queued = Array.isArray(followUp.queued) ? followUp.queued.length : 0;
@@ -1552,6 +1594,7 @@ function executeQueue(manifest, config, options) {
   // derived from the whole queue, not only from failures observed this pass.
   const stillFailed = manifest.queue.some(item => item.status === 'failed');
   manifest.status = (anyFailed || stillFailed) ? 'completed_with_errors' : 'completed';
+  stampManifestEndedAt(manifest);
   saveManifest(config, manifest);
   printSummary(manifest, options);
   return manifest.status === 'completed' ? 0 : 1;
@@ -1648,10 +1691,38 @@ function truncateSpec(value) {
 
 function formatDurationMs(durationMs) {
   if (durationMs === null || durationMs === undefined || !Number.isFinite(Number(durationMs))) return '-';
-  return `${(Number(durationMs) / 1000).toFixed(1)}s`;
+  const totalSeconds = Math.floor(Math.max(0, Number(durationMs)) / 1000);
+  if (totalSeconds < 60) return `${totalSeconds}s`;
+  const pad2 = value => String(value).padStart(2, '0');
+  if (totalSeconds < 3600) return `${Math.floor(totalSeconds / 60)}m${pad2(totalSeconds % 60)}s`;
+  return `${Math.floor(totalSeconds / 3600)}h${pad2(Math.floor(totalSeconds / 60) % 60)}m`;
 }
 
-function formatStatus(manifest) {
+function legacyTimingOf(item) {
+  const durationMs = item ? item.durationMs : undefined;
+  const ms = Number(durationMs);
+  const elapsed = durationMs !== null && durationMs !== undefined
+    && Number.isFinite(ms) && ms >= 0
+    ? formatDurationMs(ms)
+    : '-';
+  return { start: '-', end: '-', elapsed };
+}
+
+function parseTimestampMs(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const ms = value instanceof Date ? value.getTime()
+    : typeof value === 'number' ? value
+    : Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function formatTimestampMs(ms) {
+  const d = new Date(ms);
+  const pad2 = value => String(value).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}Z`;
+}
+
+function formatStatus(manifest, options = {}) {
   if (!manifest) {
     return ['No batch running', 'Start one with: sdw-batch run <specPath...>'].join('\n');
   }
@@ -1664,6 +1735,7 @@ function formatStatus(manifest) {
   const firstOpenNumber = firstOpen ? itemNumberOf(firstOpen, firstOpenPosition) : null;
   const doneCount = queueItems.filter(isDone).length;
   const slugOf = item => (item && (item.slug || item.spec)) || '-';
+  const now = parseTimestampMs(options && options.now !== undefined && options.now !== null ? options.now : Date.now()) ?? Date.now();
 
   let header;
   if (manifest.status === 'paused') {
@@ -1702,13 +1774,35 @@ function formatStatus(manifest) {
       const prState = rawState ? String(rawState).trim().toUpperCase() : '';
       pr = prState ? `#${prNumber} ${prState}` : `#${prNumber}`;
     }
+    const startMs = parseTimestampMs(item && item.startedAt);
+    const endMs = parseTimestampMs(item && item.endedAt);
+    let start = '-';
+    let end = '-';
+    let elapsed = '-';
+    if (startMs !== null) {
+      start = formatTimestampMs(startMs);
+      if (endMs !== null) {
+        end = formatTimestampMs(endMs);
+        elapsed = formatDurationMs(endMs - startMs);
+      } else {
+        end = 'running';
+        elapsed = formatDurationMs(now - startMs);
+      }
+    } else {
+      const legacy = legacyTimingOf(item);
+      start = legacy.start;
+      end = legacy.end;
+      elapsed = legacy.elapsed;
+    }
     return {
       index: String(itemNumberOf(item, position)),
       spec: truncateSpec(slugOf(item)),
       status: String((item && item.status) || 'unknown'),
       mode,
       pr,
-      duration: formatDurationMs(item && item.durationMs)
+      start,
+      end,
+      elapsed
     };
   });
   const widths = {
@@ -1717,19 +1811,41 @@ function formatStatus(manifest) {
     status: Math.max('Status'.length, ...rows.map(row => row.status.length)),
     mode: Math.max('Mode'.length, ...rows.map(row => row.mode.length)),
     pr: Math.max('PR'.length, ...rows.map(row => row.pr.length)),
-    duration: Math.max('Duration'.length, ...rows.map(row => row.duration.length))
+    start: Math.max('Start'.length, ...rows.map(row => row.start.length)),
+    end: Math.max('End'.length, ...rows.map(row => row.end.length)),
+    elapsed: Math.max('Elapsed'.length, ...rows.map(row => row.elapsed.length))
   };
+  const queueStartMs = parseTimestampMs(manifest.startedAt) ?? parseTimestampMs(manifest.createdAt);
+  const queueEndMs = parseTimestampMs(manifest.endedAt);
+  const queueStarted = queueStartMs !== null ? formatTimestampMs(queueStartMs) : '-';
+  const isTerminalQueue = manifest.status === 'completed' || manifest.status === 'completed_with_errors';
+  let queueTiming;
+  if (isTerminalQueue) {
+    const queueEnded = queueEndMs !== null ? formatTimestampMs(queueEndMs) : '-';
+    const queueElapsed = queueStartMs !== null && queueEndMs !== null
+      ? formatDurationMs(queueEndMs - queueStartMs)
+      : '-';
+    queueTiming = `Started: ${queueStarted}   Ended: ${queueEnded}   Elapsed: ${queueElapsed}`;
+  } else {
+    const queueElapsed = queueStartMs !== null ? formatDurationMs(now - queueStartMs) : '-';
+    const queueLabel = manifest.status === 'paused' ? 'paused'
+      : manifest.status === 'halted' ? 'halted' : 'running';
+    queueTiming = `Started: ${queueStarted}   Elapsed: ${queueElapsed}   (queue ${queueLabel})`;
+  }
   const pad = (value, width) => String(value).padEnd(width);
   const lines = [
     `Batch ID: ${manifest.batchId}`,
     `Status:   ${manifest.status}`,
+    queueTiming,
     [
       pad('#', widths.index),
       pad('Spec', widths.spec),
       pad('Status', widths.status),
       pad('Mode', widths.mode),
       pad('PR', widths.pr),
-      'Duration'
+      pad('Start', widths.start),
+      pad('End', widths.end),
+      'Elapsed'
     ].join(' | '),
     [
       '-'.repeat(widths.index),
@@ -1737,7 +1853,9 @@ function formatStatus(manifest) {
       '-'.repeat(widths.status),
       '-'.repeat(widths.mode),
       '-'.repeat(widths.pr),
-      '-'.repeat(widths.duration)
+      '-'.repeat(widths.start),
+      '-'.repeat(widths.end),
+      '-'.repeat(widths.elapsed)
     ].join('-+-')
   ];
   for (const row of rows) {
@@ -1747,7 +1865,9 @@ function formatStatus(manifest) {
       pad(row.status, widths.status),
       pad(row.mode, widths.mode),
       pad(row.pr, widths.pr),
-      row.duration
+      pad(row.start, widths.start),
+      pad(row.end, widths.end),
+      row.elapsed
     ].join(' | '));
   }
   // State sentence after the table: the first line naming an item status stays
@@ -1768,6 +1888,7 @@ module.exports = {
   isMergedPr,
   loadConfig,
   loadManifest,
+  loadManifestRaw,
   manifestFilePath,
   observePullRequest,
   printSummary,

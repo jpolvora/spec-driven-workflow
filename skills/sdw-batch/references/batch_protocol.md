@@ -41,6 +41,8 @@ Path: `.sdw/state/batch-{batchId}.json` (gitignored run state).
 {
   "batchId": "batch-1792580000000",
   "createdAt": "2026-10-21T12:00:00.000Z",
+  "startedAt": "2026-10-21T12:00:00.000Z",
+  "endedAt": null,
   "updatedAt": "2026-10-21T12:10:00.000Z",
   "status": "paused",
   "policy": { "continueOnError": false, "syncIndex": true },
@@ -56,6 +58,8 @@ Path: `.sdw/state/batch-{batchId}.json` (gitignored run state).
       "runId": "run-1792580000000-00036-example",
       "deliveryCommit": "0dc5ce6...",
       "branch": "develop",
+      "startedAt": "2026-10-21T12:00:01.000Z",
+      "endedAt": "2026-10-21T12:02:00.400Z",
       "durationMs": 119400,
       "error": null,
       "retroFollowUp": {
@@ -84,6 +88,8 @@ Path: `.sdw/state/batch-{batchId}.json` (gitignored run state).
 Statuses: `pending`, `already_implemented`, `in_progress`, `awaiting_implementation`, `awaiting_judgment`, `awaiting_merge`, `completed`, `failed`.
 Manifest statuses: `in_progress`, `paused`, `halted`, `completed`, `completed_with_errors`.
 Item fields: `retroFollowUp` records the follow-up outcome of a completed item; `followUpDepth: 1` and `origin` mark a queued follow-up item. An `awaiting_merge` item also carries `pullRequest`, `prNumber`/`pullRequestNumber`, `prState`/`pullRequestState`/`observedPrState` and `prMerged`, plus `blockingReason` (mirrored in `error`) while it waits and `workBranchSync`/`syncedWorkBranchTip` after the post-merge sync.
+
+Timing fields: manifest `startedAt` equals `createdAt` at creation and manifest `endedAt` is stamped once when the manifest becomes `completed` or `completed_with_errors`; `paused` and `halted` are non-terminal and keep counting elapsed. Each item carries `startedAt` and `endedAt`: `startedAt` is stamped once at first delegation and preserved across pause/resume (a legacy item gets it on its first delegation after upgrade), `endedAt` is cleared when an item is re-delegated and stamped at terminal item transitions (`completed`, `failed`, `already_implemented`, and an `awaiting_merge` item reconciled to `completed`) only when `startedAt` exists, so an item never has an end without a start. `durationMs` remains the active-segment accumulator and is used as the elapsed display fallback for legacy items without timestamps; rendering is pure and never writes the manifest.
 
 ### Already-implemented skip
 
@@ -137,7 +143,7 @@ A failed specification creation is recorded as `{ candidateId, error }` in `fail
 
 ## 6. Summary
 
-`sdw-batch status` (the default human path) prints the shared `formatStatus` queue table, header `# | Spec | Status | Mode | PR | Duration`, followed by a plain header sentence naming the current state and next action. The same table appears automatically when a batch starts and whenever an item changes state during `run` and `resume`, and it is the closing summary after completion, halt, or pause; a follow-up section below the table lists the queued specifications and every creation failure with its candidate id. With no batch manifest and no `batchId`, `status` prints `No batch running` plus `Start one with: sdw-batch run <specPath...>` and exits with exit 0. `--json` is the machine path: it prints the manifest as JSON instead of the table. Per-spec artifacts and state remain in the single run's directory.
+`sdw-batch status` (the default human path) prints the shared `formatStatus` queue table, header `# | Spec | Status | Mode | PR | Start | End | Elapsed`, preceded by the queue timing line after `Status:`: terminal queues render `Started: <stamp>   Ended: <stamp>   Elapsed: <duration>`, and non-terminal queues render `Started: <stamp>   Elapsed: <duration>   (queue running|paused|halted)` (start falls back to `createdAt` for legacy manifests). Timestamps render as `YYYY-MM-DD HH:MMZ` (UTC, minute precision) and durations as `Ns` under a minute, `NmNNs` under an hour, and `NhNNm` from an hour up; an item without `startedAt` renders `-` in Start/End and falls back to `durationMs` for Elapsed (a pending item shows `-` in all three), while an unresolved item with a start shows its start, `running`, and live elapsed computed from the injected `now` (`options.now ?? Date.now()`); rendering is pure and never mutates the manifest. It is followed by a plain header sentence naming the current state and next action. The same table appears automatically when a batch starts and whenever an item changes state during `run` and `resume`, and it is the closing summary after completion, halt, or pause; a follow-up section below the table lists the queued specifications and every creation failure with its candidate id. With no batch manifest and no `batchId`, `status` prints `No batch running` plus `Start one with: sdw-batch run <specPath...>` and exits with exit 0. `--json` is the machine path: it prints the raw manifest unchanged as JSON (including the persisted `startedAt`/`endedAt` fields) instead of the table. Per-spec artifacts and state remain in the single run's directory.
 
 ## 7. Boundaries
 

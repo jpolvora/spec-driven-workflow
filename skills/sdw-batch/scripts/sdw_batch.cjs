@@ -22,7 +22,7 @@ Options:
   --turbo                 Force every item onto the sdw-run turbo short path (overrides turboBatch config)
   --no-sync               Skip sdw-spec sync after a completed specification
   --dry-run               Validate the specification list and print the plan only
-  --json                  Print the manifest as JSON
+  --json                  Print the raw manifest file unchanged as JSON
   -h, --help              Show this help`;
 
 function parseArgs(argv) {
@@ -85,6 +85,21 @@ function main(argv) {
         return queue.resumeBatch(options.batchId, options);
       case 'status': {
         const config = queue.loadConfig(options.root);
+        if (options.json) {
+          const raw = queue.loadManifestRaw(config, options.batchId);
+          if (raw === null) {
+            if (options.batchId) {
+              console.error(`Error: No batch manifest found for batch "${options.batchId}".`);
+              return 1;
+            }
+            console.log('No batch running');
+            console.log('Start one with: sdw-batch run <specPath...>');
+            return 0;
+          }
+          JSON.parse(raw);
+          console.log(raw.endsWith('\n') ? raw.slice(0, -1) : raw);
+          return 0;
+        }
         const manifest = queue.loadManifest(config, options.batchId);
         if (!manifest) {
           if (options.batchId) {
@@ -95,7 +110,7 @@ function main(argv) {
           console.log('Start one with: sdw-batch run <specPath...>');
           return 0;
         }
-        console.log(options.json ? JSON.stringify(manifest, null, 2) : queue.formatStatus(manifest));
+        console.log(queue.formatStatus(manifest));
         return 0;
       }
       default:
