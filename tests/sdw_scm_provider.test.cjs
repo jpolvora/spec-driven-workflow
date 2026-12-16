@@ -839,6 +839,7 @@ test('sdw-scm-provider - #260 Azure PR create and update pass multi-line body as
       `${label} --description must be one quoted token holding the full multi-line body, got: ${command}`
     );
     assert.ok(!command.includes('"Line one" "Line two"'), `${label} body lines must not be separate quoted tokens`);
+    assert.match(command, /--output json\b/, `${label} argv pins --output json`);
   }
 });
 
@@ -1147,6 +1148,13 @@ test('sdw-scm-provider - 00172 AC4: Azure DevOps createWorkItem uses az work-ite
   assert.match(createCmd, /--type/, 'create argv carries --type');
   assert.match(createCmd, /--title/, 'create argv carries --title');
   assert.match(createCmd, /--description/, 'create argv carries --description for the two-layer body');
+  const outputFlagIndex = parseCommandWords(createCmd).indexOf('--output');
+  assert.ok(outputFlagIndex >= 0, `create argv pins --output json, got: ${createCmd}`);
+  assert.strictEqual(
+    parseCommandWords(createCmd)[outputFlagIndex + 1],
+    'json',
+    'create argv pins --output json so user CLI output-format defaults cannot change stdout'
+  );
 
   // CR-001: a multi-line body must be one quoted --description token, never
   // one argv token per body line (az rejects extra positional arguments).
@@ -1170,6 +1178,89 @@ test('sdw-scm-provider - 00172 AC4: Azure DevOps createWorkItem uses az work-ite
   assert.strictEqual(item.url, ADO7788_URL, 'normalized url is the web link returned by az');
   assert.strictEqual(item.title, 'Fix login timeout', 'normalized title is preserved');
   assert.strictEqual(item.state, 'active', 'normalized state is lowercased from System.State');
+});
+
+test('sdw-scm-provider - 00172 CI: ADO exit-0 non-JSON create is outcome unknown, keeps pending, and retry never second-creates', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ado-unparsed-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const commands = [];
+  let createCalls = 0;
+  const provider = createScmProvider('ado', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      if (cmd.includes('az boards work-item create')) {
+        createCalls += 1;
+        return 'Work item created (plain text, not JSON)';
+      }
+      if (cmd.includes('az boards query')) return '[]';
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+  const options = {
+    root,
+    title: 'ADO unparsed create fixture',
+    description: 'Prove outcome-unknown handling for ADO create.',
+    acceptanceCriteria: ['The system shall keep the pending dedupe record when ADO stdout is not JSON.'],
+    provider: 'ado',
+    scmProvider: provider
+  };
+
+  await assert.rejects(
+    () => createRemoteIssue(options),
+    /outcome unknown/i,
+    'exit-0 unparseable stdout must surface outcome unknown, not an explicit failure'
+  );
+  const createCmd = commands.find(c => c.includes('az boards work-item create'));
+  assert.ok(createCmd && /--output json\b/.test(createCmd), `create argv must pin --output json, got: ${createCmd}`);
+  assert.strictEqual(createCalls, 1, 'first attempt invokes create once');
+
+  const recordDir = path.join(root, '.sdw', 'state', 'scm-created');
+  const pendingFiles = fs.readdirSync(recordDir).filter((f) => f.endsWith('.json'));
+  assert.strictEqual(pendingFiles.length, 1, 'pending dedupe record must be retained');
+  const pending = JSON.parse(fs.readFileSync(path.join(recordDir, pendingFiles[0]), 'utf8'));
+  assert.strictEqual(pending.status, 'pending');
+  assert.strictEqual(pending.provider, 'ado');
+
+  await assert.rejects(
+    () => createRemoteIssue(options),
+    /outcome unknown/i,
+    'retry with an unreconciled pending ADO record stays outcome unknown'
+  );
+  assert.strictEqual(createCalls, 1, 'retry must not invoke az work-item create a second time');
+});
+
+test('sdw-scm-provider - 00172 CI: ADO create json stdout yields normalized item', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ado-create-json-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const commands = [];
+  const provider = createScmProvider('ado', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      if (cmd.includes('az boards work-item create')) {
+        return JSON.stringify({
+          id: 7788,
+          fields: { 'System.Title': 'Fix login timeout', 'System.State': 'Active' },
+          _links: { html: { href: ADO7788_URL } }
+        });
+      }
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+
+  const item = await createRemoteIssue({
+    root,
+    title: 'ADO structured create fixture',
+    description: 'Prove normalized ADO create through createRemoteIssue.',
+    acceptanceCriteria: ['The system shall normalize the ADO work item id, url, and state.'],
+    provider: 'ado',
+    scmProvider: provider
+  });
+
+  const createCmd = commands.find(c => c.includes('az boards work-item create'));
+  assert.ok(createCmd && /--output json\b/.test(createCmd), `create argv must pin --output json, got: ${createCmd}`);
+  assert.strictEqual(item.id, '7788', 'normalized id is the work item id');
+  assert.strictEqual(item.url, ADO7788_URL, 'normalized url is the web link returned by az');
+  assert.strictEqual(item.state, 'active', 'normalized state is lowercased');
 });
 
 // Parse the shell command string emitted by a provider into argv words so the
