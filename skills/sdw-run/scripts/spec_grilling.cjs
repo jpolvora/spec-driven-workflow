@@ -63,17 +63,39 @@ function looksLikeProjectPath(rawToken) {
   return normalized;
 }
 
+// Command-like spans name paths to execute, not to edit (spec 00176 AC5).
+// The starter set mirrors the DAG planner's ordered-step command starters so
+// both classifiers agree on what a command span is.
+const COMMAND_SPAN_STARTERS = new Set(['node', 'npm', 'npx', 'yarn', 'pnpm', 'bash', 'sh', 'git', 'gh', 'az', 'curl', 'jq']);
+
+function isCommandLikeSpan(span) {
+  const trimmed = String(span || '').trim();
+  if (!trimmed) return false;
+  const firstToken = trimmed.split(/\s+/)[0].toLowerCase().replace(/^[("'`\[]+/, '');
+  return COMMAND_SPAN_STARTERS.has(firstToken) || /(^|\s)--/.test(trimmed);
+}
+
+// A specification file is read-only input, so the generic scan never seeds
+// `.sdw/specs/*.md` as a target. It counts only when an Exact-files
+// declaration names it, which the planner resolves separately.
+function isSpecFilePath(candidate) {
+  return /^\.sdw\/specs\/[^/]+\.md$/i.test(candidate);
+}
+
 function extractTargetFiles(specContent) {
   if (!specContent) return [];
   const files = new Set();
   const push = (raw) => {
     const candidate = looksLikeProjectPath(raw);
-    if (candidate) files.add(candidate);
+    if (candidate && !isSpecFilePath(candidate)) files.add(candidate);
   };
 
   // Backticked spans hold either one path or a command line that names paths.
+  // Command-like spans are skipped whole: their arguments are validation or
+  // regeneration inputs, not declared targets (spec 00176 AC5).
   for (const match of specContent.matchAll(/`([^`\n]+)`/g)) {
     const span = match[1].trim();
+    if (isCommandLikeSpan(span)) continue;
     push(span);
     for (const token of span.split(/\s+/)) push(token);
   }
@@ -285,5 +307,6 @@ module.exports = {
   generateRefinementBlueprint,
   extractDeclaredNewFiles,
   extractTargetFiles,
-  loadProjectInstructions
+  loadProjectInstructions,
+  looksLikeProjectPath
 };

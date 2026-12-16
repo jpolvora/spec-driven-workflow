@@ -266,6 +266,15 @@ function extractOrderedStepFiles(step, options) {
     const isCommand = ORDERED_STEP_COMMAND_STARTERS.has((tokens[0] || '').toLowerCase()) || /\s--/.test(span);
     const paths = specGrilling.extractTargetFiles(match[0]);
     for (const filePath of paths) namedFiles.add(filePath);
+    // `extractTargetFiles` excludes command arguments and specification
+    // paths from assignable targets (spec 00176 AC5); coverage still needs
+    // every path the step names to tell an unassignable deliverable (for
+    // example a regeneration command with no editable file) from a
+    // pathless step, so record the span's path tokens as named only.
+    for (const token of tokens) {
+      const named = specGrilling.looksLikeProjectPath(token);
+      if (named) namedFiles.add(named);
+    }
     if (isCommand) continue;
     for (const filePath of paths) targetFiles.add(filePath);
     // A bare root file (`FEATURES.md`) carries no slash for the path
