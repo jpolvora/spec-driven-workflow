@@ -1469,9 +1469,11 @@ test('00146 AC16: formatStatus renders the default table for an awaiting_merge i
 
 test('00146 AC17: sdw-batch SKILL.md documents the queue table, the no-batch exit-0 behavior, and --json as the machine path', () => {
   const doc = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-batch', 'SKILL.md'), 'utf8');
-  for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Duration']) {
+  for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Start', 'End', 'Elapsed']) {
     assert.ok(doc.includes(col), `expected SKILL.md to name the queue table column ${col}`);
   }
+  assert.ok(!doc.includes('| Duration'), 'expected SKILL.md to stop documenting the retired Duration column');
+  assert.ok(doc.includes('startedAt') && doc.includes('endedAt'), 'expected SKILL.md to document the timing stamp fields');
   assert.ok(doc.includes('No batch running'), 'expected SKILL.md to document the no-batch guidance');
   assert.ok(doc.includes('sdw-batch run <specPath...>'), 'expected SKILL.md to document how to start a batch');
   assert.match(doc, /exit 0/, 'expected SKILL.md to document the no-batch exit-0 behavior');
@@ -1481,9 +1483,11 @@ test('00146 AC17: sdw-batch SKILL.md documents the queue table, the no-batch exi
 
 test('00146 AC17: batch_protocol.md documents the queue table, the no-batch exit-0 behavior, and --json as the machine path', () => {
   const doc = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-batch', 'references', 'batch_protocol.md'), 'utf8');
-  for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Duration']) {
+  for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Start', 'End', 'Elapsed']) {
     assert.ok(doc.includes(col), `expected batch_protocol.md to name the queue table column ${col}`);
   }
+  assert.ok(!doc.includes('| Duration'), 'expected batch_protocol.md to stop documenting the retired Duration column');
+  assert.ok(doc.includes('startedAt') && doc.includes('endedAt'), 'expected batch_protocol.md to document the timing stamp fields');
   assert.ok(doc.includes('No batch running'), 'expected batch_protocol.md to document the no-batch guidance');
   assert.match(doc, /exit 0/, 'expected batch_protocol.md to document the no-batch exit-0 behavior');
   assert.ok(doc.includes('--json'), 'expected batch_protocol.md to document --json as the machine path');
@@ -2383,30 +2387,68 @@ test('00163 AC2 producer: finishFailure stamps endedAt on the failed item and le
   }
 });
 
-test('00163 AC2 producer: the already_implemented skip stamps endedAt without delegating', () => {
+test('00163 AC2 producer: the already_implemented skip without a start stamp leaves endedAt null and rendering unchanged', () => {
   const { root, specs } = setup();
   try {
     writeRegistry(root, [
       { prefix: '00001', slug: '00001-alpha', status: 'completed' },
       { prefix: '00002', slug: '00002-beta', status: 'pending' }
     ]);
-    const before = Date.now();
     const { result } = captureLogs(() => queue.runBatch(specs, {
       root,
       noSync: true,
       _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'beta-done' }); return 0; }
     }));
-    const after = Date.now();
     assert.equal(result, 0);
     const manifest = queue.loadManifest(queue.loadConfig(root));
-    assert.equal(manifest.queue[0].status, 'already_implemented');
-    assert.ok(manifest.queue[0].endedAt && Number.isFinite(Date.parse(manifest.queue[0].endedAt)),
-      'the already_implemented skip stamped the item end');
-    assert.ok(Date.parse(manifest.queue[0].endedAt) >= before - 2000 && Date.parse(manifest.queue[0].endedAt) <= after + 2000,
-      'the skip end is stamped at the transition time');
+    const skipped = manifest.queue[0];
+    assert.equal(skipped.status, 'already_implemented');
+    assert.equal(skipped.startedAt, null, 'the skip never delegates, so no start is stamped');
+    assert.equal(skipped.endedAt, null,
+      'an item without a start stamp is never given an end stamp');
+    assert.deepEqual(timingCells(queue.formatStatus(manifest), '00001-alpha'),
+      { start: '-', end: '-', elapsed: '-' },
+      'the skipped item keeps its legacy-style dash cells');
     assert.equal(manifest.queue[1].status, 'completed');
+    assert.ok(manifest.queue[1].startedAt, 'the delegated item carries its start stamp');
     assert.ok(manifest.queue[1].endedAt && Number.isFinite(Date.parse(manifest.queue[1].endedAt)),
-      'the delegated item after the skip also carries its end stamp');
+      'the delegated item after the skip still carries its end stamp');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC2 producer: a legacy awaiting_merge item reconciled MERGED without a start stamp leaves endedAt null', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-merged-legacy-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-163-merged-legacy' }, config });
+    const item = manifest.queue[0];
+    item.status = 'awaiting_merge';
+    item.runId = 'run-legacy-merged';
+    item.startedAt = null;
+    item.endedAt = null;
+    item.pullRequest = { number: 122, state: 'OPEN', url: 'https://example.invalid/pull/122' };
+    manifest.status = 'paused';
+    queue.saveManifest(config, manifest);
+
+    const { result } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      observePullRequest: () => ({ number: 122, state: 'MERGED', merged: true }),
+      _invoke: () => { throw new Error('a reconciled MERGED item must not be re-delegated'); }
+    }));
+    assert.equal(result, 0);
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
+    assert.equal(after.queue[0].startedAt, null, 'legacy reconciled item still has no start stamp');
+    assert.equal(after.queue[0].endedAt, null,
+      'reconciling MERGED without a start stamp must not stamp endedAt');
+    assert.deepEqual(timingCells(queue.formatStatus(after), '00001-alpha'),
+      { start: '-', end: '-', elapsed: '-' },
+      'the legacy reconciled row renders unchanged dash cells');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

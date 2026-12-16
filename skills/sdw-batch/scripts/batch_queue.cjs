@@ -1199,9 +1199,10 @@ function printSummary(manifest, options = {}) {
 }
 
 // Spec 00163 AC2/AC3: terminal transitions stamp the wall-clock end through
-// the existing save path. An existing end is kept until re-delegation clears it.
+// the existing save path only when a start stamp exists. An existing end is
+// kept until re-delegation clears it.
 function stampItemEndedAt(item) {
-  if (item && !item.endedAt) item.endedAt = new Date(Date.now()).toISOString();
+  if (item && item.startedAt && !item.endedAt) item.endedAt = new Date(Date.now()).toISOString();
 }
 
 function stampManifestEndedAt(manifest) {
