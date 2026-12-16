@@ -1981,3 +1981,159 @@ test('00163 AC5 consumer: sdw-batch status prints the legacy durationMs fallback
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// 00163 (issue #241) Task 4 (AC6): first delegation stamps the item start once,
+// the stamp survives pause and resume, and status rendering is read-only.
+// TDD-red by design for the stamping half: executeQueue still records only
+// durationMs and never writes item.startedAt / item.endedAt on delegation or
+// retry, so the stamp and clear assertions below fail until step 1 lands. The
+// rendering-purity test pins an already-pure surface and is expected green.
+// AC1-AC5 and AC7 are owned by other tasks and are not asserted here.
+
+test('00163 AC6: first delegation stamps startedAt once and resume preserves the original stamp', () => {
+  const { root, specs } = setup();
+  try {
+    // A paused run makes the batch pause immediately after delegating item 0.
+    const invoke = ({ runId }) => {
+      writeState(root, runId, 'paused');
+      return 4;
+    };
+    const before = Date.now();
+    assert.equal(queue.runBatch(specs, { root, noSync: true, _invoke: invoke }), 4,
+      'a paused run pauses the batch after the first delegation');
+    const after = Date.now();
+
+    const config = queue.loadConfig(root);
+    let manifest = queue.loadManifest(config);
+    assert.equal(manifest.status, 'paused');
+    const firstStamp = manifest.queue[0].startedAt;
+    assert.ok(firstStamp && Number.isFinite(Date.parse(firstStamp)),
+      'the first delegation persists an ISO startedAt on the item');
+    const stampMs = Date.parse(firstStamp);
+    assert.ok(stampMs >= before - 2000 && stampMs <= after + 2000,
+      'the start stamp is taken at delegation time, not reused from manifest creation');
+    assert.equal(manifest.queue[0].endedAt, null, 'a paused, unresolved item has no end stamp');
+
+    // Simulate hours passing, then resume while the run is still paused. The
+    // item is delegated again; its original start must survive untouched.
+    assert.equal(queue.resumeBatch(manifest.batchId, { root, noSync: true, _invoke: invoke }), 4,
+      'resume re-delegates the still-paused item and pauses again');
+
+    manifest = queue.loadManifest(config, manifest.batchId);
+    assert.equal(manifest.queue[0].startedAt, firstStamp,
+      'resume preserves the original start stamp and does not restamp the item');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC6 adversarial: a failed item re-delegated on resume keeps its start and clears its end', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac6-retry' }, config });
+    const startedAt = new Date(Date.now() - 60_000).toISOString();
+    const endedAt = new Date(Date.now() - 30_000).toISOString();
+    manifest.status = 'paused';
+    manifest.currentIndex = 0;
+    Object.assign(manifest.queue[0], {
+      status: 'failed', runId: 'run-ac6-failed', error: 'first failure', startedAt, endedAt
+    });
+    queue.saveManifest(config, manifest);
+
+    const invoke = ({ runId }) => {
+      writeState(root, runId, 'paused');
+      return 4;
+    };
+    assert.equal(queue.resumeBatch(manifest.batchId, { root, noSync: true, _invoke: invoke }), 4,
+      'resume re-delegates the failed item and pauses again');
+
+    const retried = queue.loadManifest(config, manifest.batchId);
+    assert.equal(retried.queue[0].startedAt, startedAt,
+      'the retried item keeps its original start across the new delegation');
+    assert.equal(retried.queue[0].endedAt, null,
+      're-delegation clears the prior end so a retry shows running, not a stale end');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC6 adversarial: a legacy item with no start stamp is stamped on its first delegation after resume', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac6-legacy' }, config });
+    // A record written before the timing fields existed: no stamps anywhere,
+    // an unresolved item with only durationMs and a runId of a paused run.
+    delete manifest.startedAt;
+    delete manifest.endedAt;
+    for (const item of manifest.queue) {
+      delete item.startedAt;
+      delete item.endedAt;
+      item.durationMs = 2 * 60_000 + 3_000;
+    }
+    manifest.status = 'paused';
+    manifest.queue[0].status = 'awaiting_implementation';
+    manifest.queue[0].runId = 'run-ac6-legacy';
+    writeState(root, 'run-ac6-legacy', 'paused');
+    queue.saveManifest(config, manifest);
+
+    const before = Date.now();
+    const invoke = ({ runId }) => {
+      writeState(root, runId, 'paused');
+      return 4;
+    };
+    assert.equal(queue.resumeBatch(manifest.batchId, { root, noSync: true, _invoke: invoke }), 4,
+      'resume re-delegates the legacy item and pauses again');
+    const after = Date.now();
+
+    const updated = queue.loadManifest(config, manifest.batchId);
+    const stamp = updated.queue[0].startedAt;
+    assert.ok(stamp && Number.isFinite(Date.parse(stamp)),
+      'the first delegation after upgrade stamps the legacy item start');
+    assert.ok(Date.parse(stamp) >= before - 2000 && Date.parse(stamp) <= after + 2000,
+      'the legacy start is stamped at delegation, not reconstructed from run state');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC6: a paused batch for hours keeps a growing item elapsed while status rendering never writes the manifest', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac6-purity-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac6-purity' }, config });
+    const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+    manifest.status = 'paused';
+    manifest.startedAt = new Date(startedMs).toISOString();
+    manifest.endedAt = null;
+    manifest.queue[0].status = 'awaiting_implementation';
+    manifest.queue[0].startedAt = new Date(startedMs).toISOString();
+    manifest.queue[0].endedAt = null;
+    queue.saveManifest(config, manifest);
+
+    const before = JSON.parse(JSON.stringify(manifest));
+    const manifestFile = queue.manifestFilePath(config, manifest.batchId);
+    const onDiskBefore = fs.readFileSync(manifestFile, 'utf8');
+
+    const first = queue.formatStatus(manifest, { now: startedMs + 7 * 60 * 60_000 + 58 * 60_000 });
+    const later = queue.formatStatus(manifest, { now: startedMs + 8 * 60 * 60_000 + 5 * 60_000 });
+    assert.deepEqual(timingCells(first, '00001-alpha'),
+      { start: '2026-12-15 08:46Z', end: 'running', elapsed: '7h58m' });
+    assert.equal(timingCells(later, '00001-alpha').elapsed, '8h05m',
+      'a paused unresolved item keeps growing wall-clock elapsed across renders');
+    assert.deepEqual(manifest, before, 'formatStatus does not mutate the in-memory manifest');
+    assert.equal(fs.readFileSync(manifestFile, 'utf8'), onDiskBefore,
+      'formatStatus does not write the manifest on disk');
+
+    // Named consumer: `sdw-batch status` renders through the same formatStatus.
+    const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
+    assert.equal(code, 0, `expected status to exit 0, got ${code}: ${out}`);
+    assert.equal(timingCells(out, '00001-alpha').end, 'running', 'the CLI shows the unresolved item as running');
+    assert.equal(fs.readFileSync(manifestFile, 'utf8'), onDiskBefore,
+      'status rendering never writes the manifest through the CLI consumer either');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
