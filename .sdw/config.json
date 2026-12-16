@@ -168,6 +168,16 @@
     "subagent": {
       "defaultModel": "flash",
       "defaultEffort": "low"
+    },
+    "effortVariants": {
+      "opencode-go/deepseek-v4.1-flash": [
+        "low",
+        "high",
+        "max"
+      ],
+      "opencode-go/hy4-flash": [
+        "high"
+      ]
     }
   }
 }

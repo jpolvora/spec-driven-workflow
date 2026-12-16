@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, spawnSync } = require('child_process');
 const { parseAcceptanceCriteria } = require('./dag_planner.cjs');
-const { followUpRootFlag } = require('./harness_adapters.cjs');
+const { followUpRootFlag, resolveEffectiveEffort } = require('./harness_adapters.cjs');
 const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
 const { renderTemplate, loadJsonTemplate, resolveDispatchIdentity, prependRoleBrief } = require('./prompt_templates.cjs');
 
@@ -91,6 +91,7 @@ function resolveJudgeConfig(config) {
   const baseModel = llmModel || normOpt(scoring.judgeModel);
   const baseEffort = llmEffort || normOpt(scoring.judgeEffort);
   const fb = applyJudgeFallback(baseModel, baseEffort, config);
+  const effortResolution = resolveEffectiveEffort(fb.effort, fb.model, config || {});
 
   return {
     mode: command ? 'command' : 'agent',
@@ -98,7 +99,9 @@ function resolveJudgeConfig(config) {
     command,
     model: fb.model,
     provider: normOpt(scoring.judgeProvider),
-    effort: fb.effort,
+    effort: effortResolution.effectiveEffort,
+    requestedEffort: effortResolution.requestedEffort,
+    effectiveEffort: effortResolution.effectiveEffort,
     apiEndpoint: normOpt(scoring.judgeApiEndpoint),
     criticity,
     timeoutMs,
@@ -185,11 +188,12 @@ function buildJudgeEnvelope(options) {
   const resolvedSkillsRoot = skillsRoot || 'skills';
   let resolvedModel = (judge && judge.model) || null;
   let resolvedEffort = (judge && judge.effort) || null;
+  let requestedEffort = (judge && judge.requestedEffort) || resolvedEffort || null;
+  const effectiveConfig = (options && options.config && typeof options.config === 'object')
+    ? options.config
+    : {};
+  const merged = { ...effectiveConfig };
   try {
-    const effectiveConfig = (options && options.config && typeof options.config === 'object')
-      ? options.config
-      : {};
-    const merged = { ...effectiveConfig };
     if (options && options.llmConfig && typeof options.llmConfig === 'object') {
       merged.llmConfig = options.llmConfig;
     }
@@ -201,12 +205,20 @@ function buildJudgeEnvelope(options) {
           if (!resolvedModel && res.model) resolvedModel = res.model;
           else if (!resolvedModel) resolvedModel = res.model;
           else if (merged.llmConfig) resolvedModel = res.model;
-          if (!resolvedEffort && res.effort) resolvedEffort = res.effort;
-          else if (merged.llmConfig && res.effort) resolvedEffort = res.effort;
+          if (!resolvedEffort && res.effort) {
+            resolvedEffort = res.effort;
+            requestedEffort = res.effort;
+          } else if (merged.llmConfig && res.effort) {
+            resolvedEffort = res.effort;
+            requestedEffort = res.effort;
+          }
           // When an explicit llmConfig is present it wins over a stale judge param.
           if (merged.llmConfig) {
             resolvedModel = res.model;
-            if (res.effort) resolvedEffort = res.effort;
+            if (res.effort) {
+              resolvedEffort = res.effort;
+              requestedEffort = res.effort;
+            }
           }
         }
       }
@@ -235,13 +247,22 @@ function buildJudgeEnvelope(options) {
   } catch (_) {
     // fallback must never fail the run
   }
+  const explicitEffective = (judge && judge.effectiveEffort !== undefined)
+    ? normOpt(judge.effectiveEffort)
+    : ((options && options.effectiveEffort !== undefined) ? normOpt(options.effectiveEffort) : undefined);
+  const effortResolution = resolveEffectiveEffort(requestedEffort || resolvedEffort, resolvedModel, merged);
+  const effectiveEffort = explicitEffective !== undefined
+    ? explicitEffective
+    : effortResolution.effectiveEffort;
   const envelope = {
     type: 'judge',
     role: 'conformance_judge',
     slug,
     runId,
     model: resolvedModel,
-    effort: resolvedEffort,
+    effort: effectiveEffort,
+    requestedEffort: requestedEffort || effortResolution.requestedEffort,
+    effectiveEffort,
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.promptFileRel,
     verdictFile: paths.verdictFileRel,
@@ -526,8 +547,12 @@ function buildJudgePrompt(options) {
     llmConfig: options.llmConfig,
     model: options.model || (judge && judge.model),
     effort: options.effort || (judge && judge.effort),
-    requestedEffort: options.requestedEffort,
-    effectiveEffort: options.effectiveEffort,
+    requestedEffort: options.requestedEffort !== undefined
+      ? options.requestedEffort
+      : (judge && judge.requestedEffort),
+    effectiveEffort: options.effectiveEffort !== undefined
+      ? options.effectiveEffort
+      : (judge && judge.effectiveEffort),
     provider: options.provider || (judge && judge.provider),
     harness: options.harness || options.harnessAdapter,
     env: options.env

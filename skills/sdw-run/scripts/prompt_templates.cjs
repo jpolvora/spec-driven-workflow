@@ -234,20 +234,38 @@ function resolveDispatchIdentity(role, options = {}) {
     reviewConfig && reviewConfig.model,
     cfgModel
   );
+  const configuredEffort = firstIdentityOption(
+    cfgEffort,
+    judge && judge.requestedEffort,
+    judge && judge.effort,
+    reviewConfig && reviewConfig.requestedEffort,
+    reviewConfig && reviewConfig.effort
+  );
   const requestedEffort = firstIdentityOption(
     opts.requestedEffort,
-    opts.effort,
-    judge && judge.effort,
-    reviewConfig && reviewConfig.effort,
-    cfgEffort
+    configuredEffort,
+    opts.effort
   );
   let effectiveEffort;
   if (opts.effectiveEffort !== undefined) {
     effectiveEffort = identityOption(opts.effectiveEffort);
-  } else if (opts.requestedEffort !== undefined && opts.effort !== undefined) {
-    effectiveEffort = identityOption(opts.effort);
   } else {
-    effectiveEffort = requestedEffort;
+    const dispatchEffortInput = identityOption(opts.effort) || requestedEffort;
+    if (!dispatchEffortInput) {
+      effectiveEffort = null;
+    } else {
+      try {
+        const harnessMod = require('./harness_adapters.cjs');
+        if (harnessMod && typeof harnessMod.resolveEffectiveEffort === 'function') {
+          const resolvedEffort = harnessMod.resolveEffectiveEffort(dispatchEffortInput, model, effectiveConfig);
+          effectiveEffort = identityOption(resolvedEffort && resolvedEffort.effectiveEffort);
+        } else {
+          effectiveEffort = dispatchEffortInput;
+        }
+      } catch (_) {
+        effectiveEffort = dispatchEffortInput;
+      }
+    }
   }
 
   let provider = firstIdentityOption(

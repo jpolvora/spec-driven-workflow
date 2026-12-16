@@ -6,6 +6,7 @@ const os = require('os');
 const sandbox = require('./sandbox.cjs');
 
 const VALID_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'default'];
+const EFFORT_RANK = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 // One declarative adapter registry (spec 00133): canonical ids in precedence
 // order (most specific first; generic is the fallback), registered aliases,
@@ -183,6 +184,70 @@ function taskRoleToLlmRole(role) {
   return null;
 }
 
+function effortVariantList(model, config) {
+  const variantsMap = config && config.harness && config.harness.effortVariants;
+  if (!variantsMap || typeof variantsMap !== 'object' || Array.isArray(variantsMap)) return [];
+  const modelKey = typeof model === 'string' ? model.trim() : '';
+  if (!modelKey || !Object.prototype.hasOwnProperty.call(variantsMap, modelKey)) return [];
+  const rawList = variantsMap[modelKey];
+  if (!Array.isArray(rawList) || rawList.length === 0) return [];
+  const list = [];
+  for (const raw of rawList) {
+    if (typeof raw !== 'string') continue;
+    const value = raw.trim().toLowerCase();
+    if (!VALID_EFFORTS.includes(value) || list.includes(value)) continue;
+    list.push(value);
+  }
+  return list;
+}
+
+/**
+ * Resolves the effective dispatch effort for a model against
+ * harness.effortVariants. Requested efforts absent from the model's supported
+ * list clamp to the highest supported effort ranked below them
+ * (low < medium < high < xhigh < max), or the lowest supported effort when
+ * none is below. `default` is the provider-default sentinel and is never
+ * clamped; unknown models, absent maps, and empty lists leave the effort
+ * unchanged. Never throws.
+ */
+function resolveEffectiveEffort(requestedEffort, model, config) {
+  const rawRequested = requestedEffort === null || requestedEffort === undefined
+    ? null
+    : String(requestedEffort).trim();
+  const requested = rawRequested || null;
+  const unchanged = () => ({
+    requestedEffort: requested,
+    effectiveEffort: requested,
+    deviated: false
+  });
+  if (!requested) return unchanged();
+  const requestedLower = requested.toLowerCase();
+  if (requestedLower === 'default' || !EFFORT_RANK.includes(requestedLower)) return unchanged();
+  const variants = effortVariantList(model, config);
+  if (variants.length === 0) return unchanged();
+  if (variants.includes(requestedLower)) return unchanged();
+  const requestedRank = EFFORT_RANK.indexOf(requestedLower);
+  const ranked = variants.filter((value) => EFFORT_RANK.includes(value));
+  const below = ranked.filter((value) => EFFORT_RANK.indexOf(value) < requestedRank);
+  let effective;
+  if (below.length > 0) {
+    effective = below.reduce((best, value) => (
+      EFFORT_RANK.indexOf(value) > EFFORT_RANK.indexOf(best) ? value : best
+    ));
+  } else if (ranked.length > 0) {
+    effective = ranked.reduce((lowest, value) => (
+      EFFORT_RANK.indexOf(value) < EFFORT_RANK.indexOf(lowest) ? value : lowest
+    ));
+  } else {
+    effective = variants[0];
+  }
+  return {
+    requestedEffort: requested,
+    effectiveEffort: effective,
+    deviated: effective.toLowerCase() !== requestedLower
+  };
+}
+
 function resolveDispatchModel(taskContext = {}, options = {}) {
   const subagentDefaults = (options.config && options.config.harness && options.config.harness.subagent) || {};
   const llmRole = taskRoleToLlmRole(taskContext.role);
@@ -215,8 +280,19 @@ function resolveDispatchModel(taskContext = {}, options = {}) {
   // Precedence: explicit taskContext value > resolved llmConfig/legacy/current > harness defaults > built-in.
   // Legacy knobs remain supported overrides below an explicit llmConfig value.
   const model = taskContext.model || resolvedModel || subagentDefaults.defaultModel || 'flash';
-  const effort = taskContext.effort || resolvedEffort || subagentDefaults.defaultEffort || 'low';
-  return { model, effort, llmRole };
+  const requestedEffort = taskContext.requestedEffort
+    || taskContext.effort
+    || resolvedEffort
+    || subagentDefaults.defaultEffort
+    || 'low';
+  const resolved = resolveEffectiveEffort(requestedEffort, model, options.config || {});
+  return {
+    model,
+    effort: resolved.effectiveEffort,
+    requestedEffort: resolved.requestedEffort,
+    effectiveEffort: resolved.effectiveEffort,
+    llmRole
+  };
 }
 
 /**
@@ -245,7 +321,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
   const promptText = promptFile
     ? `Read ${promptFile} and execute it exactly as written, then report back per its report contract.`
     : (taskContext.promptContent || '');
-  const { model, effort } = resolveDispatchModel(taskContext, options);
+  const { model, effort, requestedEffort, effectiveEffort } = resolveDispatchModel(taskContext, options);
   // Escape order matters: backslash first, then the characters that stay
   // shell-active inside double quotes (" $ `), so the quoted argument is inert.
   const escapedPromptText = promptText
@@ -268,7 +344,9 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
-        effort
+        effort,
+        requestedEffort,
+        effectiveEffort
       };
     }
 
@@ -282,7 +360,9 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
-        effort
+        effort,
+        requestedEffort,
+        effectiveEffort
       };
     }
 
@@ -293,7 +373,9 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
-        effort
+        effort,
+        requestedEffort,
+        effectiveEffort
       };
     }
 
@@ -305,7 +387,9 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
-        effort
+        effort,
+        requestedEffort,
+        effectiveEffort
       };
     }
 
@@ -318,7 +402,9 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
-        effort
+        effort,
+        requestedEffort,
+        effectiveEffort
       };
     }
 
@@ -332,7 +418,9 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         mode: 'cli',
         command,
         model,
-        effort
+        effort,
+        requestedEffort,
+        effectiveEffort
       };
     }
 
@@ -346,7 +434,9 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         instruction,
         promptFile,
         model,
-        effort
+        effort,
+        requestedEffort,
+        effectiveEffort
       };
     }
 
@@ -361,7 +451,9 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
         instruction,
         promptFile,
         model,
-        effort
+        effort,
+        requestedEffort,
+        effectiveEffort
       };
     }
   }
@@ -413,6 +505,8 @@ module.exports = {
   CANONICAL_ADAPTERS,
   ADAPTER_ALIASES,
   resolveCanonicalAdapter,
+  resolveEffectiveEffort,
+  resolveDispatchModel,
   detectHarness,
   diagnoseHarness,
   formatDispatch,

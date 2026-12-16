@@ -343,12 +343,17 @@ function renderTaskPrompt(options) {
   prompt += `\`\`\`\n`;
 
   const briefRole = resolveTaskBriefRole(task, refineMode);
+  const taskModel = (task && task.model) || options.model;
+  const taskEffort = (task && task.effort) || options.effort;
+  const requestedEffort = options.requestedEffort !== undefined
+    ? options.requestedEffort
+    : ((task && task.effort) || undefined);
   const identity = resolveDispatchIdentity(briefRole, {
     config: options.config,
     llmConfig: options.llmConfig,
-    model: (task && task.model) || options.model,
-    effort: (task && task.effort) || options.effort,
-    requestedEffort: options.requestedEffort,
+    model: taskModel,
+    effort: taskEffort,
+    requestedEffort,
     effectiveEffort: options.effectiveEffort,
     provider: options.provider,
     harness: options.harness || options.harnessAdapter,

@@ -158,7 +158,7 @@ Step 4 turns each DAG task into a dispatched worker. Exactly one task is in flig
   - Rejects a second dispatch while one is in flight, naming the active task.
   - Rejects dispatch when every pending task is blocked, naming the missing dependency.
   - Reports exhaustion (and prints the `resume` command) once every task is `completed`.
-- **Envelope:** `runId`, `specSlug`, `taskId`, `title`, `status`, `sequence`, `promptFile`, `promptBytes`, `evidenceFile`, `specPath`, `workingDir`, `acIds`, `dependencies`, `harness` (adapter, resolved model, resolved effort), `subagentBrief`, `finishCommand`.
+- **Envelope:** `runId`, `specSlug`, `taskId`, `title`, `status`, `sequence`, `promptFile`, `promptBytes`, `evidenceFile`, `specPath`, `workingDir`, `acIds`, `dependencies`, `harness` (adapter, resolved model, `effort` as the effective value plus `requestedEffort`/`effectiveEffort`), `subagentBrief`, `finishCommand`. The spawn instruction's `use effort "<effort>"` text names the effective effort.
 - **Abandon:** `node skills/sdw-run/scripts/sdw_run.cjs task abandon --run-id <runId> --task <taskId> --reason "<why>"`
   - Returns the task to `pending`, appends to `steps["4"].dispatch.abandonments`, clears the active dispatch.
 
@@ -191,6 +191,7 @@ Step 4 turns each DAG task into a dispatched worker. Exactly one task is in flig
 - **Catalog:** the single role brief catalog lives at [`role_briefs.md`](role_briefs.md), keyed by role id (`planner`, `test_author`, `implementation`, `conformance_judge`, `code_reviewer`, `review_fixer`, `ship`, `retro`, `refiner`, `split_judge`); each brief is at most ten lines and states mission, expertise, decisions, non-goals, and done criteria.
 - **Placement:** every dispatched prompt opens with its role brief at the top, before the worker environment and scope sections. `prompt_templates.cjs` exposes `renderRoleBriefBlock(options)` and `prependRoleBrief(promptBody, options)` to compose the brief, the dispatch identity block, and the prompt body in that order, with the identity block following the brief and preceding the task header.
 - **Dispatch identity:** the identity block renders the resolved provider, model, effective effort, and harness as data (never capability claims); when the effective effort differs from the requested effort, the block states the deviation (`Effort deviation: requested <value>, effective <value>`) instead of pretending the requested value was honored.
+- **Effective effort resolution:** `harness_adapters.cjs` resolves requested dispatch effort through `harness.effortVariants` (map of canonical model ID to the supported effort list). An unsupported requested effort clamps to the highest supported effort ranked below it (`low` < `medium` < `high` < `xhigh` < `max`), or the lowest supported effort when none is below; `default` is the provider-default sentinel and is never clamped; unknown models, absent maps, and empty lists leave the effort unchanged. `formatDispatch` envelope `effort`, task/judge/reviewer/fixer envelopes, and `resolveDispatchIdentity` all use the same resolution so the prompt identity and envelope agree; the prompt is the truth for the requested value, so an explicit spec/task override is reported as requested and a clamped value as effective.
 - **Unresolved fallback:** an unknown or unconfigured role renders the `unresolved role brief` marker, and an unresolved identity value renders a named `unresolved` marker; the dispatch continues rather than aborting the run.
 
 ### Dispatch Prompt Contract
@@ -366,9 +367,11 @@ The Harness Adapter Layer (`skills/sdw-run/scripts/harness_adapters.cjs`) abstra
   - `cursor-sdk`: Emits an instruction-mode envelope (no CLI binary exists; same envelope shape as `generic` with `harness: cursor-sdk`).
   - `generic`: Emits generic child process execution instruction.
 - **Model & Effort Precedence:**
-  1. Specification frontmatter overrides (`model: ...`, `effort: ...`).
-  2. Project configuration defaults (`harness.subagent.defaultModel`, `harness.subagent.defaultEffort`).
-  3. Built-in defaults (`model: "flash"`, `effort: "low"`).
+  1. Specification frontmatter overrides (`model: ...`, `effort: ...`) and explicit task overrides.
+  2. Resolved `llmConfig.<role>` model/effort (legacy role knobs remain supported overrides below an explicit `llmConfig` value).
+  3. Project configuration defaults (`harness.subagent.defaultModel`, `harness.subagent.defaultEffort`).
+  4. Built-in defaults (`model: "flash"`, `effort: "low"`).
+- **Effort variants (`harness.effortVariants`):** maps canonical model IDs to the effort values that model/harness actually supports. Effective effort is resolved after model/effort selection: an unsupported requested effort (other than the `default` sentinel) clamps to the highest supported effort ranked below it (`low` < `medium` < `high` < `xhigh` < `max`), or the lowest listed if none is below; unknown models, absent maps, and empty lists leave the effort unchanged. Envelopes expose both `requestedEffort` and `effectiveEffort` (with `effort` holding the effective value), and prompts render the effective effort plus the deviation line when they differ. The repo `.sdw/config.json` records concrete detected variants only for models whose variants are known.
 - **Confirmation Modality:** Maps to `ask_question` in Antigravity and interactive `readline` in generic/terminal environments (including `dsh`, `claude-code`, `opencode`, `cursor`, `cursor-sdk`, and `muse`).
 
 ## 11. Turbo Short Path (`--turbo`, Spec 00142)

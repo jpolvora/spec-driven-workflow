@@ -860,6 +860,11 @@ function evaluatePromotedResult(ctx) {
       judge: judgeConfig,
       config,
       llmConfig: config && config.llmConfig,
+      model: judgeConfig.model,
+      effort: judgeConfig.effort,
+      requestedEffort: judgeConfig.requestedEffort,
+      effectiveEffort: judgeConfig.effectiveEffort,
+      provider: judgeConfig.provider,
       diffFileName: 'promote-judge.diff.txt',
       uncappedDiffFileName: 'promote-judge-uncapped.diff.txt',
       uncappedDiffBaseLabel: 'prePromoteTip',
@@ -1015,7 +1020,11 @@ function evaluatePromotedResult(ctx) {
           iteration: attempt + 1,
           config,
           llmConfig: config && config.llmConfig,
-          reviewConfig
+          reviewConfig,
+          model: reviewConfig.model,
+          effort: reviewConfig.effort,
+          requestedEffort: reviewConfig.requestedEffort,
+          effectiveEffort: reviewConfig.effectiveEffort
         });
         fs.writeFileSync(reviewPromptFile, reviewPrompt, 'utf8');
       } catch (e) {}
