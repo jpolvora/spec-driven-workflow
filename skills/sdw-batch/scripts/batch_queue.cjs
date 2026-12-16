@@ -1378,10 +1378,16 @@ function executeQueue(manifest, config, options) {
       if (turboDecision.mode === 'turbo') {
         say(options, `[sdw-batch] Turbo decision for "${item.slug}": ${turboDecision.basis} (ACs ${turboDecision.acCount}, target files ${turboDecision.targetFileCount})`);
       }
+      // Spec 00163 AC6: stamp the item start once at its first delegation
+      // (a resumed or legacy unstamped item keeps/gets exactly one stamp)
+      // and clear any prior end so a re-delegated item shows running.
+      const timingStamped = !item.startedAt || Boolean(item.endedAt);
+      if (!item.startedAt) item.startedAt = new Date(started).toISOString();
+      item.endedAt = null;
       // The digest and any reload record must be persisted before the
       // delegation happens (spec 00113 AC1-AC3); a resumed item keeps the
       // record it was first delegated with.
-      if (recordHarnessAtDelegation({ config, manifest, item, index: i, options }) || turboDecisionNew) {
+      if (recordHarnessAtDelegation({ config, manifest, item, index: i, options }) || turboDecisionNew || timingStamped) {
         saveManifest(config, manifest);
       }
       const turboLimits = guardrailLimitsFromPolicy(manifest.policy);
