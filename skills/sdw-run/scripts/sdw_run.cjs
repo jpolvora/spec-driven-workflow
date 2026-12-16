@@ -2009,6 +2009,7 @@ function cmdRun(options) {
 
   // Initialize or restore Run State (AC1, AC2, AC9, AC17)
   let state;
+  let createdRunState = false;
   if (options.runId && fs.existsSync(stateManager.getStateFilePath(targetRoot, options.runId))) {
     state = stateManager.loadRunState(targetRoot, options.runId);
     if (options.turbo && runModeOf(state) !== 'turbo') {
@@ -2050,6 +2051,18 @@ function cmdRun(options) {
       verification: verificationSnapshotFor(config, options),
       dag: dagPlanner.resolveDagThresholds({ config })
     });
+    createdRunState = true;
+  }
+
+  // Spec 00161 AC7/AC9: snapshot the parallel setting and record the effective
+  // worktree decision at run creation; resume reads these recorded values.
+  if (createdRunState) {
+    const parallelDagEnabled = Boolean(config && config.enableParallelDAG === true);
+    state.enableParallelDAG = parallelDagEnabled;
+    state.parallelDag = { enabled: parallelDagEnabled };
+    const parallelWorktreeDecision = resolveParallelWorktreeDecision({ targetRoot, config, options, useWorktrees });
+    if (parallelWorktreeDecision) state.worktreeDecision = parallelWorktreeDecision;
+    state = stateManager.saveRunState(targetRoot, state);
   }
 
   // Spec 00168 AC3: a --force rerun over an already-implemented specification
@@ -2394,8 +2407,14 @@ function cmdRun(options) {
     }
 
     if (implMode === 'subagent') {
-      // AC52: subagent mode runs in the primary tree; task worktrees stay command-mode only.
-      if (useWorktrees) {
+      // AC52: subagent mode runs in the primary tree unless a parallel-dag
+      // worktree decision was recorded at run creation (spec 00161 AC9).
+      const parallelWorktreeDecision = Boolean(
+        state.worktreeDecision
+        && state.worktreeDecision.effective === true
+        && state.worktreeDecision.source === 'parallel-dag'
+      );
+      if (useWorktrees && !parallelWorktreeDecision) {
         useWorktrees = false;
         state.worktreeSkipReason = 'subagent mode uses the primary working tree; task worktrees are only created in command mode';
         state = stateManager.saveRunState(targetRoot, state);
@@ -2426,7 +2445,13 @@ function cmdRun(options) {
       state.steps[4].status = 'awaiting_implementation';
       state = stateManager.saveRunState(targetRoot, state);
 
-      printDispatchEnvelope(dispatch.envelope, state, options);
+      if (Array.isArray(dispatch.envelopes) && dispatch.envelopes.length > 1) {
+        for (const envelope of dispatch.envelopes) {
+          printDispatchEnvelope(envelope, state, options);
+        }
+      } else {
+        printDispatchEnvelope(dispatch.envelope, state, options);
+      }
 
       options._runResult = {
         runId: state.runId,
@@ -4095,6 +4120,32 @@ function getDispatchRecord(state) {
   return dispatch;
 }
 
+// Spec 00161 AC7: a run snapshots enableParallelDAG at creation, so a resume
+// honors the recorded setting even when the on-disk config later changes.
+function resolveParallelDagEnabled(state, config) {
+  if (state && typeof state.enableParallelDAG === 'boolean') return state.enableParallelDAG;
+  if (state && state.parallelDag && typeof state.parallelDag.enabled === 'boolean') {
+    return state.parallelDag.enabled;
+  }
+  return Boolean(config && config.enableParallelDAG === true);
+}
+
+// Spec 00161 AC9 (and AC8/AC10 fallbacks): record the effective parallel-dag
+// worktree decision at run creation when enableParallelDAG is on.
+function resolveParallelWorktreeDecision({ targetRoot, config, options, useWorktrees }) {
+  if (!config || config.enableParallelDAG !== true) return null;
+  const opts = options || {};
+  let reason = null;
+  if (opts.sandbox || opts._sandbox || sandbox.readMarker(targetRoot)) reason = 'sandbox';
+  else if (opts.turbo) reason = 'turbo';
+  else if (opts.noWorktrees) reason = 'no-worktrees';
+  else if (!isGitRepo(targetRoot)) reason = 'no-git';
+  else if (!useWorktrees) reason = 'no-worktrees';
+  return reason
+    ? { effective: false, source: 'parallel-dag', fallbackReason: reason }
+    : { effective: true, source: 'parallel-dag' };
+}
+
 function getDagTasksForState(state) {
   if (Array.isArray(state.dagTasks) && state.dagTasks.length > 0) return state.dagTasks;
   return (state.steps && state.steps[3] && state.steps[3].output && state.steps[3].output.tasks) || [];
@@ -4308,9 +4359,11 @@ function dispatchNextTask(context) {
   const testPatterns = (config && config.implementation && config.implementation.testPatterns) || undefined;
   const sandboxed = Boolean(options && options._sandbox);
 
-  // Spec 00161: parallel dispatch only when explicitly enabled and worktrees
-  // are effective; otherwise dispatch exactly one task as before.
-  const parallelRequested = Boolean(config && config.enableParallelDAG === true);
+  // Spec 00161: parallel dispatch only when explicitly enabled (honoring the
+  // run's recorded setting on resume) and worktrees are effective; otherwise
+  // dispatch exactly one task as before.
+  const parallelRequested = resolveParallelDagEnabled(state, config);
+  const parallelFallbackReason = parallelRequested && sandboxed ? 'sandbox' : null;
   const turboRun = typeof isTurboRun === 'function' && isTurboRun(state);
   const runtimeOverrides = state && state.runtimeOverrides && typeof state.runtimeOverrides === 'object'
     ? state.runtimeOverrides
@@ -4509,6 +4562,9 @@ function dispatchNextTask(context) {
       envelope.worktree = wtInfo.worktreeRel;
       envelope.worktreeBranch = wtInfo.branch;
     }
+    if (parallelFallbackReason) {
+      envelope.fallbackReason = parallelFallbackReason;
+    }
 
     if (sandboxed) {
       const fenceOpts = sandboxFenceOptionsFor(targetRoot, options);
@@ -4534,6 +4590,9 @@ function printDispatchEnvelope(envelope, state, options) {
   }
   console.log(`\n[Step 4: Dispatch] ${envelope.taskId} dispatched${envelope.role ? ` [role: ${envelope.role}]` : ''} (sequence ${envelope.sequence}, ${envelope.acIds.length} ACs, ${envelope.dependencies.length} dependency(ies)).`);
   console.log(`  Title:    ${envelope.title}`);
+  if (envelope.fallbackReason) {
+    console.log(`  Fallback: execMode=sequential reason=${envelope.fallbackReason}`);
+  }
   console.log(`  Prompt:   ${envelope.promptFile} (${envelope.promptBytes} bytes)`);
   console.log(`  Evidence: ${envelope.evidenceFile}`);
   console.log(`  Spec:     ${envelope.specPath}`);
@@ -5309,10 +5368,14 @@ function cmdResume(options) {
 
       if (implMode === 'subagent') {
         const dispatch = getDispatchRecord(state);
-        if (dispatch.activeTaskId) {
-          // AC31: re-emit the in-flight envelope so a lost dispatch is recoverable.
-          const activeRecord = (state.steps[4].tasks || {})[dispatch.activeTaskId] || {};
-          const activeTask = dagTasks.find(t => t.id === dispatch.activeTaskId) || {};
+        // AC31 + AC7: re-emit every in-flight wave envelope (read-only), so a
+        // lost dispatch is recoverable and the active set is preserved.
+        const activeIds = (Array.isArray(dispatch.activeTaskIds) && dispatch.activeTaskIds.length > 0)
+          ? dispatch.activeTaskIds
+          : (dispatch.activeTaskId ? [dispatch.activeTaskId] : []);
+        if (activeIds.length > 0) {
+          const resumeAdapter = (resumeConfig && resumeConfig.harness && resumeConfig.harness.adapter) || 'auto';
+          const resumeSandboxed = Boolean(sandbox.readMarker(targetRoot));
           let resumeSpecFrontmatter = {};
           if (state.specPath) {
             try {
@@ -5323,53 +5386,62 @@ function cmdResume(options) {
               }
             } catch (_) {}
           }
-          const resumeAdapter = (resumeConfig && resumeConfig.harness && resumeConfig.harness.adapter) || 'auto';
-          const resumeModel = activeRecord.model || activeTask.model || resumeSpecFrontmatter.model;
-          const resumeEffort = activeRecord.requestedEffort
-            || activeRecord.effort
-            || activeTask.effort
-            || resumeSpecFrontmatter.effort;
-          const resumeDispatch = harnessAdapters.formatDispatch(resumeAdapter, {
-            taskId: dispatch.activeTaskId,
-            role: activeRecord.role || activeTask.role || inferTaskRoleFromId(dispatch.activeTaskId),
-            title: activeRecord.title || activeTask.title || dispatch.activeTaskId,
-            promptFile: activeRecord.promptPath || null,
-            model: resumeModel,
-            effort: resumeEffort
-          }, { config: resumeConfig, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || resumeConfig.availableModels });
-          const resumeModelEffort = formatModelEffortInstruction(resumeDispatch.model, resumeDispatch.effort);
-          const resumeSandboxed = Boolean(sandbox.readMarker(targetRoot));
-          const resumeWorkingDir = activeRecord.workingDir || '.';
+          for (const activeTaskId of activeIds) {
+            const activeRecord = (state.steps[4].tasks || {})[activeTaskId] || {};
+            const activeTask = dagTasks.find(t => t.id === activeTaskId) || {};
+            const resumeModel = activeRecord.model || activeTask.model || resumeSpecFrontmatter.model;
+            const resumeEffort = activeRecord.requestedEffort
+              || activeRecord.effort
+              || activeTask.effort
+              || resumeSpecFrontmatter.effort;
+            const resumeDispatch = harnessAdapters.formatDispatch(resumeAdapter, {
+              taskId: activeTaskId,
+              role: activeRecord.role || activeTask.role || inferTaskRoleFromId(activeTaskId),
+              title: activeRecord.title || activeTask.title || activeTaskId,
+              promptFile: activeRecord.promptPath || null,
+              model: resumeModel,
+              effort: resumeEffort
+            }, { config: resumeConfig, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || resumeConfig.availableModels });
+            const resumeModelEffort = formatModelEffortInstruction(resumeDispatch.model, resumeDispatch.effort);
+            const resumeWorkingDir = activeRecord.workingDir || '.';
 
-          const envelope = {
-            runId: state.runId,
-            specSlug: state.specSlug,
-            taskId: dispatch.activeTaskId,
-            title: activeRecord.title || activeTask.title || dispatch.activeTaskId,
-            status: 'dispatched',
-            sequence: dispatch.sequence,
-            promptFile: activeRecord.promptPath || null,
-            promptBytes: null,
-            evidenceFile: activeRecord.evidencePath || null,
-            specPath: state.specPath,
-            workingDir: activeRecord.workingDir || '.',
-            acIds: activeRecord.coveredAcs || activeTask.coveredAcs || [],
-            dependencies: activeRecord.dependencies || activeTask.dependencies || [],
-            harness: resumeDispatch,
-            subagentBrief: `Spawn one subagent for this task only. Give it: read ${activeRecord.promptPath} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}${resumeSandboxed ? ` Run every command with cwd "${resumeWorkingDir}". Sandbox fence: exclusive write directory and working directory "${resumeWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
-            finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${dispatch.activeTaskId} --evidence ${sandbox.readMarker(targetRoot) ? `"${activeRecord.evidencePath}"` : activeRecord.evidencePath}${followUpRootFlag(targetRoot)}`
-          };
-          if (resumeSandboxed) {
-            const fenceOpts = sandboxFenceOptionsFor(targetRoot, options);
-            const fenceRootValue = fenceOpts.fenceRoot || resumeWorkingDir;
-            envelope.fenceRoot = fenceRootValue;
-            envelope.sandboxRoot = fenceRootValue;
-            envelope.cwd = fenceRootValue;
-            envelope.sandboxFence = sandbox.renderSandboxFence({ fenceRoot: fenceRootValue, sourceRoot: fenceOpts.sourceRoot || undefined });
+            const envelope = {
+              runId: state.runId,
+              specSlug: state.specSlug,
+              taskId: activeTaskId,
+              title: activeRecord.title || activeTask.title || activeTaskId,
+              status: 'dispatched',
+              sequence: dispatch.sequence,
+              promptFile: activeRecord.promptPath || null,
+              promptBytes: null,
+              evidenceFile: activeRecord.evidencePath || null,
+              specPath: state.specPath,
+              workingDir: activeRecord.workingDir || '.',
+              acIds: activeRecord.coveredAcs || activeTask.coveredAcs || [],
+              dependencies: activeRecord.dependencies || activeTask.dependencies || [],
+              harness: resumeDispatch,
+              subagentBrief: `Spawn one subagent for this task only. Give it: read ${activeRecord.promptPath} and execute it exactly as written, then report back per its report contract.${resumeModelEffort ? ` ${resumeModelEffort}` : ''}${resumeSandboxed ? ` Run every command with cwd "${resumeWorkingDir}". Sandbox fence: exclusive write directory and working directory "${resumeWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
+              finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${activeTaskId} --evidence ${resumeSandboxed ? `"${activeRecord.evidencePath}"` : activeRecord.evidencePath}${followUpRootFlag(targetRoot)}`
+            };
+            if (resumeSandboxed) {
+              const fenceOpts = sandboxFenceOptionsFor(targetRoot, options);
+              const fenceRootValue = fenceOpts.fenceRoot || resumeWorkingDir;
+              envelope.fenceRoot = fenceRootValue;
+              envelope.sandboxRoot = fenceRootValue;
+              envelope.cwd = fenceRootValue;
+              envelope.sandboxFence = sandbox.renderSandboxFence({ fenceRoot: fenceRootValue, sourceRoot: fenceOpts.sourceRoot || undefined });
+            }
+            printDispatchEnvelope(envelope, state, options);
           }
-          printDispatchEnvelope(envelope, state, options);
-          console.log(`\n[sdw-run resume] Task "${dispatch.activeTaskId}" is still in flight. If that worker is gone, release it with:`);
-          console.log(`  node "${runCommandPath()}" task abandon --run-id ${state.runId} --task ${dispatch.activeTaskId} --reason "<why>"${followUpRootFlag(targetRoot)}`);
+          if (activeIds.length === 1) {
+            console.log(`\n[sdw-run resume] Task "${activeIds[0]}" is still in flight. If that worker is gone, release it with:`);
+            console.log(`  node "${runCommandPath()}" task abandon --run-id ${state.runId} --task ${activeIds[0]} --reason "<why>"${followUpRootFlag(targetRoot)}`);
+          } else {
+            console.log(`\n[sdw-run resume] ${activeIds.length} tasks are still in flight: ${activeIds.join(', ')}. If a worker is gone, release it with:`);
+            for (const activeTaskId of activeIds) {
+              console.log(`  node "${runCommandPath()}" task abandon --run-id ${state.runId} --task ${activeTaskId} --reason "<why>"${followUpRootFlag(targetRoot)}`);
+            }
+          }
           return 4;
         }
 
@@ -5461,17 +5533,26 @@ function cmdDagPreview(options) {
         ? Boolean(options.implementation.segregateTests)
         : configuredSegregate);
   const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
+  // Spec 00161 AC8: --sandbox forces sequential dispatch regardless of
+  // enableParallelDAG; report the sandbox fallback reason when the key asked
+  // for parallel execution.
+  const sandboxedPreview = Boolean(sandbox.readMarker(targetRoot));
+  const previewFallbackReason = sandboxedPreview && config && config.enableParallelDAG === true
+    ? 'sandbox'
+    : null;
+  const previewConfig = previewFallbackReason ? { ...config, enableParallelDAG: false } : config;
   const plan = dagPlanner.generateDagPlan(specContent, {
     slug,
     blueprint: namedFiles.length > 0 ? { targetFiles: namedFiles } : undefined,
     targetRoot,
     segregateTests,
     testPatterns,
-    config,
+    config: previewConfig,
     quiet: true
   });
   const previewPlan = {
     ...plan,
+    ...(previewFallbackReason ? { fallbackReason: previewFallbackReason } : {}),
     tasks: (plan.tasks || []).map((task) => ({
       ...task,
       acIds: task.coveredAcs || task.acIds || [],
@@ -5487,6 +5568,9 @@ function cmdDagPreview(options) {
 
   const level = plan.complexity && (typeof plan.complexity === 'string' ? plan.complexity : plan.complexity.level);
   console.log(`[dag preview] complexity=${level || 'unknown'} execMode=${plan.execMode || 'sequential'} tasks=${plan.taskCount !== undefined ? plan.taskCount : plan.totalTasks}`);
+  if (previewFallbackReason) {
+    console.log(`[dag preview] fallbackReason=${previewFallbackReason} execMode=${plan.execMode || 'sequential'}`);
+  }
   if (plan.refused) {
     console.log(`[dag preview] ${plan.error || plan.reason || 'refused'}`);
     for (const entry of plan.splitProposal || []) {
