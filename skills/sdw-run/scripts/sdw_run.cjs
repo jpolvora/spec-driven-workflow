@@ -1239,6 +1239,7 @@ function loadProjectConfig(targetRoot, options = {}) {
       autoResolveGaps: false,
       securityChecksEnabled: false,
       useWorktrees: false,
+      enableParallelDAG: false,
       useFeatureBranches: false,
       scmProvider: 'none',
       ...resolved,
@@ -4076,10 +4077,22 @@ function cmdRun(options) {
 
 function getDispatchRecord(state) {
   const step4 = state.steps && state.steps[4];
-  if (!step4) return { activeTaskId: null, sequence: 0, dispatchedAt: null, abandonments: [] };
-  step4.dispatch = step4.dispatch || { activeTaskId: null, sequence: 0, dispatchedAt: null, abandonments: [] };
-  step4.dispatch.abandonments = Array.isArray(step4.dispatch.abandonments) ? step4.dispatch.abandonments : [];
-  return step4.dispatch;
+  const emptyDispatch = () => ({ activeTaskId: null, activeTaskIds: [], sequence: 0, dispatchedAt: null, abandonments: [] });
+  if (!step4) return emptyDispatch();
+  step4.dispatch = step4.dispatch || emptyDispatch();
+  const dispatch = step4.dispatch;
+  dispatch.abandonments = Array.isArray(dispatch.abandonments) ? dispatch.abandonments : [];
+  // Legacy single activeTaskId migrates on read to a one-element active set.
+  if (!Array.isArray(dispatch.activeTaskIds)) {
+    dispatch.activeTaskIds = dispatch.activeTaskId ? [dispatch.activeTaskId] : [];
+  }
+  if (dispatch.activeTaskId && !dispatch.activeTaskIds.includes(dispatch.activeTaskId)) {
+    dispatch.activeTaskIds.unshift(dispatch.activeTaskId);
+  }
+  if (!dispatch.activeTaskId && dispatch.activeTaskIds.length > 0) {
+    dispatch.activeTaskId = dispatch.activeTaskIds[0];
+  }
+  return dispatch;
 }
 
 function getDagTasksForState(state) {
@@ -4256,12 +4269,13 @@ function dispatchNextTask(context) {
   step4.tasks = step4.tasks || {};
   const tasks = step4.tasks;
   const dispatch = getDispatchRecord(state);
-
-  if (dispatch.activeTaskId) {
+  const activeIds = Array.isArray(dispatch.activeTaskIds) ? dispatch.activeTaskIds : [];
+  const activeLabel = dispatch.activeTaskId || activeIds[0];
+  if (dispatch.activeTaskId || activeIds.length > 0) {
     return {
       ok: false,
       state,
-      reason: `Task "${dispatch.activeTaskId}" is already dispatched. Finish it or abandon it before dispatching another task.`
+      reason: `Task "${activeLabel}" is already dispatched. Finish it or abandon it before dispatching another task.`
     };
   }
 
@@ -4294,6 +4308,67 @@ function dispatchNextTask(context) {
   const testPatterns = (config && config.implementation && config.implementation.testPatterns) || undefined;
   const sandboxed = Boolean(options && options._sandbox);
 
+  // Spec 00161: parallel dispatch only when explicitly enabled and worktrees
+  // are effective; otherwise dispatch exactly one task as before.
+  const parallelRequested = Boolean(config && config.enableParallelDAG === true);
+  const turboRun = typeof isTurboRun === 'function' && isTurboRun(state);
+  const runtimeOverrides = state && state.runtimeOverrides && typeof state.runtimeOverrides === 'object'
+    ? state.runtimeOverrides
+    : null;
+  const worktreeDecision = state && state.worktreeDecision;
+  let worktreesEffective = false;
+  if (parallelRequested && !sandboxed && !turboRun && !(options && options.noWorktrees)) {
+    if (options && options.worktrees) worktreesEffective = true;
+    else if (runtimeOverrides && runtimeOverrides.useWorktrees === false) worktreesEffective = false;
+    else if (worktreeDecision && typeof worktreeDecision.effective === 'boolean') worktreesEffective = worktreeDecision.effective;
+    else if (runtimeOverrides && runtimeOverrides.useWorktrees === true) worktreesEffective = true;
+    else worktreesEffective = Boolean(config && config.useWorktrees) || Boolean(state && state.useWorktrees);
+  }
+
+  let selected = [ready];
+  let parallelMode = false;
+  if (parallelRequested && worktreesEffective && ready.parallelizable === true) {
+    const readyTasks = incomplete.filter(task => (task.dependencies || []).every(dep => completedIds.has(dep)));
+    const independentPair = (a, b) => {
+      if (!a || !b || a.id === b.id) return false;
+      const aFiles = new Set(a.targetFiles || []);
+      if ((b.targetFiles || []).some(file => aFiles.has(file))) return false;
+      const aAcs = new Set(a.coveredAcs || []);
+      if ((b.coveredAcs || []).some(id => aAcs.has(id))) return false;
+      const aTest = a.role === 'test_author' || a.id.endsWith('-test');
+      const bTest = b.role === 'test_author' || b.id.endsWith('-test');
+      const aImpl = a.role === 'implementation' || a.id.endsWith('-impl');
+      const bImpl = b.role === 'implementation' || b.id.endsWith('-impl');
+      if ((aTest && bImpl) || (aImpl && bTest)) return false;
+      return true;
+    };
+    const wave = [ready];
+    for (const candidate of readyTasks) {
+      if (candidate.id === ready.id) continue;
+      if (candidate.parallelizable !== true) continue;
+      if (ready.level !== undefined && candidate.level !== undefined && candidate.level !== ready.level) continue;
+      if (wave.every(other => independentPair(other, candidate))) wave.push(candidate);
+    }
+    if (wave.length > 1) {
+      selected = wave;
+      parallelMode = true;
+    }
+  }
+
+  let worktrees = new Map();
+  if (parallelMode) {
+    try {
+      for (const task of selected) {
+        worktrees.set(task.id, implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id));
+      }
+    } catch (wtErr) {
+      console.warn(`[sdw-run task next] Parallel worktree creation failed (${wtErr.message}); falling back to sequential dispatch.`);
+      selected = [ready];
+      parallelMode = false;
+      worktrees = new Map();
+    }
+  }
+
   let specFrontmatter = {};
   const actualSpecPath = specPath || state.specPath;
   if (actualSpecPath) {
@@ -4306,130 +4381,150 @@ function dispatchNextTask(context) {
     } catch (_) {}
   }
 
-  const taskRole = ready.role
-    || inferTaskRoleFromId(ready.id)
-    || (ready.turbo === true ? 'implementation' : undefined);
   const adapterName = (config && config.harness && config.harness.adapter) || 'auto';
-  const taskModel = ready.model || specFrontmatter.model;
-  const taskEffort = ready.effort || specFrontmatter.effort;
   const dispatchOptions = {
     config,
     env: options && options.env ? options.env : process.env,
     availableModels: (options && options.availableModels) || config.availableModels
   };
-  const resolvedDispatch = typeof harnessAdapters.resolveDispatchModel === 'function'
-    ? harnessAdapters.resolveDispatchModel({
-        taskId: ready.id,
-        role: taskRole,
-        title: ready.title,
-        model: taskModel,
-        effort: taskEffort
-      }, dispatchOptions)
-    : null;
+  const dispatchedAt = new Date().toISOString();
+  const dispatchBaseline = implementationRunner.captureDispatchBaseline(targetRoot);
+  dispatch.dispatchedAt = dispatchedAt;
+  dispatch.baseline = dispatchBaseline;
+  dispatch.activeTaskIds = selected.map(task => task.id);
+  dispatch.activeTaskId = dispatch.activeTaskIds[0] || null;
+  const envelopes = [];
 
-  const rendered = implementationRunner.renderTaskPrompt({
-    targetRoot,
-    specSlug,
-    specPath: specPath || state.specPath,
-    runId: state.runId,
-    stateDir: stateManager.resolveStateDir(targetRoot),
-    task: ready,
-    specAcs,
-    useWorktrees: false,
-    taskWorktreeRel: null,
-    dagTasks,
-    taskStates: tasks,
-    abandonments: dispatch.abandonments,
-    absolutePaths: sandboxed,
-    refineMode: Boolean(state.refineMode),
-    testPatterns,
-    config,
-    model: resolvedDispatch && resolvedDispatch.model && resolvedDispatch.model !== 'current'
-      ? resolvedDispatch.model
-      : (ready.model || specFrontmatter.model),
-    effort: taskEffort,
-    requestedEffort: resolvedDispatch ? resolvedDispatch.requestedEffort : undefined,
-    effectiveEffort: resolvedDispatch ? resolvedDispatch.effectiveEffort : undefined,
-    env: options && options.env ? options.env : process.env,
-    projectContext: buildProjectContextSection(targetRoot, [specSlug, ready.id, ready.title, ...(Array.isArray(ready.targetFiles) ? ready.targetFiles : [])].join(' '))
-  });
+  for (const readyTask of selected) {
+    const taskRole = readyTask.role
+      || inferTaskRoleFromId(readyTask.id)
+      || (readyTask.turbo === true ? 'implementation' : undefined);
+    const taskModel = readyTask.model || specFrontmatter.model;
+    const taskEffort = readyTask.effort || specFrontmatter.effort;
+    const resolvedDispatch = typeof harnessAdapters.resolveDispatchModel === 'function'
+      ? harnessAdapters.resolveDispatchModel({
+          taskId: readyTask.id,
+          role: taskRole,
+          title: readyTask.title,
+          model: taskModel,
+          effort: taskEffort
+        }, dispatchOptions)
+      : null;
+    const wtInfo = worktrees.get(readyTask.id) || null;
+    const taskUseWorktrees = Boolean(parallelMode && wtInfo);
 
-  const displayPrompt = sandboxed ? normalizePath(rendered.promptFileAbs) : rendered.promptFileRel;
-  const displayEvidence = sandboxed ? normalizePath(rendered.evidenceFileAbs) : rendered.evidenceFileRel;
-  const displayWorkingDir = sandboxed ? normalizePath(targetRoot) : rendered.workingDirRel;
-  const evidenceArg = sandboxed ? `"${displayEvidence}"` : displayEvidence;
-  const rootFlag = sandboxed ? ` --root "${normalizePath(targetRoot)}"` : '';
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot,
+      specSlug,
+      specPath: specPath || state.specPath,
+      runId: state.runId,
+      stateDir: stateManager.resolveStateDir(targetRoot),
+      task: readyTask,
+      specAcs,
+      useWorktrees: taskUseWorktrees,
+      taskWorktreeRel: taskUseWorktrees ? wtInfo.worktreeRel : null,
+      dagTasks,
+      taskStates: tasks,
+      abandonments: dispatch.abandonments,
+      absolutePaths: sandboxed,
+      refineMode: Boolean(state.refineMode),
+      testPatterns,
+      config,
+      model: resolvedDispatch && resolvedDispatch.model && resolvedDispatch.model !== 'current'
+        ? resolvedDispatch.model
+        : (readyTask.model || specFrontmatter.model),
+      effort: taskEffort,
+      requestedEffort: resolvedDispatch ? resolvedDispatch.requestedEffort : undefined,
+      effectiveEffort: resolvedDispatch ? resolvedDispatch.effectiveEffort : undefined,
+      env: options && options.env ? options.env : process.env,
+      projectContext: buildProjectContextSection(targetRoot, [specSlug, readyTask.id, readyTask.title, ...(Array.isArray(readyTask.targetFiles) ? readyTask.targetFiles : [])].join(' '))
+    });
 
-  const previous = tasks[ready.id] || {};
-  dispatch.activeTaskId = ready.id;
-  dispatch.sequence = (dispatch.sequence || 0) + 1;
-  dispatch.dispatchedAt = new Date().toISOString();
-  dispatch.baseline = implementationRunner.captureDispatchBaseline(targetRoot);
+    const displayPrompt = sandboxed ? normalizePath(rendered.promptFileAbs) : rendered.promptFileRel;
+    const displayEvidence = sandboxed ? normalizePath(rendered.evidenceFileAbs) : rendered.evidenceFileRel;
+    const displayWorkingDir = sandboxed ? normalizePath(targetRoot) : rendered.workingDirRel;
+    const evidenceArg = sandboxed ? `"${displayEvidence}"` : displayEvidence;
+    const rootFlag = sandboxed ? ` --root "${normalizePath(targetRoot)}"` : '';
 
-  tasks[ready.id] = {
-    ...previous,
-    id: ready.id,
-    // Persist only the planner-declared role: `task finish` feeds this value into
-    // evidence validation, where 'implementation' rejects every test-file edit.
-    role: ready.role,
-    title: ready.title,
-    status: 'dispatched',
-    promptPath: displayPrompt,
-    evidencePath: displayEvidence,
-    workingDir: displayWorkingDir,
-    coveredAcs: ready.coveredAcs || [],
-    dependencies: ready.dependencies || [],
-    sequence: dispatch.sequence,
-    dispatchedAt: dispatch.dispatchedAt
-  };
+    const previous = tasks[readyTask.id] || {};
+    dispatch.sequence = (dispatch.sequence || 0) + 1;
+    tasks[readyTask.id] = {
+      ...previous,
+      id: readyTask.id,
+      // Persist only the planner-declared role: `task finish` feeds this value into
+      // evidence validation, where 'implementation' rejects every test-file edit.
+      role: readyTask.role,
+      title: readyTask.title,
+      status: 'dispatched',
+      promptPath: displayPrompt,
+      evidencePath: displayEvidence,
+      workingDir: displayWorkingDir,
+      coveredAcs: readyTask.coveredAcs || [],
+      dependencies: readyTask.dependencies || [],
+      sequence: dispatch.sequence,
+      dispatchedAt
+    };
+    if (wtInfo) {
+      tasks[readyTask.id].worktree = wtInfo.worktreeRel;
+      tasks[readyTask.id].worktreeBranch = wtInfo.branch;
+    }
 
-  const dispatchPayload = harnessAdapters.formatDispatch(adapterName, {
-    taskId: ready.id,
-    role: taskRole,
-    title: ready.title,
-    promptFile: displayPrompt,
-    promptContent: rendered.promptContent,
-    model: taskModel,
-    effort: taskEffort
-  }, dispatchOptions);
+    const dispatchPayload = harnessAdapters.formatDispatch(adapterName, {
+      taskId: readyTask.id,
+      role: taskRole,
+      title: readyTask.title,
+      promptFile: displayPrompt,
+      promptContent: rendered.promptContent,
+      model: taskModel,
+      effort: taskEffort
+    }, dispatchOptions);
 
-  tasks[ready.id].harnessAdapter = dispatchPayload.harness;
-  tasks[ready.id].model = dispatchPayload.model;
-  tasks[ready.id].effort = dispatchPayload.effort;
-  tasks[ready.id].requestedEffort = dispatchPayload.requestedEffort;
-  tasks[ready.id].effectiveEffort = dispatchPayload.effectiveEffort;
-  const taskModelEffort = formatModelEffortInstruction(dispatchPayload.model, dispatchPayload.effort);
+    tasks[readyTask.id].harnessAdapter = dispatchPayload.harness;
+    tasks[readyTask.id].model = dispatchPayload.model;
+    tasks[readyTask.id].effort = dispatchPayload.effort;
+    tasks[readyTask.id].requestedEffort = dispatchPayload.requestedEffort;
+    tasks[readyTask.id].effectiveEffort = dispatchPayload.effectiveEffort;
+    const taskModelEffort = formatModelEffortInstruction(dispatchPayload.model, dispatchPayload.effort);
 
-  const envelope = {
-    runId: state.runId,
-    specSlug,
-    taskId: ready.id,
-    role: taskRole,
-    title: ready.title,
-    status: 'dispatched',
-    sequence: dispatch.sequence,
-    promptFile: displayPrompt,
-    promptBytes: rendered.promptBytes,
-    evidenceFile: displayEvidence,
-    specPath: specPath || state.specPath,
-    workingDir: displayWorkingDir,
-    acIds: ready.coveredAcs || [],
-    dependencies: ready.dependencies || [],
-    harness: dispatchPayload,
-    subagentBrief: `Spawn one subagent for this task only. Give it: read ${sandboxed ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${taskModelEffort ? ` ${taskModelEffort}` : ''}${sandboxed ? ` Run every command with cwd "${displayWorkingDir}". Sandbox fence: exclusive write directory and working directory "${displayWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
-    finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${ready.id} --evidence ${evidenceArg}${rootFlag}`
-  };
+    const envelope = {
+      runId: state.runId,
+      specSlug,
+      taskId: readyTask.id,
+      role: taskRole,
+      title: readyTask.title,
+      status: 'dispatched',
+      sequence: dispatch.sequence,
+      promptFile: displayPrompt,
+      promptBytes: rendered.promptBytes,
+      evidenceFile: displayEvidence,
+      specPath: specPath || state.specPath,
+      workingDir: displayWorkingDir,
+      acIds: readyTask.coveredAcs || [],
+      dependencies: readyTask.dependencies || [],
+      harness: dispatchPayload,
+      subagentBrief: `Spawn one subagent for this task only. Give it: read ${sandboxed ? `"${displayPrompt}"` : displayPrompt} and execute it exactly as written, then report back per its report contract.${taskModelEffort ? ` ${taskModelEffort}` : ''}${sandboxed ? ` Run every command with cwd "${displayWorkingDir}". Sandbox fence: exclusive write directory and working directory "${displayWorkingDir}"; never write outside the fence, to the source workspace, OS locations, or through the linked node_modules junction.` : ''}`,
+      finishCommand: `node "${runCommandPath()}" task finish --run-id ${state.runId} --task ${readyTask.id} --evidence ${evidenceArg}${rootFlag}`
+    };
+    if (wtInfo) {
+      envelope.worktree = wtInfo.worktreeRel;
+      envelope.worktreeBranch = wtInfo.branch;
+    }
 
-  if (sandboxed) {
-    const fenceOpts = sandboxFenceOptionsFor(targetRoot, options);
-    const fenceRootValue = fenceOpts.fenceRoot || displayWorkingDir;
-    envelope.fenceRoot = fenceRootValue;
-    envelope.sandboxRoot = fenceRootValue;
-    envelope.cwd = fenceRootValue;
-    envelope.sandboxFence = sandbox.renderSandboxFence({ fenceRoot: fenceRootValue, sourceRoot: fenceOpts.sourceRoot || undefined });
+    if (sandboxed) {
+      const fenceOpts = sandboxFenceOptionsFor(targetRoot, options);
+      const fenceRootValue = fenceOpts.fenceRoot || displayWorkingDir;
+      envelope.fenceRoot = fenceRootValue;
+      envelope.sandboxRoot = fenceRootValue;
+      envelope.cwd = fenceRootValue;
+      envelope.sandboxFence = sandbox.renderSandboxFence({ fenceRoot: fenceRootValue, sourceRoot: fenceOpts.sourceRoot || undefined });
+    }
+    envelopes.push(envelope);
   }
 
-  return { ok: true, state, envelope, sequence: dispatch.sequence };
+  if (parallelMode) {
+    return { ok: true, state, envelopes, envelope: envelopes[0], sequence: dispatch.sequence };
+  }
+  return { ok: true, state, envelope: envelopes[0], sequence: dispatch.sequence };
 }
 
 function printDispatchEnvelope(envelope, state, options) {
@@ -4513,7 +4608,17 @@ function cmdTaskNext(options) {
   }
 
   stateManager.saveRunState(targetRoot, result.state);
-  printDispatchEnvelope(result.envelope, result.state, options);
+  if (Array.isArray(result.envelopes) && result.envelopes.length > 1) {
+    if (options.json) {
+      console.log(JSON.stringify(result.envelopes, null, 2));
+    } else {
+      for (const envelope of result.envelopes) {
+        printDispatchEnvelope(envelope, result.state, options);
+      }
+    }
+  } else {
+    printDispatchEnvelope(result.envelope, result.state, options);
+  }
   return 0;
 }
 
@@ -4549,11 +4654,12 @@ function cmdTaskAbandon(options) {
   }
 
   const dispatch = getDispatchRecord(state);
-  if (!dispatch.activeTaskId) {
+  const activeIds = Array.isArray(dispatch.activeTaskIds) ? dispatch.activeTaskIds : [];
+  if (!dispatch.activeTaskId && activeIds.length === 0) {
     console.error('[sdw-run task abandon] No task is currently dispatched.');
     return 1;
   }
-  if (dispatch.activeTaskId !== taskId) {
+  if (dispatch.activeTaskId !== taskId && !activeIds.includes(taskId)) {
     console.error(`[sdw-run task abandon] Task "${taskId}" is not the dispatched task. Active task: "${dispatch.activeTaskId}".`);
     return 1;
   }
@@ -4562,8 +4668,10 @@ function cmdTaskAbandon(options) {
   const record = step4.tasks[taskId] || { id: taskId };
   const abandonedAt = new Date().toISOString();
   dispatch.abandonments.push({ taskId, reason: String(reason).trim(), at: abandonedAt });
-  dispatch.activeTaskId = null;
-  dispatch.dispatchedAt = null;
+  const remainingActive = activeIds.filter(id => id !== taskId);
+  dispatch.activeTaskIds = remainingActive;
+  dispatch.activeTaskId = remainingActive[0] || null;
+  if (remainingActive.length === 0) dispatch.dispatchedAt = null;
   step4.tasks[taskId] = { ...record, status: 'pending', abandonedAt, abandonmentReason: String(reason).trim() };
   step4.status = 'awaiting_implementation';
   state.status = 'paused';
@@ -4667,10 +4775,14 @@ function cmdTaskFinish(options) {
   // Spec 028 AC9: only the dispatched task may be completed, which also rules out
   // out-of-order acceptance and a second worker finishing someone else's task.
   const dispatch = getDispatchRecord(state);
-  if (dispatch.activeTaskId !== taskId) {
-    console.error(dispatch.activeTaskId
-      ? `Error: Task "${taskId}" is not the dispatched task. Active task: "${dispatch.activeTaskId}". Finish or abandon "${dispatch.activeTaskId}" first.`
-      : `Error: No task is currently dispatched. Dispatch one with: node "${runCommandPath()}" task next --run-id ${state.runId}${followUpRootFlag(targetRoot)}`);
+  const activeIdsForFinish = Array.isArray(dispatch.activeTaskIds) ? dispatch.activeTaskIds : [];
+  if (dispatch.activeTaskId !== taskId && !activeIdsForFinish.includes(taskId)) {
+    const activeList = activeIdsForFinish.length > 0 ? activeIdsForFinish : (dispatch.activeTaskId ? [dispatch.activeTaskId] : []);
+    console.error(activeList.length > 1
+      ? `Error: Task "${taskId}" is not an active dispatched task. Active task(s): "${activeList.join('", "')}". Finish or abandon an active task first.`
+      : (activeList.length === 1
+        ? `Error: Task "${taskId}" is not the dispatched task. Active task: "${activeList[0]}". Finish or abandon "${activeList[0]}" first.`
+        : `Error: No task is currently dispatched. Dispatch one with: node "${runCommandPath()}" task next --run-id ${state.runId}${followUpRootFlag(targetRoot)}`));
     return 1;
   }
 
@@ -5042,8 +5154,10 @@ function cmdTaskFinish(options) {
   delete previousTaskRecord.writeSetViolations;
   delete previousTaskRecord.exactFileFlags;
   delete previousTaskRecord.branchGuard;
-  dispatch.activeTaskId = null;
-  dispatch.dispatchedAt = null;
+  const remainingActive = (Array.isArray(dispatch.activeTaskIds) ? dispatch.activeTaskIds : []).filter(id => id !== taskId);
+  dispatch.activeTaskIds = remainingActive;
+  dispatch.activeTaskId = remainingActive[0] || null;
+  if (remainingActive.length === 0) dispatch.dispatchedAt = null;
   state.steps[4].tasks[taskId] = {
     ...previousTaskRecord,
     id: taskId,

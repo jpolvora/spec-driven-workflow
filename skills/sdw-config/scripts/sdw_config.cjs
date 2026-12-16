@@ -533,6 +533,7 @@ const DEFAULT_CONFIG = {
   autoResolveGaps: true,
   securityChecksEnabled: false,
   useWorktrees: false,
+  enableParallelDAG: false,
   turboBatch: 'off',
   turboGuardrailMaxAcs: 15,
   turboGuardrailMaxTargetFiles: 6,
@@ -802,6 +803,11 @@ const DEFAULT_SCHEMA = {
     "useWorktrees": {
       "type": "boolean",
       "description": "Enable per-task isolated git worktrees under .sdw/worktrees/{runId}/ for implementation.mode: command.",
+      "default": false
+    },
+    "enableParallelDAG": {
+      "type": "boolean",
+      "description": "Enable parallel DAG dispatch of co-dispatchable tasks in a wave. When absent or false, Step 4 dispatches one task at a time with execMode sequential.",
       "default": false
     },
     "turboBatch": {
@@ -1538,6 +1544,13 @@ function validateConfigSchema(config, projectRoot) {
   if ('useWorktrees' in config) {
     if (typeof config.useWorktrees !== 'boolean') {
       errors.push('Property "useWorktrees" must be a boolean.');
+    }
+  }
+
+  // enableParallelDAG
+  if ('enableParallelDAG' in config) {
+    if (typeof config.enableParallelDAG !== 'boolean') {
+      errors.push('Property "enableParallelDAG" must be a boolean.');
     }
   }
 

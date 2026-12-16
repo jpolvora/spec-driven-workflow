@@ -540,10 +540,79 @@ function generateDagPlan(specContent, options) {
     }
   });
 
+  // Spec 00161: parallel DAG planning is opt-in through enableParallelDAG.
+  // When absent or false, task levels, dependencies, parallelizable flags,
+  // execMode, and wave levels stay exactly as before (sequential).
+  const parallelDAGEnabled = opts.enableParallelDAG !== undefined
+    ? opts.enableParallelDAG === true
+    : Boolean(opts.config && opts.config.enableParallelDAG === true);
+
+  let execMode = 'sequential';
+  let waveLevels = units.map((_, index) => tasks.filter((task) => task.level === index).map((task) => task.id));
+
+  if (parallelDAGEnabled) {
+    const generatedIndexFiles = new Set(['.sdw/specs/index.specs.md']);
+    const tasksAreIndependent = (a, b) => {
+      if (!a || !b || a.id === b.id) return false;
+      const aTest = a.role === 'test_author' || a.id.endsWith('-test');
+      const bTest = b.role === 'test_author' || b.id.endsWith('-test');
+      const aImpl = a.role === 'implementation' || a.id.endsWith('-impl');
+      const bImpl = b.role === 'implementation' || b.id.endsWith('-impl');
+      if ((aTest && bImpl) || (aImpl && bTest)) return false;
+      const aFiles = new Set(a.targetFiles || []);
+      const bFiles = b.targetFiles || [];
+      if (bFiles.some((file) => aFiles.has(file))) return false;
+      if ((a.targetFiles || []).some((file) => generatedIndexFiles.has(file))
+        && bFiles.some((file) => generatedIndexFiles.has(file))) return false;
+      const aAcs = new Set(a.coveredAcs || []);
+      if ((b.coveredAcs || []).some((id) => aAcs.has(id))) return false;
+      return true;
+    };
+
+    for (const task of tasks) {
+      task.dependencies = [];
+      if (segregateTests && task.role === 'implementation') {
+        const testTask = tasks.find((other) => other.level === task.level && other.role === 'test_author');
+        if (testTask) task.dependencies = [testTask.id];
+      }
+    }
+
+    const realDepsByTask = new Map(tasks.map((task) => [task.id, task.dependencies.slice()]));
+    const waves = [];
+    for (const task of tasks) {
+      const depWaves = realDepsByTask.get(task.id)
+        .map((depId) => tasks.find((other) => other.id === depId))
+        .filter(Boolean)
+        .map((other) => other.level || 0);
+      let waveIndex = depWaves.length > 0 ? Math.max(...depWaves) + 1 : 0;
+      for (;;) {
+        const wave = waves[waveIndex] || [];
+        if (wave.every((other) => tasksAreIndependent(task, other))) break;
+        waveIndex += 1;
+      }
+      if (!waves[waveIndex]) waves[waveIndex] = [];
+      waves[waveIndex].push(task);
+      task.level = waveIndex;
+    }
+    for (let index = 1; index < waves.length; index += 1) {
+      const previousIds = (waves[index - 1] || []).map((task) => task.id);
+      for (const task of waves[index] || []) {
+        for (const depId of previousIds) {
+          if (!task.dependencies.includes(depId)) task.dependencies.push(depId);
+        }
+      }
+    }
+    for (const wave of waves) {
+      const parallelizable = wave.length > 1;
+      for (const task of wave) task.parallelizable = parallelizable;
+    }
+    waveLevels = waves.map((wave) => wave.map((task) => task.id));
+    execMode = waves.some((wave) => wave.length > 1) ? 'parallel' : 'sequential';
+  }
+
   // File disjointness across unit pairs (spec 00097 AC15): standard units
   // share the production files, complex units slice them disjointly.
-  // Execution stays sequential (AC16/AC17): parallelizable is recorded as
-  // false for every chained unit, never used to admit concurrent dispatch.
+  // Execution stays sequential unless enableParallelDAG admitted a wave.
   const disjointPairs = [];
   const overlappingPairs = [];
   // Pair entries name real task ids (the unit's implementation task), never
@@ -628,10 +697,10 @@ function generateDagPlan(specContent, options) {
 
   return {
     complexity,
-    execMode: 'sequential',
+    execMode,
     taskCount: units.length,
     totalTasks: tasks.length,
-    levels: units.map((_, index) => tasks.filter((task) => task.level === index).map((task) => task.id)),
+    levels: waveLevels,
     fileDisjointness,
     taskFileDisjointness,
     exactFileCoverage,
