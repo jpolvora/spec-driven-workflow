@@ -251,3 +251,41 @@ test('00175 AC1: the GitHub pull-request creation path sends the spec-derived su
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('00175 CR-004: the goal joins its first two sentences with a single space', async () => {
+  const { tmpDir, config } = setupWorkspace();
+  const slug = '00995-goal-sentence-spacing';
+  writeSpec(tmpDir, slug, {
+    title: 'Goal sentence spacing',
+    bullets: BULLETS.slice(0, 1),
+    acLines: AC_LINES.slice(0, 1)
+  });
+  try {
+    const summary = summarySection(await generatedBody(tmpDir, config, slug));
+    assert.ok(summary.includes(GOAL), 'the first two goal sentences render as exact prose with a single space between them');
+    assert.doesNotMatch(summary, /self describing\.\s{2,}Reviewers/, 'the sentence join does not emit a double space');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00175 CR-001: the delivery-summary contract is documented in the protocol, FEATURES, and site copy', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const protocol = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-ship-pr', 'references', 'ship_protocol.md'), 'utf8');
+  assert.match(protocol, /## Delivery summary/i, 'ship_protocol.md names the delivery summary section');
+  assert.match(protocol, /between `## Summary` and `## Commits`/i, 'ship_protocol.md states the placement');
+  assert.match(protocol, /### Goal/i, 'ship_protocol.md names the Goal source');
+  assert.match(protocol, /### User-visible change/i, 'ship_protocol.md names the User-visible change source');
+  assert.match(protocol, /acceptance-criteria count/i, 'ship_protocol.md names the AC count');
+  assert.match(protocol, /compact list or contiguous range/i, 'ship_protocol.md documents the AC list/range');
+  assert.match(protocol, /tracker item id/i, 'ship_protocol.md names the tracker item id');
+  assert.match(protocol, /parent specification/i, 'ship_protocol.md documents split parent provenance');
+  assert.match(protocol, /12 lines and 800 characters/i, 'ship_protocol.md documents the line/character bound');
+  assert.match(protocol, /omitted without leaving an empty/i, 'ship_protocol.md documents absent-section omission');
+  assert.match(protocol, /explicit pull-request body[\s\S]{0,120}verbatim/i, 'ship_protocol.md preserves explicit bodies verbatim');
+
+  const features = fs.readFileSync(path.join(repoRoot, 'FEATURES.md'), 'utf8');
+  assert.match(features, /Spec-Derived Delivery Summary/i, 'FEATURES.md carries the ship-pr delivery-summary entry');
+  const html = fs.readFileSync(path.join(repoRoot, 'docs', 'index.html'), 'utf8');
+  assert.match(html, /Generated PR bodies include a spec-derived delivery summary/i, 'docs/index.html mentions the PR-body delivery summary');
+});

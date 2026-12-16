@@ -126,7 +126,7 @@ function firstTwoSentences(text) {
   const normalized = String(text || '').replace(/\s+/g, ' ').trim();
   if (!normalized) return null;
   const sentences = normalized.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [normalized];
-  return sentences.slice(0, 2).join(' ').trim() || null;
+  return sentences.slice(0, 2).map((s) => s.trim()).join(' ').trim() || null;
 }
 
 function readSpecDeliverySummary(projectRoot, specSlug) {
