@@ -288,6 +288,17 @@
       "description": "Enable per-task isolated git worktrees for dispatched subagents under .sdw/worktrees/{runId}/.",
       "default": false
     },
+    "enableParallelDAG": {
+      "type": "boolean",
+      "description": "Enable parallel DAG dispatch of co-dispatchable tasks in a wave. When absent or false, Step 4 dispatches one task at a time with execMode sequential.",
+      "default": false
+    },
+    "parallelDagMinAcs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Minimum acceptance-criteria count for parallel DAG planning. Below this threshold the planner skips parallel calculation and plans sequentially with reason small-work. Absent resolves to 6.",
+      "default": 6
+    },
     "turboBatch": {
       "type": "string",
       "enum": ["auto", "on", "off"],

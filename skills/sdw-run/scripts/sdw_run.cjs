@@ -1240,6 +1240,7 @@ function loadProjectConfig(targetRoot, options = {}) {
       securityChecksEnabled: false,
       useWorktrees: false,
       enableParallelDAG: false,
+      parallelDagMinAcs: 6,
       useFeatureBranches: false,
       scmProvider: 'none',
       ...resolved,
@@ -1441,6 +1442,7 @@ function printRunDryRunPlan(context) {
   };
 
   const verificationSummary = verificationSummaryFor(config, options);
+  const parallelFallbackReason = resolveRunParallelFallbackReason({ targetRoot, resolvedSpec, config, options });
 
   if (options.json) {
     console.log(JSON.stringify({
@@ -1478,6 +1480,9 @@ function printRunDryRunPlan(context) {
   console.log(`[sdw-run dry-run] Pull request target: ${branchPlan.pullRequestTarget}`);
   console.log(`[sdw-run dry-run] After merge: ${branchPlan.afterMerge}`);
   console.log(`[sdw-run dry-run] Steps: ${steps.join(' -> ')}`);
+  if (parallelFallbackReason) {
+    console.log(`[sdw-run dry-run] Parallel DAG fallback: execMode=sequential reason=${parallelFallbackReason}`);
+  }
   if (turboPlan) {
     console.log('[sdw-run dry-run] Mode: turbo (Steps 3, 5, and 7 skipped; Step 8 retained).');
     console.log(`[sdw-run dry-run] Turbo guardrail (preliminary): ${turboPlan.acCount} acceptance criteria (limit ${turboPlan.acLimit}) -> ${turboPlan.preliminaryGuardrail}; target-file count evaluated at Step 3.`);
@@ -2336,6 +2341,26 @@ function cmdRun(options) {
     if (dagPlan.refused) {
       state = refuseDagPlan(targetRoot, state, dagPlan, options);
       return 1;
+    }
+    // Spec 00161 AC10/AC11: record the run-level sequential fallback on the
+    // Step 3 plan so the console, artifact, status, and dispatch all name it.
+    if (config && config.enableParallelDAG === true) {
+      const decision = state.worktreeDecision;
+      const runFallbackReason = decision && decision.effective === false && decision.fallbackReason
+        ? decision.fallbackReason
+        : (dagPlan.fallbackReason || null);
+      if (runFallbackReason) {
+        dagPlan.fallbackReason = runFallbackReason;
+        dagPlan.execMode = 'sequential';
+        for (const task of dagPlan.tasks || []) task.parallelizable = false;
+        state.parallelDag = {
+          ...(state.parallelDag && typeof state.parallelDag === 'object' ? state.parallelDag : {}),
+          enabled: true,
+          execMode: 'sequential',
+          fallbackReason: runFallbackReason
+        };
+        console.log(`[Step 3: DAG Generation] Parallel DAG fallback: execMode=sequential reason=${runFallbackReason}`);
+      }
     }
     console.log(`[Step 3: DAG Generation] Complexity: ${dagPlan.complexity.level}. Generated ${dagPlan.totalTasks} task(s).`);
     state.dagTasks = dagPlan.tasks;
@@ -4146,6 +4171,68 @@ function resolveParallelWorktreeDecision({ targetRoot, config, options, useWorkt
     : { effective: true, source: 'parallel-dag' };
 }
 
+// Spec 00161 AC10/AC11: named fallback reasons shared by the dispatch, status,
+// preview, and dry-run surfaces. Turbo and sandbox win over worktree availability
+// because they always force sequential execution; an explicit planner small-work
+// skip is evaluated by the caller before consulting worktree availability.
+function resolveWorktreeFallbackReason({ targetRoot, config, options, state }) {
+  const opts = options || {};
+  const decision = state && state.worktreeDecision;
+  if (opts._sandbox || opts.sandbox || (targetRoot && sandbox.readMarker(targetRoot))) return 'sandbox';
+  if (opts.turbo || (state && typeof isTurboRun === 'function' && isTurboRun(state))) return 'turbo';
+  if (decision && decision.effective === false && decision.fallbackReason) return decision.fallbackReason;
+  if (opts.noWorktrees) return 'no-worktrees';
+  if (targetRoot && !isGitRepo(targetRoot)) return 'no-git';
+  if (decision && decision.effective === false) return 'no-worktrees';
+  if (config && config.useWorktrees !== true && !opts.worktrees && !(decision && decision.effective === true)) return 'no-worktrees';
+  return null;
+}
+
+function resolveStateParallelFallbackReason(targetRoot, state) {
+  if (!state) return null;
+  const parallelEnabled = state.enableParallelDAG === true
+    || Boolean(state.parallelDag && state.parallelDag.enabled === true);
+  if (!parallelEnabled) return null;
+  if (state.mode === 'turbo' || (typeof isTurboRun === 'function' && isTurboRun(state))) return 'turbo';
+  if ((state.sandbox && state.sandbox.enabled) || (targetRoot && sandbox.readMarker(targetRoot))) return 'sandbox';
+  const decision = state.worktreeDecision;
+  if (decision && decision.effective === false && decision.fallbackReason) return decision.fallbackReason;
+  const recorded = (state.parallelDag && state.parallelDag.fallbackReason)
+    || (state.steps && state.steps[3] && state.steps[3].output && state.steps[3].output.fallbackReason)
+    || state.parallelFallbackReason;
+  if (recorded) return recorded;
+  if (decision && decision.effective === false) return 'no-worktrees';
+  const step3Output = state.steps && state.steps[3] && state.steps[3].output;
+  if (step3Output && step3Output.execMode === 'sequential') {
+    try {
+      const specAbs = state.specPath ? path.resolve(targetRoot, state.specPath) : null;
+      if (specAbs && fs.existsSync(specAbs)) {
+        const acs = dagPlanner.parseAcceptanceCriteria(fs.readFileSync(specAbs, 'utf8'));
+        const config = loadProjectConfig(targetRoot, {});
+        if (acs.length < dagPlanner.resolveParallelDagMinAcs({ config })) return 'small-work';
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+function resolveRunParallelFallbackReason({ targetRoot, resolvedSpec, config, options }) {
+  if (!config || config.enableParallelDAG !== true) return null;
+  const opts = options || {};
+  if (opts._sandbox || opts.sandbox || (targetRoot && sandbox.readMarker(targetRoot))) return 'sandbox';
+  if (opts.turbo) return 'turbo';
+  if (opts.noWorktrees) return 'no-worktrees';
+  if (targetRoot && !isGitRepo(targetRoot)) return 'no-git';
+  if (!config.useWorktrees && !opts.worktrees) return 'no-worktrees';
+  try {
+    if (resolvedSpec && fs.existsSync(resolvedSpec)) {
+      const acs = dagPlanner.parseAcceptanceCriteria(fs.readFileSync(resolvedSpec, 'utf8'));
+      if (acs.length < dagPlanner.resolveParallelDagMinAcs({ config })) return 'small-work';
+    }
+  } catch (e) {}
+  return null;
+}
+
 function getDagTasksForState(state) {
   if (Array.isArray(state.dagTasks) && state.dagTasks.length > 0) return state.dagTasks;
   return (state.steps && state.steps[3] && state.steps[3].output && state.steps[3].output.tasks) || [];
@@ -4357,20 +4444,44 @@ function dispatchNextTask(context) {
 
   const config = context.config || loadProjectConfig(targetRoot, options);
   const testPatterns = (config && config.implementation && config.implementation.testPatterns) || undefined;
-  const sandboxed = Boolean(options && options._sandbox);
+  const sandboxed = Boolean(options && (options._sandbox || options.sandbox))
+    || Boolean(sandbox.readMarker(targetRoot));
 
   // Spec 00161: parallel dispatch only when explicitly enabled (honoring the
   // run's recorded setting on resume) and worktrees are effective; otherwise
-  // dispatch exactly one task as before.
+  // dispatch exactly one task as before and name the fallback reason.
   const parallelRequested = resolveParallelDagEnabled(state, config);
-  const parallelFallbackReason = parallelRequested && sandboxed ? 'sandbox' : null;
   const turboRun = typeof isTurboRun === 'function' && isTurboRun(state);
   const runtimeOverrides = state && state.runtimeOverrides && typeof state.runtimeOverrides === 'object'
     ? state.runtimeOverrides
     : null;
   const worktreeDecision = state && state.worktreeDecision;
+  const recordedStep3 = state && state.steps && state.steps[3] && state.steps[3].output;
+  const planExecMode = (recordedStep3 && recordedStep3.execMode) || (dagPlan && dagPlan.execMode);
+  const recordedFallbackReason = (dagPlan && dagPlan.fallbackReason)
+    || (recordedStep3 && recordedStep3.fallbackReason)
+    || (state && state.parallelDag && state.parallelDag.fallbackReason)
+    || (state && state.parallelFallbackReason)
+    || null;
+  let parallelFallbackReason = null;
+  if (parallelRequested && recordedFallbackReason) {
+    parallelFallbackReason = recordedFallbackReason;
+  } else if (parallelRequested) {
+    const minAcs = dagPlanner.resolveParallelDagMinAcs({ config });
+    if (planExecMode === 'sequential' && Array.isArray(specAcs) && specAcs.length < minAcs) {
+      parallelFallbackReason = 'small-work';
+    } else if (sandboxed) {
+      parallelFallbackReason = 'sandbox';
+    } else if (turboRun) {
+      parallelFallbackReason = 'turbo';
+    } else {
+      parallelFallbackReason = resolveWorktreeFallbackReason({
+        targetRoot, config, options, state
+      });
+    }
+  }
   let worktreesEffective = false;
-  if (parallelRequested && !sandboxed && !turboRun && !(options && options.noWorktrees)) {
+  if (parallelRequested && !parallelFallbackReason) {
     if (options && options.worktrees) worktreesEffective = true;
     else if (runtimeOverrides && runtimeOverrides.useWorktrees === false) worktreesEffective = false;
     else if (worktreeDecision && typeof worktreeDecision.effective === 'boolean') worktreesEffective = worktreeDecision.effective;
@@ -4415,11 +4526,21 @@ function dispatchNextTask(context) {
         worktrees.set(task.id, implementationRunner.createTaskWorktree(targetRoot, state.runId, task.id));
       }
     } catch (wtErr) {
-      console.warn(`[sdw-run task next] Parallel worktree creation failed (${wtErr.message}); falling back to sequential dispatch.`);
+      parallelFallbackReason = 'worktree-creation-failed';
+      console.warn(`[sdw-run task next] Parallel worktree creation failed (${wtErr.message}); fallback reason=worktree-creation-failed; falling back to sequential dispatch.`);
       selected = [ready];
       parallelMode = false;
       worktrees = new Map();
     }
+  }
+
+  if (parallelRequested && parallelFallbackReason) {
+    state.parallelDag = {
+      ...(state.parallelDag && typeof state.parallelDag === 'object' ? state.parallelDag : {}),
+      enabled: true,
+      execMode: 'sequential',
+      fallbackReason: parallelFallbackReason
+    };
   }
 
   let specFrontmatter = {};
@@ -5533,14 +5654,24 @@ function cmdDagPreview(options) {
         ? Boolean(options.implementation.segregateTests)
         : configuredSegregate);
   const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
-  // Spec 00161 AC8: --sandbox forces sequential dispatch regardless of
-  // enableParallelDAG; report the sandbox fallback reason when the key asked
-  // for parallel execution.
-  const sandboxedPreview = Boolean(sandbox.readMarker(targetRoot));
-  const previewFallbackReason = sandboxedPreview && config && config.enableParallelDAG === true
-    ? 'sandbox'
-    : null;
-  const previewConfig = previewFallbackReason ? { ...config, enableParallelDAG: false } : config;
+  // Spec 00161 AC8/AC10/AC11: resolve the planner small-work threshold first,
+  // then any worktree/sandbox/turbo fallback, and report the named reason.
+  const parallelEnabled = Boolean(config && config.enableParallelDAG === true);
+  const minAcs = dagPlanner.resolveParallelDagMinAcs({ config });
+  const acCount = dagPlanner.parseAcceptanceCriteria(specContent).length;
+  let previewFallbackReason = null;
+  let previewConfig = config;
+  if (parallelEnabled) {
+    if (acCount < minAcs) {
+      previewFallbackReason = 'small-work';
+    } else {
+      const worktreeReason = resolveWorktreeFallbackReason({ targetRoot, config, options, state: null });
+      if (worktreeReason) {
+        previewFallbackReason = worktreeReason;
+        previewConfig = { ...config, enableParallelDAG: false };
+      }
+    }
+  }
   const plan = dagPlanner.generateDagPlan(specContent, {
     slug,
     blueprint: namedFiles.length > 0 ? { targetFiles: namedFiles } : undefined,
@@ -5550,9 +5681,10 @@ function cmdDagPreview(options) {
     config: previewConfig,
     quiet: true
   });
+  const effectiveFallbackReason = previewFallbackReason || plan.fallbackReason || null;
   const previewPlan = {
     ...plan,
-    ...(previewFallbackReason ? { fallbackReason: previewFallbackReason } : {}),
+    ...(effectiveFallbackReason ? { fallbackReason: effectiveFallbackReason } : {}),
     tasks: (plan.tasks || []).map((task) => ({
       ...task,
       acIds: task.coveredAcs || task.acIds || [],
@@ -5568,8 +5700,8 @@ function cmdDagPreview(options) {
 
   const level = plan.complexity && (typeof plan.complexity === 'string' ? plan.complexity : plan.complexity.level);
   console.log(`[dag preview] complexity=${level || 'unknown'} execMode=${plan.execMode || 'sequential'} tasks=${plan.taskCount !== undefined ? plan.taskCount : plan.totalTasks}`);
-  if (previewFallbackReason) {
-    console.log(`[dag preview] fallbackReason=${previewFallbackReason} execMode=${plan.execMode || 'sequential'}`);
+  if (effectiveFallbackReason) {
+    console.log(`[dag preview] fallbackReason=${effectiveFallbackReason} execMode=${plan.execMode || 'sequential'}`);
   }
   if (plan.refused) {
     console.log(`[dag preview] ${plan.error || plan.reason || 'refused'}`);
@@ -5648,8 +5780,12 @@ function cmdStatus(options) {
     }
   }
 
+  const parallelFallbackReason = resolveStateParallelFallbackReason(targetRoot, state);
   if (options.json) {
-    console.log(JSON.stringify(state, null, 2));
+    const reportedState = parallelFallbackReason
+      ? { ...state, parallelFallbackReason }
+      : state;
+    console.log(JSON.stringify(reportedState, null, 2));
     return 0;
   }
 
@@ -5667,6 +5803,9 @@ function cmdStatus(options) {
   }
   console.log(`Status:       ${state.status}`);
   console.log(`Current Step: ${state.currentStep}/${state.totalSteps}`);
+  if (parallelFallbackReason) {
+    console.log(`Parallel DAG: execMode=sequential reason=${parallelFallbackReason}`);
+  }
   console.log(`Score:        ${state.score !== null ? `${state.score}/10` : 'Not evaluated yet'}`);
   console.log(`Created:      ${state.createdAt}`);
   console.log(`Updated:      ${state.updatedAt}`);

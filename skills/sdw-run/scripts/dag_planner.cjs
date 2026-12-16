@@ -274,6 +274,18 @@ function analyzeComplexity(specContent) {
 // decomposition the planner shipped before the thresholds became configurable.
 const DEFAULT_DAG_THRESHOLDS = { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 };
 
+// Default small-work threshold (spec 00161 AC11/AC12): an absent or invalid
+// config value resolves to 6, and a configured non-negative integer moves the
+// boundary without code change.
+const DEFAULT_PARALLEL_DAG_MIN_ACS = 6;
+
+function resolveParallelDagMinAcs(options) {
+  const opts = options || {};
+  const candidates = [opts.parallelDagMinAcs, opts.config && opts.config.parallelDagMinAcs];
+  const value = candidates.find((candidate) => Number.isInteger(candidate) && candidate >= 0);
+  return value === undefined ? DEFAULT_PARALLEL_DAG_MIN_ACS : value;
+}
+
 /**
  * Resolves the DAG decomposition thresholds per key: an explicit scalar
  * option wins, then `opts.dag`, then `opts.config.dag` (the shape sdw_run.cjs
@@ -548,9 +560,17 @@ function generateDagPlan(specContent, options) {
     : Boolean(opts.config && opts.config.enableParallelDAG === true);
 
   let execMode = 'sequential';
+  let fallbackReason;
   let waveLevels = units.map((_, index) => tasks.filter((task) => task.level === index).map((task) => task.id));
 
   if (parallelDAGEnabled) {
+    const minAcs = resolveParallelDagMinAcs(opts);
+    if (acs.length < minAcs) {
+      // Below the small-work threshold the planner skips parallel calculation
+      // entirely and keeps the sequential plan (every task non-parallelizable).
+      for (const task of tasks) task.parallelizable = false;
+      fallbackReason = 'small-work';
+    } else {
     const generatedIndexFiles = new Set(['.sdw/specs/index.specs.md']);
     const tasksAreIndependent = (a, b) => {
       if (!a || !b || a.id === b.id) return false;
@@ -608,6 +628,7 @@ function generateDagPlan(specContent, options) {
     }
     waveLevels = waves.map((wave) => wave.map((task) => task.id));
     execMode = waves.some((wave) => wave.length > 1) ? 'parallel' : 'sequential';
+    }
   }
 
   // File disjointness across unit pairs (spec 00097 AC15): standard units
@@ -698,6 +719,7 @@ function generateDagPlan(specContent, options) {
   return {
     complexity,
     execMode,
+    ...(fallbackReason ? { fallbackReason } : {}),
     taskCount: units.length,
     totalTasks: tasks.length,
     levels: waveLevels,
@@ -720,5 +742,7 @@ module.exports = {
   analyzeComplexity,
   DEFAULT_DAG_THRESHOLDS,
   resolveDagThresholds,
+  DEFAULT_PARALLEL_DAG_MIN_ACS,
+  resolveParallelDagMinAcs,
   generateDagPlan
 };
