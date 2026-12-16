@@ -564,3 +564,46 @@ test('00171 AC4: turbo tab copy describes configurable limits rather than fixed 
   assert.match(panel, /turboGuardrailMaxTargetFiles/, 'turbo tab copy must name the configurable target-file limit');
   assert.match(panel, /snapshot/i, 'turbo tab copy must state the batch snapshot rule');
 });
+
+// ---------------------------------------------------------------------------
+// 00173 / split 00160-b AC4: the SCM routing contract must reach the site via
+// scripts/build-site.cjs regeneration, never a hand-edited island. The first
+// test is TDD red until the router/spec SKILL.md docs land and the island is
+// regenerated; the second pins that the generator embeds updated router docs.
+// ---------------------------------------------------------------------------
+
+test('00173 AC4: committed skills-data island carries the SCM routing fallback contract for sdw-router and sdw-spec', () => {
+  const island = parseSkillsData(readRequired(indexPath, 'docs/index.html (00173 AC4 committed island)'), 'docs/index.html');
+  for (const skill of ['sdw-router', 'sdw-spec']) {
+    assert.ok(island[skill], `skills-data island must embed ${skill} (00173 AC4)`);
+  }
+  assert.match(island['sdw-router'], /active\s+(?:sdw-)?(?:run|batch)|active work/i, 'sdw-router island entry must carry the active-run default');
+  assert.match(island['sdw-router'], /two[-\s]?layer/i, 'sdw-router island entry must carry the two-layer issue body');
+  assert.match(island['sdw-router'], /fall\s?back/i, 'sdw-router island entry must carry the fallback');
+  assert.match(island['sdw-router'], /notice/i, 'sdw-router island entry must carry the fallback notice');
+  assert.match(island['sdw-spec'], /two[-\s]?layer/i, 'sdw-spec island entry must carry the two-layer issue body');
+  assert.match(island['sdw-spec'], /issue create|create[^\n]{0,40}issue/i, 'sdw-spec island entry must carry the SCM issue create operation');
+});
+
+test('00173 AC4: generator embeds an updated sdw-router routing contract verbatim in the island (regeneration, not hand edit)', (t) => {
+  const contract = [
+    'SCM routing contract (00173):',
+    '- While no sdw-run or sdw-batch is active, routing is unchanged.',
+    '- While active with SCM configured and authenticated, authoring defaults to a two-layer remote issue.',
+    '- While active with SCM unconfigured or unauthenticated, authoring falls back to a local spec with a notice naming the reason; no interactive login starts.'
+  ].join('\n');
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-router', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      fs.writeFileSync(skillPath, `${original}\n${contract}\n`, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  assert.ok(
+    parseSkillsData(generated, 'fixture docs/index.html')['sdw-router'].includes(contract),
+    'generator must embed the updated sdw-router routing contract verbatim in the skills-data island'
+  );
+});

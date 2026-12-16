@@ -1871,3 +1871,205 @@ test('00172 remediation: documented CLI route pins workspace from cwd and create
     cleanupWorkspace(ws);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00173 / split 00160-b AC1, AC2, AC3.
+// Companion 00172-a delivered the active + configured + authenticated branch
+// (pinned above). These tests pin the two complementary branches it must leave
+// intact: no active run or batch keeps today's local routing, while an active
+// run with SCM disabled / CLI-missing / unauthenticated falls soft to a local
+// sdw-spec with a one-line notice and never starts an interactive login.
+// ---------------------------------------------------------------------------
+
+// Fixture setup: change the configured provider before the git baseline is
+// taken, so the byte-identical assertions measure only the router's effect.
+function setProvider(ws, provider) {
+  const cfgPath = path.join(ws.sdwDir, 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  cfg.scmProvider = provider;
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+}
+
+// A fake gh that logs every invocation but fails `gh auth status`, so the
+// unauthenticated fallback can be asserted without a real network or login.
+function withUnauthenticatedGh(fn) {
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fake-gh-unauth-'));
+  const logPath = path.join(binDir, 'invocations.log');
+  const script = [
+    '#!/bin/sh',
+    `printf '%s\\n' "$*" >> '${logPath}'`,
+    'if [ "$1" = "auth" ] && [ "$2" = "status" ]; then exit 1; fi',
+    'exit 0',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(binDir, 'gh'), script, { mode: 0o755 });
+  const originalPath = process.env.PATH;
+  process.env.PATH = `${binDir}${path.delimiter}${originalPath || ''}`;
+  try {
+    return fn({ logPath });
+  } finally {
+    if (originalPath === undefined) delete process.env.PATH;
+    else process.env.PATH = originalPath;
+    fs.rmSync(binDir, { recursive: true, force: true });
+  }
+}
+
+test('00173 AC1/AC3: with no active run or batch, issue and spec wording keep today\'s local routing (no notice, remote create, or login)', () => {
+  const ws = setupWorkspace({ active: false });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const beforeGit = gitSnapshot(ws.tmpDir);
+      const beforeSpecs = snapshotDir(ws.specsDir);
+
+      const spec = callRoute(ws, PROMPT);
+      assert.strictEqual(spec.route.matched, true, 'spec wording must still match the router');
+      assert.strictEqual(spec.route.targetSkill, 'sdw-spec', 'inactive spec wording stays on the local sdw-spec path');
+      assert.ok(!isRemoteIssueRoute(spec.route), 'inactive routing must not create a remote SCM issue');
+      assert.ok(!spec.route.notice, 'inactive routing carries no fallback notice');
+      assert.strictEqual(spec.route.scmFallbackReason, undefined, 'inactive routing has no fallback reason');
+      assert.ok(!spec.blob.includes(FAKE_ISSUE_URL), 'inactive routing publishes no issue URL');
+
+      const issueWording = 'create an issue for the export button\n- The system must include a header row.';
+      const issue = callRoute(ws, issueWording);
+      assert.ok(!isRemoteIssueRoute(issue.route), `inactive issue wording must not create a remote issue: ${JSON.stringify(issue.route)}`);
+      assert.ok(!issue.route.notice, 'inactive issue wording carries no fallback notice');
+      assert.ok(!issue.blob.includes(FAKE_ISSUE_URL), 'inactive issue wording publishes no issue URL');
+
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.doesNotMatch(
+        invocations,
+        /auth status|auth login|issue create/i,
+        `inactive routing must not probe auth, start a login, or create remotely: ${invocations}`
+      );
+      assert.deepStrictEqual(gitSnapshot(ws.tmpDir), beforeGit, 'inactive routing leaves git byte-identical');
+      assert.deepStrictEqual(snapshotDir(ws.specsDir), beforeSpecs, 'inactive routing writes no local spec');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+test('00173 AC2/AC3: active run with scmProvider none falls back to local sdw-spec with the exact disabled notice and no remote or auth call', () => {
+  const ws = setupWorkspace({ active: true });
+  setProvider(ws, 'none');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const beforeGit = gitSnapshot(ws.tmpDir);
+      const beforeReg = fs.readFileSync(path.join(ws.specsDir, 'index.specs.md'), 'utf8');
+      const { route, blob } = callRoute(ws, PROMPT);
+
+      assert.strictEqual(route.matched, true, 'a disabled provider must not break router matching');
+      assert.strictEqual(route.targetSkill, 'sdw-spec', 'disabled SCM during an active run routes to local sdw-spec');
+      assert.ok(!isRemoteIssueRoute(route), `disabled SCM must not create a remote issue: ${JSON.stringify(route)}`);
+      assert.strictEqual(
+        route.scmFallbackReason,
+        'SCM provider is disabled (none)',
+        'fallback reason must pin the exact disabled notice value'
+      );
+      assert.strictEqual(
+        route.notice,
+        'SCM provider is disabled (none); falling back to local sdw-spec.',
+        'notice must name the reason and the local fallback'
+      );
+      assert.notEqual(route.hasError, true, 'a disabled provider is a soft fallback, not an error');
+      assert.ok(!blob.includes(FAKE_ISSUE_URL), 'no issue URL may be reported');
+
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.doesNotMatch(
+        invocations,
+        /auth status|auth login|issue create/i,
+        `disabled SCM must make no remote, auth-probe, or login call: ${invocations}`
+      );
+      assert.deepStrictEqual(gitSnapshot(ws.tmpDir), beforeGit, 'fallback leaves git byte-identical');
+      assert.strictEqual(
+        fs.readFileSync(path.join(ws.specsDir, 'index.specs.md'), 'utf8'),
+        beforeReg,
+        'fallback writes no registry row'
+      );
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+test('00173 AC2: active run with an unauthenticated SCM CLI falls back to local sdw-spec naming the auth reason with no login flow', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withUnauthenticatedGh(({ logPath }) => {
+      const { route, blob } = callRoute(ws, PROMPT);
+      assert.strictEqual(route.matched, true);
+      assert.strictEqual(route.targetSkill, 'sdw-spec');
+      assert.ok(!isRemoteIssueRoute(route), `unauthenticated SCM must not create a remote issue: ${JSON.stringify(route)}`);
+      assert.match(String(route.scmFallbackReason || ''), /not authenticated/i, 'fallback reason must name the authentication failure');
+      assert.match(String(route.notice || ''), /not authenticated/i, 'notice must name the authentication reason');
+      assert.match(String(route.notice || ''), /falling back to local sdw-spec/i, 'notice must state the local fallback');
+      assert.ok(!blob.includes(FAKE_ISSUE_URL), 'no issue URL may be reported');
+
+      const invocations = fs.readFileSync(logPath, 'utf8');
+      assert.match(invocations, /auth status/, 'capability probe checks auth status (non-interactive)');
+      assert.doesNotMatch(invocations, /auth login|\blogin\b/i, `no interactive authentication flow may start: ${invocations}`);
+      assert.doesNotMatch(invocations, /issue create/i, `no remote issue may be created: ${invocations}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+test('00173 AC2: active run with the SCM CLI missing falls back to local sdw-spec naming the CLI reason', () => {
+  const ws = setupWorkspace({ active: true });
+  const originalPath = process.env.PATH;
+  process.env.PATH = path.join(os.tmpdir(), 'sdw-no-scm-cli-00173');
+  try {
+    const { route } = callRoute(ws, PROMPT);
+    assert.strictEqual(route.matched, true);
+    assert.strictEqual(route.targetSkill, 'sdw-spec');
+    assert.ok(!isRemoteIssueRoute(route), `missing CLI must not create a remote issue: ${JSON.stringify(route)}`);
+    assert.match(
+      String(route.scmFallbackReason || ''),
+      /CLI "gh" is not installed|not found on PATH/i,
+      'fallback reason must name the missing CLI'
+    );
+    assert.match(String(route.notice || ''), /falling back to local sdw-spec/i, 'notice must state the local fallback');
+  } finally {
+    if (originalPath === undefined) delete process.env.PATH;
+    else process.env.PATH = originalPath;
+    cleanupWorkspace(ws);
+  }
+});
+
+test('00173 AC3: router pins the three routing branches together (active-authenticated remote, active-unconfigured local notice, inactive local)', () => {
+  // (1) active + configured + authenticated -> remote issue (delivered by 00172-a).
+  const activeWs = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, () => {
+      const { route, blob } = callRoute(activeWs, PROMPT);
+      assert.ok(isRemoteIssueRoute(route), `active + authenticated must route to the SCM issue: ${JSON.stringify(route)}`);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), 'created issue URL must be reported');
+    });
+  } finally {
+    cleanupWorkspace(activeWs);
+  }
+
+  // (2) active + unconfigured -> local spec with the exact notice.
+  const noneWs = setupWorkspace({ active: true });
+  setProvider(noneWs, 'none');
+  try {
+    const { route } = callRoute(noneWs, PROMPT);
+    assert.ok(!isRemoteIssueRoute(route), `active + unconfigured must stay local: ${JSON.stringify(route)}`);
+    assert.strictEqual(route.scmFallbackReason, 'SCM provider is disabled (none)');
+    assert.match(String(route.notice || ''), /falling back to local sdw-spec/i);
+  } finally {
+    cleanupWorkspace(noneWs);
+  }
+
+  // (3) inactive -> local spec, no fallback notice.
+  const idleWs = setupWorkspace({ active: false });
+  try {
+    const { route } = callRoute(idleWs, PROMPT);
+    assert.ok(!isRemoteIssueRoute(route), `inactive must stay local: ${JSON.stringify(route)}`);
+    assert.strictEqual(route.targetSkill, 'sdw-spec');
+    assert.ok(!route.notice, 'inactive routing carries no fallback notice');
+  } finally {
+    cleanupWorkspace(idleWs);
+  }
+});
