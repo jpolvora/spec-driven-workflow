@@ -111,7 +111,7 @@
     },
     "judge": {
       "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "default"
+      "effort": "high"
     },
     "reviewer": {
       "model": "opencode-go/deepseek-v4.1-flash",
@@ -131,7 +131,7 @@
     },
     "refine": {
       "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "max"
+      "effort": "high"
     }
   },
   "availableModels": [
