@@ -173,6 +173,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00173 | 00173-scm-routing-fallback-tests-docs-split-00160-b | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) | completed | medium | local | 2026-12-16 | PASS | - |
 | 00174 | 00174-us-263-feat-sdw-run-give-every-dispatch | feat(sdw-run): give every dispatched agent role a capability brief in its prompt | completed | medium | github | 2026-12-16 | PASS | - |
 | 00175 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies | completed | medium | github | 2026-12-16 | PASS | - |
+| 00176 | 00176-us-266-perf-sdw-run-sdw-batch-map-order | perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count | pending | medium | github | 2026-12-16 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
