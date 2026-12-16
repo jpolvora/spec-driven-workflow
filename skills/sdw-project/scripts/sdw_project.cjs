@@ -905,7 +905,9 @@ function parseSpecFile(filePath) {
   const prefix = /^\d{5}$/.test(frontmatter.id || '') ? frontmatter.id : (prefixMatch ? prefixMatch[1] : '');
   const headingMatch = content.match(/^#\s+Specification\s+—\s+(.*)$/m) || content.match(/^#\s+(.*)$/m);
   const title = frontmatter.title || (headingMatch ? headingMatch[1].trim() : slug);
-  const summary = extractSectionText(content, 'summary');
+  // Spec 00166 AC16: specification reads are restricted to frontmatter
+  // metadata, slug, title, and area hints. Body prose is agent-authored
+  // constitution content, never machine-extracted from a specification.
   return {
     slug,
     prefix,
@@ -913,10 +915,6 @@ function parseSpecFile(filePath) {
     status: (frontmatter.status || '').trim().toLowerCase(),
     specDate: (frontmatter.specDate || '').trim(),
     area: specArea(content, slug, title),
-    summary,
-    currentState: summary,
-    area1CurrentState: extractDualArea1CurrentState(content),
-    detail: extractSpecDetail(content),
     filePath
   };
 }
