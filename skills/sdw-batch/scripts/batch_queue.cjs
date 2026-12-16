@@ -1661,6 +1661,16 @@ function formatDurationMs(durationMs) {
   return `${Math.floor(totalSeconds / 3600)}h${pad2(Math.floor(totalSeconds / 60) % 60)}m`;
 }
 
+function legacyTimingOf(item) {
+  const durationMs = item ? item.durationMs : undefined;
+  const ms = Number(durationMs);
+  const elapsed = durationMs !== null && durationMs !== undefined
+    && Number.isFinite(ms) && ms >= 0
+    ? formatDurationMs(ms)
+    : '-';
+  return { start: '-', end: '-', elapsed };
+}
+
 function parseTimestampMs(value) {
   if (value === null || value === undefined || value === '') return null;
   const ms = value instanceof Date ? value.getTime()
@@ -1741,8 +1751,11 @@ function formatStatus(manifest, options = {}) {
         end = 'running';
         elapsed = formatDurationMs(now - startMs);
       }
-    } else if (item && item.durationMs !== null && item.durationMs !== undefined) {
-      elapsed = formatDurationMs(item.durationMs);
+    } else {
+      const legacy = legacyTimingOf(item);
+      start = legacy.start;
+      end = legacy.end;
+      elapsed = legacy.elapsed;
     }
     return {
       index: String(itemNumberOf(item, position)),
