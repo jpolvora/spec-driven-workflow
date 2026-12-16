@@ -82,6 +82,9 @@ function resolveTaskBriefRole(task, refineMode) {
   if (refineMode) return 'refiner';
   const declared = task && (task.role || task.type);
   if (typeof declared === 'string' && declared.trim()) return declared.trim();
+  // Turbo's synthetic task carries no planner-declared role; its catalog role
+  // is implementation so the brief and config-resolved identity render.
+  if (task && task.turbo === true) return 'implementation';
   const taskId = task && typeof task.id === 'string' ? task.id : '';
   if (taskId.endsWith('-test')) return 'test_author';
   if (taskId.endsWith('-impl')) return 'implementation';

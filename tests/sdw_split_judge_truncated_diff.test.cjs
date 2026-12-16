@@ -748,6 +748,43 @@ test('CR-001 round 2 regression: subset CLI emits artifacts and removes stale ar
   }
 });
 
+test('00174 CR-002 regression: subset CLI loads project config and emits the resolved split-judge identity', () => {
+  const scriptPath = path.resolve(__dirname, '../skills/sdw-run/scripts/score_evaluator.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-split-subset-cli-config-'));
+  try {
+    const specsDir = path.join(root, '.sdw', 'specs');
+    fs.mkdirSync(specsDir, { recursive: true });
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+      llmConfig: { judge: { model: 'opencode-go/judge-model', effort: 'low' } },
+      scoring: { judgeProvider: 'opencode-go' },
+      harness: { adapter: 'opencode' }
+    }, null, 2), 'utf8');
+    const specPath = path.join(specsDir, 'split-judge-spec.md');
+    fs.writeFileSync(specPath, SPEC_BODY);
+    const uncappedPath = path.join(root, 'step-5-judge-uncapped.diff.txt');
+    fs.writeFileSync(uncappedPath, ROUND2_UNCAPPED);
+    const outDir = path.join(root, 'run');
+    const run = spawnSync(process.execPath,
+      [scriptPath, 'subset', '--spec', specPath, '--uncapped', uncappedPath, '--label', 'supp-a', '--ids', 'AC6,AC3', '--files', 'tail.cjs', '--out-dir', outDir],
+      { encoding: 'utf8', cwd: root });
+    assert.equal(run.status, 0, `subset CLI exits 0 (stderr: ${run.stderr || ''})`);
+    const promptText = fs.readFileSync(path.join(outDir, 'step-5-judge-subset-supp-a.prompt.md'), 'utf8');
+    assert.equal(promptText.split('\n')[0], '## Role Brief: split_judge',
+      'subset CLI prompt must open with the split_judge role brief');
+    for (const line of [
+      '- Provider: opencode-go',
+      '- Model: opencode-go/judge-model',
+      '- Effective effort: low',
+      '- Harness: opencode'
+    ]) {
+      assert.ok(promptText.includes(line), `subset CLI prompt must carry resolved identity line "${line}"`);
+    }
+    assert.ok(!promptText.includes('- Model: unresolved'), 'subset CLI prompt must not render an unresolved model');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('CR-001 round 2 regression: merge coverage-by-provenance rejects verdicts the part judge could not have seen', () => {
   const primaryIds = ['AC1', 'AC2'];
   const suppIds = ['AC3', 'AC4', 'AC5', 'AC6'];

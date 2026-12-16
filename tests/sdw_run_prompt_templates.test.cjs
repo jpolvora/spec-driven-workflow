@@ -833,6 +833,44 @@ test('00174 AC2/AC3: split-judge subset prompt builder uses the split_judge role
   assertBefore(built.data.prompt, '## Role Brief: split_judge', '## Worker Environment Determinism');
 });
 
+test('00174 CR-001 regression: turbo synthetic task prompt renders the implementation role brief and config-resolved identity', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-role-brief-turbo-'));
+  try {
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: base,
+      stateDir: path.join(base, '.sdw', 'state'),
+      specSlug: '00174-turbo-brief',
+      runId: 'run-turbo-brief',
+      specPath: '.sdw/specs/00174-turbo-brief.md',
+      task: {
+        id: 'task-turbo',
+        title: 'Turbo: 00174-turbo-brief',
+        description: 'Implement the whole specification in one task.',
+        coveredAcs: ['AC1'],
+        dependencies: [],
+        targetFiles: ['lib/a.cjs'],
+        turbo: true
+      },
+      specAcs: ACS,
+      taskStates: {},
+      config: makeRoleBriefConfig()
+    });
+    const prompt = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    assertRoleBriefAtTop(prompt, 'implementation');
+    assertIdentity(prompt, {
+      Provider: 'opencode-go',
+      Model: 'opencode-go/impl-model',
+      'Effective effort': 'xhigh',
+      Harness: 'opencode'
+    });
+    assert.ok(!prompt.includes('- unresolved role brief:'),
+      'turbo task must render the implementation brief, not an unresolved role marker');
+    assertBefore(prompt, '## Role Brief: implementation', '## Worker Environment Determinism');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test('00174 AC2/AC3: reviewer and fixer prompt builders open with their role briefs and identities before headers, environment, and scope', () => {
   const reviewerPrompt = reviewEvaluator.buildReviewerPrompt({
     slug: '00174-role-brief', runId: 'run-role-brief', iteration: 1, skillsRoot: 'skills',

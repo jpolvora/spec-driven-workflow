@@ -1508,6 +1508,45 @@ function allFlagValues(values, flag) {
   return out;
 }
 
+// Loads the effective project config for the CLI subset emitter (spec 00174
+// CR-002) and resolves the split-judge dispatch identity from it, so the
+// emitted prompt carries the same provider/model/effort/harness as the
+// configured judge rather than unresolved markers. Missing or unreadable
+// config degrades to no identity fields, keeping unresolved fallbacks honest.
+function resolveSubsetCliIdentity(specFile) {
+  try {
+    const sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+    if (!sdwConfig || typeof sdwConfig.loadConfig !== 'function') return {};
+    const findRoot = typeof sdwConfig.findProjectRoot === 'function'
+      ? sdwConfig.findProjectRoot
+      : (dir) => path.resolve(dir);
+    const roots = [];
+    if (specFile) roots.push(findRoot(path.dirname(path.resolve(specFile))));
+    roots.push(findRoot(process.cwd()));
+    const projectRoot = roots.find(root => fs.existsSync(path.join(root, '.sdw', 'config.json')));
+    if (!projectRoot) return {};
+    const config = sdwConfig.loadConfig(projectRoot);
+    const llmConfig = config.llmConfig;
+    const identity = resolveDispatchIdentity('split_judge', {
+      config,
+      llmConfig,
+      env: process.env
+    });
+    return {
+      config,
+      llmConfig,
+      model: identity.model,
+      effort: identity.effectiveEffort,
+      requestedEffort: identity.requestedEffort,
+      effectiveEffort: identity.effectiveEffort,
+      provider: identity.provider,
+      harness: identity.harness
+    };
+  } catch (_) {
+    return {};
+  }
+}
+
 /**
  * Deterministic subset emitter (Spec 00119 round 2): carves one labelled
  * subset criteria/diff/prompt artifact set from an uncapped full diff.
@@ -1586,7 +1625,8 @@ function subsetCliMain(argv) {
     uncappedDiffText,
     files: allFlagValues(values, '--files'),
     criticity: criticity || undefined,
-    skillsRoot: lastFlag(values, '--skills-root') || undefined
+    skillsRoot: lastFlag(values, '--skills-root') || undefined,
+    ...resolveSubsetCliIdentity(specFile)
   });
   if (!built.valid) return failWith(1, built.errors.join('\n'));
   try {
