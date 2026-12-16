@@ -180,6 +180,44 @@ function formatAcceptanceCriteria(count, ids) {
   return `${count} (${compact})`;
 }
 
+// Spec 00175 AC5: keep the rendered delivery summary within 12 lines and
+// 800 characters so large specifications stay readable.
+const DELIVERY_SUMMARY_MAX_LINES = 12;
+const DELIVERY_SUMMARY_MAX_CHARS = 800;
+
+function truncateDeliveryLine(line, maxChars) {
+  if (line.length <= maxChars) return line;
+  if (maxChars <= 1) return line.slice(0, Math.max(0, maxChars));
+  let slice = line.slice(0, maxChars - 1).trimEnd();
+  const boundary = slice.lastIndexOf(' ');
+  if (boundary > Math.floor(maxChars / 2)) slice = slice.slice(0, boundary).trimEnd();
+  return `${slice}…`;
+}
+
+function boundDeliverySummaryLines(lines) {
+  const bounded = lines.slice(0, DELIVERY_SUMMARY_MAX_LINES);
+  while (bounded.length > 0 && bounded[bounded.length - 1] === '') bounded.pop();
+  const rendered = () => bounded.join('\n');
+  while (rendered().length > DELIVERY_SUMMARY_MAX_CHARS && bounded.length > 1) {
+    let longest = 0;
+    for (let i = 1; i < bounded.length; i++) {
+      if (bounded[i].length > bounded[longest].length) longest = i;
+    }
+    const overflow = rendered().length - DELIVERY_SUMMARY_MAX_CHARS;
+    const target = bounded[longest].length - overflow;
+    if (target <= 1) {
+      bounded.pop();
+      while (bounded.length > 0 && bounded[bounded.length - 1] === '') bounded.pop();
+      continue;
+    }
+    bounded[longest] = truncateDeliveryLine(bounded[longest], target);
+  }
+  if (bounded.length > 0 && rendered().length > DELIVERY_SUMMARY_MAX_CHARS) {
+    bounded[0] = truncateDeliveryLine(bounded[0], DELIVERY_SUMMARY_MAX_CHARS);
+  }
+  return bounded;
+}
+
 function buildDeliverySummaryLines(summary, issueLink) {
   if (!summary) return [];
   const blocks = [];
@@ -194,7 +232,7 @@ function buildDeliverySummaryLines(summary, issueLink) {
   const trackerId = issueLink && issueLink.present ? (issueLink.sourceIssue || issueLink.id) : null;
   if (trackerId) meta.push(`- Tracker item: ${trackerId}`);
   if (meta.length > 0) blocks.push(meta);
-  return blocks.flatMap((block, index) => (index === 0 ? block : ['', ...block]));
+  return boundDeliverySummaryLines(blocks.flatMap((block, index) => (index === 0 ? block : ['', ...block])));
 }
 
 // Spec 00051: the provider-specific closing keyword is the only SCM syntax the
