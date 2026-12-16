@@ -457,7 +457,7 @@ test('00108 CR-201: ADO merge gate treats zero policies as settled and completes
 
     assert.strictEqual(report.reviewConvergence.converged, true, 'Review converged before the ADO merge gate');
     assert.strictEqual(mergeEvents.length, 1, 'The zero-policy ADO pull request is completed exactly once');
-    assert.strictEqual(mergeEvents[0].cmd, 'az repos pr update --id 42 --status completed', 'ADO completion is issued with no settle wait');
+    assert.strictEqual(mergeEvents[0].cmd, 'az repos pr update --id 42 --status completed --output json', 'ADO completion is issued with no settle wait');
     assert.ok(calls.some((c) => c.includes('az repos pr show') && c.includes('--query status')), 'The completed state is observed after the merge command');
     assert.strictEqual(report.merge.settled, true, 'An empty check set with pendingCount 0 is vacuously settled');
     assert.strictEqual(report.merge.attempted, true, 'The merge command was issued');

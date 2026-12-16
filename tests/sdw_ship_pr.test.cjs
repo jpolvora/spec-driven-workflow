@@ -1012,7 +1012,7 @@ test('sdw-ship-pr - mergePullRequest completes the pull request through the Azur
 
   const result = await provider.mergePullRequest({ prNumber: 512 });
   assert.strictEqual(result.merged, true);
-  assert.strictEqual(issued[0], 'az repos pr update --id 512 --status completed', 'Completes the PR with the Azure CLI');
+  assert.strictEqual(issued[0], 'az repos pr update --id 512 --status completed --output json', 'Completes the PR with the Azure CLI');
 
   const dryResult = await createScmProvider('ado', { executor: () => { throw new Error('must not run'); } })
     .mergePullRequest({ prNumber: 512, dryRun: true });
