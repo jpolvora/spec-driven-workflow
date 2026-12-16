@@ -27,6 +27,7 @@ const os = require('os');
 const path = require('path');
 
 const validateSpec = require('../skills/sdw-spec/scripts/validate_spec.cjs');
+const { GitHubProvider } = require('../skills/sdw-spec/scripts/providers/github.cjs');
 const { validate } = validateSpec;
 const creator = require('../skills/sdw-spec/scripts/spec_creator.cjs');
 const sdwSpec = require('../skills/sdw-spec/scripts/sdw_spec.cjs');
@@ -698,4 +699,275 @@ test('00172 CR-005: duplicate pinned area heading is refused as area-malformed b
     /area-malformed/
   );
   assert.equal(calls.length, 0, 'duplicate pinned heading must refuse before createWorkItem runs');
+});
+
+// CR-001 (round 9): GitHub recovery runs a title-scoped all-states search.
+test('00172 CR-001 round9: GitHub queryWorkItems threads title search and --state all', async () => {
+  const commands = [];
+  const provider = new GitHubProvider({
+    executor: (cmd) => {
+      commands.push(cmd);
+      return JSON.stringify([{
+        number: 55,
+        title: 'Exact recovery title',
+        body: 'recovered body',
+        url: 'https://github.com/org/repo/issues/55',
+        state: 'CLOSED',
+        labels: []
+      }]);
+    }
+  });
+  assert.strictEqual(provider.supportsTitleScopedQuery(), true, 'GitHub declares title-scoped query support');
+  const items = await provider.queryWorkItems({ title: 'Exact recovery title', state: 'all', limit: 100 });
+  assert.strictEqual(items.length, 1);
+  assert.strictEqual(items[0].state, 'closed');
+  assert.strictEqual(commands.length, 1);
+  assert.match(commands[0], /gh issue list/, 'recovery lists issues');
+  assert.match(commands[0], /--search/, 'recovery scopes by server-side title search');
+  assert.match(commands[0], /in:title/, 'search targets the title field');
+  assert.ok(commands[0].includes('Exact recovery title'), `search carries the exact title: ${commands[0]}`);
+  assert.match(commands[0], /--state all\b/, 'recovery spans all states, not only open');
+  assert.match(commands[0], /--json\s+[^\n]*\bbody\b/, 'recovery query returns issue bodies for exact body matching');
+});
+
+// CR-001 (round 9): pending recovery finds a closed exact-title item through
+// the scoped search (body match preferred over a newer non-body match is
+// exercised by ordering below) and never creates a second item.
+test('00172 CR-001 round9: pending retry recovers the closed item by scoped title search with one create total', async (t) => {
+  const createRemoteIssue = loadRemoteCreate();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-scoped-recovery-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const body = dualLayerWellFormed();
+  const title = 'Closed recovery fixture';
+  let createCalls = 0;
+  let queryCalls = 0;
+  const seenQueries = [];
+  const provider = {
+    supportsTitleScopedQuery: () => true,
+    async createWorkItem(options) {
+      createCalls += 1;
+      return { id: '', title: options.title || '', url: '', state: 'open' };
+    },
+    async queryWorkItems(query) {
+      seenQueries.push(query);
+      queryCalls += 1;
+      if (queryCalls === 1) throw new Error('query temporarily unavailable');
+      return [
+        // Newer closed exact-title item without our body.
+        { id: '61', title, description: 'someone else body', url: 'https://github.com/org/repo/issues/61', state: 'closed', createdAt: '2026-12-16T00:00:00.000Z' },
+        // Our created closed item: exact title and exact body.
+        { id: '60', title, description: body, url: 'https://github.com/org/repo/issues/60', state: 'closed', createdAt: '2026-12-15T00:00:00.000Z' },
+        // Unrelated open title must be ignored by exact-title matching.
+        { id: '62', title: 'Closed recovery fixture (copy)', description: body, url: 'https://github.com/org/repo/issues/62', state: 'open', createdAt: '2026-12-17T00:00:00.000Z' }
+      ];
+    }
+  };
+  const options = { root, title, body, provider: 'github', scmProvider: provider };
+
+  await assert.rejects(() => createRemoteIssue(options), /outcome unknown/i);
+  const retry = await createRemoteIssue(options);
+  assert.strictEqual(createCalls, 1, 'closed created item recovered: no second provider create');
+  assert.strictEqual(retry.id, '60', 'body-matching exact-title item is preferred over a newer non-body match');
+  assert.strictEqual(retry.state, 'closed', 'recovered item keeps its closed state');
+  assert.strictEqual(retry.created, false, 'recovered existing item is not a fresh creation');
+  assert.strictEqual(retry.reused, true, 'recovered existing item is flagged reused');
+  for (const query of seenQueries) {
+    assert.strictEqual(query.title, title, 'recovery query is scoped by the exact title');
+    assert.strictEqual(query.state, 'all', 'recovery query spans all states');
+    assert.ok(String(query.search || '').includes(title), 'recovery query carries a title search');
+  }
+});
+
+// CR-001 (round 9): absence is proven only by a completed title-scoped
+// all-states search. An unscoped provider whose plain listing lacks the
+// title keeps the pending record (outcome unknown, no second create);
+// a scoped provider returning no match allows a fresh create on retry.
+test('00172 CR-001 round9: unscoped empty listing never proves absence, scoped empty search does', async (t) => {
+  const createRemoteIssue = loadRemoteCreate();
+  const body = dualLayerWellFormed();
+  const title = 'Unproven absence fixture';
+
+  const unscopedRoot = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-unscoped-'));
+  t.after(() => fs.rmSync(unscopedRoot, { recursive: true, force: true }));
+  let unscopedCreates = 0;
+  const unscopedProvider = {
+    async createWorkItem() {
+      unscopedCreates += 1;
+      return { id: '', title, url: '', state: 'open' };
+    },
+    async queryWorkItems() {
+      // Plain newest-100 open listing: the created item is closed/absent here.
+      return [{ id: '70', title: 'Some other open issue', description: 'other', url: 'https://github.com/org/repo/issues/70', state: 'open' }];
+    }
+  };
+  const unscopedOptions = { root: unscopedRoot, title, body, provider: 'github', scmProvider: unscopedProvider };
+  await assert.rejects(() => createRemoteIssue(unscopedOptions), /outcome unknown/i);
+  await assert.rejects(() => createRemoteIssue(unscopedOptions), /outcome unknown/i);
+  assert.strictEqual(unscopedCreates, 1, 'unscoped empty result must never allow a duplicate create');
+
+  const scopedRoot = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-scoped-absent-'));
+  t.after(() => fs.rmSync(scopedRoot, { recursive: true, force: true }));
+  let scopedCreates = 0;
+  const scopedProvider = {
+    supportsTitleScopedQuery: () => true,
+    async createWorkItem(options) {
+      scopedCreates += 1;
+      if (scopedCreates === 1) return { id: '', title: options.title || '', url: '', state: 'open' };
+      return { id: '71', title: options.title || '', url: 'https://github.com/org/repo/issues/71', state: 'open' };
+    },
+    async queryWorkItems(query) {
+      assert.strictEqual(query.state, 'all', 'scoped absence search spans all states');
+      return [];
+    }
+  };
+  const scopedOptions = { root: scopedRoot, title, body, provider: 'github', scmProvider: scopedProvider };
+  await assert.rejects(() => createRemoteIssue(scopedOptions), /outcome unknown/i);
+  const fresh = await createRemoteIssue(scopedOptions);
+  assert.strictEqual(fresh.id, '71', 'completed scoped search with no match proves absence and allows a fresh create');
+  assert.strictEqual(fresh.created, true);
+  assert.strictEqual(scopedCreates, 2, 'fresh create runs exactly once after proven absence');
+});
+
+// CR-002 (round 9): a completed record reuses briefly with
+// created:false/reused:true; after the 24h completed TTL a fresh create
+// runs and overwrites the record. Pending retention stays 30d (CR-004 above).
+test('00172 CR-002 round9: completed record reuse is flagged and expires after 24h', async (t) => {
+  const createRemoteIssue = loadRemoteCreate();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-completed-ttl-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const body = dualLayerWellFormed();
+  const calls = [];
+  const provider = issueProviderSpy(calls);
+  const options = { root, title: 'Completed reuse fixture', body, provider: 'github', scmProvider: provider };
+
+  const first = await createRemoteIssue(options);
+  assert.strictEqual(first.created, true, 'fresh create reports created:true');
+  assert.strictEqual(first.reused, false, 'fresh create reports reused:false');
+  assert.strictEqual(calls.length, 1);
+
+  const reuse = await createRemoteIssue(options);
+  assert.strictEqual(reuse.created, false, 'completed-record reuse reports created:false');
+  assert.strictEqual(reuse.reused, true, 'completed-record reuse reports reused:true');
+  assert.strictEqual(reuse.id, first.id, 'reuse returns the recorded item');
+  assert.strictEqual(calls.length, 1, 'completed reuse inside 24h makes no provider call');
+
+  const recordDir = path.join(root, '.sdw', 'state', 'scm-created');
+  const recordFile = fs.readdirSync(recordDir).find((f) => f.endsWith('.json'));
+  const recordPath = path.join(recordDir, recordFile);
+  const expired = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+  assert.strictEqual(expired.status, 'created');
+  expired.createdAt = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  fs.writeFileSync(recordPath, JSON.stringify(expired, null, 2), 'utf8');
+
+  const fresh = await createRemoteIssue(options);
+  assert.strictEqual(fresh.created, true, 'post-expiry request creates again');
+  assert.strictEqual(fresh.reused, false);
+  assert.strictEqual(calls.length, 2, 'post-expiry request calls the provider again');
+  const rewritten = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+  assert.ok(Date.now() - Date.parse(rewritten.createdAt) < 60 * 1000, 'fresh create overwrites the completed record');
+});
+
+// CR-001 (round 10): title-only recovery candidates with a different body are
+// not ours. A pending retry must stay outcome unknown (never adopt the human
+// issue, never finalize the record against it, never create a duplicate).
+test('00172 CR-001 round10: title-only body mismatch is never adopted and keeps pending outcome unknown', async (t) => {
+  const createRemoteIssue = loadRemoteCreate();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-title-mismatch-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const body = dualLayerWellFormed();
+  const title = 'CSV export';
+  let createCalls = 0;
+  let queryMode = 'throw';
+  const provider = {
+    supportsTitleScopedQuery: () => true,
+    async createWorkItem(options) {
+      createCalls += 1;
+      return { id: '', title: options.title || '', url: '', state: 'open' };
+    },
+    async queryWorkItems() {
+      if (queryMode === 'throw') throw new Error('query temporarily unavailable');
+      return [{
+        id: '5',
+        title,
+        description: 'unrelated human issue body',
+        url: 'https://github.com/org/repo/issues/5',
+        state: 'open',
+        createdAt: '2026-12-16T00:00:00.000Z'
+      }];
+    }
+  };
+  const options = { root, title, body, provider: 'github', scmProvider: provider };
+  await assert.rejects(() => createRemoteIssue(options), /outcome unknown/i);
+  const recordDir = path.join(root, '.sdw', 'state', 'scm-created');
+  const recordFile = fs.readdirSync(recordDir).find((f) => f.endsWith('.json'));
+  const recordPath = path.join(recordDir, recordFile);
+
+  queryMode = 'human';
+  await assert.rejects(() => createRemoteIssue(options), /outcome unknown/i);
+  assert.strictEqual(createCalls, 1, 'mismatched title-only candidate must not trigger or count a second create');
+  const pending = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+  assert.strictEqual(pending.status, 'pending', 'pending record stays pending when only title-only candidates exist');
+  assert.ok(!pending.id && !pending.url, 'unrelated human issue is never recorded as this request');
+});
+
+// CR-001 (round 10): unparsed/no-id create path must not adopt a pre-existing
+// closed issue with the same title and another body; when recovery does match
+// exact title+body it reports created:false/reused:true.
+test('00172 CR-001 round10: no-id create never reports pre-existing recovered items as created', async (t) => {
+  const createRemoteIssue = loadRemoteCreate();
+  const body = dualLayerWellFormed();
+  const title = 'Recovered closed fixture';
+
+  const mismatchRoot = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-noid-mismatch-'));
+  t.after(() => fs.rmSync(mismatchRoot, { recursive: true, force: true }));
+  let mismatchCreates = 0;
+  const mismatchProvider = {
+    supportsTitleScopedQuery: () => true,
+    async createWorkItem(options) {
+      mismatchCreates += 1;
+      return { id: '', title: options.title || '', url: '', state: 'open' };
+    },
+    async queryWorkItems() {
+      return [{
+        id: '5',
+        title,
+        description: 'someone else body',
+        url: 'https://github.com/org/repo/issues/5',
+        state: 'closed',
+        createdAt: '2026-12-16T00:00:00.000Z'
+      }];
+    }
+  };
+  await assert.rejects(
+    () => createRemoteIssue({ root: mismatchRoot, title, body, provider: 'github', scmProvider: mismatchProvider }),
+    /outcome unknown/i
+  );
+  assert.strictEqual(mismatchCreates, 1, 'title-only closed issue is not adopted and no extra create runs');
+
+  const matchRoot = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-noid-match-'));
+  t.after(() => fs.rmSync(matchRoot, { recursive: true, force: true }));
+  let matchCreates = 0;
+  const matchProvider = {
+    supportsTitleScopedQuery: () => true,
+    async createWorkItem(options) {
+      matchCreates += 1;
+      return { id: '', title: options.title || '', url: '', state: 'open' };
+    },
+    async queryWorkItems() {
+      return [{
+        id: '6',
+        title,
+        description: body,
+        url: 'https://github.com/org/repo/issues/6',
+        state: 'closed',
+        createdAt: '2026-12-16T00:00:00.000Z'
+      }];
+    }
+  };
+  const recovered = await createRemoteIssue({ root: matchRoot, title, body, provider: 'github', scmProvider: matchProvider });
+  assert.strictEqual(matchCreates, 1, 'exact title+body recovery creates once');
+  assert.strictEqual(recovered.id, '6', 'recovered exact title+body item is returned');
+  assert.strictEqual(recovered.state, 'closed', 'recovered item keeps its closed state');
+  assert.strictEqual(recovered.created, false, 'recovered pre-existing item is never reported created:true');
+  assert.strictEqual(recovered.reused, true, 'recovered pre-existing item is flagged reused:true');
 });

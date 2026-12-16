@@ -1108,6 +1108,10 @@ test('00172 CR-003: router retry for identical prompt returns recorded URL with 
       assert.ok(second.blob.includes(FAKE_ISSUE_URL), 'retry reports the recorded URL');
       assert.strictEqual(second.route.issue && second.route.issue.id, first.route.issue && first.route.issue.id, 'retry returns the recorded item id');
       assert.strictEqual(second.route.issueUrl, first.route.issueUrl, 'retry returns the recorded URL');
+      // CR-002 (round 9): completed-record reuse is flagged, not reported as a new creation.
+      assert.strictEqual(first.route.scm && first.route.scm.created, true, 'first route reports a fresh creation');
+      assert.strictEqual(second.route.scm && second.route.scm.created, false, 'completed-record reuse must report created:false');
+      assert.strictEqual(second.route.scm && second.route.scm.reused, true, 'completed-record reuse must report reused:true');
       const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
       const createCount = (invocations.match(/issue create/g) || []).length;
       assert.strictEqual(createCount, 1, `provider issue create must run exactly once across retries: ${invocations}`);
@@ -1207,5 +1211,226 @@ test('00172 CR-002: nominal gerund titles derive no criterion and never create',
     });
   } finally {
     cleanupWorkspace(ws);
+  }
+});
+
+// CR-003 (round 9): a separator-less clause-initial authoring directive must
+// not leak its verb into the criterion; interrogative clauses (inverted or
+// "?"-terminated) never become criteria.
+test('00172 CR-003 round9: separator-less directive strips the verb and questions publish no criterion', () => {
+  const noSep = sdwRouter.remoteIssueInputFromPrompt(
+    'create a spec for login that must lock accounts after 5 tries',
+    'Login lockout'
+  );
+  assert.deepStrictEqual(noSep.acceptanceCriteria, [
+    'The system shall ensure login that must lock accounts after 5 tries.'
+  ]);
+  assert.ok(
+    !/\b(?:create|author|draft|write|open|file|new)\s+(?:an?\s+)?(?:issue|spec|specification)\b/i.test(noSep.acceptanceCriteria.join(' ')),
+    'authoring verb must not leak into the criterion'
+  );
+
+  const questionOnly = sdwRouter.remoteIssueInputFromPrompt('create a spec for dark mode. Should it follow the OS theme?', 'Dark mode');
+  assert.deepStrictEqual(questionOnly.acceptanceCriteria, [], 'a question after a title-only directive derives no criterion');
+  const whQuestion = sdwRouter.remoteIssueInputFromPrompt('what issue does the spec have? create a spec for login', 'Login');
+  assert.deepStrictEqual(whQuestion.acceptanceCriteria, [], 'wh-inverted question derives no criterion');
+  const invertedNoMark = sdwRouter.remoteIssueInputFromPrompt(
+    'create a spec for login. The system must lock accounts. Should it follow the OS theme',
+    'Login'
+  );
+  assert.deepStrictEqual(invertedNoMark.acceptanceCriteria, ['The system shall lock accounts.'], 'inverted question dropped even without a question mark');
+
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, 'create a spec for login that must lock accounts after 5 tries');
+      assert.ok(isRemoteIssueRoute(route), `separator-less directive must route remotely: ${JSON.stringify(route)}`);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), 'separator-less directive reports the issue URL');
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || []).map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, ['The system shall ensure login that must lock accounts after 5 tries.']);
+      assert.ok(!/ensure create a spec/i.test(body), 'no ensure-form verb leak in the published body');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-004 (round 9): a bare lexicon gerund is a nominal title; derivation
+// requires a VP object after the gerund.
+test('00172 CR-004 round9: bare gerunds refuse closed, gerund-plus-object still derives', () => {
+  for (const gerund of ['testing', 'logging', 'caching', 'filtering', 'mapping', 'planning', 'scheduling', 'formatting']) {
+    const input = sdwRouter.remoteIssueInputFromPrompt(`create a spec for ${gerund}`, 'Gerund title');
+    assert.deepStrictEqual(input.acceptanceCriteria, [], `bare gerund "${gerund}" must derive no criterion`);
+    assert.deepStrictEqual(input.steps, [], `bare gerund "${gerund}" must derive no steps`);
+  }
+  const withObject = [
+    ['create a spec for logging login attempts', ['The system shall log login attempts.']],
+    ['create a spec for testing login flows', ['The system shall test login flows.']],
+    ['create a spec for caching API responses', ['The system shall cache API responses.']],
+    ['create a spec for filtering archived rows', ['The system shall filter archived rows.']]
+  ];
+  for (const [prompt, expected] of withObject) {
+    const input = sdwRouter.remoteIssueInputFromPrompt(prompt, 'Object title');
+    assert.deepStrictEqual(input.acceptanceCriteria, expected, `gerund-plus-object must derive: ${prompt}`);
+  }
+
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      for (const prompt of ['create a spec for testing', 'create a spec for filtering', 'create a spec for caching']) {
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(!isRemoteIssueRoute(route), `bare gerund must not create remotely: ${prompt}: ${JSON.stringify(route)}`);
+        assert.ok(!blob.includes(FAKE_ISSUE_URL), `bare gerund must not publish a URL: ${prompt}: ${blob}`);
+      }
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.doesNotMatch(invocations, /issue create/, `bare gerunds must make zero provider create calls: ${invocations}`);
+      assert.ok(!/\bThe system shall (?:test|filter|cache)\.$/m.test(invocations), 'no bare invented gerund criterion may leak');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-005 (round 9): bullet/numbering-prefixed authoring lines are
+// clause-initial for intent detection and route to the remote issue.
+test('00172 CR-005 round9: bullet-prefixed authoring prompts route to the remote issue, never local fallback', () => {
+  const ws = setupWorkspace({ active: true });
+  const shapes = [
+    '- create a spec for login\n- The system must lock accounts.',
+    '* create a spec for login\n- The system must lock accounts.',
+    '• create a spec for login\n- The system must lock accounts.',
+    '1. create a spec for login\n- The system must lock accounts.'
+  ];
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      for (const prompt of shapes) {
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(isRemoteIssueRoute(route), `bullet-prefixed authoring must route remotely: ${JSON.stringify(prompt)}: ${JSON.stringify(route)}`);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `bullet-prefixed authoring reports the issue URL: ${JSON.stringify(prompt)}`);
+        assert.ok(!/falling back to local/i.test(String(route.notice || '')), 'no local fallback may be claimed');
+      }
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.ok((invocations.match(/issue create/g) || []).length >= 1, 'provider issue create ran for bullet-prefixed prompts');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-006 (round 9): a multi-line prompt must reach `gh issue create --title`
+// as a single-line title with no newline.
+test('00172 CR-006 round9: multi-line prompt publishes a single-line remote title', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const prompt = 'create a spec for CSV export\n- The export must include a header row.';
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(isRemoteIssueRoute(route), `multi-line authoring must route remotely: ${JSON.stringify(route)}`);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), 'multi-line authoring reports the issue URL');
+      const invocations = fs.readFileSync(logPath, 'utf8');
+      const createLines = invocations.split('\n').filter(line => line.includes('issue create'));
+      assert.strictEqual(createLines.length, 1, `exactly one single-line create invocation: ${JSON.stringify(invocations)}`);
+      const titleMatch = createLines[0].match(/--title (.+?) --body-file/);
+      assert.ok(titleMatch, `create invocation carries a --title argument: ${createLines[0]}`);
+      assert.strictEqual(titleMatch[1], 'CSV export', 'title is the directive-stripped subject phrase only');
+      assert.ok(!/[\r\n]/.test(titleMatch[1]), 'captured title contains no newline');
+      assert.ok(!/header row/.test(titleMatch[1]), 'title must not swallow the requirement line');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-002 (round 10): a separator-less directive with a relative requirement
+// clause keeps the directive noun phrase as the subject instead of dropping it.
+test('00172 CR-002 round10: separator-less directive preserves the subject phrase for a relative requirement clause', () => {
+  const exact = sdwRouter.remoteIssueInputFromPrompt(
+    'create a login spec that must lock accounts',
+    'Login lockout'
+  );
+  assert.deepStrictEqual(exact.acceptanceCriteria, ['The login spec shall lock accounts.']);
+  const prior = sdwRouter.remoteIssueInputFromPrompt(
+    'create a spec for login that must lock accounts after 5 tries',
+    'Login lockout'
+  );
+  assert.deepStrictEqual(prior.acceptanceCriteria, [
+    'The system shall ensure login that must lock accounts after 5 tries.'
+  ], 'prior for-login relative shape stays unchanged');
+
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, 'create a login spec that must lock accounts');
+      assert.ok(isRemoteIssueRoute(route), `separator-less relative directive must route remotely: ${JSON.stringify(route)}`);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), 'separator-less relative directive reports the issue URL');
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || []).map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, ['The login spec shall lock accounts.']);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-003 (round 10): the published remote title strips leading separator
+// punctuation and never starts with a relative clause.
+test('00172 CR-003 round10: published title strips leading separators and relative clauses', () => {
+  const ws = setupWorkspace({ active: true });
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const cases = [
+        ['create a spec: the app should show a banner', 'App should show a banner'],
+        ['create a login spec that must lock accounts', 'Login spec']
+      ];
+      for (const [prompt, expectedTitle] of cases) {
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(isRemoteIssueRoute(route), `authoring prompt must route remotely: ${prompt}: ${JSON.stringify(route)}`);
+        assert.ok(blob.includes(FAKE_ISSUE_URL), `authoring prompt reports the issue URL: ${prompt}`);
+      }
+      const invocations = fs.readFileSync(logPath, 'utf8');
+      const createLines = invocations.split('\n').filter(line => line.includes('issue create'));
+      assert.strictEqual(createLines.length, cases.length, `one create per authoring prompt: ${JSON.stringify(invocations)}`);
+      const titles = createLines.map((line) => {
+        const titleMatch = line.match(/--title (.+?) --body-file/);
+        assert.ok(titleMatch, `create invocation carries a --title argument: ${line}`);
+        return titleMatch[1];
+      });
+      assert.deepStrictEqual(titles, cases.map(([, expected]) => expected));
+      for (const title of titles) {
+        assert.ok(!/^[\s:;\-"']/.test(title), `title has no leading separator: ${title}`);
+        assert.ok(!/^(?:that|which|who|whom|whose)\b/i.test(title), `title does not start with a relative clause: ${title}`);
+      }
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-004 (round 10): aux-led questions with noun-phrase subjects are questions
+// even without "?" and are dropped from criteria; declarative subject+aux shapes
+// stay unchanged.
+test('00172 CR-004 round10: aux-led noun-subject questions are dropped, declarative subject+aux stays', () => {
+  const cases = [
+    ['create a spec for CSV export\nCan users export a CSV without a header', []],
+    ['create a spec for CSV export\nDoes export include headers', []],
+    [
+      'create a spec for CSV export\n- The export must include headers.\n- Can users export a CSV without a header',
+      ['The export shall include headers.']
+    ],
+    [
+      'create a spec for CSV export\n- Users can export a CSV without a header.',
+      ['The system shall ensure users can export a CSV without a header.']
+    ]
+  ];
+  for (const [prompt, expected] of cases) {
+    const input = sdwRouter.remoteIssueInputFromPrompt(prompt, 'CSV export');
+    assert.deepStrictEqual(input.acceptanceCriteria, expected, `question handling for prompt: ${JSON.stringify(prompt)}`);
+    assert.ok(
+      !/\b(?:shall|ensure)\s+(?:can|could|will|would|should|do|does|is|are|may)\b/i.test(input.acceptanceCriteria.join(' ')),
+      `no ensure-prefixed or shall-prefixed question criterion may be published: ${JSON.stringify(input.acceptanceCriteria)}`
+    );
   }
 });

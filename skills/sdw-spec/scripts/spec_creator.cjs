@@ -147,7 +147,7 @@ function synthesizeCanonicalSpec(options) {
   const hasStructuredRemoteContent = options.remoteIssue === true
     || structuredRemoteKeys.some((k) => options[k] !== undefined);
   if (hasStructuredRemoteContent) {
-    const remoteTitle = String(title || 'SCM issue').trim() || 'SCM issue';
+    const remoteTitle = String(title || 'SCM issue').replace(/\s+/g, ' ').trim() || 'SCM issue';
     const remoteSlug = slug || slugify(remoteTitle);
     const remoteSource = remoteIssueSource(options);
     const allStructuredKeys = [...structuredRemoteKeys, 'description', 'acceptanceCriteria'];
@@ -876,13 +876,16 @@ function assertValidDualLayerIssueBody(body) {
 // URL reporting fails, a retry for the identical title+body must return the
 // recorded normalized item instead of creating a duplicate. Records are keyed
 // by provider + title + body (so one provider never reuses another provider's
-// item), carry createdAt, and expire after 30 days: an expired record is
-// ignored, a fresh create proceeds and overwrites it. A pending record is
-// written before the provider call so an unparsed create can be reconciled by
-// querying the provider by exact title instead of duplicating on retry.
-// Records live only under {stateDir}/scm-created (runtime state), never under
-// specsDir or the registry.
+// item) and carry createdAt. CR-002 (round 9): a COMPLETED record is reused
+// only briefly (24h) and reports created:false/reused:true, so a deliberate
+// re-request shortly afterwards is not reported as a new creation; after
+// expiry a fresh create proceeds and overwrites it. A PENDING record keeps
+// the 30-day reconcile retention: it is written before the provider call so
+// an unparsed create can be reconciled by a title-scoped all-states query
+// instead of duplicating on retry. Records live only under
+// {stateDir}/scm-created (runtime state), never under specsDir or the registry.
 const REMOTE_ISSUE_RECORD_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const REMOTE_ISSUE_COMPLETED_TTL_MS = 24 * 60 * 60 * 1000;
 
 function normalizeRemoteProviderLabel(value) {
   const raw = String(value || 'custom').trim().toLowerCase();
@@ -904,7 +907,8 @@ function readRecordedRemoteIssue(recordPath, providerLabel, title, body, now = D
     if (normalizeRemoteProviderLabel(record.provider) !== providerLabel) return null;
     const createdAt = Date.parse(record.createdAt || '');
     if (!Number.isFinite(createdAt)) return null;
-    if (now - createdAt > REMOTE_ISSUE_RECORD_TTL_MS) return null;
+    const ttlMs = record.status === 'pending' ? REMOTE_ISSUE_RECORD_TTL_MS : REMOTE_ISSUE_COMPLETED_TTL_MS;
+    if (now - createdAt > ttlMs) return null;
     return record;
   } catch (e) {
     return null;
@@ -946,40 +950,81 @@ function finalizeRecordedRemoteIssue(recordPath, baseRecord, providerLabel, titl
     id: String(item.id),
     url: item.url || '',
     state: item.state || '',
-    createdAt: (baseRecord && baseRecord.createdAt) || new Date().toISOString()
+    createdAt: new Date().toISOString()
   });
 }
 
+// CR-001 (round 9): a provider query counts as a complete title-scoped
+// all-states search only when the provider declares that capability
+// (supportsTitleScopedQuery) or is the GitHub provider, whose
+// queryWorkItems threads title+state into `gh issue list --search
+// 'in:title "<title>"' --state all`. A plain newest-100 listing that never
+// mentions the title can never prove absence: a closed or older created
+// item would be missed and a retry would duplicate it.
+function providerSupportsTitleScopedQuery(provider) {
+  if (!provider) return false;
+  if (provider.supportsTitleScopedQuery === true || provider.titleScopedQuery === true) return true;
+  if (typeof provider.supportsTitleScopedQuery === 'function') {
+    try { return provider.supportsTitleScopedQuery() === true; } catch (e) { return false; }
+  }
+  return Boolean(provider.constructor && provider.constructor.name === 'GitHubProvider');
+}
+
 // Reconcile a pending (or unparsed) create by querying the provider for the
-// exact title. `provenAbsent` is true only when the provider answers and the
-// result set contains no item with this title; query errors or ambiguity keep
-// the pending record so a retry never creates a duplicate.
+// exact title across ALL states. Adoption requires BOTH an exact title and an
+// exact body match: a title-only match with a different body is someone else's
+// item and must never be adopted or reported as ours. `provenAbsent` is true
+// only when a completed title-scoped all-states search returns zero
+// exact-title candidates (no title-only ambiguity); query errors, an unscoped
+// provider, or title-only candidates with other bodies keep the pending record
+// so a retry reports outcome unknown instead of creating a duplicate.
+// Among exact-title body matches, choose the newest item.
 async function recoverRemoteIssueByTitle(provider, title, body) {
   if (!provider || typeof provider.queryWorkItems !== 'function') {
     return { found: null, provenAbsent: false };
   }
   let items;
   try {
-    items = await provider.queryWorkItems({ title, body: String(body), limit: 100 });
+    items = await provider.queryWorkItems({
+      title,
+      body: String(body),
+      state: 'all',
+      search: `in:title "${title}"`,
+      titleScoped: true,
+      limit: 100
+    });
   } catch (err) {
     return { found: null, provenAbsent: false, error: err };
   }
   if (!Array.isArray(items)) return { found: null, provenAbsent: false };
   const titleMatches = items.filter((item) => item && String(item.title || '') === title);
-  if (titleMatches.length === 0) return { found: null, provenAbsent: true };
+  if (titleMatches.length === 0) {
+    return { found: null, provenAbsent: providerSupportsTitleScopedQuery(provider) };
+  }
   const matchesBody = (item) => {
     const candidate = item.description !== undefined ? item.description : item.body;
     if (typeof candidate !== 'string') return false;
     return candidate === String(body) || candidate.trim() === String(body || '').trim();
   };
+  const newestFirst = (a, b) => {
+    const timeOf = (item) => {
+      const parsed = Date.parse(item.createdAt || item.created_at || item.updatedAt || item.updated_at || '');
+      if (Number.isFinite(parsed)) return parsed;
+      const numericId = Number(item.id);
+      return Number.isFinite(numericId) ? numericId : 0;
+    };
+    return timeOf(b) - timeOf(a);
+  };
   const bodyMatches = titleMatches.filter(matchesBody);
-  const chosen = bodyMatches.length > 0 ? bodyMatches[0] : (titleMatches.length === 1 ? titleMatches[0] : null);
+  // Title-only candidates with another body neither prove absence nor belong
+  // to this request; keep the pending record (outcome unknown).
+  if (bodyMatches.length === 0) return { found: null, provenAbsent: false };
+  const chosen = bodyMatches.slice().sort(newestFirst)
+    .find((item) => item.id !== undefined && item.id !== null && String(item.id) !== '');
   if (!chosen) return { found: null, provenAbsent: false };
-  const id = chosen.id === undefined || chosen.id === null ? '' : String(chosen.id);
-  if (!id) return { found: null, provenAbsent: false };
   return {
     found: {
-      id,
+      id: String(chosen.id),
       title: chosen.title || title,
       url: chosen.url || '',
       state: chosen.state || ''
@@ -989,7 +1034,7 @@ async function recoverRemoteIssueByTitle(provider, title, body) {
 }
 
 async function createRemoteIssue(options = {}) {
-  const title = options.title || 'SCM issue';
+  const title = String(options.title || 'SCM issue').replace(/\s+/g, ' ').trim() || 'SCM issue';
   let body = (typeof options.body === 'string' && options.body.trim()) ? options.body : null;
   if (!body) {
     body = synthesizeCanonicalSpec({
@@ -1048,13 +1093,13 @@ async function createRemoteIssue(options = {}) {
   if (recorded) {
     const recordedItem = recordedItemFromRecord(recorded, title);
     if (recordedItem) {
-      return { ...recordedItem, body };
+      return { ...recordedItem, body, created: false, reused: true };
     }
     if (recorded.status === 'pending') {
       const recovery = await recoverRemoteIssueByTitle(provider, title, body);
       if (recovery.found) {
         finalizeRecordedRemoteIssue(recordPath, recorded, providerLabel, title, body, recovery.found);
-        return { ...recovery.found, body };
+        return { ...recovery.found, body, created: false, reused: true };
       }
       if (!recovery.provenAbsent) {
         throw new Error(`SCM issue creation outcome unknown: a pending create record exists for "${title}" and recovery could not prove the item is absent; retry reconciles by querying the provider before creating.`);
@@ -1086,6 +1131,7 @@ async function createRemoteIssue(options = {}) {
     throw err;
   }
   let normalized = null;
+  let recoveredExisting = false;
   if (created && created.id !== undefined && created.id !== null && created.id !== '') {
     normalized = {
       id: String(created.id),
@@ -1097,6 +1143,9 @@ async function createRemoteIssue(options = {}) {
     const recovery = await recoverRemoteIssueByTitle(provider, title, body);
     if (recovery.found) {
       normalized = recovery.found;
+      // Recovered by query: the item may pre-exist (for example a closed
+      // same-title issue), so never report it as freshly created.
+      recoveredExisting = true;
     } else {
       // Keep the pending record; retry queries before any further create.
       throw new Error(`SCM issue creation outcome unknown: provider returned no parseable item id or URL for "${title}"; a pending record is kept and retry reconciles by querying the provider before creating.`);
@@ -1104,7 +1153,7 @@ async function createRemoteIssue(options = {}) {
   }
   // Persist the finalized dedupe record before returning/reporting the item.
   finalizeRecordedRemoteIssue(recordPath, pendingRecord, providerLabel, title, body, normalized);
-  return { ...normalized, body };
+  return { ...normalized, body, created: !recoveredExisting, reused: recoveredExisting };
 }
 
 function stripLeadingFrontmatter(text) {

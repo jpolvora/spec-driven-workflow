@@ -681,7 +681,50 @@ function toEarsCriterion(text) {
 
 const AUTHORING_DIRECTIVE_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b.{0,80}?\b(?:spec|specification|issue)\b.*$/i;
 const AUTHORING_PREFIX_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b(?:\s+[^:;\n]{0,120}?\b(?:spec|specification|issue)\b[^:;\n]{0,120}?|\s*)\s*(?::|;|\s-\s)\s*/i;
+const AUTHORING_NOSEP_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b((?:\s+[A-Za-z0-9_-]+){0,4}?)\s*(spec|specification|issue)\b\s*(?:(?:for|to|titled|called|named)\s+)?(.+)$/i;
 const REQUIREMENT_CONTENT_RE = /\b(?:must|shall|should|needs?\s+to|has\s+to|have\s+to|required?\s+to|will)\b/i;
+
+// CR-005: bullet/numbering markers (-, *, +, bullet char, "1."/"1)") before
+// clause content are list syntax, not content; content after the marker is
+// clause-initial for authoring-intent detection.
+function stripLeadingListMarker(text) {
+  return String(text || '').trim()
+    .replace(/^(?:[-*+]\s+|•\s*|\d+[.)]\s+)/, '')
+    .trim();
+}
+
+// CR-003: interrogative inversion (aux/modal before the subject, or a
+// wh-word with a be/do auxiliary before its subject) is a question, never a
+// requirement clause, even without a trailing "?". Every clause ending in
+// "?" is a question and is dropped from criteria as well.
+const INTERROGATIVE_AUX_RE = /^(?:should|would|can|could|will|shall|must|may|might|do|does|did|is|are|was|were|has|have|had)$/i;
+const INTERROGATIVE_SUBJECT_START_RE = /^(?:it|this|that|they|he|she|we|you|there|the|a|an|these|those|my|our|your|its|their)$/i;
+const WH_INVERSION_AUX_RE = /^(?:do|does|did|is|are|was|were|should|would|can|could|will|shall)$/i;
+
+function isInterrogativeClause(text) {
+  const clause = String(text || '').trim();
+  if (!clause) return false;
+  if (/\?\s*$/.test(clause)) return true;
+  const tokens = clause.split(/\s+/).filter(Boolean).map(cleanClauseToken);
+  if (tokens.length < 2) return false;
+  // CR-004 (round 9): aux-led inversion is a question even when the subject
+  // is a noun phrase ("Can users export...", "Does export include..."), not
+  // only a pronoun/determiner start. Declarative subject+aux clauses have a
+  // non-aux first token and are unchanged.
+  if (INTERROGATIVE_AUX_RE.test(tokens[0])
+    && !/^to$/i.test(tokens[1])
+    && !AUX_WORD_RE.test(tokens[1])) {
+    return true;
+  }
+  if (/^(?:what|why|how|when|where|which|who|whom|whose)$/i.test(tokens[0])) {
+    for (let i = 1; i < Math.min(tokens.length - 1, 5); i += 1) {
+      if (WH_INVERSION_AUX_RE.test(tokens[i]) && INTERROGATIVE_SUBJECT_START_RE.test(tokens[i + 1])) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 // CR-004: an authoring directive that only names the request ("create an issue
 // for X") is not a requirement about the delivered behavior. Treating it as
@@ -697,7 +740,7 @@ function isAuthoringDirectiveOnly(text) {
 // content ("create an issue: the app should ...") must not leak the authoring
 // verb into the published criterion. Strip only the directive segment.
 function stripAuthoringDirective(text) {
-  let clause = String(text || '').trim();
+  let clause = stripLeadingListMarker(text);
   if (!clause) return '';
   let strippedDirective = false;
   let match;
@@ -715,6 +758,37 @@ function stripAuthoringDirective(text) {
       const rest = titleMatch[2].trim();
       if (!head || !rest || REQUIREMENT_CONTENT_RE.test(head)) break;
       clause = rest;
+    }
+  }
+  if (!strippedDirective) {
+    // CR-003: separator-less clause-initial directive ("create a spec for
+    // login that must lock accounts..."). Strip verb + spec/issue noun +
+    // optional for/to lead-in only when the remainder carries requirement
+    // content or a relative clause; a title-only remainder keeps the
+    // original clause so it stays directive-only (refused closed, or
+    // gerund-derived by deriveIntentActionPhrase).
+    const noSep = clause.match(AUTHORING_NOSEP_RE);
+    if (noSep) {
+      const modifiers = String(noSep[1] || '').trim();
+      const noun = String(noSep[2] || 'spec').toLowerCase();
+      const modifierWords = modifiers ? modifiers.split(/\s+/) : [];
+      const rest = String(noSep[3] || '').trim();
+      const badModifier = modifierWords.some((word) => (
+        AUTHORING_CLAUSE_STOPWORD_RE.test(word) || REQUIREMENT_CONTENT_RE.test(word)
+      ));
+      if (!badModifier && rest && (REQUIREMENT_CONTENT_RE.test(rest) || hasRelativeClauseToken(rest))) {
+        // CR-002 (round 9): a relative requirement clause after the directive
+        // ("create a login spec that must lock accounts") keeps the directive
+        // noun phrase as its subject ("The login spec shall lock accounts.").
+        const relativeMatch = rest.match(/^(?:that|which|who|whom|whose)\b\s+([\s\S]+)$/i);
+        if (relativeMatch) {
+          const subject = modifiers.replace(/^(?:a|an|the)\s+/i, '').trim();
+          const subjectPhrase = `${subject} ${noun}`.trim();
+          clause = `the ${subjectPhrase} ${relativeMatch[1].trim()}`.trim();
+        } else {
+          clause = rest.replace(/^(?:titled|called|named)\s+/i, '').trim() || rest;
+        }
+      }
     }
   }
   return clause;
@@ -863,7 +937,7 @@ const INTENT_TO_STOPWORD_RE = /^(?:the|a|an|this|that|these|those|my|our|your|it
 
 function deriveIntentActionPhrase(prompt) {
   for (const rawLine of String(prompt || '').split(/\r?\n/)) {
-    const line = rawLine.trim();
+    const line = stripLeadingListMarker(rawLine);
     if (!line) continue;
     const match = line.match(AUTHORING_INTENT_TAIL_RE);
     if (!match) continue;
@@ -876,7 +950,15 @@ function deriveIntentActionPhrase(prompt) {
       if (words.length === 0) continue;
       const base = gerundToBaseVerb(words[0]);
       if (!base) continue;
-      const rest = words.slice(1).join(' ');
+      const restWords = words.slice(1);
+      // CR-004: a bare lexicon gerund ("for testing", "for logging") is a
+      // nominal title, not an action. Derivation requires a VP object: at
+      // least one content token after the gerund.
+      const hasObject = restWords.some((word) => (
+        /[A-Za-z0-9]/.test(word) && !INTENT_TO_STOPWORD_RE.test(word.replace(/[^A-Za-z'-]/g, ''))
+      ));
+      if (!hasObject) continue;
+      const rest = restWords.join(' ');
       return rest ? `${base} ${rest}` : base;
     }
     const toMatch = tail.match(/^to\s+([\s\S]+)$/i);
@@ -905,7 +987,7 @@ function remoteIssueInputFromPrompt(prompt, title) {
   const criteriaClauses = explicitClauses.length > 0 ? explicitClauses : clauses;
   const substantiveClauses = criteriaClauses
     .map((clause) => ({ ...clause, text: stripAuthoringDirective(clause.text) }))
-    .filter((clause) => clause.text && !isAuthoringDirectiveOnly(clause.text));
+    .filter((clause) => clause.text && !isAuthoringDirectiveOnly(clause.text) && !isInterrogativeClause(clause.text));
   if (substantiveClauses.length === 0) {
     const derivedAction = deriveIntentActionPhrase(requestText);
     if (derivedAction) substantiveClauses.push({ text: derivedAction, explicit: false });
@@ -989,7 +1071,9 @@ function createScmIssueViaSpecCli(providerName, title, prompt, root) {
       id: String(created.id),
       title: created.title || title,
       url: created.url || '',
-      state: created.state || ''
+      state: created.state || '',
+      created: created.reused === true ? false : (created.created === undefined ? true : Boolean(created.created)),
+      reused: created.reused === true
     };
   } catch (err) {
     // A JSON error payload on stdout names the validation/provider failure.
@@ -1023,7 +1107,7 @@ function isSpecAuthoringPrompt(prompt) {
   if (!text) return false;
   const clauses = text.split(/\r?\n|[.!?]+(?=\s|$)|;|,|\s+(?:and|then)\s+/i);
   for (const raw of clauses) {
-    const clause = raw.trim().replace(/^[\s"'`]+/, '');
+    const clause = stripLeadingListMarker(raw).replace(/^[\s"'`]+/, '');
     if (!clause) continue;
     const match = clause.match(AUTHORING_CLAUSE_RE);
     if (!match) continue;
@@ -1033,11 +1117,36 @@ function isSpecAuthoringPrompt(prompt) {
   return false;
 }
 
+const TITLE_RELATIVE_CLAUSE_RE = /^(?:that|which|who|whom|whose|where|when|while)\s+(?:(?:must|shall|should|will|would|can|could|may|might|do|does|did|is|are|was|were|has|have|had|needs?\s+to|has\s+to|have\s+to)\b|[a-z][a-z0-9'-]*s\b)/i;
+
 function titleFromAuthoringPrompt(prompt) {
+  // CR-006: the remote issue title is single-line. Derive the subject from
+  // the first non-empty line (bullet/numbering markers stripped) instead of
+  // matching across newlines; newlines collapse to single spaces so a title
+  // never contains \n or \r when it reaches `gh issue create --title`.
+  // CR-003 (round 9): strip leading separator punctuation and never let a
+  // leading relative clause form the title; fall back to the directive noun
+  // phrase before the spec/issue noun.
   const text = String(prompt || '').trim().replace(/^["']|["']$/g, '');
-  const match = text.match(/\b(?:spec|specification|issue)\b\s*(?:for\s+|to\s+)?(.+)$/i);
-  let title = (match && match[1].trim()) ? match[1].trim().replace(/^["']|["']$/g, '') : text;
-  title = title.replace(/^(?:a|an|the)\s+/i, '').trim() || text;
+  const firstLine = text.split(/\r?\n/).map((line) => stripLeadingListMarker(line)).find((line) => line) || '';
+  const match = firstLine.match(/\b(?:spec|specification|issue)\b\s*(?:for\s+|to\s+)?(.+)$/i);
+  let candidate = match && match[1].trim()
+    ? match[1].trim().replace(/^[\s:;\-"']+/, '').replace(/^["']|["']$/g, '')
+    : '';
+  if (candidate && TITLE_RELATIVE_CLAUSE_RE.test(candidate)) candidate = '';
+  if (!candidate) {
+    const subjectMatch = firstLine.match(/\b(?:create|author|draft|write|open|file|new)\b((?:\s+[A-Za-z0-9_-]+){0,4}?)\s*(spec|specification|issue)\b/i);
+    if (subjectMatch) {
+      const modifiers = String(subjectMatch[1] || '').trim().replace(/^(?:a|an|the)\s+/i, '').trim();
+      candidate = `${modifiers} ${subjectMatch[2]}`.trim();
+    }
+  }
+  let title = candidate || firstLine;
+  title = title.replace(/\s+(?:that|which|who|whom|whose|where|when|while)\s+(?:(?:must|shall|should|will|would|can|could|may|might|do|does|did|is|are|was|were|has|have|had|needs?\s+to|has\s+to|have\s+to)\b|[a-z][a-z0-9'-]*s\b).*$/i, '');
+  title = title.replace(/\s+/g, ' ').replace(/^(?:a|an|the)\s+/i, '').trim();
+  if (!title) title = text.replace(/\s+/g, ' ').trim();
+  title = title.slice(0, 120).trim();
+  if (!title) return 'Spec';
   return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
@@ -1085,7 +1194,7 @@ function applyActiveScmAuthoringDefault(route, prompt, options, root) {
       issue: created,
       issueUrl: created.url,
       url: created.url,
-      scm: { provider, id: created.id, title: created.title, url: created.url, state: created.state, created: true }
+      scm: { provider, id: created.id, title: created.title, url: created.url, state: created.state, created: created.created !== false, reused: created.reused === true }
     };
   } catch (err) {
     const detail = String((err && err.message) || err || '');
