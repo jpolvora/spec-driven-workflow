@@ -8,8 +8,26 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { execSync } = require('child_process');
 
 const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+
+function writeGitRepoSpec(root, acCount) {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.writeFileSync(path.join(root, 'src', 'app.cjs'), '// baseline\n');
+  const acs = Array.from({ length: acCount }, (_, i) => `- AC${i + 1}: The system shall handle case ${i + 1} in \`src/app.cjs\`.`);
+  const spec = path.join(specsDir, '00001-snapshot.md');
+  fs.writeFileSync(spec, `---\nslug: 00001-snapshot\n---\n# 00001-snapshot\n\n## Description\n\nExercises snapshot guardrail enforcement.\n\n## Acceptance Criteria\n\n${acs.join('\n')}\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|----------------|-------------|---------------------|\n| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |\n`, 'utf8');
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+  execSync('git add .sdw src', { cwd: root, stdio: 'ignore' });
+  execSync('git commit -qm "baseline"', { cwd: root, stdio: 'ignore' });
+  return spec;
+}
 
 function writeSpec(root, name, slug, acCount, extraText = '') {
   const specsDir = path.join(root, '.sdw', 'specs');
@@ -717,6 +735,61 @@ test('00171 AC1/AC4: dry-run projects configured limits without writing a manife
       ? fs.readdirSync(stateDir).filter(name => name.startsWith('batch-') && name.endsWith('.json'))
       : [];
     assert.deepEqual(manifests, [], 'the dry-run policy is a projection only and writes no manifest');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 CR-001 end-to-end: an edited config mid-batch cannot break the delegated Step 3 verdict against the snapshot', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeGitRepoSpec(root, 16);
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const configBefore = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs: [spec], options: { noSync: true }, config: configBefore });
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const configAfter = queue.loadConfig(root);
+    const code = queue.executeQueue(manifest, configAfter, { root, noSync: true });
+    assert.equal(code, 4, 'the delegated auto item passes Step 3 on the 20/4 snapshot and pauses at dispatch');
+
+    const item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.modeDecision.mode, 'turbo');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 20, targetFileLimit: 4 });
+    const state = stateManager.loadRunState(root, item.runId);
+    assert.equal(state.mode, 'turbo');
+    assert.equal(state.steps[3].status, 'skipped');
+    assert.equal(state.steps[3].output.guardrail, 'pass');
+    assert.equal(state.steps[3].output.acCount, 16);
+    assert.equal(state.steps[3].output.acLimit, 20, 'the delegated run enforced the snapshot AC limit, not the live 5');
+    assert.equal(state.steps[3].output.targetFileLimit, 4, 'the delegated run enforced the snapshot target-file limit, not the live 1');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 CR-001 end-to-end: a legacy manifest without limit fields delegates the 15/6 defaults, not live edits', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeGitRepoSpec(root, 10);
+    writeConfig(root, { turboBatch: 'auto' });
+    const configBefore = queue.loadConfig(root);
+    const created = queue.createManifest({ specs: [spec], options: { noSync: true }, config: configBefore });
+    const legacy = stripPolicyLimits(created);
+    queue.saveManifest(configBefore, legacy);
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const configAfter = queue.loadConfig(root);
+    const code = queue.executeQueue(legacy, configAfter, { root, noSync: true });
+    assert.equal(code, 4, 'the 10-AC legacy item passes Step 3 on the 15/6 defaults and pauses at dispatch');
+
+    const item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.modeDecision.mode, 'turbo');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 15, targetFileLimit: 6 });
+    const state = stateManager.loadRunState(root, item.runId);
+    assert.equal(state.steps[3].output.guardrail, 'pass');
+    assert.equal(state.steps[3].output.acLimit, 15, 'the delegated run enforced the legacy 15 default, not the live 5');
+    assert.equal(state.steps[3].output.targetFileLimit, 6, 'the delegated run enforced the legacy 6 default, not the live 1');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

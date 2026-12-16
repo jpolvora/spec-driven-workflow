@@ -88,6 +88,14 @@ function getSdwConfigHelper(targetRoot, options = {}) {
   }
 }
 
+function parseTurboSnapshotLimit(value, flag) {
+  const text = value === undefined || value === null ? '' : String(value).trim();
+  if (!/^\d+$/.test(text)) {
+    throw new Error(`Invalid ${flag} value "${value === undefined ? '' : value}": expected a non-negative integer.`);
+  }
+  return Number(text);
+}
+
 function parseArgs(args) {
   const result = {
     subcommand: null,
@@ -104,6 +112,8 @@ function parseArgs(args) {
     turbo: false,
     turboForced: false,
     turboAuto: false,
+    turboAcLimit: undefined,
+    turboFileLimit: undefined,
     fullTests: false,
     pollPr: undefined,
     push: false,
@@ -163,6 +173,10 @@ function parseArgs(args) {
     else if (arg === '--turbo') result.turbo = true;
     else if (arg === '--turbo-forced') result.turboForced = true;
     else if (arg === '--turbo-auto') result.turboAuto = true;
+    else if (arg === '--turbo-ac-limit') result.turboAcLimit = parseTurboSnapshotLimit(args[++i], '--turbo-ac-limit');
+    else if (arg.startsWith('--turbo-ac-limit=')) result.turboAcLimit = parseTurboSnapshotLimit(arg.slice('--turbo-ac-limit='.length), '--turbo-ac-limit');
+    else if (arg === '--turbo-file-limit') result.turboFileLimit = parseTurboSnapshotLimit(args[++i], '--turbo-file-limit');
+    else if (arg.startsWith('--turbo-file-limit=')) result.turboFileLimit = parseTurboSnapshotLimit(arg.slice('--turbo-file-limit='.length), '--turbo-file-limit');
     else if (arg === '--full-tests') result.fullTests = true;
     else if (arg === '--poll-pr') result.pollPr = true;
     else if (arg === '--push') result.push = true;
@@ -723,6 +737,20 @@ function turboGuardrailLimitsOf(config, targetRoot, options) {
     return helper.resolveTurboGuardrailLimits(config || {});
   }
   throw new Error('sdw-config resolveTurboGuardrailLimits is unavailable; cannot resolve turbo guardrail limits');
+}
+
+// Spec 00171: a batch-delegated run carries the manifest's snapshotted limits
+// over the CLI; when present they outrank live config. A missing half falls
+// back to the shared resolver defaults, never to live config edits.
+function turboRunGuardrailLimitsOf(config, targetRoot, options) {
+  const acPresent = Boolean(options) && typeof options.turboAcLimit === 'number' && Number.isFinite(options.turboAcLimit);
+  const filePresent = Boolean(options) && typeof options.turboFileLimit === 'number' && Number.isFinite(options.turboFileLimit);
+  if (!acPresent && !filePresent) return turboGuardrailLimitsOf(config, targetRoot, options);
+  const defaults = turboGuardrailLimitsOf({}, targetRoot, options);
+  return {
+    acLimit: acPresent ? options.turboAcLimit : defaults.acLimit,
+    targetFileLimit: filePresent ? options.turboFileLimit : defaults.targetFileLimit
+  };
 }
 
 function turboGuardrailVerdict(acCount, targetFileCount, limits) {
@@ -1298,7 +1326,7 @@ function printRunDryRunPlan(context) {
       turboAcCount = null;
     }
   }
-  const turboLimits = turbo ? turboGuardrailLimitsOf(config, targetRoot, options) : null;
+  const turboLimits = turbo ? turboRunGuardrailLimitsOf(config, targetRoot, options) : null;
   const turboPlan = turbo ? {
     mode: 'turbo',
     acCount: turboAcCount,
@@ -2022,7 +2050,7 @@ function cmdRun(options) {
   if (turboMode && startStep <= 3 && state.steps[3].status !== 'completed' && state.steps[3].status !== 'skipped') {
     const turboAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
     const turboTargetFiles = dagPlanner.resolveDeclaredTargetFiles(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot });
-    const turboLimits = turboGuardrailLimitsOf(config, targetRoot, options);
+    const turboLimits = turboRunGuardrailLimitsOf(config, targetRoot, options);
     const verdict = turboGuardrailVerdict(turboAcs.length, turboTargetFiles.length, turboLimits);
     if (!verdict.pass && !turboForced && turboAuto) {
       state.mode = 'full';

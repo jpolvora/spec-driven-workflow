@@ -607,7 +607,7 @@ function orchestratorScript() {
   return path.resolve(__dirname, '..', '..', 'sdw-run', 'scripts', 'sdw_run.cjs');
 }
 
-function invokeOrchestrator({ config, runId, specPath, resume, harnessReload, turboDecision }) {
+function invokeOrchestrator({ config, runId, specPath, resume, harnessReload, turboDecision, turboLimits }) {
   const script = orchestratorScript();
   const args = resume
     ? [script, 'resume', '--run-id', runId, '--root', config.root]
@@ -616,6 +616,8 @@ function invokeOrchestrator({ config, runId, specPath, resume, harnessReload, tu
     args.push('--turbo');
     if (turboDecision.forced) args.push('--turbo-forced');
     else if (turboDecision.basis === 'config-auto') args.push('--turbo-auto');
+    const limits = guardrailLimitsFromPolicy(turboLimits || turboDecision);
+    args.push('--turbo-ac-limit', String(limits.acLimit), '--turbo-file-limit', String(limits.targetFileLimit));
   }
   if (harnessReload) args.push('--harness-reload', JSON.stringify(harnessReload));
   const result = spawnSync(process.execPath, args, { cwd: config.root, stdio: 'inherit' });
@@ -1376,10 +1378,11 @@ function executeQueue(manifest, config, options) {
       if (recordHarnessAtDelegation({ config, manifest, item, index: i, options }) || turboDecisionNew) {
         saveManifest(config, manifest);
       }
+      const turboLimits = guardrailLimitsFromPolicy(manifest.policy);
       try {
         exitCode = options._invoke
-          ? options._invoke({ config, runId, specPath: item.spec, resume: Boolean(resumable), runState: prior, harnessReload: item.harnessReload, turboDecision })
-          : invokeOrchestrator({ config, runId, specPath: item.spec, resume: Boolean(resumable), harnessReload: item.harnessReload, turboDecision });
+          ? options._invoke({ config, runId, specPath: item.spec, resume: Boolean(resumable), runState: prior, harnessReload: item.harnessReload, turboDecision, turboLimits })
+          : invokeOrchestrator({ config, runId, specPath: item.spec, resume: Boolean(resumable), harnessReload: item.harnessReload, turboDecision, turboLimits });
       } catch (err) {
         exitCode = 1;
         failureMessage = err.message;

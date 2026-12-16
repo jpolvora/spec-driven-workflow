@@ -738,3 +738,79 @@ test('00171 AC4: invalid configured limits fail closed in run consumption naming
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00171 CR-001: batch-delegated runs receive the manifest snapshot limits over
+// the CLI and apply them at Step 3 over live .sdw/config.json edits.
+// ---------------------------------------------------------------------------
+
+test('00171 CR-001: parseArgs records snapshot guardrail limit flags only when present', () => {
+  const withSnapshot = sdwRun.parseArgs(['run', 'spec.md', '--turbo', '--turbo-auto', '--turbo-ac-limit', '20', '--turbo-file-limit=4']);
+  assert.equal(withSnapshot.turboAcLimit, 20);
+  assert.equal(withSnapshot.turboFileLimit, 4);
+  const plain = sdwRun.parseArgs(['run', 'spec.md', '--turbo']);
+  assert.equal(plain.turboAcLimit, undefined);
+  assert.equal(plain.turboFileLimit, undefined);
+});
+
+test('00171 CR-001: a forwarded snapshot outranks a lowered live config at Step 3 while a plain single run still uses live config', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', acsOf(16)));
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const parsed = sdwRun.parseArgs(['run', '.sdw/specs/turbo-demo.md', '--turbo', '--turbo-ac-limit', '20', '--turbo-file-limit', '4']);
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      ...parsed,
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      segregateTests: false
+    }));
+    assert.equal(result, 4, '16 ACs are admitted by the forwarded 20/4 snapshot despite the live 5/1 config');
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.mode, 'turbo');
+    assert.equal(state.steps[3].status, 'skipped');
+    assert.equal(state.steps[3].output.guardrail, 'pass');
+    assert.equal(state.steps[3].output.acLimit, 20);
+    assert.equal(state.steps[3].output.targetFileLimit, 4);
+
+    const plainRoot = setupRepo(specWithAcs('turbo-demo', acsOf(16)));
+    try {
+      writeGuardrailConfig(plainRoot, { turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+      const plain = captureLogs(() => sdwRun.cmdRun({
+        root: plainRoot,
+        specPath: '.sdw/specs/turbo-demo.md',
+        turbo: true,
+        segregateTests: false
+      }));
+      assert.equal(plain.result, 1, 'a single interactive run with no snapshot still uses the live configured limits');
+      assert.match(plain.logs.join('\n'), /16 acceptance criteria \(limit 5\)/);
+      const plainState = stateManager.findLatestRunState(plainRoot);
+      assert.equal(plainState.steps[3].output.turboIneligible, true);
+      assert.equal(plainState.steps[3].output.acLimit, 5);
+    } finally {
+      fs.rmSync(plainRoot, { recursive: true, force: true });
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 CR-001: legacy fallback snapshot limits 15/6 outrank a lowered live config at Step 3', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', acsOf(10)));
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const parsed = sdwRun.parseArgs(['run', '.sdw/specs/turbo-demo.md', '--turbo', '--turbo-ac-limit', '15', '--turbo-file-limit', '6']);
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      ...parsed,
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      segregateTests: false
+    }));
+    assert.equal(result, 4, '10 ACs fit the 15/6 legacy fallback snapshot despite the live 5/1 config');
+    const output = stateManager.findLatestRunState(root).steps[3].output;
+    assert.equal(output.guardrail, 'pass');
+    assert.equal(output.acLimit, 15);
+    assert.equal(output.targetFileLimit, 6);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
