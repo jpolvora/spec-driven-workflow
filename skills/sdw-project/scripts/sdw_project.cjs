@@ -18,6 +18,10 @@ function normalizePath(p) {
   return String(p).replace(/\\/g, '/');
 }
 
+function loadSpecValidator() {
+  return require(path.resolve(__dirname, '..', '..', 'sdw-spec', 'scripts', 'validate_spec.cjs'));
+}
+
 function slugify(value) {
   const slug = String(value || '')
     .toLowerCase()
@@ -251,76 +255,6 @@ function parseFrontmatter(content) {
   return fields;
 }
 
-function extractSectionText(content, headingPrefix) {
-  const collected = [];
-  let active = false;
-  for (const line of content.split(/\r?\n/)) {
-    const heading = line.match(/^##\s+(.*)$/);
-    if (heading) {
-      active = heading[1].trim().toLowerCase().startsWith(headingPrefix);
-      continue;
-    }
-    if (active) collected.push(line);
-  }
-  while (collected.length && !collected[collected.length - 1].trim()) collected.pop();
-  while (collected.length && !collected[0].trim()) collected.shift();
-  return collected.join('\n').trim();
-}
-
-// --- Spec 00134 reconstructive detail extraction -------------------------
-// Only structured bullets under whitelisted headings are folded: Description
-// requirement bullets, Acceptance Criteria bullets (positive, invariant and
-// failure cases as written), Configuration / Interfaces / Target Files
-// bullets. Narrative sections (Motivation, Proposal, Problem, ...) and
-// Description paragraphs are never copied, which keeps the existing
-// Summary-lead-only fallback contract for Current state intact (00090 AC7)
-// while the folded detail lives in its own sections after Current state.
-// Bullets that reference an original specification file are dropped so the
-// descriptive content stands alone without the originals (AC3); history
-// surfaces (ledger / Delivered features) are excepted by existing design.
-
-function hasSpecReference(text) {
-  return /\[([^\]]*)\]\(([^)]*)\)/.test(text) && /\d{5}-[a-z0-9-]+\.md|specs\/|index\.specs\.md/i.test(text)
-    || /\b\d{5}-[a-z0-9][a-z0-9-]*\.md\b/i.test(text)
-    || /(?:^|[\s(])\.{0,2}\/?specs\/[^\s)]*\.md/i.test(text);
-}
-
-function sanitizeDetailText(text) {
-  let out = String(text || '')
-    .replace(/\[([^\]]*)\]\(([^)]*)\)/g, (match, label, href) => {
-      if (/\d{5}-[a-z0-9-]+\.md|specs\/|index\.specs\.md/i.test(`${label} ${href}`)) return '';
-      return label;
-    })
-    .replace(/\b\d{5}-[a-z0-9][a-z0-9-]*\.md\b/gi, '')
-    .replace(/(?:\.\.\/|\.\/)?specs\/[^\s)|\]]*/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  out = out.replace(/\s+([.,;:])/g, '$1').trim();
-  return out;
-}
-
-function classifyDetailHeading(heading) {
-  const h = String(heading || '').trim().toLowerCase();
-  if (h.includes('acceptance criteria')) return 'acceptance';
-  if (h.includes('target file')) return 'targets';
-  if (h.startsWith('configuration') || h === 'config' || h.includes('configuration surface')) return 'config';
-  if (h.includes('interface')) return 'interfaces';
-  if (h.includes('invariant') || h.includes('failure case') || h.includes('negative case') || h.includes('error case')) return 'acceptance';
-  if (h.includes('architecture') || h.includes('stack')) return 'architecture';
-  if (h.includes('business rule')) return 'businessRules';
-  if ((/^features?\b/.test(h) || /^behaviou?r\b/.test(h) || /^capabilit/.test(h)) && !/delivered\s+features/.test(h)) return 'features';
-  if (/data\s*(?:&|\/|and)?\s*state|data\s+model|\bdata\b/.test(h) || h.startsWith('state')) return 'dataState';
-  if (/constraints?/.test(h)) return 'constraints';
-  if (/vocabular|glossary|terminology/.test(h)) return 'vocabulary';
-  if (h.startsWith('description') || h.startsWith('requirement') || h.startsWith('purpose')) return 'requirements';
-  return null;
-}
-
-const STACK_TOKEN_RE = /node(?:\.js)?|javascript|commonjs|\.cjs/i;
-const CONTRACT_TOKEN_RE = /interface|cli|command|config|exit code|file format|schema|protocol/i;
-const BINDING_MARKER_RE = /\bbinding\b|\bobservable\s+contracts?\b/i;
-const REPLACEABLE_MARKER_RE = /\breplaceable\b|\bsubstitut(?:e|able|ed|ion)\b|\bcurrent\s+stack(?:\s+choice)?\b|\bcurrent\s+(?:implementation\s+)?choice\b|\bcurrent\s+implementation\b|\bmay\s+be\s+replaced\b|\bequivalent\s+(?:different\s+)?stack\b/i;
-
 function backtickedTokens(text) {
   return [...String(text || '').matchAll(/`([^`]+)`/g)].map((m) => m[1].trim()).filter(Boolean);
 }
@@ -397,264 +331,6 @@ function targetPathsOf(text) {
   return paths;
 }
 
-// Spec 00149 dual-layer format: pinned area headings, Area 1 (human prose)
-// above Area 2 (executor brief) in one file. Detection is by exact heading
-// lines only (same convention as validate_spec.cjs). Legacy single-layer
-// specs carry neither marker and keep the extraction below byte-for-byte.
-const DUAL_AREA1_HEADING = '## Part 1 — For humans';
-const DUAL_AREA2_HEADING = '## Part 2 — For the implementing agent';
-
-function dualLayerBounds(lines) {
-  const area1Index = lines.findIndex((line) => line.trim() === DUAL_AREA1_HEADING);
-  const area2Index = lines.findIndex((line) => line.trim() === DUAL_AREA2_HEADING);
-  if (area1Index < 0 || area2Index < 0 || area2Index < area1Index) return null;
-  return { area1Index, area2Index };
-}
-
-// Area 1 current-state prose for a dual-layer spec: the labelled Goal line
-// when present, otherwise the first Area 1 prose line. Kept in its own
-// parse field (never in `summary`) so the split-mode router area table,
-// which summarizes from `summary`, cannot fold the same marker a second
-// time; `summaryLead` is the single Current state emitter.
-function extractDualArea1CurrentState(content) {
-  const lines = String(content || '').split(/\r?\n/);
-  const bounds = dualLayerBounds(lines);
-  if (!bounds) return '';
-  const area1Lines = lines.slice(bounds.area1Index + 1, bounds.area2Index)
-    .map((line) => line.trim().replace(/^[-*+]\s+/, '').trim());
-  const goalLine = area1Lines.find((line) => /^goal\s*:/i.test(line));
-  if (goalLine) return goalLine;
-  return area1Lines.find((line) => line && !line.startsWith('#') && !line.startsWith('|')) || '';
-}
-
-function extractSpecDetail(content) {
-  const detail = {
-    requirements: [], acceptance: [], config: [], interfaces: [], targets: [],
-    architecture: [], businessRules: [], features: [], dataState: [], constraints: [], vocabulary: []
-  };
-  const lines = String(content || '').split(/\r?\n/);
-  const dual = dualLayerBounds(lines);
-  let area = 0;
-  let category = null;
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (dual && trimmed === DUAL_AREA1_HEADING) { area = 1; category = null; continue; }
-    if (dual && trimmed === DUAL_AREA2_HEADING) { area = 2; category = null; continue; }
-    // Dual-layer Area 2 carries its reconstructive subsections as ###
-    // headings (Target Files, Acceptance Criteria, Invariants & Edge
-    // Cases, Negative scenarios); classify them in Area 2 only so legacy
-    // subsection handling stays exactly as today.
-    const subheading = line.match(/^#{3,6}\s+(.*)$/);
-    if (subheading && dual && area === 2) {
-      category = /^negative\b/i.test(subheading[1].trim()) ? 'acceptance' : classifyDetailHeading(subheading[1]);
-      continue;
-    }
-    const heading = line.match(/^##\s+(.*)$/);
-    if (heading) {
-      category = classifyDetailHeading(heading[1]);
-      continue;
-    }
-    // Dual-layer Area 1 (00149 AC9): business-rule and feature detail is
-    // folded from Area 1 prose sentences carrying that wording, once, into
-    // its own reconstructive bucket. The `continue` keeps the same sentence
-    // from also folding as a bullet under an Area 1 heading.
-    if (dual && area === 1 && trimmed && !trimmed.startsWith('#') && !trimmed.startsWith('|')) {
-      const rawLine = trimmed.replace(/^[-*+]\s+/, '');
-      if (!hasSpecReference(rawLine)) {
-        const text = sanitizeDetailText(rawLine);
-        if (text && /business\s+rule/i.test(text)) {
-          if (!detail.businessRules.includes(text)) detail.businessRules.push(text);
-          continue;
-        }
-        if (text && /feature/i.test(text)) {
-          if (!detail.features.includes(text)) detail.features.push(text);
-          continue;
-        }
-      }
-    }
-    if (!category || /^#{3,}\s/.test(line)) continue;
-    const bullet = line.match(/^\s*-\s+(.*\S)\s*$/);
-    if (!bullet) continue;
-    const raw = bullet[1].trim();
-    if (hasSpecReference(raw)) continue;
-    const text = sanitizeDetailText(raw);
-    if (!text) continue;
-    if (category === 'requirements' && !detail.requirements.includes(text)) detail.requirements.push(text);
-    else if (category === 'acceptance' && !detail.acceptance.includes(text)) detail.acceptance.push(text);
-    else if (category === 'architecture' && !detail.architecture.includes(text)) detail.architecture.push(text);
-    else if (category === 'businessRules' && !detail.businessRules.includes(text)) detail.businessRules.push(text);
-    else if (category === 'features' && !detail.features.includes(text)) detail.features.push(text);
-    else if (category === 'dataState' && !detail.dataState.includes(text)) detail.dataState.push(text);
-    else if (category === 'constraints' && !detail.constraints.includes(text)) detail.constraints.push(text);
-    else if (category === 'vocabulary' && !detail.vocabulary.includes(text)) detail.vocabulary.push(text);
-    else if (category === 'config') {
-      const key = configKeyOf(text);
-      const item = { key: key || text, text, tokens: key ? [key] : [] };
-      if (!detail.config.some((existing) => existing.key === item.key && existing.text === item.text)) detail.config.push(item);
-    } else if (category === 'interfaces') {
-      const item = interfaceItemOf(text);
-      if (!detail.interfaces.some((existing) => existing.key === item.key && existing.text === item.text)) detail.interfaces.push(item);
-    } else if (category === 'targets') {
-      for (const target of targetPathsOf(text)) {
-        if (!detail.targets.includes(target)) detail.targets.push(target);
-      }
-    }
-  }
-  // Cue extraction (00134 review): specs routinely declare concrete surfaces
-  // inside Acceptance Criteria / requirement bullets (dotted config keys,
-  // CLI flags, exit codes) without dedicated Configuration/Interfaces
-  // headings. Derive those two buckets from such cues so the sections are
-  // emitted and the completeness gate can see them; prose concepts
-  // (rules/features/data/constraints/vocabulary) stay declaration-based.
-  for (const text of [...detail.requirements, ...detail.acceptance]) {
-    // Precise config cues only: a ticked dotted token that is not a filename,
-    // or a dotted key named after "config key" in prose. Bare dotted prose
-    // (index.specs.md, config.json) is filename noise, not a config key.
-    const tickedDotted = backtickedTokens(text).find((t) => /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/.test(t) && !isFileLikeToken(t));
-    const proseKey = (String(text).match(/config key\s+`?([A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+)`?\b/i) || [])[1];
-    const cueKey = tickedDotted || (proseKey && !isFileLikeToken(proseKey) ? proseKey : null);
-    if (cueKey) {
-      const item = { key: cueKey, text, cued: true };
-      if (!detail.config.some((existing) => existing.key === item.key && existing.text === item.text)) detail.config.push(item);
-    }
-    if (/exit code[^0-9`]*`?\s*\d+/i.test(text) || (/\bcli\b/i.test(text) && /--[a-z][a-z0-9-]*/i.test(text))) {
-      const item = { ...interfaceItemOf(text), cued: true };
-      if (!detail.interfaces.some((existing) => existing.key === item.key && existing.text === item.text)) detail.interfaces.push(item);
-    }
-  }
-  return detail;
-}
-
-const DETAIL_STOP_TOKENS = new Set([
-  'the', 'and', 'for', 'with', 'system', 'shall', 'will', 'must', 'requirement',
-  'acceptance', 'criteria', 'that', 'this', 'from', 'into', 'when', 'then', 'are', 'its'
-]);
-
-function significantTokens(text) {
-  const tokens = String(text || '').toLowerCase().match(/[a-z0-9]+/g) || [];
-  return new Set(tokens.filter((token) => token.length >= 3 && !DETAIL_STOP_TOKENS.has(token) && !/^ac\d+$/.test(token)));
-}
-
-function overlapRatio(a, b) {
-  if (!a.size || !b.size) return 0;
-  let hits = 0;
-  for (const token of a) if (b.has(token)) hits += 1;
-  return hits / Math.min(a.size, b.size);
-}
-
-function detailRequirementId(text) {
-  const match = String(text || '').match(/\b(REQ_[A-Z0-9_]+)\b/);
-  return match ? match[1] : null;
-}
-
-// Merges one specification's requirement/acceptance bullets into the
-// accumulated area list. A bullet from the incoming spec replaces an older
-// bullet only on a shared requirement id, an explicit supersedes/replaces
-// signal with topic overlap, or strong topic overlap; distinct bullets are
-// preserved. Matching is against the pre-spec snapshot so bullets from the
-// same spec never replace each other.
-function mergeTextDetail(accumulated, incoming) {
-  const merged = [...accumulated];
-  const snapshot = [...merged];
-  const used = new Set();
-  // Every index this batch writes (dup-replace, snapshot-replace, append):
-  // same-batch twins may sit in snapshot slots, not only past the snapshot,
-  // so the duplicate search must consult this set rather than positions.
-  const batchIndices = new Set();
-  for (const item of incoming) {
-    const id = detailRequirementId(item);
-    const tokens = significantTokens(item);
-    // Check same-batch / already-merged duplicates FIRST: a snapshot
-    // replacement must never shadow a restatement merged moments ago
-    // (Criterion n vs ACn of this spec), or both copies survive. Preference
-    // order matters: a twin already written by this batch (appended OR
-    // placed into a snapshot slot) wins first, then an exact stripped
-    // restatement of a pre-batch bullet, then any merged bullet — an exact
-    // pre-batch match must not shadow the same-spec twin, and first-match
-    // in merged order would let an older bullet shadow it too. The batch
-    // check uses isDup, which already includes exact equality.
-    const stripPrefix = (value) => String(value).replace(/^\s*(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '').toLowerCase();
-    const isDup = (existing) =>
-      overlapRatio(significantTokens(existing), tokens) >= 0.65
-      || stripPrefix(existing) === stripPrefix(item);
-    let dupIndex = merged.findIndex((existing, index) => batchIndices.has(index) && isDup(existing));
-    if (dupIndex < 0) dupIndex = merged.findIndex((existing) => stripPrefix(existing) === stripPrefix(item));
-    if (dupIndex < 0) dupIndex = merged.findIndex(isDup);
-    if (dupIndex >= 0) { merged[dupIndex] = item; batchIndices.add(dupIndex); if (dupIndex < snapshot.length) used.add(dupIndex); continue; }
-    const superseding = /\b(supersed\w*|replac\w*|renam\w*)\b/i.test(item);
-    let replaceIndex = -1;
-    for (let i = 0; i < snapshot.length; i++) {
-      if (used.has(i)) continue;
-      const old = snapshot[i];
-      if (id && detailRequirementId(old) === id) { replaceIndex = i; break; }
-      const ratio = overlapRatio(significantTokens(old), tokens);
-      if (superseding ? ratio >= 0.3 : ratio >= 0.65) { replaceIndex = i; break; }
-    }
-    if (replaceIndex >= 0) {
-      // snapshot and merged share initial indices; mark the slot consumed.
-      used.add(replaceIndex);
-      batchIndices.add(replaceIndex);
-      merged[replaceIndex] = item;
-    } else {
-      batchIndices.add(merged.length);
-      merged.push(item);
-    }
-  }
-  return merged;
-}
-
-function mergeKeyedDetail(accumulated, incoming) {
-  const merged = [...accumulated];
-  for (const item of incoming) {
-    // Newest wins by key across the whole merged list, including duplicates
-    // inside one incoming batch (searching only the pre-batch accumulated
-    // list would keep both copies of a repeated key).
-    if (item.key) {
-      const replaceIndex = merged.findIndex((existing) => existing.key === item.key);
-      if (replaceIndex >= 0) {
-        merged[replaceIndex] = item;
-        continue;
-      }
-    }
-    if (!merged.some((existing) => existing.key === item.key && existing.text === item.text)) {
-      merged.push(item);
-    }
-  }
-  return merged;
-}
-
-// Code evidence for one specification: the contents of its named target
-// files that exist inside the project root. Only named files are read, so
-// code-only behavior with no implemented specification can never originate
-// a feature (AC2); it can only confirm a surface the spec already declares.
-function specCodeEvidence(root, spec) {
-  if (!root || !spec) return null;
-  if (spec._codeEvidence) return spec._codeEvidence;
-  const targets = (spec.detail && spec.detail.targets) || [];
-  // No named targets is absent evidence, not contradicted evidence: step
-  // AC2 discrepancies and surface filtering only apply when the spec named
-  // files to search. A named-but-missing target keeps the empty-corpus
-  // path below and still reports.
-  if (targets.length === 0) return null;
-  const existing = new Set();
-  const chunks = [];
-  for (const target of targets) {
-    const absolute = path.resolve(root, target);
-    if (!isInsideRoot(root, absolute)) continue;
-    try {
-      if (fs.statSync(absolute).isFile()) {
-        existing.add(normalizePath(target));
-        chunks.push(fs.readFileSync(absolute, 'utf8'));
-      }
-    } catch {
-      // A missing target file is discrepancy evidence, handled by check.
-    }
-  }
-  const evidence = { existingTargets: existing, corpus: chunks.join('\n') };
-  spec._codeEvidence = evidence;
-  return evidence;
-}
-
 function tokenInCorpus(token, corpus) {
   if (!token || !corpus) return false;
   if (/^\d+$/.test(token)) {
@@ -665,153 +341,100 @@ function tokenInCorpus(token, corpus) {
 
 function surfaceConfirmed(item, evidence) {
   if (!evidence) return true;
-  // An explicitly tokenless item (prose interface bullet with no flag,
-  // backticked name, or exit code) declares no concrete surface for code
-  // evidence to contradict; it folds as declared prose.
   if (item && Array.isArray(item.tokens) && item.tokens.length === 0) return true;
   const tokens = item.tokens && item.tokens.length > 0 ? item.tokens : [item.key];
-  // Exit-code items are allTokens: every named code is a concrete surface
-  // AC2 cross-checks, so one present code must not confirm the whole bullet.
   if (item.allTokens) return tokens.every((token) => tokenInCorpus(token, evidence.corpus));
   return tokens.some((token) => tokenInCorpus(token, evidence.corpus));
 }
 
-function mergedAreaDetail(areaSpecs, root) {
-  let requirements = [];
-  let acceptance = [];
-  let config = [];
-  let interfaces = [];
-  let architecture = [];
-  let businessRules = [];
-  let features = [];
-  let dataState = [];
-  let constraints = [];
-  let vocabulary = [];
-  const targets = [];
-  for (const spec of areaSpecs) {
-    const detail = spec.detail || {
-      requirements: [], acceptance: [], config: [], interfaces: [], targets: [],
-      architecture: [], businessRules: [], features: [], dataState: [], constraints: [], vocabulary: []
-    };
-    requirements = mergeTextDetail(requirements, detail.requirements);
-    acceptance = mergeTextDetail(acceptance, detail.acceptance);
-    architecture = mergeTextDetail(architecture, detail.architecture || []);
-    businessRules = mergeTextDetail(businessRules, detail.businessRules || []);
-    features = mergeTextDetail(features, detail.features || []);
-    dataState = mergeTextDetail(dataState, detail.dataState || []);
-    constraints = mergeTextDetail(constraints, detail.constraints || []);
-    vocabulary = mergeTextDetail(vocabulary, detail.vocabulary || []);
-    const evidence = root ? specCodeEvidence(root, spec) : null;
-    const confirmedConfig = evidence
-      ? detail.config.filter((item) => surfaceConfirmed({ tokens: item.tokens || [item.key] }, evidence))
-      : detail.config;
-    config = mergeKeyedDetail(config, confirmedConfig);
-    const confirmedInterfaces = evidence
-      ? detail.interfaces.filter((item) => surfaceConfirmed(item, evidence))
-      : detail.interfaces;
-    interfaces = mergeKeyedDetail(interfaces, confirmedInterfaces);
-    for (const target of detail.targets) {
-      const normalized = normalizePath(target);
-      const exists = !evidence || evidence.existingTargets.has(normalized);
-      if (exists && !targets.includes(normalized)) targets.push(normalized);
-    }
+function sectionBulletLines(body) {
+  const bullets = [];
+  for (const line of String(body || '').split(/\r?\n/)) {
+    const match = line.match(/^\s*[-*+]\s+(.*\S)\s*$/);
+    if (match) bullets.push(match[1].trim());
   }
-  return { requirements, acceptance, config, interfaces, targets, architecture, businessRules, features, dataState, constraints, vocabulary };
+  return bullets;
 }
 
-// Current-stack descriptor from package.json plus named target extensions.
-// Used only to phrase the replaceable-stack line when folded architecture
-// bullets do not already carry that distinction (AC5); never invents a
-// runtime the delivered code does not evidence.
-function detectedStackDescriptor(root, specs) {
-  const parts = [];
-  const push = (part) => {
-    const cleaned = String(part || '').replace(/\s+/g, ' ').trim();
-    if (cleaned && !parts.some((existing) => existing.toLowerCase() === cleaned.toLowerCase())) parts.push(cleaned);
-  };
-  try {
-    const pkgPath = path.join(root, 'package.json');
-    if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-      if (isPlainObject(pkg)) {
-        const enginesNode = pkg.engines && typeof pkg.engines.node === 'string' ? pkg.engines.node.trim() : '';
-        if (enginesNode) push(`Node.js ${enginesNode}`);
-        const deps = [
-          ...(isPlainObject(pkg.dependencies) ? Object.keys(pkg.dependencies) : []),
-          ...(isPlainObject(pkg.devDependencies) ? Object.keys(pkg.devDependencies) : [])
-        ];
-        if (deps.length > 0) push(`package dependencies: ${deps.slice(0, 8).join(', ')}`);
-        if (pkg.type === 'module') push('JavaScript ES modules');
-        else if (pkg.type === 'commonjs') push('JavaScript CommonJS modules');
+// Reads only the constitution's own declared reconstructive sections. The
+// specification body is never parsed here.
+function areaDeclaredSurfaces(body) {
+  const surfaces = { targets: [], config: [], interfaces: [] };
+  for (const section of parseMarkdownSections(body)) {
+    const heading = String(section.heading || '').trim().toLowerCase();
+    const bullets = sectionBulletLines(section.body);
+    if (/target\s*files?/.test(heading)) {
+      for (const bullet of bullets) {
+        for (const target of targetPathsOf(bullet)) {
+          const normalized = normalizePath(target);
+          if (!surfaces.targets.includes(normalized)) surfaces.targets.push(normalized);
+        }
+      }
+    } else if (/^configuration\b|^config\b|configuration surface/.test(heading)) {
+      for (const bullet of bullets) {
+        const text = cleanReverseText(bullet);
+        const key = configKeyOf(text);
+        if (!key) continue;
+        const item = { key, text, tokens: [key] };
+        if (!surfaces.config.some((existing) => existing.key === item.key && existing.text === item.text)) {
+          surfaces.config.push(item);
+        }
+      }
+    } else if (/^interfaces?\b|interface/.test(heading)) {
+      for (const bullet of bullets) {
+        const text = cleanReverseText(bullet);
+        const item = interfaceItemOf(text);
+        if (!surfaces.interfaces.some((existing) => existing.key === item.key && existing.text === item.text)) {
+          surfaces.interfaces.push(item);
+        }
       }
     }
-  } catch {
-    // An unreadable manifest contributes no stack descriptor.
   }
-  const extensions = new Set();
-  for (const spec of specs || []) {
-    for (const target of (spec.detail && spec.detail.targets) || []) {
-      const match = String(target).match(/\.([A-Za-z0-9]+)$/);
-      if (match) extensions.add(match[1].toLowerCase());
+  return surfaces;
+}
+
+function areaCodeEvidence(root, targets) {
+  const existingTargets = new Set();
+  const chunks = [];
+  for (const target of targets) {
+    const absolute = path.resolve(root, target);
+    if (!isInsideRoot(root, absolute)) continue;
+    try {
+      if (fs.statSync(absolute).isFile()) {
+        existingTargets.add(normalizePath(target));
+        chunks.push(fs.readFileSync(absolute, 'utf8'));
+      }
+    } catch {
+      // A missing target file is discrepancy evidence.
     }
   }
-  if (extensions.has('cjs')) push('CommonJS .cjs modules');
-  else if (extensions.has('mjs')) push('JavaScript ES modules (.mjs)');
-  else if (extensions.has('js')) push('JavaScript modules');
-  else if (extensions.has('py')) push('Python modules');
-  return parts.length > 0 ? parts.join('; ') : null;
+  return { existingTargets, corpus: chunks.join('\n') };
 }
 
-// AC5: architecture/stack content distinguishes binding observable contracts
-// from the current replaceable stack choice. Folded bullets that already
-// carry both distinctions are emitted verbatim; only a missing distinction
-// is supplied, phrased from detected stack evidence when available.
-function architectureItemsWithDistinction(items, root, specs) {
-  const result = [...(items || [])];
-  const hasReplaceableStack = result.some((item) => REPLACEABLE_MARKER_RE.test(item) && STACK_TOKEN_RE.test(item));
-  if (!hasReplaceableStack) {
-    const descriptor = detectedStackDescriptor(root, specs);
-    result.push(descriptor
-      ? `Current stack choice: ${descriptor}; this current stack is replaceable by an equivalent stack.`
-      : 'Current stack choice: the current implementation stack is replaceable by an equivalent stack.');
-  }
-  const hasBindingContract = result.some((item) => BINDING_MARKER_RE.test(item) && CONTRACT_TOKEN_RE.test(item));
-  if (!hasBindingContract) {
-    result.push('Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.');
-  }
-  return result;
-}
-
-// Spec-vs-code discrepancies for one implemented specification (AC2). Only
-// surfaces the spec concretely declares are checked: config keys and
-// interface/exit-code tokens must appear in the named target files, and
-// named target files must exist. Undeclared code is never flagged.
-function specDiscrepancies(root, spec) {
-  if (!root || !spec || !spec.detail) return [];
-  const evidence = specCodeEvidence(root, spec);
-  // No named targets: absent evidence, not contradicted evidence. Declared
-  // and cued surfaces fold as written and raise no discrepancy.
-  if (!evidence) return [];
+// Spec-vs-code discrepancies scoped to the constitution's own declared
+// surfaces: declared target files must exist in delivered code, and declared
+// config keys and interfaces must be confirmed by those target files. No
+// specification body participates in this check.
+function specDiscrepancies(root, area, areaBody) {
+  if (!root || !area) return [];
+  const surfaces = areaDeclaredSurfaces(areaBody || '');
   const lines = [];
-  for (const target of spec.detail.targets) {
+  const evidence = areaCodeEvidence(root, surfaces.targets);
+  for (const target of surfaces.targets) {
     if (!evidence.existingTargets.has(normalizePath(target))) {
-      lines.push(`spec-vs-code discrepancy: target file ${target} declared by ${spec.slug} does not exist in delivered code`);
+      lines.push(`spec-vs-code discrepancy: target file ${target} declared by constitution area ${area} does not exist in delivered code`);
     }
   }
-  for (const item of spec.detail.config) {
-    // Cue-derived surfaces raise drift only when named targets were
-    // actually examined (mergedAreaDetail filters unconfirmed ones out of
-    // the fold either way); with no existing target read there is no
-    // corpus to contradict them. The no-targets case returned above.
-    if (item.cued && evidence.existingTargets.size === 0) continue;
-    if (!surfaceConfirmed({ tokens: item.tokens || [item.key] }, evidence)) {
-      lines.push(`spec-vs-code discrepancy: config key ${item.key} declared by ${spec.slug} is not read in its named delivered code files`);
+  if (surfaces.targets.length > 0) {
+    for (const item of surfaces.config) {
+      if (!surfaceConfirmed({ tokens: item.tokens || [item.key] }, evidence)) {
+        lines.push(`spec-vs-code discrepancy: config key ${item.key} declared by constitution area ${area} is not read in its declared target files`);
+      }
     }
-  }
-  for (const item of spec.detail.interfaces) {
-    if (item.cued && evidence.existingTargets.size === 0) continue;
-    if (!surfaceConfirmed(item, evidence)) {
-      lines.push(`spec-vs-code discrepancy: interface ${item.display || item.key} declared by ${spec.slug} is not exposed in its named delivered code files (${item.text})`);
+    for (const item of surfaces.interfaces) {
+      if (!surfaceConfirmed(item, evidence)) {
+        lines.push(`spec-vs-code discrepancy: interface ${item.display || item.key} declared by constitution area ${area} is not exposed in its declared target files (${item.text})`);
+      }
     }
   }
   return lines;
@@ -903,8 +526,7 @@ function parseSpecFile(filePath) {
   const frontmatter = parseFrontmatter(content);
   const prefixMatch = slug.match(/^(\d{5})-/);
   const prefix = /^\d{5}$/.test(frontmatter.id || '') ? frontmatter.id : (prefixMatch ? prefixMatch[1] : '');
-  const headingMatch = content.match(/^#\s+Specification\s+—\s+(.*)$/m) || content.match(/^#\s+(.*)$/m);
-  const title = frontmatter.title || (headingMatch ? headingMatch[1].trim() : slug);
+  const title = frontmatter.title || slug;
   // Spec 00166 AC16: specification reads are restricted to frontmatter
   // metadata, slug, title, and area hints. Body prose is agent-authored
   // constitution content, never machine-extracted from a specification.
@@ -1045,6 +667,40 @@ function readAgentBlocks(paths) {
   return blocks;
 }
 
+function agentBlockInner(block) {
+  if (!block) return '';
+  return String(block)
+    .replace(/^\s*<!--\s*sdw-constitution:agent-state\b[^>]*-->/, '')
+    .replace(/<!--\s*\/sdw-constitution:agent-state\s*-->\s*$/, '')
+    .replace(/^\s*<!--\s*synthesized-through:[^>]*-->\s*/m, '')
+    .trim();
+}
+
+function hasSubstantiveAgentProse(block) {
+  const inner = agentBlockInner(block);
+  if (!inner) return false;
+  for (const line of inner.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('<!--')) continue;
+    if (PLACEHOLDER_ONLY_RE.test(trimmed.replace(/^[-*+]\s+/, '').trim())) continue;
+    return true;
+  }
+  return false;
+}
+
+function emptyAgentStateBlock(area) {
+  return `<!-- sdw-constitution:agent-state area:${area} -->\n<!-- /sdw-constitution:agent-state -->`;
+}
+
+function agentBlockFor(area, agentBlocks) {
+  if (agentBlocks && agentBlocks.has(area)) return agentBlocks.get(area);
+  return emptyAgentStateBlock(area);
+}
+
+function wrapLegacyAgentBlock(area, body) {
+  return `<!-- sdw-constitution:agent-state area:${area} -->\n${body}\n<!-- /sdw-constitution:agent-state -->`;
+}
+
 function synthesizedThrough(block) {
   const match = String(block || '').match(/synthesized-through:\s*(\d+)/);
   return match ? Number(match[1]) : null;
@@ -1069,82 +725,32 @@ function firstTextLine(text) {
   return '';
 }
 
-function areaSummary(area, areaSpecs, agentBlocks) {
-  // The router summary states how the area works today: preserved agent
-  // prose first, otherwise the newest specification's Summary lead.
-  let text = '';
-  if (agentBlocks && agentBlocks.has(area)) text = firstTextLine(agentBlocks.get(area));
-  for (let i = areaSpecs.length - 1; i >= 0 && !text; i--) {
-    text = firstTextLine(areaSpecs[i].summary || areaSpecs[i].currentState || '');
-  }
-  if (!text) {
-    const latest = areaSpecs[areaSpecs.length - 1];
-    text = latest ? String(latest.title || latest.slug) : '';
-  }
+function areaSummary(area, agentBlocks) {
+  // The router summary states only agent-authored prose from the area's
+  // agent-state block; no specification body can supply it.
+  const block = agentBlocks && agentBlocks.get(area);
+  const text = block ? firstTextLine(agentBlockInner(block)) : '';
   const flat = escapeCell(text);
   return flat.length > 160 ? `${flat.slice(0, 157)}...` : flat;
 }
 
-// Fallback current-state prose (no agent block): the newest specification's
-// Summary lead paragraph only, never its full Description (spec 00090 AC7).
-// Behavior superseded by later specifications is rewritten out, never
-// appended as history (see references/constitution_format.md).
-function summaryLead(areaSpecs) {
-  const latest = areaSpecs[areaSpecs.length - 1];
-  if (!latest) return '';
-  // Dual-layer (00149 AC9/AC10): the newest implemented specification wins
-  // Current state across formats, so a dual-layer latest spec leads with
-  // its Area 1 goal prose and a superseded legacy Summary lead is rewritten
-  // out; a legacy latest spec keeps the Summary-lead contract below.
-  if (latest.area1CurrentState) {
-    const dualLead = sanitizeDetailText(String(latest.area1CurrentState).trim().split(/\n\s*\n/)[0].trim());
-    if (dualLead) return dualLead;
-  }
-  const lead = String(latest.summary || latest.currentState || '').trim().split(/\n\s*\n/)[0].trim();
-  const cleaned = sanitizeDetailText(lead);
-  return cleaned || escapeCell(latest.title || latest.slug);
+// Preserved agent prose is emitted verbatim, markers included. An area with
+// no agent block gets an empty block; the script invents no prose.
+function areaProse(area, agentBlocks) {
+  return agentBlockFor(area, agentBlocks);
 }
 
-function areaDetailLines(areaSpecs, root, headingPrefix) {
-  const detail = mergedAreaDetail(areaSpecs, root);
-  const lines = [];
-  const section = (heading, items) => {
-    if (items.length === 0) return;
-    lines.push(`${headingPrefix} ${heading}`, '');
-    for (const item of items) lines.push(`- ${item}`);
-    lines.push('');
-  };
-  section('Requirements', detail.requirements);
-  section('Acceptance criteria', detail.acceptance);
-  section('Architecture & stack', architectureItemsWithDistinction(detail.architecture || [], root, areaSpecs));
-  section('Business rules', detail.businessRules || []);
-  section('Features / behavior', detail.features || []);
-  section('Data & state', detail.dataState || []);
-  section('Configuration', detail.config.map((item) => item.text));
-  section('Interfaces', detail.interfaces.map((item) => item.text));
-  section('Constraints', detail.constraints || []);
-  section('Vocabulary', detail.vocabulary || []);
-  section('Target files', detail.targets.map((target) => `\`${target}\``));
-  return lines;
-}
-
-// Preserved agent prose is emitted verbatim, markers included, so the
-// script never resurrects superseded wording from earlier spec summaries.
-function areaProse(area, areaSpecs, agentBlocks) {
-  if (agentBlocks && agentBlocks.has(area)) return agentBlocks.get(area);
-  return summaryLead(areaSpecs);
-}
-
-function areaContent(area, areaSpecs, agentBlocks, root) {
+function areaContent(area, areaSpecs, agentBlocks) {
   const lines = [
     `# Area — ${area}`,
     `<!-- sdw-constitution:managed area:${area} -->`,
-    '## Current state',
-    ''
+    agentBlockFor(area, agentBlocks),
+    '',
+    '## Delivered features',
+    '',
+    '| Prefix | Feature |',
+    '|---|---|'
   ];
-  lines.push(areaProse(area, areaSpecs, agentBlocks), '');
-  lines.push(...areaDetailLines(areaSpecs, root, '##'));
-  lines.push('## Delivered features', '', '| Prefix | Feature |', '|---|---|');
   for (const spec of areaSpecs) {
     lines.push(`| ${escapeCell(spec.prefix)} | ${escapeCell(spec.title)} |`);
   }
@@ -1152,16 +758,34 @@ function areaContent(area, areaSpecs, agentBlocks, root) {
   return lines.join('\n');
 }
 
-// Project-level architecture content (AC4/AC5): folded architecture bullets
-// merged across every area in registry order, with the binding-vs-replaceable
-// distinction supplied only when the folded bullets do not carry it.
-function projectArchitectureLines(root, orderedSpecs) {
-  let architecture = [];
-  for (const spec of orderedSpecs || []) {
-    architecture = mergeTextDetail(architecture, (spec.detail && spec.detail.architecture) || []);
+// Project-level architecture projected from the agent-authored area blocks
+// only; it never reads specification body content.
+function projectArchitectureLines(orderedSpecs, agentBlocks) {
+  const lines = [];
+  for (const area of groupAreas(orderedSpecs || []).keys()) {
+    const block = agentBlocks && agentBlocks.get(area);
+    if (!block) continue;
+    const sections = parseMarkdownSections(agentBlockInner(block))
+      .filter((section) => /architecture/i.test(section.heading) && !/area\s*—/i.test(section.heading));
+    if (sections.length === 0) continue;
+    const bullets = reverseBullets(sections[0].body);
+    if (bullets.length > 0) {
+      for (const bullet of bullets) {
+        const line = `- ${bullet}`;
+        if (!lines.includes(line)) lines.push(line);
+      }
+    } else {
+      const prose = reverseProse(sections[0].body, false);
+      for (const line of prose.split(/\n+/)) {
+        const cleaned = line.trim();
+        if (cleaned) {
+          const bulletLine = `- ${cleaned}`;
+          if (!lines.includes(bulletLine)) lines.push(bulletLine);
+        }
+      }
+    }
   }
-  return architectureItemsWithDistinction(architecture, root, orderedSpecs || [])
-    .map((item) => `- ${item}`);
+  return lines;
 }
 
 function buildRouter({ root, orderedSpecs, areas, file, areasDir, split, agentBlocks }) {
@@ -1181,7 +805,7 @@ function buildRouter({ root, orderedSpecs, areas, file, areasDir, split, agentBl
     const areaNames = [...areas.keys()].join(', ');
     lines.push(`The product is currently delivered by ${orderedSpecs.length} implemented specification(s) across ${areas.size} area(s): ${areaNames}.`, '');
   }
-  lines.push('## Project architecture', '', ...projectArchitectureLines(root, orderedSpecs), '');
+  lines.push('## Project architecture', '', ...projectArchitectureLines(orderedSpecs, agentBlocks), '');
   lines.push('## Areas');
   if (split) {
     lines.push('', '| Area | Summary | Specs | Details |', '|---|---|---|---|');
@@ -1189,30 +813,21 @@ function buildRouter({ root, orderedSpecs, areas, file, areasDir, split, agentBl
     for (const [area, areaSpecs] of areas) {
       const areaFile = path.join(areasDir, `area-${area}.md`);
       const href = normalizePath(path.relative(routerDir, areaFile));
-      lines.push(`| ${escapeCell(area)} | ${areaSummary(area, areaSpecs, agentBlocks)} | ${areaSpecs.length} | [area-${area}.md](${href}) |`);
+      lines.push(`| ${escapeCell(area)} | ${areaSummary(area, agentBlocks)} | ${areaSpecs.length} | [area-${area}.md](${href}) |`);
     }
   } else {
-    for (const [area, areaSpecs] of areas) {
+    for (const area of areas.keys()) {
       lines.push('', `### ${area}`, '');
-      lines.push(areaProse(area, areaSpecs, agentBlocks), '');
-      lines.push(...areaDetailLines(areaSpecs, root, '####'));
+      lines.push(agentBlockFor(area, agentBlocks), '');
     }
   }
   lines.push('', '## Implemented specs', '', '| Order | Prefix | Slug | Title | Area |', '|---|---|---|---|---|');
   orderedSpecs.forEach((spec, index) => {
     lines.push(`| ${index + 1} | ${escapeCell(spec.prefix)} | ${escapeCell(spec.slug)} | ${escapeCell(spec.title)} | ${escapeCell(slugify(spec.area))} |`);
   });
-  // Split mode (00149 AC10): the router is the index/ledger surface, where
-  // specification slugs already live in the ledger above, so it also carries
-  // the project-wide Delivered features index with exactly one row per
-  // implemented specification across formats. Area subfiles keep their
-  // slug-free prefix/title Delivered features tables (spec 00090 AC6): the
-  // descriptive surfaces never dump slugs, history rows do. Rows are
-  // slug-first, never digit-order-first, so no ledger parser (which keys on
-  // `| <order> | <prefix> | <slug> |` rows) can mistake this history index
-  // for ledger rows. Gated on `split` so the unsplit probe in
-  // buildConstitution (which decides the split threshold) and every
-  // inline-mode bundle stay byte-identical.
+  // Split mode: the router also carries the project-wide Delivered features
+  // index with exactly one row per implemented specification. Area subfiles
+  // keep their slug-free prefix/title Delivered features tables.
   if (split) {
     lines.push('', '## Delivered features', '', '| Slug | Prefix | Feature |', '|---|---|---|');
     for (const spec of orderedSpecs) {
@@ -1226,15 +841,16 @@ function buildRouter({ root, orderedSpecs, areas, file, areasDir, split, agentBl
 // Builds the router plus (only when the unsplit router exceeds splitLines)
 // the area subfiles, as a Map of absolute path to content.
 function buildConstitution({ root, paths, orderedSpecs, agentBlocks }) {
+  const blocks = agentBlocks || new Map();
   const areas = groupAreas(orderedSpecs);
-  const unsplit = buildRouter({ root, orderedSpecs, areas, file: paths.file, areasDir: paths.areasDir, split: false, agentBlocks });
+  const unsplit = buildRouter({ root, orderedSpecs, areas, file: paths.file, areasDir: paths.areasDir, split: false, agentBlocks: blocks });
   const split = unsplit.split('\n').length > paths.splitLines;
   const files = new Map();
   if (split) {
     for (const [area, areaSpecs] of areas) {
-      files.set(path.join(paths.areasDir, `area-${area}.md`), areaContent(area, areaSpecs, agentBlocks, root));
+      files.set(path.join(paths.areasDir, `area-${area}.md`), areaContent(area, areaSpecs, blocks));
     }
-    files.set(paths.file, buildRouter({ root, orderedSpecs, areas, file: paths.file, areasDir: paths.areasDir, split: true, agentBlocks }));
+    files.set(paths.file, buildRouter({ root, orderedSpecs, areas, file: paths.file, areasDir: paths.areasDir, split: true, agentBlocks: blocks }));
   } else {
     files.set(paths.file, unsplit);
   }
@@ -1270,6 +886,68 @@ function pruneStaleAreas(root, areasDir, generatedPaths) {
   return removed;
 }
 
+function extractManagedInner(content) {
+  const raw = String(content || '');
+  const lines = raw.split(/\r?\n/);
+  let start = -1;
+  let end = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (start < 0 && /<!--\s*sdw-constitution:managed\b/.test(lines[i])) { start = i; continue; }
+    if (start >= 0 && /<!--\s*\/sdw-constitution:managed\s*-->/.test(lines[i])) { end = i; break; }
+  }
+  if (start < 0) return raw;
+  return lines.slice(start + 1, end < 0 ? lines.length : end).join('\n');
+}
+
+function stripDeliveredFeatures(body) {
+  const text = String(body || '');
+  const match = text.match(/^##\s+Delivered features\s*$/m);
+  if (!match || match.index === undefined) return text;
+  return text.slice(0, match.index);
+}
+
+function trimBlankLines(text) {
+  return String(text || '').replace(/^(?:[ \t]*\r?\n)+/, '').replace(/(?:\r?\n[ \t]*)+$/, '');
+}
+
+function extractInlineAreaBody(routerContent, area) {
+  const lines = String(routerContent || '').split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim() === `### ${area}`);
+  if (start < 0) return null;
+  let end = lines.length;
+  let inAgentBlock = false;
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (/<!--\s*sdw-constitution:agent-state\b/.test(line)) inAgentBlock = true;
+    if (/<!--\s*\/sdw-constitution:agent-state\s*-->/.test(line)) { inAgentBlock = false; continue; }
+    if (!inAgentBlock && /^#{1,3}\s+/.test(line)) { end = i; break; }
+  }
+  return lines.slice(start + 1, end).join('\n');
+}
+
+function areaBodyOnDisk(paths, area) {
+  if (fs.existsSync(paths.file)) {
+    const inline = extractInlineAreaBody(fs.readFileSync(paths.file, 'utf8'), area);
+    if (inline !== null) return inline;
+  }
+  const areaFile = path.join(paths.areasDir, `area-${area}.md`);
+  if (fs.existsSync(areaFile)) return extractManagedInner(fs.readFileSync(areaFile, 'utf8'));
+  return null;
+}
+
+function legacyAreaBody(paths, area) {
+  if (fs.existsSync(paths.file)) {
+    const inline = extractInlineAreaBody(fs.readFileSync(paths.file, 'utf8'), area);
+    if (inline !== null) return trimBlankLines(stripDeliveredFeatures(inline));
+  }
+  const areaFile = path.join(paths.areasDir, `area-${area}.md`);
+  if (!fs.existsSync(areaFile)) return '';
+  const raw = fs.readFileSync(areaFile, 'utf8');
+  let body = extractManagedInner(raw);
+  if (body === raw) body = raw.replace(/^#\s+Area\s+—.*(?:\r?\n)+/, '');
+  return trimBlankLines(stripDeliveredFeatures(body));
+}
+
 function generate(root, paths, orderedSpecs, force = false, agentBlocks = null) {
   const blocks = agentBlocks || (force ? new Map() : readAgentBlocks(paths));
   const { files } = buildConstitution({ root, paths, orderedSpecs, agentBlocks: blocks });
@@ -1301,10 +979,9 @@ function cmdUpdate(root, paths, options) {
   // implemented) is drift evidence `check` reports until the file is
   // restored. Refusing the rewrite preserves that row (and every area)
   // byte-for-byte; folding it back as a placeholder would re-enter
-  // generate()/groupAreas() and resurrect its title as Current state
-  // (the summaryLead fallback) for an area no implemented spec
-  // delivers, violating AC8. `bootstrap` is the full-rebuild path that
-  // drops such rows.
+  // generate()/groupAreas() and resurrect its title as Current state for an
+  // area no implemented spec delivers, violating AC8. `bootstrap` is the
+  // full-rebuild path that drops such rows.
   const ghosts = [];
   const ghostSeen = new Set();
   for (const row of existing) {
@@ -1340,26 +1017,59 @@ function cmdUpdate(root, paths, options) {
     for (const spec of implemented) push(spec);
   }
   applyLedgerAreas(ordered, existing);
-  const result = generate(root, paths, ordered, false, readAgentBlocks(paths));
+  const blocks = readAgentBlocks(paths);
+  const missingAreas = [];
+  if (options.spec) {
+    const targetSpec = ordered.find((spec) => spec.slug === options.spec);
+    const targetArea = slugify(targetSpec.area);
+    if (!hasSubstantiveAgentProse(blocks.get(targetArea))) missingAreas.push(targetArea);
+  } else {
+    for (const area of groupAreas(ordered).keys()) {
+      if (!hasSubstantiveAgentProse(blocks.get(area))) missingAreas.push(area);
+    }
+  }
+  const result = generate(root, paths, ordered, false, blocks);
   // Update never renames or deletes an area (spec 00089 area model), so it
   // never prunes stale subfiles; that cleanup belongs to bootstrap only.
-  return { code: 0, written: result.written, unchanged: result.unchanged, removed: [] };
+  return {
+    code: 0,
+    written: result.written,
+    unchanged: result.unchanged,
+    removed: [],
+    warnings: missingAreas.map((area) => `current-state-missing: ${area}`)
+  };
 }
 
 function cmdBootstrap(root, paths, options) {
   const ordered = listImplementedSpecs(paths.specsDir);
   // `--force` overwrites existing managed files even when the generated
   // content is identical to what is on disk, and discards agent-state
-  // prose plus ledger assignments, regenerating the mechanical draft.
+  // prose plus ledger assignments, resetting to empty agent-state blocks.
   const force = Boolean(options && options.force);
+  const blocks = force ? new Map() : readAgentBlocks(paths);
   if (!force) applyLedgerAreas(ordered, readExistingLedger(paths));
-  const result = generate(root, paths, ordered, force, force ? new Map() : readAgentBlocks(paths));
+  const orderedAreas = groupAreas(ordered);
+  if (!force) {
+    for (const area of orderedAreas.keys()) {
+      if (blocks.has(area)) continue;
+      const legacy = legacyAreaBody(paths, area);
+      if (legacy.trim()) blocks.set(area, wrapLegacyAgentBlock(area, legacy));
+    }
+  }
+  const result = generate(root, paths, ordered, force, blocks);
+  const missingAreas = [...orderedAreas.keys()].filter((area) => !hasSubstantiveAgentProse(blocks.get(area)));
   // A bootstrap is a full rebuild: stale managed area subfiles absent from
   // the generated set (for example after raising splitLines, or after an
   // area's last specification is gone) are removed so the documented clean
   // state is restored instead of leaving an orphan `check` cannot clear.
   const removed = pruneStaleAreas(root, paths.areasDir, result.generatedPaths);
-  return { code: 0, written: result.written, unchanged: result.unchanged, removed };
+  return {
+    code: 0,
+    written: result.written,
+    unchanged: result.unchanged,
+    removed,
+    warnings: missingAreas.map((area) => `current-state-missing: ${area}`)
+  };
 }
 
 // --- Experimental reverse-specs (spec 00135) ------------------------------
@@ -1421,6 +1131,7 @@ function reverseProse(body, includeBullets = false) {
   for (const rawLine of stripHtmlComments(body).split(/\r?\n/)) {
     const line = rawLine.trim();
     if (/^#{1,6}\s/.test(line) || line.startsWith('|')) continue;
+    if (/^\[[^\]]*\]\([^)]*\)\s*$/.test(line)) continue;
     const bullet = line.match(/^[-*+]\s+(.*\S)\s*$/);
     if (bullet) {
       if (includeBullets) {
@@ -1452,6 +1163,23 @@ function makeReverseArea(area) {
   };
 }
 
+function reverseBucketForHeading(heading) {
+  const h = String(heading || '').trim().toLowerCase();
+  if (h.includes('acceptance criteria')) return 'acceptance';
+  if (/^negative\b/.test(h) || h.includes('failure case') || h.includes('negative case') || h.includes('error case') || h.includes('invariant')) return 'acceptance';
+  if (h.includes('target file')) return 'targets';
+  if (h.startsWith('configuration') || h === 'config' || h.includes('configuration surface')) return 'config';
+  if (h.includes('interface')) return 'interfaces';
+  if (h.includes('architecture') || h.includes('stack')) return 'architecture';
+  if (h.includes('business rule')) return 'businessRules';
+  if ((/^features?\b/.test(h) || /^behaviou?r\b/.test(h) || /^capabilit/.test(h)) && !/delivered\s+features/.test(h)) return 'features';
+  if (/data\s*(?:&|\/|and)?\s*state|data\s+model|\bdata\b/.test(h) || h.startsWith('state')) return 'dataState';
+  if (/constraints?/.test(h)) return 'constraints';
+  if (/vocabular|glossary|terminology/.test(h)) return 'vocabulary';
+  if (h.startsWith('description') || h.startsWith('requirement') || h.startsWith('purpose')) return 'requirements';
+  return null;
+}
+
 function applyReverseSection(areaObj, heading, body) {
   const lower = String(heading || '').trim().toLowerCase();
   if (/delivered features/.test(lower)) return;
@@ -1464,7 +1192,7 @@ function applyReverseSection(areaObj, heading, body) {
   }
   const bullets = reverseBullets(body);
   const prose = reverseProse(body, false);
-  const category = classifyDetailHeading(heading);
+  const category = reverseBucketForHeading(heading);
   if (category === 'targets') {
     for (const bullet of bullets) {
       const target = bullet.replace(/`/g, '').trim();
@@ -1652,29 +1380,8 @@ function renderReverseSpec({ index, kind, areaObj, specDate }) {
   const title = kind === 'architecture'
     ? 'Project architecture reverse specification'
     : `${areaObj.area} reverse specification`;
-  const lines = [
-    '---',
-    `id: "${number}"`,
-    `slug: "${fullSlug}"`,
-    `title: ${JSON.stringify(title)}`,
-    'source: "local"',
-    'status: "draft"',
-    `specDate: "${specDate}"`,
-    'type: "feature"',
-    '---',
-    `# Specification — ${title}`,
-    '',
-    '## Description',
-    '',
-    'Provenance: experimentally generated from the Product Constitution.',
-    ''
-  ];
+  const areaLabel = kind === 'architecture' ? 'the project architecture' : areaObj.area;
   const descriptionBullet = (item) => String(item).replace(/^(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '');
-  const prose = (areaObj.currentState || areaObj.summary || '')
-    .split('\n')
-    .map((line) => line.replace(/^(\s*[-*+]\s+)(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '$1'))
-    .join('\n');
-  if (prose) lines.push(prose, '');
   const bucketHeadings = [
     ['requirements', 'Requirements'],
     ['acceptance', 'Acceptance criteria'],
@@ -1687,6 +1394,70 @@ function renderReverseSpec({ index, kind, areaObj, specDate }) {
     ['constraints', 'Constraints'],
     ['vocabulary', 'Vocabulary']
   ];
+  let prose = (areaObj.currentState || areaObj.summary || '')
+    .split('\n')
+    .map((line) => line.replace(/^(\s*[-*+]\s+)(?:ac\d+|criterion\s*\d+)\s*[:.-]\s*/i, '$1'))
+    .join('\n')
+    .trim();
+  if (!prose) {
+    const firstBucket = bucketHeadings.map(([key]) => areaObj.buckets[key] || []).find((items) => items.length > 0);
+    if (firstBucket) prose = firstBucket.map((item) => descriptionBullet(item)).join('\n').trim();
+  }
+  if (!prose && (areaObj.custom || []).length > 0) {
+    const entry = areaObj.custom[0];
+    prose = [entry.prose, ...(entry.bullets || [])].filter(Boolean).map((item) => descriptionBullet(item)).join('\n').trim();
+  }
+  const lines = [
+    '---',
+    `id: "${number}"`,
+    `slug: "${fullSlug}"`,
+    `title: ${JSON.stringify(title)}`,
+    'source: "local"',
+    'status: "draft"',
+    `specDate: "${specDate}"`,
+    'type: "feature"',
+    '---',
+    `# ${title}`,
+    ''
+  ];
+  if (prose) {
+    const lead = prose.split(/\n+/).map((line) => line.replace(/^[-*+]\s+/, '').trim()).find(Boolean) || areaLabel;
+    lines.push(
+      prose,
+      '',
+      `Goal: ${lead}`,
+      '',
+      `Why: The Product Constitution records the current behavior of ${areaLabel}.`,
+      '',
+      `User-visible change: ${lead}`,
+      '',
+      `Scope: Current-state behavior recorded in the Product Constitution for ${areaLabel}.`,
+      '',
+      'Out of scope: Superseded behavior, history, and implementation details not recorded in the Product Constitution.',
+      '',
+      `Human-owned decisions: The Product Constitution for ${areaLabel} is the current-state source of truth.`,
+      ''
+    );
+  }
+  lines.push('## Implementation Plan', '');
+  lines.push('Provenance: experimentally generated from the Product Constitution.', '');
+  lines.push('### Design Intent', '');
+  lines.push(`Establish a self-contained current-state specification for ${areaLabel} that a builder can use without the original material.`, '');
+  const targets = [...new Set(areaObj.buckets.targets || [])];
+  lines.push('### Steps', '');
+  lines.push(`1. Preserve the current-state behavior recorded for ${areaLabel} in this specification.`);
+  lines.push('   Done when: the delivered behavior matches the current-state description and acceptance criteria.');
+  lines.push(`2. Implement every requirement and acceptance criterion recorded for ${areaLabel}.`);
+  lines.push('   Done when: the acceptance criteria and negative scenarios pass.');
+  lines.push('3. Keep the generated specification authoring-valid through validation.');
+  lines.push('   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` reports PASS.');
+  lines.push('', 'Exact files and symbols:');
+  if (targets.length > 0) {
+    for (const target of targets) lines.push(`- \`${target}\``);
+  } else {
+    lines.push('- `skills/sdw-spec/scripts/validate_spec.cjs`');
+  }
+  lines.push('');
   for (const [key, heading] of bucketHeadings) {
     const items = areaObj.buckets[key] || [];
     if (items.length === 0) continue;
@@ -1700,71 +1471,92 @@ function renderReverseSpec({ index, kind, areaObj, specDate }) {
     for (const bullet of entry.bullets) lines.push(`- ${descriptionBullet(bullet)}`);
     if (entry.bullets.length) lines.push('');
   }
-  if ((areaObj.buckets.targets || []).length > 0) {
-    lines.push('### Target files recorded in the constitution', '');
-    for (const target of areaObj.buckets.targets) lines.push(`- \`${target}\``);
+  if (targets.length > 0) {
+    lines.push('### Target files', '');
+    for (const target of targets) lines.push(`- \`${target}\``);
     lines.push('');
   }
-  lines.push(
-    'Binding behavior and observable contracts stated in this specification are requirements. The current stack choice recorded in the architecture content is replaceable by an equivalent stack.',
-    '',
-    '### Design Intent',
-    '',
-    'Establish a self-contained current-state specification for this constitution area that a builder can use without the original material.',
-    ''
-  );
-  const gaps = [...new Set(areaObj.gaps || [])];
-  if (gaps.length > 0) {
-    lines.push('### Gaps and assumptions', '');
-    for (const gap of gaps) lines.push(`- Gap: ${cleanReverseText(gap)}`);
-    lines.push('');
-  }
-  lines.push('## Acceptance Criteria', '');
+  lines.push('### Acceptance Criteria', '');
   reverseAcList(areaObj, kind).forEach((ac, acIndex) => {
     lines.push(`- AC${acIndex + 1}: ${ac}`);
   });
+  const gaps = [...new Set(areaObj.gaps || [])];
+  if (gaps.length > 0) {
+    lines.push('', '### Gaps and assumptions', '');
+    for (const gap of gaps) lines.push(`- Gap: ${cleanReverseText(gap)}`);
+  }
   lines.push(
     '',
-    '## Out of Scope',
-    '',
-    '| Feature | Reason |',
-    '|---|---|',
-    '| Promoting this experimentally generated specification into the real specification set | The experiment output stays fenced under the constitution directory until a human decides otherwise |',
-    '',
-    '## Assumptions & Open Questions',
-    '',
-    '| Assumption | Chosen default | Rationale | Confirmed |',
-    '|---|---|---|---|',
-    '| Constitution bundle completeness | The readable constitution content is the complete current-state input | Reverse generation reads only the constitution bundle | y |',
-    '',
-    '## Definition of Ready (DoR)',
-    '',
-    '| Readiness Item | Requirement | Verification Method |',
-    '|---|---|---|',
-    '| Specification schema | The generated specification is valid in authoring mode | Run the specification validator in authoring mode on the generated file |',
-    '| Constitution bundle | The router file is readable | The command fails without writing when the router file is missing or unreadable |',
-    '',
-    '## Validation & Observation Notes',
-    '',
-    '### Telemetry & Observable Signals',
-    '',
-    '- Deterministic numbered output files are written under the reverse-specs directory only, with gaps reported on the console and in the generated specification.',
-    '',
-    '### Negative & Failing Test Scenarios',
-    '',
-    '- If a constitution link is broken, the command reports the gap, marks it in the generated specification, and continues from the readable remainder.',
-    '- If the output directory is non-empty without the force flag, the command refuses and leaves every existing file untouched.',
-    '',
-    '## Invariants & Edge Cases',
+    '### Invariants & Edge Cases',
     '',
     '- Producers: the reverse-specs command generates this file from the Product Constitution bundle alone.',
     '- Consumers: human experimenters reading the generated specifications.',
     '- Ordering keys: router area order determines local numbering, with the project architecture specification first when present.',
     '- Legacy data: summary-only constitution bundles still convert, with missing detail marked as gaps.',
     '- Multi-attempt sequences: a repeated run without the force flag refuses untouched, and forced regeneration swaps only after successful generation.',
+    '',
+    '### Negative scenarios',
+    '',
+    '- A broken constitution link is reported as a gap and conversion continues from the readable remainder.',
+    '- A non-empty output directory without the force flag is refused untouched.',
+    '- A generated specification that fails authoring validation aborts before the output directory swap.',
+    '',
+    '### Validation commands',
+    '',
+    '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
     ''
   );
   return { filename: `${fullSlug}.md`, content: lines.join('\n') };
+}
+
+function findAreasRegion(content) {
+  const lines = String(content || '').split(/\r?\n/);
+  let start = -1;
+  let end = lines.length;
+  let inAgentBlock = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (start < 0) {
+      if (line.trim() === '## Areas') start = i;
+      continue;
+    }
+    if (/<!--\s*sdw-constitution:agent-state\b/.test(line)) inAgentBlock = true;
+    if (/<!--\s*\/sdw-constitution:agent-state\s*-->/.test(line)) { inAgentBlock = false; continue; }
+    if (!inAgentBlock && /^##\s+/.test(line)) { end = i; break; }
+  }
+  if (start < 0) return '';
+  return lines.slice(start + 1, end).join('\n');
+}
+
+function extractInlineReverseAreas(region) {
+  const lines = String(region || '').split(/\r?\n/);
+  const entries = [];
+  let current = null;
+  let inAgentBlock = false;
+  for (const line of lines) {
+    if (/<!--\s*sdw-constitution:agent-state\b/.test(line)) inAgentBlock = true;
+    if (/<!--\s*\/sdw-constitution:agent-state\s*-->/.test(line)) {
+      inAgentBlock = false;
+      if (current) current.lines.push(line);
+      continue;
+    }
+    if (!inAgentBlock) {
+      const heading = line.match(/^###\s+(.*\S)\s*$/);
+      if (heading) {
+        if (current) entries.push(current);
+        current = { area: heading[1].trim(), lines: [] };
+        continue;
+      }
+      if (/^#{1,2}\s+/.test(line)) {
+        if (current) entries.push(current);
+        current = null;
+        continue;
+      }
+    }
+    if (current) current.lines.push(line);
+  }
+  if (current) entries.push(current);
+  return entries.map((entry) => ({ level: 3, heading: entry.area, body: entry.lines.join('\n').trim() }));
 }
 
 function buildReverseSpecs(root, paths, routerContent) {
@@ -1772,27 +1564,22 @@ function buildReverseSpecs(root, paths, routerContent) {
   const ctx = { root, paths, outputDir };
   const updatedMatch = String(routerContent).match(/- Updated:\s*(\d{4}-\d{2}-\d{2})/);
   const specDate = updatedMatch ? updatedMatch[1] : new Date().toISOString().slice(0, 10);
-  const sections = parseMarkdownSections(routerContent);
-  const areasSection = sections.find((section) => section.level === 2 && section.heading.trim().toLowerCase() === 'areas');
+  const areasRegion = findAreasRegion(routerContent);
   const tableAreas = [];
-  if (areasSection) {
-    for (const line of areasSection.body.split(/\r?\n/)) {
-      if (!line.trim().startsWith('|')) continue;
-      const cells = line.split('|').map((cell) => cell.trim());
-      if (cells.length < 5) continue;
-      const areaCell = cells[1] || '';
-      if (!areaCell || /^area$/i.test(areaCell) || /^:?-{3,}:?$/.test(areaCell)) continue;
-      const linkMatch = line.match(/\[[^\]]*\]\(([^)]+)\)/);
-      tableAreas.push({
-        area: slugify(areaCell),
-        summary: cleanReverseText(cells[2] || ''),
-        href: linkMatch ? parseReverseHref(linkMatch[1]) : null
-      });
-    }
+  for (const line of areasRegion.split(/\r?\n/)) {
+    if (!line.trim().startsWith('|')) continue;
+    const cells = line.split('|').map((cell) => cell.trim());
+    if (cells.length < 5) continue;
+    const areaCell = cells[1] || '';
+    if (!areaCell || /^area$/i.test(areaCell) || /^:?-{3,}:?$/.test(areaCell)) continue;
+    const linkMatch = line.match(/\[[^\]]*\]\(([^)]+)\)/);
+    tableAreas.push({
+      area: slugify(areaCell),
+      summary: cleanReverseText(cells[2] || ''),
+      href: linkMatch ? parseReverseHref(linkMatch[1]) : null
+    });
   }
-  const inlineAreas = areasSection
-    ? parseMarkdownSections(areasSection.body).filter((section) => section.level === 3)
-    : [];
+  const inlineAreas = extractInlineReverseAreas(areasRegion);
   const areas = [];
   const primaryFiles = new Set();
   if (tableAreas.length > 0) {
@@ -1921,6 +1708,18 @@ function cmdReverseSpecs(root, paths, options) {
       fs.writeFileSync(tempPath, file.content, 'utf8');
       fs.renameSync(tempPath, finalPath);
     }
+    const validator = loadSpecValidator();
+    const validationFailures = [];
+    for (const file of built.files) {
+      const validated = validator.validateFile(path.join(stagingDir, file.filename), { mode: 'authoring' });
+      if (!validated.ok) {
+        const detail = (validated.errors || []).map((item) => item.message || item.code).join('; ') || 'authoring validation failed';
+        validationFailures.push(`${file.filename}: ${detail}`);
+      }
+    }
+    if (validationFailures.length > 0) {
+      throw new Error(`generated specification failed authoring validation; previous output left intact: ${validationFailures.join(' | ')}`);
+    }
     if (fs.existsSync(outputDir)) {
       const stat = fs.statSync(outputDir);
       if (stat.isDirectory() && fs.readdirSync(outputDir).length === 0) {
@@ -2009,14 +1808,8 @@ function conceptIssue(sections, concept) {
 // the current-location authority, mirroring readAgentBlocks); otherwise the
 // split area subfile. Null when neither exists.
 function areaSectionsOnDisk(paths, area) {
-  if (fs.existsSync(paths.file)) {
-    const inline = parseMarkdownSections(fs.readFileSync(paths.file, 'utf8'))
-      .find((section) => section.heading.trim() === area);
-    if (inline) return parseMarkdownSections(inline.body);
-  }
-  const areaFile = path.join(paths.areasDir, `area-${area}.md`);
-  if (fs.existsSync(areaFile)) return parseMarkdownSections(fs.readFileSync(areaFile, 'utf8'));
-  return null;
+  const body = areaBodyOnDisk(paths, area);
+  return body === null ? null : parseMarkdownSections(body);
 }
 
 function hasAreaAncestorSection(sections, section, knownAreas) {
@@ -2047,31 +1840,13 @@ function projectArchitectureIssue(paths, knownAreas) {
   return null;
 }
 
-function reconstructiveWarnings(paths, implemented, root = null) {
+function reconstructiveWarnings(paths, implemented) {
   const warnings = [];
   const grouped = groupAreas(implemented);
   const areas = [...grouped.keys()];
   for (const area of areas) {
     const sections = areaSectionsOnDisk(paths, area);
-    // Only warn for sections that apply: buckets with folded detail for
-    // this area, plus architecture which the generator always synthesizes.
-    // Warning for every concept would make --strict unsatisfiable for areas
-    // whose implemented specs never declared the other buckets (AC4:
-    // sections that apply).
-    // Applicability uses the same evidence-filtered detail the generator
-    // emits (root-bound), so a cue-extracted surface that code evidence does
-    // not confirm neither emits nor warns — the gate stays satisfiable.
-    const detail = mergedAreaDetail(grouped.get(area) || [], root);
-    const applicable = new Set(['architecture']);
-    if (detail.businessRules.length) applicable.add('businessRules');
-    if (detail.features.length) applicable.add('features');
-    if (detail.dataState.length) applicable.add('dataState');
-    if (detail.interfaces.length) applicable.add('interfaces');
-    if (detail.config.length) applicable.add('configuration');
-    if (detail.constraints.length) applicable.add('constraints');
-    if (detail.vocabulary.length) applicable.add('vocabulary');
     for (const concept of RECONSTRUCTIVE_CONCEPTS) {
-      if (!applicable.has(concept.key)) continue;
       const issue = sections === null ? 'missing' : conceptIssue(sections, concept);
       if (issue === 'missing') {
         warnings.push(`area ${area} is missing the ${concept.label} reconstructive section (missing ${concept.label})`);
@@ -2120,24 +1895,45 @@ function cmdCheck(root, paths, options = {}) {
       highestOrderByArea.set(area, row.order);
     }
   }
-  for (const [area, block] of readAgentBlocks(paths)) {
+  const agentBlocks = readAgentBlocks(paths);
+  for (const [area, block] of agentBlocks) {
     const through = synthesizedThrough(block);
     if (through === null) continue;
     const highest = highestOrderByArea.get(area);
     if (highest !== undefined && through < highest) drift.push(`stale area prose: ${area}`);
   }
-  // Spec 00134 AC2: declared concrete surfaces cross-checked against the
-  // delivered code named by each implemented specification.
+  for (const area of [...currentAreas].sort()) {
+    const block = agentBlocks.get(area);
+    if (!block) {
+      drift.push(`current-state-missing: ${area} (missing agent-state block)`);
+    } else if (!hasSubstantiveAgentProse(block)) {
+      drift.push(`current-state-missing: ${area} (empty agent-state block)`);
+    }
+  }
+  // Declared concrete surfaces cross-checked against the delivered code
+  // named by the constitution itself; no specification body is parsed.
   const seenDiscrepancies = new Set();
-  for (const spec of implemented) {
-    for (const line of specDiscrepancies(root, spec)) {
+  for (const area of [...currentAreas].sort()) {
+    const body = areaBodyOnDisk(paths, area);
+    if (body === null) continue;
+    for (const line of specDiscrepancies(root, area, body)) {
       if (!seenDiscrepancies.has(line)) {
         seenDiscrepancies.add(line);
         drift.push(line);
       }
     }
   }
-  const warnings = reconstructiveWarnings(paths, implemented, root);
+  const warnings = reconstructiveWarnings(paths, implemented);
+  const validator = loadSpecValidator();
+  for (const spec of implemented) {
+    let ok = false;
+    try {
+      ok = validator.validateFile(spec.filePath, { mode: 'authoring' }).ok;
+    } catch {
+      ok = false;
+    }
+    if (!ok) warnings.push(`spec-validation: ${spec.slug} FAIL`);
+  }
   const strict = Boolean(options && options.strict);
   return { code: drift.length > 0 || (strict && warnings.length > 0) ? 1 : 0, written: [], unchanged: [], drift, warnings };
 }
@@ -2461,6 +2257,7 @@ function main(argv) {
       }
     } else if (result.code === 0) {
       const removed = result.removed || [];
+      for (const line of result.warnings || []) console.log(line);
       if (result.written.length === 0 && removed.length === 0) {
         console.log('skipped: unchanged');
       } else {
@@ -2485,10 +2282,7 @@ module.exports = {
   listImplementedSpecs,
   parseLedger,
   buildConstitution,
-  extractSpecDetail,
-  mergedAreaDetail,
   specDiscrepancies,
-  architectureItemsWithDistinction,
   projectArchitectureLines,
   reconstructiveWarnings,
   buildReverseSpecs,
