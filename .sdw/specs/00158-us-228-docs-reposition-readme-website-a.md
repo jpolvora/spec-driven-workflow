@@ -10,9 +10,7 @@ type: task
 status: ready-to-implement
 specDate: 2026-12-15
 ---
-# Specification — docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing
-
-## Part 1 — For humans
+# docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing
 
 ### Goal
 
@@ -44,7 +42,7 @@ Copy and framing edits in `README.md`, `FEATURES.md`, `docs/index.html`, and `GL
 
 No open decisions: the issue fixes the positioning, the vocabulary bank, and the feature inventory. Final copy review of the delivered diff belongs to the maintainer, and the implementer groups the inventory by feature exactly as the issue does rather than inventing a new order.
 
-## Part 2 — For the implementing agent
+## Implementation Plan
 
 ### Evidence (verified in this repository, 2026-12-15)
 
@@ -87,7 +85,7 @@ No open decisions: the issue fixes the positioning, the vocabulary bank, and the
 
 Exact files and symbols: `README.md` (`## 1. Overview & Motivation`, `### Why the Rework?`, `### Highlights`), `FEATURES.md` (tagline line 3, Executive Summary line 9, `## ⚡ Core Value Proposition`), `docs/index.html` (`<meta name="description">`, `.hero-subtitle`, `.hero-proof`, FAQ `<details class="faq-item">`, `<script type="application/json" id="skills-data">`, footer version span), `GLOSSARY.md` §1, `scripts/build-site.cjs`, `tests/sdw_site.test.cjs`, `tests/sdw_site_interactions.test.cjs`.
 
-## Acceptance Criteria
+### Acceptance Criteria
 
 - AC1: The README.md, FEATURES.md, and docs/index.html copy shall contain no workflow-skills remake or reimagining framing, and README.md shall replace the removed introduction and Why the Rework subsection with self-standing positioning.
 - AC2: When a reader opens the README or the website hero and FAQ, the documentation shall describe SDW as spec-driven development plus test-driven development: spec-first contract, fenced test-backed implementation, scored gates, review loops, and fail-closed advancement.
