@@ -2917,7 +2917,7 @@ function cmdRun(options) {
               verdictMtimeMs = null;
             }
           }
-          const verdictFresh = verdictMtimeMs !== null && verdictMtimeMs > dispatchedAtMs;
+          const verdictFresh = verdictMtimeMs !== null && verdictMtimeMs >= dispatchedAtMs;
           if (!verdictFresh) {
             if (priorScoring) {
               priorScoring.status = 'timed_out';
@@ -5956,7 +5956,7 @@ function cmdScoreSubmit(options) {
     }
     const staleReason = verdictMtimeMs === null
       ? 'the judge verdict file is missing or unreadable'
-      : verdictMtimeMs <= dispatchedAtMs
+      : verdictMtimeMs < dispatchedAtMs
         ? `the judge verdict file is older than the current dispatch (verdict mtime ${new Date(verdictMtimeMs).toISOString()}, dispatchedAt ${priorOutput.dispatchedAt})`
         : null;
     if (staleReason) {
