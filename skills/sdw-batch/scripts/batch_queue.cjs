@@ -1898,7 +1898,7 @@ function formatStatus(manifest, options = {}) {
         executingName = rec && typeof rec.name === 'string' && rec.name ? ` ${rec.name}` : '';
       }
       if (executingStep === null) return null;
-      return `step ${executingStep}/${totalSteps}${executingName}`;
+      return `${executingStep}/${totalSteps}${executingName}`;
     } catch (e) {
       return null;
     }
@@ -1938,11 +1938,11 @@ function formatStatus(manifest, options = {}) {
       elapsed = legacy.elapsed;
     }
     const stepLabel = stepLabelOf(item);
-    const baseStatus = String((item && item.status) || 'unknown');
     return {
       index: String(itemNumberOf(item, position)),
       spec: truncateSpec(slugOf(item)),
-      status: stepLabel ? `${baseStatus} · ${stepLabel}` : baseStatus,
+      status: String((item && item.status) || 'unknown'),
+      step: stepLabel || '-',
       mode,
       pr,
       start,
@@ -1954,6 +1954,7 @@ function formatStatus(manifest, options = {}) {
     index: Math.max('#'.length, ...rows.map(row => row.index.length)),
     spec: SPEC_COLUMN_WIDTH,
     status: Math.max('Status'.length, ...rows.map(row => row.status.length)),
+    step: Math.max('Step'.length, ...rows.map(row => row.step.length)),
     mode: Math.max('Mode'.length, ...rows.map(row => row.mode.length)),
     pr: Math.max('PR'.length, ...rows.map(row => row.pr.length)),
     start: Math.max('Start'.length, ...rows.map(row => row.start.length)),
@@ -1986,6 +1987,7 @@ function formatStatus(manifest, options = {}) {
       pad('#', widths.index),
       pad('Spec', widths.spec),
       pad('Status', widths.status),
+      pad('Step', widths.step),
       pad('Mode', widths.mode),
       pad('PR', widths.pr),
       pad('Start', widths.start),
@@ -1996,6 +1998,7 @@ function formatStatus(manifest, options = {}) {
       '-'.repeat(widths.index),
       '-'.repeat(widths.spec),
       '-'.repeat(widths.status),
+      '-'.repeat(widths.step),
       '-'.repeat(widths.mode),
       '-'.repeat(widths.pr),
       '-'.repeat(widths.start),
@@ -2008,6 +2011,7 @@ function formatStatus(manifest, options = {}) {
       pad(row.index, widths.index),
       pad(row.spec, widths.spec),
       pad(row.status, widths.status),
+      pad(row.step, widths.step),
       pad(row.mode, widths.mode),
       pad(row.pr, widths.pr),
       pad(row.start, widths.start),

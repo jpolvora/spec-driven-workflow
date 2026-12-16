@@ -1,7 +1,7 @@
 'use strict';
 
 // sdw-batch status table: a running item's Status cell names the step being
-// executed, derived from its run state (first step not completed/skipped),
+// executed (dedicated Step column), derived from its run state (first step not completed/skipped),
 // while completed/pending rows keep their plain status. Rendering stays
 // pure: no manifest mutation, and a missing run state degrades silently.
 
@@ -67,7 +67,8 @@ test('running row shows the executing step derived from run state, completed/pen
     assert.deepEqual(manifest, before, 'rendering must not mutate the manifest');
 
     assert.equal(rowCells(output, '00001-done')[2], 'completed', 'completed rows never carry a step label');
-    assert.equal(rowCells(output, '00002-live')[2], 'awaiting_implementation · step 4/8 implementation');
+    assert.equal(rowCells(output, '00002-live')[2], 'awaiting_implementation');
+    assert.equal(rowCells(output, '00002-live')[3], '4/8 implementation');
     assert.equal(rowCells(output, '00003-ghost')[2], 'in_progress', 'a missing run state degrades to the plain status');
     assert.equal(rowCells(output, '00004-next')[2], 'pending', 'pending rows without a run stay plain');
   } finally {
@@ -91,18 +92,15 @@ test('judge/review/shipping steps render by derivation, and a stateless render s
     const scoring = completedSteps(4);
     scoring['5'] = { name: 'scoring', status: 'awaiting_judgment' };
     writeRunState(root, 'run-live', scoring, 4);
-    assert.equal(rowCells(queue.formatStatus(manifest, { config }), '00001-live')[2],
-      'awaiting_implementation · step 5/8 scoring');
+    assert.equal(rowCells(queue.formatStatus(manifest, { config }), '00001-live')[3], '5/8 scoring');
 
     const reviewing = completedSteps(6);
     reviewing['7'] = { name: 'code_review', status: 'awaiting_review' };
     writeRunState(root, 'run-live', reviewing, 6);
-    assert.equal(rowCells(queue.formatStatus(manifest, { config }), '00001-live')[2],
-      'awaiting_implementation · step 7/8 code_review');
+    assert.equal(rowCells(queue.formatStatus(manifest, { config }), '00001-live')[3], '7/8 code_review');
 
     // Root-only resolution (loadConfig fallback) finds the same run state.
-    assert.equal(rowCells(queue.formatStatus(manifest, { root }), '00001-live')[2],
-      'awaiting_implementation · step 7/8 code_review');
+    assert.equal(rowCells(queue.formatStatus(manifest, { root }), '00001-live')[3], '7/8 code_review');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
