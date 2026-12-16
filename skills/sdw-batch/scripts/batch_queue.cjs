@@ -1774,10 +1774,10 @@ function resumeBatch(batchId, options = {}) {
   return executeQueue(manifest, config, options);
 }
 
-const SPEC_COLUMN_WIDTH = 40;
+const SPEC_COLUMN_WIDTH = 36;
 
 function truncateSpec(value) {
-  const text = String(value || '-');
+  const text = String(value || '-').replace(/-us-\d+(?=-)/, '');
   if (text.length <= SPEC_COLUMN_WIDTH) return text;
   return `${text.slice(0, SPEC_COLUMN_WIDTH - 1)}…`;
 }
@@ -1814,6 +1814,17 @@ function formatTimestampMs(ms) {
   const pad2 = value => String(value).padStart(2, '0');
   return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}Z`;
 }
+
+const STEP_ABBREVIATIONS = {
+  derivation: 'derive',
+  refinement: 'refine',
+  dag_generation: 'dag',
+  implementation: 'impl',
+  scoring: 'scoring',
+  delivery_commit: 'delivery',
+  code_review: 'review',
+  pr_preparation: 'pr_prep'
+};
 
 function formatStatus(manifest, options = {}) {
   if (!manifest) {
@@ -1882,14 +1893,14 @@ function formatStatus(manifest, options = {}) {
         if (!rec) { executingStep = n; break; }
         if (rec.status !== 'completed' && rec.status !== 'skipped') {
           executingStep = n;
-          executingName = typeof rec.name === 'string' && rec.name ? ` ${rec.name}` : '';
+          executingName = typeof rec.name === 'string' && rec.name ? ` ${STEP_ABBREVIATIONS[rec.name] || rec.name}` : '';
           break;
         }
       }
       if (executingStep === null && Number.isInteger(runState.currentStep)) {
         executingStep = runState.currentStep;
         const rec = runState.steps && runState.steps[String(executingStep)];
-        executingName = rec && typeof rec.name === 'string' && rec.name ? ` ${rec.name}` : '';
+        executingName = rec && typeof rec.name === 'string' && rec.name ? ` ${STEP_ABBREVIATIONS[rec.name] || rec.name}` : '';
       }
       if (executingStep === null) return null;
       return `${executingStep}/${totalSteps}${executingName}`;
@@ -1913,23 +1924,11 @@ function formatStatus(manifest, options = {}) {
     }
     const startMs = parseTimestampMs(item && item.startedAt);
     const endMs = parseTimestampMs(item && item.endedAt);
-    let start = '-';
-    let end = '-';
     let elapsed = '-';
     if (startMs !== null) {
-      start = formatTimestampMs(startMs);
-      if (endMs !== null) {
-        end = formatTimestampMs(endMs);
-        elapsed = formatDurationMs(endMs - startMs);
-      } else {
-        end = 'running';
-        elapsed = formatDurationMs(now - startMs);
-      }
+      elapsed = formatDurationMs((endMs !== null ? endMs : now) - startMs);
     } else {
-      const legacy = legacyTimingOf(item);
-      start = legacy.start;
-      end = legacy.end;
-      elapsed = legacy.elapsed;
+      elapsed = legacyTimingOf(item).elapsed;
     }
     const stepLabel = stepLabelOf(item);
     return {
@@ -1939,8 +1938,6 @@ function formatStatus(manifest, options = {}) {
       step: stepLabel || '-',
       mode,
       pr,
-      start,
-      end,
       elapsed
     };
   });
@@ -1951,8 +1948,6 @@ function formatStatus(manifest, options = {}) {
     step: Math.max('Step'.length, ...rows.map(row => row.step.length)),
     mode: Math.max('Mode'.length, ...rows.map(row => row.mode.length)),
     pr: Math.max('PR'.length, ...rows.map(row => row.pr.length)),
-    start: Math.max('Start'.length, ...rows.map(row => row.start.length)),
-    end: Math.max('End'.length, ...rows.map(row => row.end.length)),
     elapsed: Math.max('Elapsed'.length, ...rows.map(row => row.elapsed.length))
   };
   const queueStartMs = parseTimestampMs(manifest.startedAt) ?? parseTimestampMs(manifest.createdAt);
@@ -1984,8 +1979,6 @@ function formatStatus(manifest, options = {}) {
       pad('Step', widths.step),
       pad('Mode', widths.mode),
       pad('PR', widths.pr),
-      pad('Start', widths.start),
-      pad('End', widths.end),
       'Elapsed'
     ].join(' | '),
     [
@@ -1995,8 +1988,6 @@ function formatStatus(manifest, options = {}) {
       '-'.repeat(widths.step),
       '-'.repeat(widths.mode),
       '-'.repeat(widths.pr),
-      '-'.repeat(widths.start),
-      '-'.repeat(widths.end),
       '-'.repeat(widths.elapsed)
     ].join('-+-')
   ];
@@ -2008,8 +1999,6 @@ function formatStatus(manifest, options = {}) {
       pad(row.step, widths.step),
       pad(row.mode, widths.mode),
       pad(row.pr, widths.pr),
-      pad(row.start, widths.start),
-      pad(row.end, widths.end),
       row.elapsed
     ].join(' | '));
   }
