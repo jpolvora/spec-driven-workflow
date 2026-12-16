@@ -386,6 +386,9 @@ function ensureEarsSubject(sentence) {
   }
   const subject = before.replace(/^(?:a|an)\s+/i, '').trim();
   if (!subject) return `The system shall ${after}`;
+  if (/^(?:it|this|that|they|he|she|we|you|also|then|and)\b/i.test(subject)) {
+    return `The system shall ${after}`;
+  }
   return `The ${lowercaseFirst(subject)} shall ${after}`;
 }
 
@@ -446,6 +449,7 @@ function toEarsCriterion(text) {
 }
 
 const AUTHORING_DIRECTIVE_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b.{0,80}?\b(?:spec|specification|issue)\b.*$/i;
+const AUTHORING_PREFIX_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b[^:;]*?\b(?:spec|specification|issue)\b\s*(?::|;|\s-\s)\s*/i;
 const REQUIREMENT_CONTENT_RE = /\b(?:must|shall|should|needs?\s+to|has\s+to|have\s+to|required?\s+to|will)\b/i;
 
 // CR-004: an authoring directive that only names the request ("create an issue
@@ -456,6 +460,15 @@ function isAuthoringDirectiveOnly(text) {
   if (!clause) return false;
   if (REQUIREMENT_CONTENT_RE.test(clause)) return false;
   return AUTHORING_DIRECTIVE_RE.test(clause);
+}
+
+// CR-R3-002: a directive prefix followed by a separator and real requirement
+// content ("create an issue: the app should ...") must not leak the authoring
+// verb into the published criterion. Strip only the directive segment.
+function stripAuthoringDirective(text) {
+  const clause = String(text || '').trim();
+  if (!clause) return '';
+  return clause.replace(AUTHORING_PREFIX_RE, '').trim();
 }
 
 // Complete structured content derived from the actual user authoring prompt.
@@ -469,7 +482,9 @@ function remoteIssueInputFromPrompt(prompt, title) {
   const clauses = extractRequestClauses(requestText);
   const explicitClauses = clauses.filter((clause) => clause.explicit);
   const criteriaClauses = explicitClauses.length > 0 ? explicitClauses : clauses;
-  const substantiveClauses = criteriaClauses.filter((clause) => !isAuthoringDirectiveOnly(clause.text));
+  const substantiveClauses = criteriaClauses
+    .map((clause) => ({ ...clause, text: stripAuthoringDirective(clause.text) }))
+    .filter((clause) => clause.text && !isAuthoringDirectiveOnly(clause.text));
   const acceptanceCriteria = [...new Set(
     substantiveClauses.map((clause) => toEarsCriterion(clause.text)).filter(Boolean)
   )];

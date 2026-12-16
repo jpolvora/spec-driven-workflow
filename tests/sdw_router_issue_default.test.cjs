@@ -482,6 +482,87 @@ test('00172 CR-004: title-only active authoring prompt is refused with zero prov
   }
 });
 
+// CR-R3-001: pronoun-led requirement sentences must normalize to a generic
+// "The system shall ..." subject instead of emitting "The it/they/this shall".
+test('00172 CR-R3-001: pronoun-led requirement sentences publish exact normalized criteria', () => {
+  const ws = setupWorkspace({ active: true });
+  const prompt = [
+    'create a spec for user notifications',
+    '- It must show a bell icon.',
+    '- They should retry failed deliveries.',
+    '- This must keep the badge count current.',
+    '- That must record the read timestamp.'
+  ].join('\n');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+        .map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, [
+        'The system shall show a bell icon.',
+        'The system shall retry failed deliveries.',
+        'The system shall keep the badge count current.',
+        'The system shall record the read timestamp.'
+      ]);
+      assert.ok(!/\bThe (?:it|they|this|that)\b/i.test(acLines.join('\n')), 'no garbled pronoun subject may be published');
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-R3-002: a leading authoring directive followed by a separator and real
+// requirement content must be stripped before the criterion is normalized.
+test('00172 CR-R3-002: directive-colon-requirement publishes criteria with no authoring verb', () => {
+  const ws = setupWorkspace({ active: true });
+  const prompt = [
+    'create a spec for cache behavior',
+    'create an issue: the app should cache results; it shall expire after 5 minutes'
+  ].join('\n');
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const { route, blob } = callRoute(ws, prompt);
+      assert.ok(blob.includes(FAKE_ISSUE_URL), `the issue URL must be reported: ${blob}`);
+      assert.ok(isRemoteIssueRoute(route), `active work must route to the SCM issue path: ${JSON.stringify(route)}`);
+      const body = fs.readFileSync(`${logPath}.body`, 'utf8');
+      const area2 = body.slice(body.indexOf('## Part 2 — For the implementing agent'));
+      const acLines = (area2.match(/^- AC\d+:\s+.*$/gm) || [])
+        .map(line => line.replace(/^- AC\d+:\s+/, ''));
+      assert.deepStrictEqual(acLines, [
+        'The app shall cache results.',
+        'The system shall expire after 5 minutes.'
+      ]);
+      assert.ok(
+        !/\b(?:create|author|draft|write|open|file|new)\s+(?:an?\s+)?(?:issue|spec|specification)\b/i.test(acLines.join('\n')),
+        'the authoring verb must never appear inside published criterion text'
+      );
+      const res = validate(body, { mode: 'authoring' });
+      assert.equal(res.format, 'dual-layer');
+      assert.equal(res.ok, true, `router-created body must pass authoring validation: ${JSON.stringify(res.errors)}`);
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+test('00172 CR-R3 regression: noun-subject and title-only directive shapes are unchanged', () => {
+  const noun = sdwRouter.remoteIssueInputFromPrompt(
+    'create a spec for CSV export\n- The export must include a header row.',
+    'CSV export'
+  );
+  assert.deepStrictEqual(noun.acceptanceCriteria, ['The export shall include a header row.']);
+  const titleOnly = sdwRouter.remoteIssueInputFromPrompt('create a spec for user notifications', 'User notifications');
+  assert.deepStrictEqual(titleOnly.acceptanceCriteria, []);
+  assert.deepStrictEqual(titleOnly.steps, []);
+});
+
 test('00172 AC5: a terminal run on the next router turn routes authoring back to the local spec path', () => {
   const ws = setupWorkspace({ active: false });
   writeRunState(ws.stateDir, 'run-done.state.json', 'completed');
