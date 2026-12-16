@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { resolvePaths, registerSpec, readIndex, parseFrontmatter, findSpecGroupFiles, versionedFilename } = require('./spec_index.cjs');
 const { createScmProvider, resolveScmProvider, checkScmCapability, extractAcceptanceCriteria } = require('./scm_provider_contract.cjs');
-const { validateFile, SPEC_TYPES, DEFAULT_TYPE, normalizeType, AREA1_HEADING, AREA2_HEADING } = require('./validate_spec.cjs');
+const { validate, dualLayerFindings, validateFile, SPEC_TYPES, DEFAULT_TYPE, normalizeType, AREA1_HEADING, AREA2_HEADING } = require('./validate_spec.cjs');
 
 function getNextPrefix(specsDir) {
   if (!fs.existsSync(specsDir)) {
@@ -578,6 +578,145 @@ function createSpecRevision(key, options = {}) {
   };
 }
 
+// Spec 00172 AC1/AC2: remote-only SCM issue creation. The body is the
+// existing two-layer spec format (no new issue template): either the caller
+// supplies an authored dual-layer body verbatim, or one is scaffolded with
+// synthesizeCanonicalSpec(). The body is validated in authoring mode before
+// any provider call, so malformed/partial area markers fail closed with the
+// existing dual-layer codes (area-malformed, area-missing, ...). Nothing is
+// written locally: no spec file, registry row, or run state.
+function assertValidDualLayerIssueBody(body) {
+  const errors = [];
+  const seen = new Set();
+  const push = (e) => {
+    const key = `${e.code}:${e.message}`;
+    if (!seen.has(key)) { seen.add(key); errors.push(e); }
+  };
+  const dual = dualLayerFindings(body, 'authoring');
+  dual.errors.forEach(push);
+  if (dual.format !== 'dual-layer' && dual.errors.length === 0) {
+    push({
+      code: 'area-missing',
+      message: `missing area: Area 1 (${AREA1_HEADING}) and Area 2 (${AREA2_HEADING}) - a dual-layer specification must include both pinned area headings, Area 1 (${AREA1_HEADING}) before Area 2 (${AREA2_HEADING}).`,
+    });
+  }
+  // Full authoring validation applies when the body carries spec frontmatter
+  // (the scaffolded/authored spec shape); a bare issue body is gated by the
+  // structural dual-layer findings above, which carry the same codes.
+  if (/^---[ \t]*\r?\n/.test(String(body || '').trimStart())) {
+    validate(body, { mode: 'authoring' }).errors.forEach(push);
+  }
+  if (errors.length > 0) {
+    const codes = [...new Set(errors.map((e) => e.code))].join(', ');
+    throw new Error(`SCM issue creation refused before provider call [${codes}]: ${errors.map((e) => e.message).join(' ')}`);
+  }
+}
+
+async function createRemoteIssue(options = {}) {
+  const title = options.title || 'SCM issue';
+  let body = (typeof options.body === 'string' && options.body.trim()) ? options.body : null;
+  if (!body) {
+    body = synthesizeCanonicalSpec({
+      id: null,
+      slug: options.slug || slugify(title),
+      title,
+      source: options.source || (typeof options.provider === 'string' ? options.provider : null) || 'github',
+      sourceRepo: options.sourceRepo || null,
+      sourceOrg: options.sourceOrg || null,
+      sourceProject: options.sourceProject || null,
+      sourceUrl: options.sourceUrl || null,
+      type: options.type || 'feature',
+      specDate: options.specDate || new Date().toISOString().slice(0, 10),
+      description: options.description || '',
+      acceptanceCriteria: Array.isArray(options.acceptanceCriteria) ? options.acceptanceCriteria : [],
+      isTracker: options.isTracker !== undefined ? options.isTracker : true
+    });
+  }
+
+  // Fail closed before any remote call (AC2); validation is read-only.
+  assertValidDualLayerIssueBody(body);
+
+  let provider = null;
+  for (const candidate of [options.scmProvider, options.provider]) {
+    if (candidate && typeof candidate === 'object' && typeof candidate.createWorkItem === 'function') {
+      provider = candidate;
+      break;
+    }
+  }
+  if (!provider) {
+    const { root } = resolvePaths(options.root);
+    let config = options.config;
+    if (!config) {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      if (fs.existsSync(cfgPath)) {
+        try { config = JSON.parse(fs.readFileSync(cfgPath, 'utf8')); } catch (e) {}
+      }
+    }
+    const explicit = typeof options.provider === 'string' ? options.provider
+      : (typeof options.scmProvider === 'string' ? options.scmProvider : undefined);
+    const resolution = resolveScmProvider({ config, explicit });
+    if (resolution.disabled || resolution.provider === 'none') {
+      throw new Error('SCM issue creation refused: unsupported provider "none" - set scmProvider to "github" or "ado" in .sdw/config.json or pass --provider <github|ado>.');
+    }
+    const capability = checkScmCapability(resolution.provider, options);
+    if (!capability.installed) {
+      throw new Error(`SCM issue creation refused: Provider CLI "${capability.bin}" is not installed or not found on PATH. Please install "${capability.bin}" to enable ${resolution.provider} issue creation.`);
+    }
+    if (!capability.authenticated) {
+      throw new Error(`SCM issue creation refused: Provider CLI "${capability.bin}" is not authenticated. Detail: ${capability.error}`);
+    }
+    provider = createScmProvider(resolution.provider, options);
+  }
+  if (!provider || typeof provider.createWorkItem !== 'function') {
+    throw new Error('SCM issue creation refused: unsupported provider - the resolved provider does not implement createWorkItem.');
+  }
+
+  const createOptions = { title, body };
+  if (options.labels !== undefined) createOptions.labels = options.labels;
+  if (options.label !== undefined) createOptions.label = options.label;
+  if (options.type !== undefined) createOptions.type = options.type;
+  const created = await provider.createWorkItem(createOptions);
+  if (!created || created.id === undefined || created.id === null || created.id === '') {
+    throw new Error('SCM issue creation failed: provider returned empty or invalid data (no item id).');
+  }
+  return {
+    id: String(created.id),
+    title: created.title || title,
+    url: created.url || '',
+    state: created.state || ''
+  };
+}
+
+function stripLeadingFrontmatter(text) {
+  const value = String(text || '');
+  const match = value.match(/^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/);
+  return match ? value.slice(match[0].length) : value;
+}
+
+function isPreservableDualLayerBody(text) {
+  const value = String(text || '');
+  const idx1 = pinnedHeadingIndex(value, AREA1_HEADING);
+  const idx2 = pinnedHeadingIndex(value, AREA2_HEADING);
+  return idx1 >= 0 && idx2 > idx1;
+}
+
+// Spec 00172 AC3: an already-dual-layer issue body imports verbatim behind
+// only the normal import envelope (frontmatter; the registry row is added by
+// importRemoteSpec as usual), preserving the Part 1 narrative and the Part 2
+// acceptance criteria count, order, and wording.
+function dualLayerImportContent(item, { slug, title, providerName, options = {} }) {
+  const source = item.source || providerName;
+  const sourceLines = [`source: ${source}`];
+  if (/^\d+$/.test(String(item.id))) sourceLines.push(`sourceIssue: ${String(item.id)}`);
+  if (item.repo) sourceLines.push(`sourceRepo: ${item.repo}`);
+  if (item.org) sourceLines.push(`sourceOrg: ${item.org}`);
+  if (item.project) sourceLines.push(`sourceProject: ${item.project}`);
+  if (item.url) sourceLines.push(`sourceUrl: ${item.url}`);
+  const envelope = `---\nid: ${JSON.stringify(String(item.id))}\nslug: ${slug}\ntitle: ${JSON.stringify(title)}\n${sourceLines.join('\n')}\ntype: ${options.type || 'feature'}\nstatus: draft\nspecDate: ${options.specDate || new Date().toISOString().slice(0, 10)}\n---\n`;
+  const bodyText = stripLeadingFrontmatter(item.description || '').replace(/^\n+/, '');
+  return `${envelope}\n${bodyText}${bodyText.endsWith('\n') ? '' : '\n'}`;
+}
+
 async function importRemoteSpec(options = {}) {
   const { root, specsDir } = resolvePaths(options.root);
   if (!fs.existsSync(specsDir)) {
@@ -675,22 +814,27 @@ async function importRemoteSpec(options = {}) {
   const invariantsTouched = dedupeHints(candidateHints.invariantsTouched, item.invariantsTouched, options.invariantsTouched);
   const knownConsumers = dedupeHints(candidateHints.knownConsumers, item.knownConsumers, options.knownConsumers);
 
-  const specContent = synthesizeCanonicalSpec({
-    id: String(item.id),
-    slug,
-    title,
-    source: item.source,
-    sourceIssue: /^\d+$/.test(String(item.id)) ? String(item.id) : null,
-    sourceRepo: item.repo || null,
-    sourceOrg: item.org || null,
-    sourceProject: item.project || null,
-    sourceUrl: item.url || null,
-    description: item.description || `Imported remote item #${item.id} from ${item.source}.`,
-    acceptanceCriteria,
-    invariantsTouched,
-    knownConsumers,
-    isTracker: true
-  });
+  // Spec 00172 AC3: an authored dual-layer body is preserved verbatim behind
+  // the import envelope; every other body keeps the existing scaffold path.
+  const preservedDualLayer = isPreservableDualLayerBody(item.description);
+  const specContent = preservedDualLayer
+    ? dualLayerImportContent(item, { slug, title, providerName, options })
+    : synthesizeCanonicalSpec({
+      id: String(item.id),
+      slug,
+      title,
+      source: item.source,
+      sourceIssue: /^\d+$/.test(String(item.id)) ? String(item.id) : null,
+      sourceRepo: item.repo || null,
+      sourceOrg: item.org || null,
+      sourceProject: item.project || null,
+      sourceUrl: item.url || null,
+      description: item.description || `Imported remote item #${item.id} from ${item.source}.`,
+      acceptanceCriteria,
+      invariantsTouched,
+      knownConsumers,
+      isTracker: true
+    });
 
   const targetFile = path.join(specsDir, `${slug}.md`);
   fs.writeFileSync(targetFile, specContent, 'utf8');
@@ -698,6 +842,12 @@ async function importRemoteSpec(options = {}) {
   // Register in index.specs.md (AC12). Spec 00131: a prepared draft carries
   // no authored criteria yet, so it registers FAIL; PASS is earned only
   // after refine authoring passes authoring validation (see spec_sync).
+  // A preserved dual-layer body registers PASS only when it already passes
+  // authoring validation; scaffolded drafts keep the FAIL-until-refined rule.
+  let validation = 'FAIL';
+  if (preservedDualLayer) {
+    try { validation = validate(specContent, { mode: 'authoring' }).ok ? 'PASS' : 'FAIL'; } catch (e) {}
+  }
   registerSpec({
     prefix,
     slug,
@@ -705,7 +855,7 @@ async function importRemoteSpec(options = {}) {
     status: 'pending',
     source: item.source,
     specDate: new Date().toISOString().slice(0, 10),
-    validation: 'FAIL'
+    validation
   }, options);
 
   return {
@@ -728,5 +878,8 @@ module.exports = {
   replaceArea1Body,
   replaceArea2Body,
   applyRevisionAreaOptions,
+  createRemoteIssue,
+  createScmIssue: createRemoteIssue,
+  authorRemoteIssue: createRemoteIssue,
   importRemoteSpec
 };
