@@ -12,168 +12,170 @@ Central repository index tracking specification lifecycle states, metadata, and 
 
 | Prefix | Slug | Title | Status | Priority | Source | Spec Date | Validation | Archival Date |
 |---|---|---|---|---|---|---|---|---|
-| 00001 | 00001-sdw-implement-initial-version | SDW Implement Orchestrator Skill | completed | medium | local | 2026-10-18 | PASS | - |
-| 00002 | 00002-sdw-spec-management | SDW Spec Management Skill | completed | medium | local | 2026-10-19 | PASS | - |
-| 00003 | 00003-sdw-router-skill | SDW Router Autoload Skill | completed | medium | local | 2026-10-19 | PASS | - |
-| 00004 | 00004-rename-sdw-implement-to-sdw-orch | Rename sdw-implement to sdw-orch (sdw-orchestrator) | completed | medium | local | 2026-10-19 | PASS | - |
-| 00005 | 00005-sdw-orch-multi-spec-batch | SDW Orchestrator Multi-Spec Batch Execution | completed | medium | local | 2026-10-19 | PASS | - |
-| 00006 | 00006-packaging-installer-updater | Packaging, Distribution, and Vercel Skills Compatibility | completed | medium | local | 2026-10-19 | PASS | - |
-| 00008 | 00008-sdw-rules-skill | SDW Rules Shared Skill — Simplicity, Scope Enclosure, and Anti-Overengineering | completed | medium | local | 2026-10-19 | PASS | - |
-| 00009 | 00009-sdw-security-checks | SDW Security Checks Skill — Configurable Pre-Commit Secrets & Leak Gate | completed | medium | local | 2026-10-19 | PASS | - |
-| 00010 | 00010-sdw-orch-branch-worktree-strategy | SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees | completed | medium | local | 2026-10-19 | PASS | - |
-| 00011 | 00011-github-actions-integration | GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution | completed | medium | local | 2026-10-19 | PASS | - |
-| 00012 | 00012-scm-provider-selection | SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable | completed | medium | local | 2026-10-19 | PASS | - |
-| 00013 | 00013-sdw-orch-refinement-and-pre-pr-gates | SDW Orchestrator Refinement Step & Pre-PR Verification Gates | completed | medium | local | 2026-10-19 | PASS | - |
-| 00014 | 00014-sdw-orch-step-artifacts-persistence | SDW Orchestrator Step Artifacts Persistence | completed | medium | local | 2026-10-19 | PASS | - |
-| 00015 | 00015-sdw-orch-implementation-execution | SDW Orchestrator Implementation Execution Contract & Evidence Gate | completed | medium | local | 2026-10-19 | PASS | - |
-| 00016 | 00016-sdw-scm-delivery-intents | SDW SCM Delivery Intents — GitHub and Azure DevOps Pull Request Lifecycle | archived | medium | local | 2026-10-19 | PASS | 2026-10-22 |
-| 00017 | 00017-sdw-ac-ledger-traceability | SDW Acceptance Criteria Ledger and Traceability | archived | medium | local | 2026-10-19 | PASS | 2026-10-25 |
-| 00018 | 00018-sdw-fresh-verify-adversarial-audit | SDW Fresh-Context Verification and Adversarial Audit | archived | medium | local | 2026-10-19 | PASS | 2026-10-25 |
-| 00019 | 00019-sdw-orch-checkpoint-resume | SDW Orchestrator Checkpoint, Turn Pause, and Crash-Safe Resume | archived | medium | local | 2026-10-19 | PASS | 2026-10-25 |
-| 00020 | 00020-sdw-orch-branch-strategy | SDW Orchestrator Configurable Branch and Ship-Ref Strategy | archived | medium | local | 2026-10-19 | PASS | 2026-10-22 |
-| 00021 | 00021-sdw-monitor-telemetry | SDW Live Run Monitor and Append-Only Telemetry | archived | medium | local | 2026-10-19 | PASS | 2026-10-25 |
-| 00022 | 00022-sdw-harness-diagnostics | SDW Harness Diagnostics, Workflow Simulation, and Context Budget Audit | archived | medium | local | 2026-10-19 | PASS | 2026-10-25 |
-| 00023 | 00023-sdw-reporting-suite | SDW Delivery Reporting — Activity, Standup, and Spec Explanation | archived | medium | local | 2026-10-19 | PASS | 2026-10-25 |
-| 00024 | 00024-sdw-ship-pr | SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence | completed | medium | local | 2026-10-19 | PASS | - |
-| 00025 | 00025-sdw-code-review-skill | SDW Code Review Skill — Deep Working Directory Code Review, Actionable Fix Planning, and Orchestrator Delegation | completed | medium | local | 2026-10-19 | PASS | - |
-| 00026 | 00026-ensure-hybrid-mode-compatiblity | Ensure Hybrid Mode Compatibility — Global and Local Skills Resolution | completed | medium | local | 2026-10-19 | PASS | - |
-| 00027 | 00027-llm-judge-conformance-scoring | LLM-Judge Conformance Scoring | completed | medium | local | 2026-10-19 | PASS | - |
-| 00028 | 00028-sdw-orch-sequential-subagent-implementation | SDW Orchestrator Sequential Subagent Implementation Dispatch | completed | medium | local | 2026-10-19 | PASS | - |
-| 00029 | 00029-sdw-orch-sandboxed-execution | SDW Orchestrator Sandboxed Execution and Plan-Only Dry Run | completed | medium | local | 2026-10-19 | PASS | - |
-| 00030 | 00030-sdw-micro-task-dag-planning | SDW Micro-Task DAG Planning and Sequential Dispatch Preview | archived | medium | local | 2026-10-20 | PASS | 2026-10-25 |
-| 00031 | 00031-sdw-delivery-records-retro-learning-lifecycle | SDW Delivery Records, Retrospective, Learning Loop, and Prompt-Task Lifecycle | archived | medium | local | 2026-10-21 | PASS | 2026-10-22 |
-| 00032 | 00032-sdw-fixer-skill | SDW Fixer Skill — Shared Findings Intake, Context-Aware Remediation, and Result Reporting | completed | medium | local | 2026-10-21 | PASS | - |
-| 00033 | 00033-sdw-orch-diagnostic-mode | SDW Orchestrator Diagnostic Run Mode — Upstream Issue Detection and Follow-up Spec Suggestion | archived | medium | local | 2026-10-21 | PASS | 2026-10-25 |
-| 00034 | 00034-sdw-memory-skill | SDW Memory Skill — Central Knowledge Wrapper with Pluggable Store Backends | completed | medium | local | 2026-10-21 | PASS | - |
-| 00035 | 00035-sdw-delivery-changelog-retro-spec-update | SDW Delivery Changelog, Retrospective, and Spec-Drift Update | archived | medium | local | 2026-10-21 | PASS | 2026-10-22 |
-| 00036 | 00036-sdw-changelog-delivery-records | SDW Changelog Delivery Records | completed | medium | local | 2026-10-21 | PASS | - |
-| 00037 | 00037-sdw-run-retrospective-candidates | SDW Run Retrospective Candidates | completed | medium | local | 2026-10-21 | PASS | - |
-| 00038 | 00038-sdw-spec-drift-repair | SDW Spec Drift Repair | completed | medium | local | 2026-10-21 | PASS | - |
-| 00039 | 00039-sdw-batch-skill | SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs | completed | medium | local | 2026-10-21 | PASS | - |
-| 00040 | 00040-sdw-branching-strategy | SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync | completed | medium | local | 2026-10-21 | PASS | - |
-| 00041 | 00041-us-20-versioned-spec-files-for-creation | Versioned spec files for creation, editing, and drift repair | completed | medium | github | 2026-10-21 | PASS | - |
-| 00042 | 00042-us-18-reduce-repeated-full-test-suite-r | Reduce repeated full test suite runs during task implementation | completed | medium | github | 2026-10-21 | PASS | - |
-| 00043 | 00043-us-17-emphasize-step-number-progress-in | Emphasize step number progress in sdw-orch agent output | archived | medium | github | 2026-10-21 | PASS | 2026-10-25 |
-| 00044 | 00044-us-16-add-gitattributes-and-per-task-sa | Add .gitattributes and per-task save in sdw-orch DAG | completed | medium | github | 2026-10-21 | PASS | - |
-| 00045 | 00045-sdw-retro-auto-run | Automatic Retrospective After Delivery and Delivery-Integrity Signals | completed | medium | local | 2026-10-21 | PASS | - |
-| 00046 | 00046-sdw-batch-retro-followup | Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates | completed | medium | local | 2026-10-21 | PASS | - |
-| 00047 | 00047-sdw-retro-session-discovery | Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives | completed | medium | local | 2026-10-21 | PASS | - |
-| 00048 | 00048-sdw-retro-signal-precision | Transcript Signal Precision — Command Shape and Repeated Invocation Matching | completed | medium | local | 2026-10-21 | PASS | - |
-| 00049 | 00049-sdw-retro-agnostic-discovery | Agent-Agnostic Transcript Discovery — Environment Facts and Bounded Search | completed | medium | local | 2026-10-21 | PASS | - |
-| 00050 | 00050-sdw-ship-pr-native-pre-pr-enforcement-ga | sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations | completed | medium | local | 2026-10-22 | PASS | - |
-| 00051 | 00051-issue-linkage-imported-scm-issues-close- | issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id | completed | medium | local | 2026-10-22 | PASS | - |
-| 00052 | 00052-sdw-fresh-subagent-code-review | SDW Fresh-Subagent Code Review Isolation | archived | medium | local | 2026-10-22 | PASS | 2026-10-25 |
-| 00053 | 00053-batch-auto-merge-sdw-batch-merges-each-d | batch auto-merge: sdw-batch merges each delivered pull request before advancing to the next specification | archived | medium | local | 2026-10-22 | PASS | 2026-10-25 |
-| 00059 | 00059-sdw-ship-pr-review-thread-fidelity | SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer Input | completed | high | local | 2026-10-23 | PASS | - |
-| 00063 | 00063-orchestrator-checkpoint-commits-must-ver | Orchestrator checkpoint commits must verify the run branch | completed | high | local | 2026-10-23 | PASS | - |
-| 00069 | 00069-dag-planning-must-not-invent-target-files | DAG planning must not invent target files | completed | high | local | 2026-10-24 | PASS | - |
-| 00070 | 00070-rename-sdw-orch-to-sdw-run | Rename the sdw-orch skill to sdw-run | completed | high | local | 2026-10-27 | PASS | - |
-| 00071 | 00071-us-81-sdw-run-sync-spec-state-in-the-de | sdw-run: sync spec state in the delivery commit, then ship/converge/merge autonomously on success | completed | medium | github | 2026-10-29 | PASS | - |
-| 00072 | 00072-specification-priority-ordering-validate | Specification priority ordering: validated priority frontmatter, registry column, and deterministic list ordering | completed | high | local | 2026-10-29 | PASS | - |
-| 00073 | 00073-test-implementation-agent-segregation | Test and Implementation Agent Segregation in Orchestrator Dispatch | completed | high | local | 2026-11-19 | PASS | - |
-| 00074 | 00074-enable-testing-features-config-flag | Configurable Testing Features Toggle to Enable or Disable Test Generation, Execution, and Subagent Segregation | completed | high | local | 2026-11-21 | PASS | - |
-| 00075 | 00075-fresh-context-subagent-judge | Fresh-Context Subagent Judge for Qualitative Conformance and Code Quality Evaluation | completed | high | local | 2026-11-21 | PASS | - |
-| 00076 | 00076-fresh-context-subagent-code-review-fix-loop | Fresh-Context Subagent Code Review and Local Autonomous Fix Loop | completed | high | local | 2026-11-21 | PASS | - |
-| 00077 | 00077-sdw-spec-bugfix-type-and-router-intent | Bugfix Specification Type and Router Intent Support | completed | high | local | 2026-11-21 | PASS | - |
-| 00078 | 00078-sdw-harness-adapters-and-agent-agnostic-dispatch | SDW Harness Adapters and Agent-Agnostic Subagent Dispatch | completed | high | local | 2026-11-22 | PASS | - |
-| 00079 | 00079-sdw-retro-autonomous-candidate-generation-and-pipeline-learning | SDW Retro Autonomous Candidate Generation and Pipeline Execution Learning | completed | high | local | 2026-11-22 | PASS | - |
-| 00080 | 00080-us-97-always-carry-the-scm-closing-refe | Always carry the SCM closing reference for specs imported from a provider (incl. cross-repo items) | completed | medium | github | 2026-11-26 | PASS | - |
-| 00081 | 00081-us-99-sdw-run-reviewer-prompt-does-not | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick | completed | medium | github | 2026-11-30 | PASS | - |
-| 00082 | 00082-us-100-sdw-spec-index-specs-md-round-tr | sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) | completed | medium | github | 2026-11-30 | PASS | - |
-| 00083 | 00083-us-101-sdw-run-task-prompt-evidence-sch | sdw-run: task prompt Evidence Schema omits required tests[] entry shape (name/status), causing first-pass task finish rejections | completed | medium | github | 2026-11-30 | PASS | - |
-| 00084 | 00084-us-102-sdw-run-dag-target-files-omit-sp | sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs | completed | medium | github | 2026-11-30 | PASS | - |
-| 00085 | 00085-us-105-feat-llm-model-configuration-per | feat: llm model configuration per agent role (llmConfig) | completed | medium | github | 2026-12-09 | PASS | - |
-| 00086 | 00086-skill-evals | Skill Evals — Per-Skill Evaluation Cases and Validation Gate | completed | medium | local | 2026-12-09 | PASS | - |
-| 00087 | 00087-repair-skill-eval-gate | Repair Skill-Eval Gate and Eval Content Defects | completed | medium | local | 2026-12-09 | PASS | - |
-| 00088 | 00088-llm-model-canonical-validation | LLM Model Canonical-Name Validation | completed | medium | local | 2026-12-09 | PASS | - |
-| 00089 | 00089-us-114-feat-product-constitution-option | feat: product constitution — optional auto-maintained current-state document (sdw-project skill) | completed | medium | github | 2026-12-11 | PASS | - |
-| 00090 | 00090-fix-sdw-project-constitution-coarse-feat | fix: sdw-project constitution coarse feature areas and agent-synthesized current state | completed | medium | local | 2026-12-11 | PASS | - |
-| 00091 | 00091-feat-add-dsh-deepseek-harness-as-an-auto | feat: add dsh (DeepSeek Harness) as an auto-detectable and configurable harness adapter | completed | medium | local | 2026-12-11 | PASS | - |
-| 00092 | 00092-sdw-static-site-github-pages | SDW static presentation site (GitHub Pages) mirroring workflow-skills | completed | medium | local | 2026-12-11 | PASS | - |
-| 00093 | 00093-sdw-run-sandbox-promote | SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace | completed | medium | local | 2026-12-11 | PASS | - |
-| 00094 | 00094-fix-sdw-run-dispatch-envelopes-hide-reso | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root | completed | medium | local | 2026-12-11 | PASS | - |
-| 00095 | 00095-fix-sdw-batch-to-await-pull-request-conv | fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec | completed | medium | local | 2026-12-12 | PASS | - |
-| 00096 | 00096-us-106-fix-ship-convergence-fails-on-ol | fix: ship convergence fails on older gh without `pr checks --json` support | completed | medium | github | 2026-12-12 | PASS | - |
-| 00097 | 00097-us-47-00030-sdw-complexity-gated-dag-pl | [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag | completed | medium | github | 2026-12-12 | PASS | - |
-| 00098 | 00098-us-48-brainstorm-multi-agent-parallel-f | Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop | completed | medium | github | 2026-12-12 | PASS | - |
-| 00099 | 00099-us-129-sdw-ship-pr-convergence-declares | sdw-ship-pr convergence declares success before CI checks finish | completed | medium | github | 2026-12-13 | PASS | - |
-| 00100 | 00100-us-130-sdw-run-step-8-cannot-forward-ac | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00101 | 00101-us-131-run-state-status-stays-failed-af | Run state status stays failed after successful direct ship and merge | completed | medium | github | 2026-12-13 | PASS | - |
-| 00102 | 00102-us-132-review-fix-fence-rejects-regress | Review-fix fence rejects regression test files omitted from fixer envelope | completed | medium | github | 2026-12-13 | PASS | - |
-| 00103 | 00103-us-133-fixer-brief-omits-verification-p | Fixer brief omits verification.passed evidence schema required by fix-finish | completed | medium | github | 2026-12-13 | PASS | - |
-| 00104 | 00104-us-134-constitution-area-inference-misa | Constitution area inference misassigns specs by incidental title keywords | completed | medium | github | 2026-12-13 | PASS | - |
-| 00105 | 00105-us-141-improve-spec-brief-quality-so-im | Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit | completed | medium | github | 2026-12-13 | PASS | - |
-| 00106 | 00106-us-142-raise-default-conformance-gate-s | Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00107 | 00107-us-145-retro-retro-001-sdw-batch-resume | Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip | completed | medium | github | 2026-12-13 | PASS | - |
-| 00108 | 00108-us-146-retro-retro-002-sdw-ship-pr-merg | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00109 | 00109-us-147-retro-retro-003-close-verified-d | Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge | completed | medium | github | 2026-12-13 | PASS | - |
-| 00110 | 00110-us-148-retro-retro-004-host-agents-md-a | Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00111 | 00111-us-149-retro-retro-005-document-review | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols | completed | medium | github | 2026-12-13 | PASS | - |
-| 00112 | 00112-us-151-after-promoting-a-sandboxed-run | After promoting a sandboxed run, ask developer whether to remove the promoted sandbox files | completed | medium | github | 2026-12-13 | PASS | - |
-| 00113 | 00113-us-153-sdw-batch-guarantee-next-run-rel | sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00114 | 00114-us-154-website-dedicated-page-rendering | Website: dedicated page rendering the current constitution, linked from the main page | completed | medium | github | 2026-12-13 | PASS | - |
-| 00115 | 00115-v01-us-156-claude-ship-patterns-analyze-and | Claude Ship patterns: analyze and apply low-effort, high-impact ship/review improvements | pending | medium | github | 2026-12-13 | PASS | - |
-| 00116 | 00116-us-157-fault-injection-gate-prove-tests | Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00117 | 00117-us-160-config-option-autocleanupfeature | Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches | completed | medium | github | 2026-12-13 | PASS | - |
-| 00118 | 00118-us-162-review-loop-proactive-same-class | Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00119 | 00119-us-170-retro-retro-101-formalize-split | Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs | completed | medium | github | 2026-12-13 | PASS | - |
-| 00120 | 00120-us-171-retro-retro-102-sdw-run-resume-m | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs | completed | medium | github | 2026-12-13 | PASS | - |
-| 00121 | 00121-us-172-retro-retro-103-update-pr-descri | Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00122 | 00122-us-173-retro-retro-104-pin-worker-envir | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts | completed | medium | github | 2026-12-13 | PASS | - |
-| 00123 | 00123-us-174-retro-retro-105-allow-no-change | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks | completed | medium | github | 2026-12-13 | PASS | - |
-| 00124 | 00124-us-179-llmconfig-xhigh-max-default-effort | Add xhigh, max, and default effort options to llmConfig | completed | medium | github | 2026-12-13 | PASS | - |
-| 00125 | 00125-us-182-ship-pr-resolution-llm-model-attribution | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model | completed | medium | github | 2026-12-13 | PASS | - |
-| 00126 | 00126-us-185-task-prompt-spec-prefix-id | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00127 | 00127-us-188-analysis-sdw-run-token-load-per | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00128 | 00128-sdw-ship-pr-native-check-watch-never-ass | sdw-ship-pr native check watch never associates Actions runs on gh without pr checks --json and can block unbounded on a queued run | completed | medium | local | 2026-12-13 | PASS | - |
-| 00129 | 00129-us-193-sdw-retro-session-transcript-fin | sdw-retro: session transcript finder misses the current OpenCode session (roots exclude the opencode data directory) | completed | medium | github | 2026-12-13 | PASS | - |
-| 00130 | 00130-us-195-sdw-run-prompt-hash-pins-embed-c | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines | completed | medium | github | 2026-12-13 | PASS | - |
-| 00131 | 00131-us-194-sdw-spec-import-synthesized-acce | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text | completed | medium | github | 2026-12-13 | PASS | - |
-| 00132 | 00132-us-197-sdw-ship-pr-convergence-waits-lo | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs | completed | medium | github | 2026-12-13 | PASS | - |
-| 00133 | 00133-us-201-harness-auto-detection-add-agy-d | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix | completed | medium | github | 2026-12-14 | PASS | - |
-| 00134 | 00134-us-200-feat-reconstructable-constitutio | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution | completed | medium | github | 2026-12-14 | PASS | - |
-| 00135 | 00135-us-200-reverse-specs-from-constitution-only | feat: experimental reverse-specs generated only from constitution | completed | medium | github | 2026-12-14 | PASS | - |
-| 00136 | 00136-us-206-feat-sdw-memory-sdw-rules-query | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops | completed | medium | github | 2026-12-14 | PASS | - |
-| 00137 | 00137-us-207-fix-pr-check-wait-job-must-termi | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded | completed | medium | github | 2026-12-14 | PASS | - |
-| 00138 | 00138-us-208-fix-fail-fast-when-test-and-sdw | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) | completed | medium | github | 2026-12-14 | PASS | - |
-| 00139 | 00139-us-209-fix-sdw-spec-import-stop-duplica | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification | completed | medium | github | 2026-12-14 | PASS | - |
-| 00140 | 00140-v01-us-210-chore-verify-and-remove-stale-me | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) | completed | medium | github | 2026-12-14 | PASS | - |
-| 00141 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | completed | medium | github | 2026-12-14 | PASS | - |
-| 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained | completed | medium | local | 2026-12-14 | PASS | - |
-| 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | completed | medium | github | 2026-12-15 | PASS | - |
-| 00144 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | docs(website): YouTube tutorial screenplay + website How-to guide (implement later) | pending | medium | github | 2026-12-15 | PASS | - |
-| 00145 | 00145-v01-us-215-feat-sdw-config-optional-harness | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) | pending | medium | github | 2026-12-15 | PASS | - |
-| 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | completed | medium | github | 2026-12-15 | PASS | - |
-| 00147 | 00147-v01-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | pending | medium | github | 2026-12-15 | PASS | - |
-| 00148 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | completed | medium | github | 2026-12-15 | PASS | - |
-| 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | completed | medium | github | 2026-12-15 | PASS | - |
-| 00150 | 00150-v01-us-226-chore-scripts-spike-checkjs-typi | chore(scripts): spike checkJs typing and per-entry bundle to evaluate a TypeScript migration | pending | medium | github | 2026-12-15 | PASS | - |
-| 00151 | 00151-us-235-perf-sdw-run-sdw-ship-pr-affecte | perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship | pending | medium | github | 2026-12-15 | PASS | - |
-| 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation config selector module and during-run gates (split 00151-a of issue 235) | completed | medium | local | 2026-12-15 | PASS | - |
-| 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | completed | medium | local | 2026-12-15 | PASS | - |
-| 00154 | 00154-sdw-config-optional-harness-autoload-pla | sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215) | pending | medium | local | 2026-12-15 | PASS | - |
-| 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
-| 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init optional autoload hint plan ranked confirmation and skip fallback (split 00154-a of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
-| 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | completed | medium | local | 2026-12-15 | PASS | - |
-| 00158 | 00158-us-228-docs-reposition-readme-website-a | docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing | pending | medium | github | 2026-12-15 | PASS | - |
-| 00159 | 00159-us-232-feat-config-make-turbo-size-guar | feat(config): make turbo size guardrail limits configurable (turboGuardrailMaxAcs, turboGuardrailMaxTargetFiles) | pending | medium | github | 2026-12-15 | PASS | - |
-| 00160 | 00160-us-233-feat-sdw-spec-sdw-router-write-s | feat(sdw-spec,sdw-router): write SCM issues in spec format; default to issue during active runs | pending | medium | github | 2026-12-15 | PASS | - |
-| 00161 | 00161-us-234-feat-sdw-run-parallel-dag-dispat | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) | completed | medium | github | 2026-12-15 | PASS | - |
-| 00162 | 00162-us-237-feat-config-sdw-run-configurable | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) | completed | medium | github | 2026-12-15 | PASS | - |
-| 00163 | 00163-us-241-feat-sdw-batch-queue-table-shows | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue | completed | medium | github | 2026-12-15 | PASS | - |
-| 00164 | 00164-us-242-fix-sdw-run-test-selection-dynam | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes | completed | medium | github | 2026-12-15 | PASS | - |
-| 00165 | 00165-us-243-fix-sdw-config-publish-retro-can | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | completed | medium | github | 2026-12-15 | PASS | - |
+| 00001 | 00001-sdw-implement-initial-version | SDW Implement Orchestrator Skill | completed | medium | local | 2026-10-18 | FAIL | - |
+| 00002 | 00002-sdw-spec-management | SDW Spec Management Skill | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00003 | 00003-sdw-router-skill | SDW Router Autoload Skill | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00004 | 00004-rename-sdw-implement-to-sdw-orch | Rename sdw-implement to sdw-orch (sdw-orchestrator) | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00005 | 00005-sdw-orch-multi-spec-batch | SDW Orchestrator Multi-Spec Batch Execution | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00006 | 00006-packaging-installer-updater | Packaging, Distribution, and Vercel Skills Compatibility | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00008 | 00008-sdw-rules-skill | SDW Rules Shared Skill — Simplicity, Scope Enclosure, and Anti-Overengineering | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00009 | 00009-sdw-security-checks | SDW Security Checks Skill — Configurable Pre-Commit Secrets & Leak Gate | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00010 | 00010-sdw-orch-branch-worktree-strategy | SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00011 | 00011-github-actions-integration | GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00012 | 00012-scm-provider-selection | SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00013 | 00013-sdw-orch-refinement-and-pre-pr-gates | SDW Orchestrator Refinement Step & Pre-PR Verification Gates | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00014 | 00014-sdw-orch-step-artifacts-persistence | SDW Orchestrator Step Artifacts Persistence | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00015 | 00015-sdw-orch-implementation-execution | SDW Orchestrator Implementation Execution Contract & Evidence Gate | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00016 | 00016-sdw-scm-delivery-intents | SDW SCM Delivery Intents — GitHub and Azure DevOps Pull Request Lifecycle | archived | medium | local | 2026-10-19 | FAIL | 2026-10-22 |
+| 00017 | 00017-sdw-ac-ledger-traceability | SDW Acceptance Criteria Ledger and Traceability | archived | medium | local | 2026-10-19 | FAIL | 2026-10-25 |
+| 00018 | 00018-sdw-fresh-verify-adversarial-audit | SDW Fresh-Context Verification and Adversarial Audit | archived | medium | local | 2026-10-19 | FAIL | 2026-10-25 |
+| 00019 | 00019-sdw-orch-checkpoint-resume | SDW Orchestrator Checkpoint, Turn Pause, and Crash-Safe Resume | archived | medium | local | 2026-10-19 | FAIL | 2026-10-25 |
+| 00020 | 00020-sdw-orch-branch-strategy | SDW Orchestrator Configurable Branch and Ship-Ref Strategy | archived | medium | local | 2026-10-19 | FAIL | 2026-10-22 |
+| 00021 | 00021-sdw-monitor-telemetry | SDW Live Run Monitor and Append-Only Telemetry | archived | medium | local | 2026-10-19 | FAIL | 2026-10-25 |
+| 00022 | 00022-sdw-harness-diagnostics | SDW Harness Diagnostics, Workflow Simulation, and Context Budget Audit | archived | medium | local | 2026-10-19 | FAIL | 2026-10-25 |
+| 00023 | 00023-sdw-reporting-suite | SDW Delivery Reporting — Activity, Standup, and Spec Explanation | archived | medium | local | 2026-10-19 | FAIL | 2026-10-25 |
+| 00024 | 00024-sdw-ship-pr | SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00025 | 00025-sdw-code-review-skill | SDW Code Review Skill — Deep Working Directory Code Review, Actionable Fix Planning, and Orchestrator Delegation | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00026 | 00026-ensure-hybrid-mode-compatiblity | Ensure Hybrid Mode Compatibility — Global and Local Skills Resolution | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00027 | 00027-llm-judge-conformance-scoring | LLM-Judge Conformance Scoring | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00028 | 00028-sdw-orch-sequential-subagent-implementation | SDW Orchestrator Sequential Subagent Implementation Dispatch | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00029 | 00029-sdw-orch-sandboxed-execution | SDW Orchestrator Sandboxed Execution and Plan-Only Dry Run | completed | medium | local | 2026-10-19 | FAIL | - |
+| 00030 | 00030-sdw-micro-task-dag-planning | SDW Micro-Task DAG Planning and Sequential Dispatch Preview | archived | medium | local | 2026-10-20 | FAIL | 2026-10-25 |
+| 00031 | 00031-sdw-delivery-records-retro-learning-lifecycle | SDW Delivery Records, Retrospective, Learning Loop, and Prompt-Task Lifecycle | archived | medium | local | 2026-10-21 | FAIL | 2026-10-22 |
+| 00032 | 00032-sdw-fixer-skill | SDW Fixer Skill — Shared Findings Intake, Context-Aware Remediation, and Result Reporting | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00033 | 00033-sdw-orch-diagnostic-mode | SDW Orchestrator Diagnostic Run Mode — Upstream Issue Detection and Follow-up Spec Suggestion | archived | medium | local | 2026-10-21 | FAIL | 2026-10-25 |
+| 00034 | 00034-sdw-memory-skill | SDW Memory Skill — Central Knowledge Wrapper with Pluggable Store Backends | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00035 | 00035-sdw-delivery-changelog-retro-spec-update | SDW Delivery Changelog, Retrospective, and Spec-Drift Update | archived | medium | local | 2026-10-21 | FAIL | 2026-10-22 |
+| 00036 | 00036-sdw-changelog-delivery-records | SDW Changelog Delivery Records | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00037 | 00037-sdw-run-retrospective-candidates | SDW Run Retrospective Candidates | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00038 | 00038-sdw-spec-drift-repair | SDW Spec Drift Repair | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00039 | 00039-sdw-batch-skill | SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00040 | 00040-sdw-branching-strategy | SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00041 | 00041-us-20-versioned-spec-files-for-creation | Versioned spec files for creation, editing, and drift repair | completed | medium | github | 2026-10-21 | FAIL | - |
+| 00042 | 00042-us-18-reduce-repeated-full-test-suite-r | Reduce repeated full test suite runs during task implementation | completed | medium | github | 2026-10-21 | FAIL | - |
+| 00043 | 00043-us-17-emphasize-step-number-progress-in | Emphasize step number progress in sdw-orch agent output | archived | medium | github | 2026-10-21 | FAIL | 2026-10-25 |
+| 00044 | 00044-us-16-add-gitattributes-and-per-task-sa | Add .gitattributes and per-task save in sdw-orch DAG | completed | medium | github | 2026-10-21 | FAIL | - |
+| 00045 | 00045-sdw-retro-auto-run | Automatic Retrospective After Delivery and Delivery-Integrity Signals | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00046 | 00046-sdw-batch-retro-followup | Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00047 | 00047-sdw-retro-session-discovery | Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00048 | 00048-sdw-retro-signal-precision | Transcript Signal Precision — Command Shape and Repeated Invocation Matching | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00049 | 00049-sdw-retro-agnostic-discovery | Agent-Agnostic Transcript Discovery — Environment Facts and Bounded Search | completed | medium | local | 2026-10-21 | FAIL | - |
+| 00050 | 00050-sdw-ship-pr-native-pre-pr-enforcement-ga | sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations | completed | medium | local | 2026-10-22 | FAIL | - |
+| 00051 | 00051-issue-linkage-imported-scm-issues-close- | issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id | completed | medium | local | 2026-10-22 | FAIL | - |
+| 00052 | 00052-sdw-fresh-subagent-code-review | SDW Fresh-Subagent Code Review Isolation | archived | medium | local | 2026-10-22 | FAIL | 2026-10-25 |
+| 00053 | 00053-batch-auto-merge-sdw-batch-merges-each-d | batch auto-merge: sdw-batch merges each delivered pull request before advancing to the next specification | archived | medium | local | 2026-10-22 | FAIL | 2026-10-25 |
+| 00059 | 00059-sdw-ship-pr-review-thread-fidelity | SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer Input | completed | high | local | 2026-10-23 | FAIL | - |
+| 00063 | 00063-orchestrator-checkpoint-commits-must-ver | Orchestrator checkpoint commits must verify the run branch | completed | high | local | 2026-10-23 | FAIL | - |
+| 00069 | 00069-dag-planning-must-not-invent-target-files | DAG planning must not invent target files | completed | high | local | 2026-10-24 | FAIL | - |
+| 00070 | 00070-rename-sdw-orch-to-sdw-run | Rename the sdw-orch skill to sdw-run | completed | high | local | 2026-10-27 | FAIL | - |
+| 00071 | 00071-us-81-sdw-run-sync-spec-state-in-the-de | sdw-run: sync spec state in the delivery commit, then ship/converge/merge autonomously on success | completed | medium | github | 2026-10-29 | FAIL | - |
+| 00072 | 00072-specification-priority-ordering-validate | Specification priority ordering: validated priority frontmatter, registry column, and deterministic list ordering | completed | high | local | 2026-10-29 | FAIL | - |
+| 00073 | 00073-test-implementation-agent-segregation | Test and Implementation Agent Segregation in Orchestrator Dispatch | completed | high | local | 2026-11-19 | FAIL | - |
+| 00074 | 00074-enable-testing-features-config-flag | Configurable Testing Features Toggle to Enable or Disable Test Generation, Execution, and Subagent Segregation | completed | high | local | 2026-11-21 | FAIL | - |
+| 00075 | 00075-fresh-context-subagent-judge | Fresh-Context Subagent Judge for Qualitative Conformance and Code Quality Evaluation | completed | high | local | 2026-11-21 | FAIL | - |
+| 00076 | 00076-fresh-context-subagent-code-review-fix-loop | Fresh-Context Subagent Code Review and Local Autonomous Fix Loop | completed | high | local | 2026-11-21 | FAIL | - |
+| 00077 | 00077-sdw-spec-bugfix-type-and-router-intent | Bugfix Specification Type and Router Intent Support | completed | high | local | 2026-11-21 | FAIL | - |
+| 00078 | 00078-sdw-harness-adapters-and-agent-agnostic-dispatch | SDW Harness Adapters and Agent-Agnostic Subagent Dispatch | completed | high | local | 2026-11-22 | FAIL | - |
+| 00079 | 00079-sdw-retro-autonomous-candidate-generation-and-pipeline-learning | SDW Retro Autonomous Candidate Generation and Pipeline Execution Learning | completed | high | local | 2026-11-22 | FAIL | - |
+| 00080 | 00080-us-97-always-carry-the-scm-closing-refe | Always carry the SCM closing reference for specs imported from a provider (incl. cross-repo items) | completed | medium | github | 2026-11-26 | FAIL | - |
+| 00081 | 00081-us-99-sdw-run-reviewer-prompt-does-not | sdw-run: reviewer prompt does not enumerate allowed finding severities; review submit rejects nitpick | completed | medium | github | 2026-11-30 | FAIL | - |
+| 00082 | 00082-us-100-sdw-spec-index-specs-md-round-tr | sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) | completed | medium | github | 2026-11-30 | FAIL | - |
+| 00083 | 00083-us-101-sdw-run-task-prompt-evidence-sch | sdw-run: task prompt Evidence Schema omits required tests[] entry shape (name/status), causing first-pass task finish rejections | completed | medium | github | 2026-11-30 | FAIL | - |
+| 00084 | 00084-us-102-sdw-run-dag-target-files-omit-sp | sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs | completed | medium | github | 2026-11-30 | FAIL | - |
+| 00085 | 00085-us-105-feat-llm-model-configuration-per | feat: llm model configuration per agent role (llmConfig) | completed | medium | github | 2026-12-09 | FAIL | - |
+| 00086 | 00086-skill-evals | Skill Evals — Per-Skill Evaluation Cases and Validation Gate | completed | medium | local | 2026-12-09 | FAIL | - |
+| 00087 | 00087-repair-skill-eval-gate | Repair Skill-Eval Gate and Eval Content Defects | completed | medium | local | 2026-12-09 | FAIL | - |
+| 00088 | 00088-llm-model-canonical-validation | LLM Model Canonical-Name Validation | completed | medium | local | 2026-12-09 | FAIL | - |
+| 00089 | 00089-us-114-feat-product-constitution-option | feat: product constitution — optional auto-maintained current-state document (sdw-project skill) | completed | medium | github | 2026-12-11 | FAIL | - |
+| 00090 | 00090-fix-sdw-project-constitution-coarse-feat | fix: sdw-project constitution coarse feature areas and agent-synthesized current state | completed | medium | local | 2026-12-11 | FAIL | - |
+| 00091 | 00091-feat-add-dsh-deepseek-harness-as-an-auto | feat: add dsh (DeepSeek Harness) as an auto-detectable and configurable harness adapter | completed | medium | local | 2026-12-11 | FAIL | - |
+| 00092 | 00092-sdw-static-site-github-pages | SDW static presentation site (GitHub Pages) mirroring workflow-skills | completed | medium | local | 2026-12-11 | FAIL | - |
+| 00093 | 00093-sdw-run-sandbox-promote | SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace | completed | medium | local | 2026-12-11 | FAIL | - |
+| 00094 | 00094-fix-sdw-run-dispatch-envelopes-hide-reso | fix: sdw-run dispatch envelopes hide resolved llmConfig model/effort and sandbox follow-up commands omit --root | completed | medium | local | 2026-12-11 | FAIL | - |
+| 00095 | 00095-fix-sdw-batch-to-await-pull-request-conv | fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec | completed | medium | local | 2026-12-12 | FAIL | - |
+| 00096 | 00096-us-106-fix-ship-convergence-fails-on-ol | fix: ship convergence fails on older gh without `pr checks --json` support | completed | medium | github | 2026-12-12 | FAIL | - |
+| 00097 | 00097-us-47-00030-sdw-complexity-gated-dag-pl | [00030] SDW Complexity-Gated DAG Planning with Split Advisory and Parallelizable Flag | completed | medium | github | 2026-12-12 | FAIL | - |
+| 00098 | 00098-us-48-brainstorm-multi-agent-parallel-f | Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop | completed | medium | github | 2026-12-12 | FAIL | - |
+| 00099 | 00099-us-129-sdw-ship-pr-convergence-declares | sdw-ship-pr convergence declares success before CI checks finish | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00100 | 00100-us-130-sdw-run-step-8-cannot-forward-ac | sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00101 | 00101-us-131-run-state-status-stays-failed-af | Run state status stays failed after successful direct ship and merge | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00102 | 00102-us-132-review-fix-fence-rejects-regress | Review-fix fence rejects regression test files omitted from fixer envelope | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00103 | 00103-us-133-fixer-brief-omits-verification-p | Fixer brief omits verification.passed evidence schema required by fix-finish | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00104 | 00104-us-134-constitution-area-inference-misa | Constitution area inference misassigns specs by incidental title keywords | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00105 | 00105-us-141-improve-spec-brief-quality-so-im | Improve spec/brief quality so implementation passes review in 1-2 rounds: invariant-rich specs, implementer sweep, adversarial tests, fixer re-audit | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00106 | 00106-us-142-raise-default-conformance-gate-s | Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00107 | 00107-us-145-retro-retro-001-sdw-batch-resume | Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00108 | 00108-us-146-retro-retro-002-sdw-ship-pr-merg | Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00109 | 00109-us-147-retro-retro-003-close-verified-d | Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00110 | 00110-us-148-retro-retro-004-host-agents-md-a | Retro RETRO-004: host AGENTS.md add website/docs sync and island regeneration rule (host-only, no product skill change) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00111 | 00111-us-149-retro-retro-005-document-review | Retro RETRO-005: document review-loop exhaustion recovery (--review-max-iterations resume) in run/batch protocols | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00112 | 00112-us-151-after-promoting-a-sandboxed-run | After promoting a sandboxed run, ask developer whether to remove the promoted sandbox files | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00113 | 00113-us-153-sdw-batch-guarantee-next-run-rel | sdw-batch: guarantee next run reloads harness changed by previous spec (harness-change notice + reload record) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00114 | 00114-us-154-website-dedicated-page-rendering | Website: dedicated page rendering the current constitution, linked from the main page | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00115 | 00115-v01-us-156-claude-ship-patterns-analyze-and | Claude Ship patterns: analyze and apply low-effort, high-impact ship/review improvements | pending | medium | github | 2026-12-13 | FAIL | - |
+| 00116 | 00116-us-157-fault-injection-gate-prove-tests | Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00117 | 00117-us-160-config-option-autocleanupfeature | Config option autoCleanUpFeatureBranchesAfterMergedPR: delete feature branches after merged PR + sync, never protected branches | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00118 | 00118-us-162-review-loop-proactive-same-class | Review loop: proactive same-class sweep in fixer prompts + defect-class hint in reviewer prompts (prompt/protocol only) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00119 | 00119-us-170-retro-retro-101-formalize-split | Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00120 | 00120-us-171-retro-retro-102-sdw-run-resume-m | Retro RETRO-102: sdw-run resume must re-drive ship convergence/merge for review_pending runs | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00121 | 00121-us-172-retro-retro-103-update-pr-descri | Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00122 | 00122-us-173-retro-retro-104-pin-worker-envir | Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00123 | 00123-us-174-retro-retro-105-allow-no-change | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00124 | 00124-us-179-llmconfig-xhigh-max-default-effort | Add xhigh, max, and default effort options to llmConfig | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00125 | 00125-us-182-ship-pr-resolution-llm-model-attribution | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00126 | 00126-us-185-task-prompt-spec-prefix-id | Prefix generated task prompt ids with the spec number (e.g. 00124-task-1-impl) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00127 | 00127-us-188-analysis-sdw-run-token-load-per | Analysis: sdw-run token load per dispatch and safe line-count reduction (v0.11.0 baseline) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00128 | 00128-sdw-ship-pr-native-check-watch-never-ass | sdw-ship-pr native check watch never associates Actions runs on gh without pr checks --json and can block unbounded on a queued run | completed | medium | local | 2026-12-13 | FAIL | - |
+| 00129 | 00129-us-193-sdw-retro-session-transcript-fin | sdw-retro: session transcript finder misses the current OpenCode session (roots exclude the opencode data directory) | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00130 | 00130-us-195-sdw-run-prompt-hash-pins-embed-c | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00131 | 00131-us-194-sdw-spec-import-synthesized-acce | sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00132 | 00132-us-197-sdw-ship-pr-convergence-waits-lo | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs | completed | medium | github | 2026-12-13 | FAIL | - |
+| 00133 | 00133-us-201-harness-auto-detection-add-agy-d | Harness auto-detection: add agy, dsh, muse, grok/Cursor SDK and refresh the adapter matrix | completed | medium | github | 2026-12-14 | FAIL | - |
+| 00134 | 00134-us-200-feat-reconstructable-constitutio | feat: reconstructable constitution — detailed current-state bundle + experimental reverse-specs generated only from constitution | completed | medium | github | 2026-12-14 | FAIL | - |
+| 00135 | 00135-us-200-reverse-specs-from-constitution-only | feat: experimental reverse-specs generated only from constitution | completed | medium | github | 2026-12-14 | FAIL | - |
+| 00136 | 00136-us-206-feat-sdw-memory-sdw-rules-query | feat(sdw-memory, sdw-rules): query constitution and execution history to enrich spec authoring and task/fix loops | completed | medium | github | 2026-12-14 | FAIL | - |
+| 00137 | 00137-us-207-fix-pr-check-wait-job-must-termi | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded | completed | medium | github | 2026-12-14 | FAIL | - |
+| 00138 | 00138-us-208-fix-fail-fast-when-test-and-sdw | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) | completed | medium | github | 2026-12-14 | FAIL | - |
+| 00139 | 00139-us-209-fix-sdw-spec-import-stop-duplica | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification | completed | medium | github | 2026-12-14 | FAIL | - |
+| 00140 | 00140-v01-us-210-chore-verify-and-remove-stale-me | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) | completed | medium | github | 2026-12-14 | FAIL | - |
+| 00141 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | completed | medium | github | 2026-12-14 | FAIL | - |
+| 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained | completed | medium | local | 2026-12-14 | FAIL | - |
+| 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | completed | medium | github | 2026-12-15 | FAIL | - |
+| 00144 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | docs(website): YouTube tutorial screenplay + website How-to guide (implement later) | pending | medium | github | 2026-12-15 | FAIL | - |
+| 00145 | 00145-v01-us-215-feat-sdw-config-optional-harness | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) | pending | medium | github | 2026-12-15 | FAIL | - |
+| 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | completed | medium | github | 2026-12-15 | FAIL | - |
+| 00147 | 00147-v01-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | pending | medium | github | 2026-12-15 | FAIL | - |
+| 00148 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | completed | medium | github | 2026-12-15 | FAIL | - |
+| 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | completed | medium | github | 2026-12-15 | FAIL | - |
+| 00150 | 00150-v01-us-226-chore-scripts-spike-checkjs-typi | chore(scripts): spike checkJs typing and per-entry bundle to evaluate a TypeScript migration | pending | medium | github | 2026-12-15 | FAIL | - |
+| 00151 | 00151-us-235-perf-sdw-run-sdw-ship-pr-affecte | perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship | pending | medium | github | 2026-12-15 | FAIL | - |
+| 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation config selector module and during-run gates (split 00151-a of issue 235) | completed | medium | local | 2026-12-15 | FAIL | - |
+| 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | completed | medium | local | 2026-12-15 | FAIL | - |
+| 00154 | 00154-sdw-config-optional-harness-autoload-pla | sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215) | pending | medium | local | 2026-12-15 | FAIL | - |
+| 00155 | 00155-harness-autoload-refusals-doctor-warning | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) | completed | medium | local | 2026-12-15 | FAIL | - |
+| 00156 | 00156-sdw-config-init-optional-autoload-hint-p | sdw-config init optional autoload hint plan ranked confirmation and skip fallback (split 00154-a of issue 215) | completed | medium | local | 2026-12-15 | FAIL | - |
+| 00157 | 00157-autoload-apply-insertion-idempotence-and | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) | completed | medium | local | 2026-12-15 | FAIL | - |
+| 00158 | 00158-us-228-docs-reposition-readme-website-a | docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing | pending | medium | github | 2026-12-15 | FAIL | - |
+| 00159 | 00159-us-232-feat-config-make-turbo-size-guar | feat(config): make turbo size guardrail limits configurable (turboGuardrailMaxAcs, turboGuardrailMaxTargetFiles) | pending | medium | github | 2026-12-15 | FAIL | - |
+| 00160 | 00160-us-233-feat-sdw-spec-sdw-router-write-s | feat(sdw-spec,sdw-router): write SCM issues in spec format; default to issue during active runs | pending | medium | github | 2026-12-15 | FAIL | - |
+| 00161 | 00161-us-234-feat-sdw-run-parallel-dag-dispat | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) | completed | medium | github | 2026-12-15 | FAIL | - |
+| 00162 | 00162-us-237-feat-config-sdw-run-configurable | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) | completed | medium | github | 2026-12-15 | FAIL | - |
+| 00163 | 00163-us-241-feat-sdw-batch-queue-table-shows | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue | completed | medium | github | 2026-12-15 | FAIL | - |
+| 00164 | 00164-us-242-fix-sdw-run-test-selection-dynam | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes | completed | medium | github | 2026-12-15 | FAIL | - |
+| 00165 | 00165-us-243-fix-sdw-config-publish-retro-can | fix(sdw-config): publish retro.candidateMode/Model/Effort in both config.schema.json copies to match DEFAULT_SCHEMA and sdw-retro consumer | completed | medium | github | 2026-12-15 | FAIL | - |
 | 00166 | 00166-us-246-spec-template-full-title-on-top | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent | pending | medium | github | 2026-12-15 | PASS | - |
-| 00167 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity | completed | medium | github | 2026-12-15 | PASS | - |
-| 00168 | 00168-us-251-feat-sdw-run-pre-flight-stalenes | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) | completed | medium | github | 2026-12-15 | PASS | - |
-| 00169 | 00169-us-254-fix-sdw-run-dag-task-fences-can | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) | completed | medium | github | 2026-12-16 | PASS | - |
-| 00170 | 00170-turbo-guardrail-resolution-split-00159-a | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) | completed | medium | local | 2026-12-15 | PASS | - |
-| 00171 | 00171-turbo-guardrail-snapshot-docs-split-00159-b | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) | completed | medium | local | 2026-12-15 | PASS | - |
-| 00172 | 00172-scm-issue-create-two-layer-active-routing-split-00160-a | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) | completed | medium | local | 2026-12-16 | PASS | - |
-| 00173 | 00173-scm-routing-fallback-tests-docs-split-00160-b | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) | completed | medium | local | 2026-12-16 | PASS | - |
-| 00174 | 00174-us-263-feat-sdw-run-give-every-dispatch | feat(sdw-run): give every dispatched agent role a capability brief in its prompt | completed | medium | github | 2026-12-16 | PASS | - |
-| 00175 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies | completed | medium | github | 2026-12-16 | PASS | - |
+| 00167 | 00167-us-247-fix-sdw-run-sdw-rules-gate-revie | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity | completed | medium | github | 2026-12-15 | FAIL | - |
+| 00168 | 00168-us-251-feat-sdw-run-pre-flight-stalenes | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) | completed | medium | github | 2026-12-15 | FAIL | - |
+| 00169 | 00169-us-254-fix-sdw-run-dag-task-fences-can | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) | completed | medium | github | 2026-12-16 | FAIL | - |
+| 00170 | 00170-turbo-guardrail-resolution-split-00159-a | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) | completed | medium | local | 2026-12-15 | FAIL | - |
+| 00171 | 00171-turbo-guardrail-snapshot-docs-split-00159-b | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) | completed | medium | local | 2026-12-15 | FAIL | - |
+| 00172 | 00172-scm-issue-create-two-layer-active-routing-split-00160-a | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) | completed | medium | local | 2026-12-16 | FAIL | - |
+| 00173 | 00173-scm-routing-fallback-tests-docs-split-00160-b | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) | completed | medium | local | 2026-12-16 | FAIL | - |
+| 00174 | 00174-us-263-feat-sdw-run-give-every-dispatch | feat(sdw-run): give every dispatched agent role a capability brief in its prompt | completed | medium | github | 2026-12-16 | FAIL | - |
+| 00175 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies | completed | medium | github | 2026-12-16 | FAIL | - |
 | 00176 | 00176-us-266-perf-sdw-run-sdw-batch-map-order | perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count | pending | medium | github | 2026-12-16 | PASS | - |
+| 00177 | 00177-us-272-perf-sdw-run-slim-judge-review-loop | perf(sdw-run): slim Step 5 judge (capped diff, no judge-internal full-suite rerun) and early-stop Step 7 review after clean round 1 | pending | medium | github | 2026-12-16 | PASS | - |
+| 00178 | 00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record | pending | medium | github | 2026-12-16 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
