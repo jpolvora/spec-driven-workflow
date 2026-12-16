@@ -110,7 +110,7 @@ function main(argv) {
           console.log('Start one with: sdw-batch run <specPath...>');
           return 0;
         }
-        console.log(queue.formatStatus(manifest));
+        console.log(queue.formatStatus(manifest, { config }));
         return 0;
       }
       default:

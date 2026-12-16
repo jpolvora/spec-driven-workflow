@@ -1860,6 +1860,50 @@ function formatStatus(manifest, options = {}) {
       : `${manifest.status || 'unknown'} ${doneCount}/${total}`;
   }
 
+  // Running row step label: resolve the run state lazily (only when a
+  // non-terminal item carries a runId) so pure/static renders stay pure.
+  let statusConfig = (options && options.config) || null;
+  let statusConfigResolved = Boolean(statusConfig);
+  const stepLabelOf = (item) => {
+    try {
+      if (!item || isDone(item) || !item.runId) return null;
+      if (!statusConfigResolved) {
+        statusConfigResolved = true;
+        if (!statusConfig) {
+          try { statusConfig = loadConfig(options && options.root ? options.root : undefined); }
+          catch (e) { statusConfig = null; }
+        }
+      }
+      if (!statusConfig) return null;
+      const runState = readRunState(statusConfig, item.runId);
+      if (!runState) return null;
+      const totalSteps = Number.isInteger(runState.totalSteps) && runState.totalSteps > 0 ? runState.totalSteps : 8;
+      // currentStep lags the executing step (it records the last entered
+      // step), so derive the executing step as the first step that is not
+      // completed/skipped; fall back to currentStep when none is recorded.
+      let executingStep = null;
+      let executingName = '';
+      for (let n = 1; n <= totalSteps; n += 1) {
+        const rec = runState.steps && runState.steps[String(n)];
+        if (!rec) { executingStep = n; break; }
+        if (rec.status !== 'completed' && rec.status !== 'skipped') {
+          executingStep = n;
+          executingName = typeof rec.name === 'string' && rec.name ? ` ${rec.name}` : '';
+          break;
+        }
+      }
+      if (executingStep === null && Number.isInteger(runState.currentStep)) {
+        executingStep = runState.currentStep;
+        const rec = runState.steps && runState.steps[String(executingStep)];
+        executingName = rec && typeof rec.name === 'string' && rec.name ? ` ${rec.name}` : '';
+      }
+      if (executingStep === null) return null;
+      return `step ${executingStep}/${totalSteps}${executingName}`;
+    } catch (e) {
+      return null;
+    }
+  };
+
   const rows = queueItems.map((item, position) => {
     const modeDecision = item && item.modeDecision;
     const mode = modeDecision && (modeDecision.mode || modeDecision.basis)
@@ -1893,10 +1937,12 @@ function formatStatus(manifest, options = {}) {
       end = legacy.end;
       elapsed = legacy.elapsed;
     }
+    const stepLabel = stepLabelOf(item);
+    const baseStatus = String((item && item.status) || 'unknown');
     return {
       index: String(itemNumberOf(item, position)),
       spec: truncateSpec(slugOf(item)),
-      status: String((item && item.status) || 'unknown'),
+      status: stepLabel ? `${baseStatus} · ${stepLabel}` : baseStatus,
       mode,
       pr,
       start,
