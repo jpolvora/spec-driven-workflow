@@ -491,3 +491,29 @@ test('00170 AC2: dry-run preliminary guardrail prints the configured AC limit', 
     console.log = orig;
   }
 });
+
+test('00170 zero limit: verdict at 0 AC limit rejects a positive-AC spec and unforced --turbo refuses naming limit 0', () => {
+  const root = setupRepo(specWithAcs('turbo-demo', acsOf(1)));
+  try {
+    writeGuardrailConfig(root, { turboGuardrailMaxAcs: 0, turboGuardrailMaxTargetFiles: 6 });
+    const verdict = sdwRun.turboGuardrailVerdict(1, 0, { turboGuardrailMaxAcs: 0, turboGuardrailMaxTargetFiles: 6 });
+    assert.equal(verdict.acLimit, 0, 'resolver keeps the configured 0 AC limit without clamping to 1');
+    assert.equal(verdict.pass, false, '1 AC does not fit a 0 AC limit');
+    const { result, logs } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 1, 'unforced --turbo refuses a positive-AC spec at limit 0');
+    assert.match(logs.join('\n'), /1 acceptance criteria \(limit 0\)/, 'the refusal names the configured 0 AC limit');
+    assert.match(logs.join('\n'), /new full run/, 'the remedy is still offered');
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[3].status, 'failed');
+    assert.equal(state.steps[3].output.turboIneligible, true);
+    assert.equal(state.steps[3].output.acCount, 1);
+    assert.equal(state.dagTasks.length, 0, 'no synthetic task dispatched');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -372,3 +372,31 @@ test('00170 AC4 negative: an invalid limit plus batch --turbo still fails closed
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('00170 zero limit: 0 AC limit excludes positive-AC items from batch auto turbo and falls back to full', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 0, turboGuardrailMaxTargetFiles: 6 });
+    const spec = writeSpec(root, '00001-one-ac.md', '00001-one-ac', 1);
+    const calls = [];
+    const code = queue.runBatch([spec], {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        calls.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].mode, 'full', 'a 1-AC item cannot fit a 0 AC auto limit');
+    assert.equal(calls[0].basis, 'config-auto');
+    assert.equal(calls[0].acCount, 1);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.queue[0].modeDecision.mode, 'full');
+    assert.equal(manifest.queue[0].modeDecision.basis, 'config-auto');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
