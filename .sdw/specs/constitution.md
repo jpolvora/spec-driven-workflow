@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-16 · Specs folded: 132 · Areas: 16
+- Updated: 2026-12-16 · Specs folded: 133 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 132 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 133 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 132 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 28 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 29 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 8 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -168,6 +168,7 @@ The product is currently delivered by 132 implemented specification(s) across 16
 | 130 | 00173 | 00173-scm-routing-fallback-tests-docs-split-00160-b | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) | scm |
 | 131 | 00175 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies | sdw-ship-pr |
 | 132 | 00174 | 00174-us-263-feat-sdw-run-give-every-dispatch | feat(sdw-run): give every dispatched agent role a capability brief in its prompt | sdw-run |
+| 133 | 00169 | 00169-us-254-fix-sdw-run-dag-task-fences-can | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) | sdw-run |
 
 ## Delivered features
 
@@ -305,4 +306,5 @@ The product is currently delivered by 132 implemented specification(s) across 16
 | 00173-scm-routing-fallback-tests-docs-split-00160-b | 00173 | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) |
 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | 00175 | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies |
 | 00174-us-263-feat-sdw-run-give-every-dispatch | 00174 | feat(sdw-run): give every dispatched agent role a capability brief in its prompt |
+| 00169-us-254-fix-sdw-run-dag-task-fences-can | 00169 | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) |
 <!-- /sdw-constitution:managed -->

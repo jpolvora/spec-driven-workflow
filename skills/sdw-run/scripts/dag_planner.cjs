@@ -207,6 +207,46 @@ function parseAcceptanceCriteria(specContent) {
   }));
 }
 
+function normalizeExactFilePath(raw) {
+  const trimmed = String(raw || '').trim()
+    .replace(/^[("'`\[]+/, '')
+    .replace(/[)"'`\],.;:]+$/, '');
+  if (!trimmed || /\s/.test(trimmed) || /[()<>"']/.test(trimmed)) return '';
+  const normalized = trimmed.replace(/\\/g, '/').replace(/^\.\//, '');
+  if (!normalized) return '';
+  if (!normalized.includes('/') && !/\.[A-Za-z0-9]+$/.test(normalized)) return '';
+  return normalized;
+}
+
+/**
+ * Extracts the specification's declared Exact files in declaration order.
+ * Reads every `Exact files and symbols:` line, strips parenthetical symbol
+ * hints, and normalizes paths (forward slashes, no leading `./`). A
+ * specification without the line declares no Exact files.
+ */
+function extractExactFiles(specContent) {
+  const text = String(specContent || '');
+  const seen = new Set();
+  const files = [];
+  const add = (raw) => {
+    const normalized = normalizeExactFilePath(raw);
+    if (!normalized || seen.has(normalized)) return;
+    seen.add(normalized);
+    files.push(normalized);
+  };
+  for (const match of text.matchAll(/^[ \t]*(?:[-*]\s*)?Exact files and symbols:[ \t]*([^\r\n]*)$/gmi)) {
+    const segment = match[1].replace(/\([^)]*\)/g, ' ');
+    const withoutBackticks = segment.replace(/`([^`\n]+)`/g, (full, token) => {
+      add(token);
+      return ' ';
+    });
+    for (const bare of withoutBackticks.matchAll(/(?:^|[\s,;:])((?:\.{0,2}\/)?(?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+\.[A-Za-z0-9]+)(?=$|[\s,;:.])/g)) {
+      add(bare[1]);
+    }
+  }
+  return files;
+}
+
 function analyzeComplexity(specContent) {
   const acs = parseAcceptanceCriteria(specContent);
   const touchpoints = [];
@@ -541,6 +581,51 @@ function generateDagPlan(specContent, options) {
     overlappingPairs: taskOverlappingPairs
   };
 
+  // Step 3 Exact-files coverage decision (AC2, fail-closed posture): every
+  // declared Exact path must be assigned to a task write set. An unassigned
+  // path refuses the plan instead of dispatching an omitted fence; Step 3 has
+  // no live waiver or advisory branch.
+  const exactFiles = extractExactFiles(specContent || '');
+  const assignedByPath = new Map();
+  for (const task of tasks) {
+    for (const file of (task.targetFiles || [])) {
+      const normalized = normalizeExactFilePath(file);
+      if (!normalized) continue;
+      if (!assignedByPath.has(normalized)) assignedByPath.set(normalized, []);
+      if (!assignedByPath.get(normalized).includes(task.id)) assignedByPath.get(normalized).push(task.id);
+    }
+  }
+  const exactFileEntries = exactFiles.map((filePath) => {
+    const assignedTasks = assignedByPath.get(filePath) || [];
+    return {
+      path: filePath,
+      tasks: assignedTasks,
+      status: assignedTasks.length > 0 ? 'assigned' : 'uncovered'
+    };
+  });
+  const uncoveredExactFiles = exactFileEntries.filter((entry) => entry.status === 'uncovered').map((entry) => entry.path);
+  const exactFileCoverage = {
+    exactFiles,
+    entries: exactFileEntries,
+    uncovered: uncoveredExactFiles,
+    ...(exactFiles.length === 0 ? { note: 'n/a: no Exact files declared' } : {})
+  };
+  if (uncoveredExactFiles.length > 0) {
+    return {
+      refused: true,
+      reason: 'exact-files-uncovered',
+      error: `Exact files in no task write set: ${uncoveredExactFiles.join(', ')}`,
+      declaration: 'assign each Exact path to a task write set or split the specification',
+      missingExactFiles: uncoveredExactFiles,
+      exactFileCoverage,
+      specSlug: slug,
+      complexity,
+      taskCount: units.length,
+      totalTasks: tasks.length,
+      tasks: []
+    };
+  }
+
   return {
     complexity,
     execMode: 'sequential',
@@ -549,6 +634,7 @@ function generateDagPlan(specContent, options) {
     levels: units.map((_, index) => tasks.filter((task) => task.level === index).map((task) => task.id)),
     fileDisjointness,
     taskFileDisjointness,
+    exactFileCoverage,
     tasks
   };
 }
@@ -560,6 +646,7 @@ module.exports = {
   findMissingFallbackFiles,
   readDeclaredNewFiles,
   resolveDeclaredTargetFiles,
+  extractExactFiles,
   parseAcceptanceCriteria,
   analyzeComplexity,
   DEFAULT_DAG_THRESHOLDS,

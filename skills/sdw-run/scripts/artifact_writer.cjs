@@ -129,11 +129,15 @@ function writeStep3Artifact(options) {
     const filePath = path.join(absDir, fileName);
 
     const now = new Date().toISOString();
+    const refused = Boolean(dagPlan && dagPlan.refused);
     let md = `# Step 3 Artifact: DAG Plan\n\n`;
     md += `- **Specification Slug:** ${specSlug}\n`;
     md += `- **Run ID:** ${runId}\n`;
     md += `- **Step:** 3 (DAG Generation)\n`;
-    md += `- **Status:** completed\n`;
+    md += `- **Status:** ${refused ? 'failed' : 'completed'}\n`;
+    if (refused) {
+      md += `- **Refusal:** ${dagPlan.reason || dagPlan.refused}${dagPlan.error ? ` (${dagPlan.error})` : ''}\n`;
+    }
     md += `- **Generated At:** ${now}\n\n`;
 
     // Complexity Analysis
@@ -156,6 +160,23 @@ function writeStep3Artifact(options) {
         md += `| ${t.id} | ${t.title} | ${deps} | ${acs} | ${targets} |\n`;
       }
       md += `\n`;
+    }
+
+    // Exact Files Coverage (spec 00169 AC2)
+    md += `## Exact Files Coverage\n\n`;
+    const exactCoverage = dagPlan && dagPlan.exactFileCoverage;
+    const exactEntries = exactCoverage && Array.isArray(exactCoverage.entries) ? exactCoverage.entries : [];
+    if (exactEntries.length > 0) {
+      md += `| Path | Assigning Tasks | Status | Waiver Reason |\n`;
+      md += `|---|---|---|---|\n`;
+      for (const entry of exactEntries) {
+        const assigned = (entry.tasks && entry.tasks.length > 0) ? entry.tasks.join(', ') : 'none';
+        const waiver = entry.waiverReason ? String(entry.waiverReason).replace(/\|/g, '\\|') : '-';
+        md += `| \`${entry.path}\` | ${assigned} | ${entry.status || 'uncovered'} | ${waiver} |\n`;
+      }
+      md += `\n`;
+    } else {
+      md += `${(exactCoverage && exactCoverage.note) || 'n/a: no Exact files declared'}\n\n`;
     }
 
     // Task Context Prompts

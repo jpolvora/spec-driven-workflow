@@ -456,6 +456,20 @@ review, and pull-request shipping.
 - Catalog missing a dispatched role: expect the `unresolved role brief` marker and a successful dispatch, not a crash.
 - Harness without the requested variant (for example `xhigh` requested, `high` available): expect the identity block to state the effective effort and the deviation.
 - Brief duplicating acceptance criteria: expect the no-duplication test to fail.
+- AC1: The sdw-run task and fixer prompts shall state the write-fence rule (read any project file, write only files in the task write set) with role segregation preserved, and shall contain no language presenting the fence as a read or territory restriction.
+- AC2: When Step 3 DAG generation finishes for a specification whose Exact files include a sync-owed template or config path, the system shall assign that path to at least one task write set, record it waived with a reason, or refuse Step 3 or record a blocking advisory surfaced at task dispatch.
+- AC3: When an implementation task finishes, the system shall reject a filesChanged entry outside the task write set and shall flag each Exact-files path inside the write set that the evidence neither changed nor waived.
+- AC4: When a fixture specification mirroring 00162 is planned, the system shall produce DAG tasks whose write sets cover `.sdw/config.json` and shall keep the complete-coverage happy path passing.
+- AC5: The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.
+- Producers: `dagPlanner.generateDagPlan` produces each task write set (`targetFiles`); `sdw_run.cjs` Step 3 produces the coverage record in run state and the Step 3 artifact; `cmdTaskFinish` produces the write-set verdict; `buildFixerPrompt` renders the fixer fence.
+- Consumers: `implementation_runner.cjs` consumes write sets to build task prompts; `review_evaluator.validateFixScope` consumes the fixer envelope; `artifact_writer.writeStep3Artifact` renders the coverage table; `sdw-batch` consumes only the specification registry status; sandbox and ship gates consume task evidence and commits.
+- Ordering keys: coverage compares normalized project-relative paths (forward slashes, no leading `./`, case-sensitive) deduplicated in specification order; tasks order by `level` then id; advisory and waiver rows sort in specification order so the artifact is byte-stable across re-runs.
+- Legacy data: run states written before this change carry `dagTasks` without coverage metadata; resuming an already-completed Step 3 does not re-run coverage and trusts the recorded tasks, with `targetFiles` read as the write set. A specification with no `Exact files and symbols` line records `n/a: no Exact files declared` instead of failing. Legacy evidence without waivers validates as today unless a path falls outside the write set.
+- Multi-attempt and failure-after-success: a rejected task finish leaves the task dispatched, so a corrected retry is a new attempt against the same write set; a waiver recorded once in the Step 3 artifact applies to every later attempt and is never widened by a worker; a coverage failure is a failed Step 3, never a dispatched task, and resume re-evaluates coverage against the recorded plan rather than passing silently.
+- Sandbox: sandbox-mode prompts keep the clone-root write fence. The write-set rule nests inside it (clone root is the outer write boundary, the task write set the inner one), and sandbox evidence paths resolve relative to the clone root as today.
+- Parallel waves (issue #234): wave disjointness keys on write sets only. Two tasks that read the same file but write disjoint sets stay parallelizable, and a shared read never creates a dependency edge.
+- Role segregation: test-author tasks write tests only; implementation tasks write production only and test files are rejected; fixer tasks write finding files plus regression tests exactly as `validateFixScope` does today.
+- Read access: reads are not technically restricted. The prompt is the only read guidance, and the Exact files are passed first as primary context.
 
 ## Architecture & stack
 
@@ -482,6 +496,8 @@ review, and pull-request shipping.
 - `dag.maxAcsPerUnit: 2.5`: expect check failure naming `dag.maxAcsPerUnit` because only integers are accepted.
 - Ordering keys: the thresholds lock at run creation like `state.mode`; batch runs snapshot per item run because each delegated run resolves at its own creation.
 - `dag.maxFilesPerUnit: 0` or `-1`: expect check failure naming `dag.maxFilesPerUnit`.
+- Producers: `dagPlanner.generateDagPlan` produces each task write set (`targetFiles`); `sdw_run.cjs` Step 3 produces the coverage record in run state and the Step 3 artifact; `cmdTaskFinish` produces the write-set verdict; `buildFixerPrompt` renders the fixer fence.
+- Consumers: `implementation_runner.cjs` consumes write sets to build task prompts; `review_evaluator.validateFixScope` consumes the fixer envelope; `artifact_writer.writeStep3Artifact` renders the coverage table; `sdw-batch` consumes only the specification registry status; sandbox and ship gates consume task evidence and commits.
 
 ## Interfaces
 
@@ -520,4 +536,5 @@ review, and pull-request shipping.
 | 00167 | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity |
 | 00162 | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) |
 | 00174 | feat(sdw-run): give every dispatched agent role a capability brief in its prompt |
+| 00169 | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) |
 <!-- /sdw-constitution:managed -->
