@@ -470,6 +470,23 @@ review, and pull-request shipping.
 - Parallel waves (issue #234): wave disjointness keys on write sets only. Two tasks that read the same file but write disjoint sets stay parallelizable, and a shared read never creates a dependency edge.
 - Role segregation: test-author tasks write tests only; implementation tasks write production only and test files are rejected; fixer tasks write finding files plus regression tests exactly as `validateFixScope` does today.
 - Read access: reads are not technically restricted. The prompt is the only read guidance, and the Exact files are passed first as primary context.
+- AC1: When a specification is recorded completed in index.specs.md, the sdw-run command shall refuse before blueprint generation with an error naming --second-pass and --force as remedies.
+- AC2: If the run detects prior delivery for the same slug or frontmatter id and source while index.specs.md still records the specification pending, then the sdw-run command shall exit with a structured already-implemented outcome naming the delivering specification and run instead of starting implementation.
+- AC3: Where --force or --second-pass is passed on a specification recorded completed, the sdw-run command shall proceed under that flag's existing contract (forced reason recorded in run state for --force), and shall keep archived specifications' current refusal and override behavior.
+- AC4: When a batch-delegated run exits with the already-implemented outcome, the sdw-batch command shall mark the queue item already_implemented with a skip reason naming the delivering specification and continue with the next item in the same invocation without pausing or halting, while registry-completed items stay skipped and genuine failures keep their pause/halt behavior.
+- AC5: While a constitution delivered-feature hint matches a pending specification at Step 2, the sdw-run command shall record an advisory naming each signal in console output, the Step 2 artifact, and run state.
+- AC6: While no already-satisfied signal fires at Step 2, the sdw-run command shall emit no advisory and keep dispatch prompts byte-identical to the hint-free shape.
+- Advisory false positive (constitution hint matches keywords but work is genuinely undone): expect the run to proceed normally with the advisory recorded; no pause, no exit-code change.
+- AC8: The sdw-run and sdw-batch registry, outcome, continuation, and skip regression tests and the full npm test suite shall pass on Node 22.
+- Producers: Step 6 delivery sync writes registry `completed` plus header `implemented` (`sdw_run.cjs` 2926-2960); batch `sync` reconciles the registry from run states. Consumers: this gate (single run), batch `implementedStatuses` and delegation mapping, and the `--second-pass` qualification.
+- Ordering keys: registry status and the prior-delivery scan are read at run startup before branch/run creation; the per-item batch re-check remains the cheaper first line inside a queue, and run-level detection is the backstop for registry drift and specs completed externally mid-batch. A spec completed mid-batch by an earlier item is skipped by batch re-check or by run detection, consistently marked `already_implemented`.
+- Legacy data: run states and registry rows written before this change carry no forced/advisory/outcome fields; they read as absent and resume normally. Specs completed before registry sync existed may show `pending` with a prior delivery commit; interactive runs refuse with remedies on that detection, batch runs skip-and-continue.
+- Multi-attempt and failure-after-success: an interactive refusal creates no run state and no branch side effects beyond today's archived-refusal shape; a batch already-implemented outcome advances the queue exactly once (re-resume reconciles the recorded item without re-delegation); a `--force` rerun that fails midway leaves the registry `completed` entry intact (Step 6 of the rerun rewrites it only on its own delivery).
+- Sandbox mode: the startup check runs against the sandbox clone config/index after clone creation, following the existing archived-check position; advisory signals read the clone's run history only.
+- Registry `completed`, no flags, interactive: expect refusal naming `--second-pass` and `--force`, no blueprint artifact, no new run state.
+- Registry `pending` with prior delivery, batch-delegated: expect the run's already-implemented outcome, batch item marked `already_implemented` by the delivering spec, next item delegated in the same invocation, queue neither paused nor halted.
+- Registry `completed` with `--second-pass` but no prior delivery commit and registry drift: expect today's existing `--second-pass` refusal (unchanged).
+- Batch item recorded `completed` with an open (paused/in-progress) run: expect existing delegation/reconciliation, never the new hard block or skip outcome.
 
 ## Architecture & stack
 
@@ -481,6 +498,7 @@ review, and pull-request shipping.
 - The cap is hardcoded in `skills/sdw-run/scripts/dag_planner.cjs`: a complex spec decomposes into `max(3, ceil(ACs/5), ceil(prodFiles/3))` execution units, and needing more than 5 refuses the run with `split-required`. Two live examples halted a batch on 2026-12-15: spec 00145 (13 ACs, 23 blueprint files) needs 8 units, and spec 00151 (9 ACs, ~16 production files) needs 6 units. Both were forced into split-spec authoring even though each is one coherent feature. With segregated test tasks, 8 units is 16 sequential tasks: expensive, but a maintainer tradeoff to choose per project rather than a reason every project must split. The sibling thresholds are equally hardcoded: low is 4 or fewer ACs (1 unit), standard is 5 to 10 ACs (2 units), and complex chunking is at most 5 ACs and 3 production files per unit.
 - In scope: threshold plumbing in `dag_planner.cjs` (options from loaded config, no per-skill literals); the config surface (`DEFAULT_CONFIG`, `DEFAULT_SCHEMA`, and validation in `sdw_config.cjs`, both `config.schema.json` copies, `config_spec.md`, `.sdw/config.json` template values, the `loadProjectConfig` fallback in `sdw_run.cjs`, and a `sdw-project` scaffolding audit); run-state snapshot fields and resume behavior; validation that fails naming the key; and docs (`orchestrator_protocol.md` DAG section, `sdw-run` SKILL, `FEATURES.md`, site copy when claims change).
 - One role catalog in `skills/sdw-run/references/`, a renderer that injects it, wiring into every prompt builder, the identity block with deviation and unresolved markers, an agnosticism check over the catalog, and documentation of the contract in `skills/sdw-run/references/orchestrator_protocol.md` plus `FEATURES.md` and the site island.
+- Step 2 prints and records an advisory when prior-delivery or constitution delivered-feature signals match the spec, so the maintainer or host can stop or abandon before task dispatch. The advisory does not block by itself.
 
 ## Configuration
 
@@ -537,4 +555,5 @@ review, and pull-request shipping.
 | 00162 | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) |
 | 00174 | feat(sdw-run): give every dispatched agent role a capability brief in its prompt |
 | 00169 | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) |
+| 00168 | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) |
 <!-- /sdw-constitution:managed -->
