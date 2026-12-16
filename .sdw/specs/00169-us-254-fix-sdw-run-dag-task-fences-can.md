@@ -7,7 +7,7 @@ sourceIssue: 254
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/254
 type: bugfix
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-15
 ---
 # Specification — fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync)
