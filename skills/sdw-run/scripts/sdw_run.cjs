@@ -2312,6 +2312,8 @@ function cmdRun(options) {
           taskWorktreeRel: wtInfo ? wtInfo.worktreeRel : null,
           testPatterns: (config.implementation && config.implementation.testPatterns) || undefined,
           config,
+          model: task.model,
+          effort: task.effort,
           projectContext: buildProjectContextSection(targetRoot, [specSlug, task.id, task.title, ...(Array.isArray(task.targetFiles) ? task.targetFiles : [])].join(' '))
         });
 
@@ -2716,6 +2718,13 @@ function cmdRun(options) {
         criticity: judgeConfig.criticity,
         judge: judgeConfig,
         skillsRoot: resolvedSkillsRoot,
+        config,
+        llmConfig: config.llmConfig,
+        model: judgeConfig.model,
+        effort: judgeConfig.effort,
+        requestedEffort: judgeConfig.requestedEffort,
+        effectiveEffort: judgeConfig.effectiveEffort,
+        provider: judgeConfig.provider,
         ...sandboxFenceOptionsFor(targetRoot, options)
       });
 
@@ -3255,20 +3264,6 @@ function cmdRun(options) {
         }
       } catch (e) {}
 
-      const promptText = reviewEvaluator.buildReviewerPrompt({
-        slug: specSlug,
-        runId: state.runId,
-        skillsRoot: resolvedSkillsRoot,
-        diff: reviewDiff,
-        touchedFiles,
-        acs: specAcs,
-        instructions,
-        traps,
-        iteration: currentRound,
-        ...sandboxFenceOptionsFor(targetRoot, options)
-      });
-      fs.writeFileSync(reviewPaths.promptFileAbs, promptText, 'utf8');
-
       const envelope = reviewEvaluator.buildReviewerEnvelope({
         slug: specSlug,
         runId: state.runId,
@@ -3282,6 +3277,27 @@ function cmdRun(options) {
         availableModels: options.availableModels || config.availableModels,
         ...sandboxFenceOptionsFor(targetRoot, options)
       });
+
+      const promptText = reviewEvaluator.buildReviewerPrompt({
+        slug: specSlug,
+        runId: state.runId,
+        skillsRoot: resolvedSkillsRoot,
+        diff: reviewDiff,
+        touchedFiles,
+        acs: specAcs,
+        instructions,
+        traps,
+        iteration: currentRound,
+        config,
+        llmConfig: config.llmConfig,
+        reviewConfig,
+        model: envelope.model,
+        effort: envelope.effort,
+        requestedEffort: envelope.requestedEffort,
+        effectiveEffort: envelope.effectiveEffort,
+        ...sandboxFenceOptionsFor(targetRoot, options)
+      });
+      fs.writeFileSync(reviewPaths.promptFileAbs, promptText, 'utf8');
 
       codeReviewState.mode = 'subagent';
       codeReviewState.round = currentRound;
@@ -4016,6 +4032,40 @@ function dispatchNextTask(context) {
   const config = context.config || loadProjectConfig(targetRoot, options);
   const testPatterns = (config && config.implementation && config.implementation.testPatterns) || undefined;
   const sandboxed = Boolean(options && options._sandbox);
+
+  let specFrontmatter = {};
+  const actualSpecPath = specPath || state.specPath;
+  if (actualSpecPath) {
+    try {
+      const specContent = fs.readFileSync(path.resolve(targetRoot, actualSpecPath), 'utf8');
+      const specIndexHelper = getSpecIndexHelper(targetRoot, options);
+      if (specIndexHelper && typeof specIndexHelper.parseFrontmatter === 'function') {
+        specFrontmatter = specIndexHelper.parseFrontmatter(specContent) || {};
+      }
+    } catch (_) {}
+  }
+
+  const taskRole = ready.role
+    || inferTaskRoleFromId(ready.id)
+    || (ready.turbo === true ? 'implementation' : undefined);
+  const adapterName = (config && config.harness && config.harness.adapter) || 'auto';
+  const taskModel = ready.model || specFrontmatter.model;
+  const taskEffort = ready.effort || specFrontmatter.effort;
+  const dispatchOptions = {
+    config,
+    env: options && options.env ? options.env : process.env,
+    availableModels: (options && options.availableModels) || config.availableModels
+  };
+  const resolvedDispatch = typeof harnessAdapters.resolveDispatchModel === 'function'
+    ? harnessAdapters.resolveDispatchModel({
+        taskId: ready.id,
+        role: taskRole,
+        title: ready.title,
+        model: taskModel,
+        effort: taskEffort
+      }, dispatchOptions)
+    : null;
+
   const rendered = implementationRunner.renderTaskPrompt({
     targetRoot,
     specSlug,
@@ -4033,6 +4083,13 @@ function dispatchNextTask(context) {
     refineMode: Boolean(state.refineMode),
     testPatterns,
     config,
+    model: resolvedDispatch && resolvedDispatch.model && resolvedDispatch.model !== 'current'
+      ? resolvedDispatch.model
+      : (ready.model || specFrontmatter.model),
+    effort: taskEffort,
+    requestedEffort: resolvedDispatch ? resolvedDispatch.requestedEffort : undefined,
+    effectiveEffort: resolvedDispatch ? resolvedDispatch.effectiveEffort : undefined,
+    env: options && options.env ? options.env : process.env,
     projectContext: buildProjectContextSection(targetRoot, [specSlug, ready.id, ready.title, ...(Array.isArray(ready.targetFiles) ? ready.targetFiles : [])].join(' '))
   });
 
@@ -4043,7 +4100,6 @@ function dispatchNextTask(context) {
   const rootFlag = sandboxed ? ` --root "${normalizePath(targetRoot)}"` : '';
 
   const previous = tasks[ready.id] || {};
-  const taskRole = ready.role || inferTaskRoleFromId(ready.id);
   dispatch.activeTaskId = ready.id;
   dispatch.sequence = (dispatch.sequence || 0) + 1;
   dispatch.dispatchedAt = new Date().toISOString();
@@ -4066,21 +4122,6 @@ function dispatchNextTask(context) {
     dispatchedAt: dispatch.dispatchedAt
   };
 
-  let specFrontmatter = {};
-  const actualSpecPath = specPath || state.specPath;
-  if (actualSpecPath) {
-    try {
-      const specContent = fs.readFileSync(path.resolve(targetRoot, actualSpecPath), 'utf8');
-      const specIndexHelper = getSpecIndexHelper(targetRoot, options);
-      if (specIndexHelper && typeof specIndexHelper.parseFrontmatter === 'function') {
-        specFrontmatter = specIndexHelper.parseFrontmatter(specContent) || {};
-      }
-    } catch (_) {}
-  }
-
-  const adapterName = (config && config.harness && config.harness.adapter) || 'auto';
-  const taskModel = ready.model || specFrontmatter.model;
-  const taskEffort = ready.effort || specFrontmatter.effort;
   const dispatchPayload = harnessAdapters.formatDispatch(adapterName, {
     taskId: ready.id,
     role: taskRole,
@@ -4089,11 +4130,13 @@ function dispatchNextTask(context) {
     promptContent: rendered.promptContent,
     model: taskModel,
     effort: taskEffort
-  }, { config, env: options && options.env ? options.env : process.env, availableModels: (options && options.availableModels) || config.availableModels });
+  }, dispatchOptions);
 
   tasks[ready.id].harnessAdapter = dispatchPayload.harness;
   tasks[ready.id].model = dispatchPayload.model;
   tasks[ready.id].effort = dispatchPayload.effort;
+  tasks[ready.id].requestedEffort = dispatchPayload.requestedEffort;
+  tasks[ready.id].effectiveEffort = dispatchPayload.effectiveEffort;
   const taskModelEffort = formatModelEffortInstruction(dispatchPayload.model, dispatchPayload.effort);
 
   const envelope = {
@@ -4818,7 +4861,10 @@ function cmdResume(options) {
           }
           const resumeAdapter = (resumeConfig && resumeConfig.harness && resumeConfig.harness.adapter) || 'auto';
           const resumeModel = activeRecord.model || activeTask.model || resumeSpecFrontmatter.model;
-          const resumeEffort = activeRecord.effort || activeTask.effort || resumeSpecFrontmatter.effort;
+          const resumeEffort = activeRecord.requestedEffort
+            || activeRecord.effort
+            || activeTask.effort
+            || resumeSpecFrontmatter.effort;
           const resumeDispatch = harnessAdapters.formatDispatch(resumeAdapter, {
             taskId: dispatch.activeTaskId,
             role: activeRecord.role || activeTask.role || inferTaskRoleFromId(dispatch.activeTaskId),
@@ -5455,6 +5501,12 @@ function cmdReviewSubmit(options) {
     traps,
     testPatterns: config.implementation && config.implementation.testPatterns,
     projectContext: buildProjectContextSection(targetRoot, [state.specSlug, ...(fixerEnvelope.targetFiles || []), ...((validation.data && validation.data.findings) || []).map(f => f.file)].join(' ')),
+    config,
+    llmConfig: config.llmConfig,
+    model: fixerEnvelope.model,
+    effort: fixerEnvelope.effort,
+    requestedEffort: fixerEnvelope.requestedEffort,
+    effectiveEffort: fixerEnvelope.effectiveEffort,
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
@@ -5792,6 +5844,13 @@ function cmdReviewFixFinish(options) {
     instructions,
     traps,
     iteration: nextRound,
+    config,
+    llmConfig: config.llmConfig,
+    reviewConfig,
+    model: nextEnvelope.model,
+    effort: nextEnvelope.effort,
+    requestedEffort: nextEnvelope.requestedEffort,
+    effectiveEffort: nextEnvelope.effectiveEffort,
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 

@@ -590,7 +590,8 @@ const DEFAULT_CONFIG = {
     subagent: {
       defaultModel: 'flash',
       defaultEffort: 'low'
-    }
+    },
+    effortVariants: {}
   }
 };
 
@@ -1120,6 +1121,27 @@ const DEFAULT_SCHEMA = {
             }
           },
           "additionalProperties": false
+        },
+        "effortVariants": {
+          "type": "object",
+          "description": "Map of canonical model ID to the effort values the model or harness actually supports. When a requested effort other than the default sentinel is absent, dispatch clamps to the highest supported effort ranked below it (low < medium < high < xhigh < max), or the lowest supported effort when none is below; unknown models, absent maps, and empty lists leave the effort unchanged.",
+          "default": {},
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "default"
+              ]
+            }
+          }
         }
       },
       "additionalProperties": false
@@ -1444,6 +1466,32 @@ function validateConfigSchema(config, projectRoot) {
             const allowedEfforts = VALID_LLM_EFFORTS;
             if (typeof config.harness.subagent.defaultEffort !== 'string' || !allowedEfforts.includes(config.harness.subagent.defaultEffort)) {
               errors.push(`Property "harness.subagent.defaultEffort" with value "${config.harness.subagent.defaultEffort}" must be one of: ${allowedEfforts.join(', ')}.`);
+            }
+          }
+        }
+      }
+      if ('effortVariants' in config.harness) {
+        const variants = config.harness.effortVariants;
+        if (!variants || typeof variants !== 'object' || Array.isArray(variants)) {
+          errors.push('Property "harness.effortVariants" must be an object mapping model IDs to effort arrays.');
+        } else {
+          for (const [modelId, efforts] of Object.entries(variants)) {
+            if (!modelId.trim()) {
+              errors.push('Property "harness.effortVariants" keys must be non-empty model IDs.');
+              continue;
+            }
+            if (!Array.isArray(efforts) || efforts.length === 0) {
+              errors.push(`Property "harness.effortVariants.${modelId}" must be a non-empty array of efforts.`);
+              continue;
+            }
+            if (new Set(efforts).size !== efforts.length) {
+              errors.push(`Property "harness.effortVariants.${modelId}" must not contain duplicate efforts.`);
+            }
+            for (const effort of efforts) {
+              if (typeof effort !== 'string' || !VALID_LLM_EFFORTS.includes(effort)) {
+                errors.push(`Property "harness.effortVariants.${modelId}" entries must be one of: ${VALID_LLM_EFFORTS.join(', ')}.`);
+                break;
+              }
             }
           }
         }

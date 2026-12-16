@@ -67,7 +67,7 @@ Orchestrates spec execution from input requirement to delivery commit, automated
 - `--sandbox` clones the committed `HEAD` to `{sandboxDir}/{runId}/repo` (default `.sdw/sandbox`) on branch `sdw-sandbox/{runId}` using a shallow single-branch clone (`--depth 1 --single-branch`), removes the clone's `origin`, and runs every step against that clone. Uncommitted changes are excluded and recorded (`baselineDirty`).
 - Sandbox delivery is forced off: no push, `scmProvider: none`, and `sdw-ship-pr --dry-run`. The source checkout and `.sdw/state` are never touched.
 - Follow-up commands print absolute sandbox paths and `--root <clonePath>`. After every invocation the report at `.sdw/sandbox/{runId}/report.md` is refreshed and the `sandbox clean` command is proposed; nothing is deleted automatically, except a clone removed after an explicitly confirmed `y`/`yes` at the `ship-ready` promote prompt (see `sandbox promote` above).
-- Sandbox dispatch prompts (task, judge, reviewer, fixer, and envelopes) open with a fence naming the absolute clone root as the exclusive write directory and working directory; writes to the source workspace, OS locations, or through the linked `node_modules` junction are prohibited, and sandbox evidence recording an escaping `filesChanged` path is rejected before any checkpoint commit.
+- Sandbox dispatch prompts (task, judge, reviewer, fixer, and envelopes) carry a fence naming the absolute clone root as the exclusive write directory and working directory; writes to the source workspace, OS locations, or through the linked `node_modules` junction are prohibited, and sandbox evidence recording an escaping `filesChanged` path is rejected before any checkpoint commit.
 - Coordinator workflow for parallel features: run each specification in its own parallel sandbox session (`run <specPath> --sandbox`, one separate agent session per sandbox, isolated clone and branch), discover finished runs with `sandbox list` and `sandbox report --run-id <runId>`, then multi-promote with repeated `--run-id` or one `--run-ids` list sequentially in the order given; multi-promote stops at the first refusal, conflict, or failed post-merge evaluation (`pending-eval`), earlier promotions are kept in place and no later promotion is attempted, then ship after promote once every run is `ship-ready`, via `sdw-ship-pr`.
 
 ## Steps
@@ -115,5 +115,5 @@ Orchestrates spec execution from input requirement to delivery commit, automated
 
 ## References
 
-- Architecture, batch protocol, and step artifacts persistence: [`references/orchestrator_protocol.md`](references/orchestrator_protocol.md)
+- Architecture, batch protocol, and step artifacts persistence: [`references/orchestrator_protocol.md`](references/orchestrator_protocol.md). Role brief contract: every dispatched prompt opens with the role brief from `references/role_briefs.md` at the top, before the worker environment and scope sections; the identity block renders provider, model, effective effort, and harness, and states the deviation when effective effort differs from the requested effort; effective effort clamps through `harness.effortVariants`.
 

@@ -607,3 +607,49 @@ test('00173 AC4: generator embeds an updated sdw-router routing contract verbati
     'generator must embed the updated sdw-router routing contract verbatim in the skills-data island'
   );
 });
+
+// ---------------------------------------------------------------------------
+// 00174-task-1-test (AC1-AC3): the role brief contract must reach the site via
+// scripts/build-site.cjs regeneration, never a hand-edited island. The first
+// test is TDD red until the sdw-run SKILL.md / site contract lands and the
+// island is regenerated; the second pins the generator's regeneration path
+// (already green) so a doc edit without regeneration is caught.
+// ---------------------------------------------------------------------------
+
+test('00174 AC1/AC2/AC3: committed skills-data island carries the sdw-run role brief contract', () => {
+  const island = parseSkillsData(readRequired(indexPath, 'docs/index.html (00174 committed island)'), 'docs/index.html');
+  assert.ok(island['sdw-run'], 'skills-data island must embed sdw-run (00174 AC1/AC2/AC3)');
+  const entry = island['sdw-run'];
+  for (const [re, requirement] of [
+    [/role[\s-]?brief|role_briefs/i, 'the role brief contract'],
+    [/provider/i, 'the provider identity term'],
+    [/model/i, 'the model identity term'],
+    [/effort/i, 'the effort identity term'],
+    [/harness/i, 'the harness identity term'],
+    [/deviat|differ/i, 'the effort-deviation contract']
+  ]) {
+    assert.ok(re.test(entry), `sdw-run island entry must carry ${requirement}`);
+  }
+});
+
+test('00174 AC1/AC2/AC3: generator embeds an updated sdw-run role brief contract verbatim in the island (regeneration, not hand edit)', (t) => {
+  const contract = [
+    'Role brief contract (00174):',
+    '- Every dispatched prompt opens with the role brief from skills/sdw-run/references/role_briefs.md, before the worker environment and scope sections.',
+    '- The identity block renders provider, model, effective effort, and harness, and states the deviation when effective effort differs from the requested effort.'
+  ].join('\n');
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-run', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      fs.writeFileSync(skillPath, `${original}\n${contract}\n`, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  assert.ok(
+    parseSkillsData(generated, 'fixture docs/index.html')['sdw-run'].includes(contract),
+    'generator must embed the updated sdw-run role brief contract verbatim in the skills-data island'
+  );
+});

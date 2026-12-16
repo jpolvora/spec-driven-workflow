@@ -111,6 +111,40 @@ test('AC2/AC4: a turbo run records Steps 3/5/7 skipped with one synthetic task a
   }
 });
 
+test('00174 CR-001 regression: real turbo dispatch prompt resolves the implementation brief and config identity', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+      llmConfig: { implement: { model: 'opencode-go/impl-model', effort: 'xhigh' } },
+      harness: { adapter: 'opencode' }
+    }, null, 2), 'utf8');
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, 'turbo dispatch pauses like a full run');
+    const state = stateManager.findLatestRunState(root);
+    assert.equal(state.steps[4].dispatch.activeTaskId, 'task-turbo');
+    const promptPath = path.resolve(root, state.steps[4].tasks['task-turbo'].promptPath);
+    const prompt = fs.readFileSync(promptPath, 'utf8');
+    assert.equal(prompt.split('\n')[0], '## Role Brief: implementation',
+      'real turbo dispatch prompt must open with the implementation role brief');
+    for (const line of [
+      '- Provider: opencode-go',
+      '- Model: opencode-go/impl-model',
+      '- Effective effort: xhigh',
+      '- Harness: opencode'
+    ]) {
+      assert.ok(prompt.includes(line), `real turbo dispatch prompt must carry resolved identity line "${line}"`);
+    }
+    assert.ok(!prompt.includes('- unresolved role brief:'), 'turbo dispatch prompt must not render an unresolved role brief');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('AC4: turbo with --interactive keeps the grilling pause', () => {
   const root = setupRepo(SMALL_SPEC);
   try {

@@ -3,10 +3,10 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { followUpRootFlag } = require('./harness_adapters.cjs');
+const { followUpRootFlag, resolveEffectiveEffort } = require('./harness_adapters.cjs');
 const { DEFAULT_TEST_PATTERNS, isTestFile } = require('./evidence_validator.cjs');
 const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
-const { renderTemplate } = require('./prompt_templates.cjs');
+const { renderTemplate, resolveDispatchIdentity, prependRoleBrief } = require('./prompt_templates.cjs');
 
 // Spec 00102 (#132): regression test files added by the fixer for a finding
 // fix are omitted from the fixer envelope targetFiles (derived from finding
@@ -121,12 +121,18 @@ function resolveReviewConfig(config = {}, cliOverrides = {}) {
     // fall through to legacy
   }
 
+  const model = llmModel || normOpt(codeReview.model);
+  const requestedEffort = llmEffort || normOpt(codeReview.effort);
+  const effortResolution = resolveEffectiveEffort(requestedEffort, model, config || {});
+
   return {
     mode,
     maxIterations,
     command: normOpt(codeReview.command),
-    model: llmModel || normOpt(codeReview.model),
-    effort: llmEffort || normOpt(codeReview.effort),
+    model,
+    effort: effortResolution.effectiveEffort,
+    requestedEffort: effortResolution.requestedEffort,
+    effectiveEffort: effortResolution.effectiveEffort,
     llmSource: llmSource || null
   };
 }
@@ -169,9 +175,9 @@ function buildReviewerEnvelope(options = {}) {
   const resolvedSkillsRoot = skillsRoot || 'skills';
 
   let llmRes = null;
+  const effective = (options.config && typeof options.config === 'object') ? options.config : {};
+  const merged = { ...effective };
   try {
-    const effective = (options.config && typeof options.config === 'object') ? options.config : {};
-    const merged = { ...effective };
     if (options.llmConfig && typeof options.llmConfig === 'object') {
       merged.llmConfig = options.llmConfig;
     }
@@ -190,10 +196,10 @@ function buildReviewerEnvelope(options = {}) {
   );
   const model = hasExplicit && llmRes ? llmRes.model : (reviewConfig.model || (llmRes && llmRes.model) || null);
   const effort = hasExplicit && llmRes ? (llmRes.effort || reviewConfig.effort || null) : (reviewConfig.effort || (llmRes && llmRes.effort) || null);
+  const requestedEffort = reviewConfig.requestedEffort || effort;
 
   // Spec 00080 AC8: unavailable configured model falls back to "current".
   let finalModel = model;
-  let finalEffort = effort;
   try {
     const available = (options && Array.isArray(options.availableModels) && options.availableModels)
       || (options && options.config && Array.isArray(options.config.availableModels) && options.config.availableModels)
@@ -201,9 +207,8 @@ function buildReviewerEnvelope(options = {}) {
     if (available && available.length > 0 && finalModel && finalModel !== 'current' && !available.includes(finalModel)) {
       const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
       if (llmMod && typeof llmMod.applyModelFallback === 'function') {
-        const fb = llmMod.applyModelFallback('reviewer', { model: finalModel, effort: finalEffort, source: null }, available);
+        const fb = llmMod.applyModelFallback('reviewer', { model: finalModel, effort, source: null }, available);
         finalModel = fb.model;
-        finalEffort = fb.effort;
       } else {
         console.warn(
           `[sdw-llm] Fallback: role "reviewer" requested model "${finalModel}" unavailable in active harness; using fallback source "current".`
@@ -214,6 +219,13 @@ function buildReviewerEnvelope(options = {}) {
   } catch (_) {
     // fallback must never fail the run
   }
+  const explicitEffective = (options && options.effectiveEffort !== undefined)
+    ? normOpt(options.effectiveEffort)
+    : ((reviewConfig && reviewConfig.effectiveEffort !== undefined) ? normOpt(reviewConfig.effectiveEffort) : undefined);
+  const effortResolution = resolveEffectiveEffort(requestedEffort, finalModel, merged);
+  const finalEffort = explicitEffective !== undefined
+    ? explicitEffective
+    : effortResolution.effectiveEffort;
 
   const envelope = {
     type: 'review',
@@ -224,6 +236,8 @@ function buildReviewerEnvelope(options = {}) {
     iteration,
     model: finalModel,
     effort: finalEffort,
+    requestedEffort: requestedEffort || effortResolution.requestedEffort,
+    effectiveEffort: finalEffort,
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.promptFileRel,
     reportFile: paths.reportFileRel,
@@ -301,7 +315,26 @@ function buildReviewerPrompt(options = {}) {
   lines.push('');
   lines.push(renderTemplate('reviewer-output-contract'));
 
-  return lines.join('\n');
+  const reviewConfig = (options.reviewConfig && typeof options.reviewConfig === 'object')
+    ? options.reviewConfig
+    : null;
+  const identity = resolveDispatchIdentity('code_reviewer', {
+    config: options.config,
+    llmConfig: options.llmConfig,
+    reviewConfig,
+    model: options.model,
+    effort: options.effort,
+    requestedEffort: options.requestedEffort !== undefined
+      ? options.requestedEffort
+      : (reviewConfig ? reviewConfig.requestedEffort : undefined),
+    effectiveEffort: options.effectiveEffort !== undefined
+      ? options.effectiveEffort
+      : (reviewConfig ? reviewConfig.effectiveEffort : undefined),
+    provider: options.provider,
+    harness: options.harness || options.harnessAdapter,
+    env: options.env
+  });
+  return prependRoleBrief(lines.join('\n'), identity);
 }
 
 /**
@@ -398,10 +431,10 @@ function buildFixerEnvelope(options = {}) {
   const resolvedSkillsRoot = skillsRoot || 'skills';
 
   let model = null;
-  let effort = null;
+  let requestedEffort = null;
+  const effectiveConfig = (options.config && typeof options.config === 'object') ? options.config : {};
+  const merged = { ...effectiveConfig };
   try {
-    const effective = (options.config && typeof options.config === 'object') ? options.config : {};
-    const merged = { ...effective };
     if (options.llmConfig && typeof options.llmConfig === 'object') {
       merged.llmConfig = options.llmConfig;
     }
@@ -411,7 +444,7 @@ function buildFixerEnvelope(options = {}) {
         const res = llmMod.resolveLlmConfig(merged, 'fixer');
         if (res) {
           model = res.model;
-          effort = res.effort;
+          requestedEffort = res.effort;
         }
       }
     }
@@ -427,9 +460,9 @@ function buildFixerEnvelope(options = {}) {
     if (available && available.length > 0 && model && model !== 'current' && !available.includes(model)) {
       const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
       if (llmMod && typeof llmMod.applyModelFallback === 'function') {
-        const fb = llmMod.applyModelFallback('fixer', { model, effort, source: null }, available);
+        const fb = llmMod.applyModelFallback('fixer', { model, effort: requestedEffort, source: null }, available);
         model = fb.model;
-        effort = fb.effort;
+        requestedEffort = fb.effort;
       } else {
         console.warn(
           `[sdw-llm] Fallback: role "fixer" requested model "${model}" unavailable in active harness; using fallback source "current".`
@@ -440,6 +473,8 @@ function buildFixerEnvelope(options = {}) {
   } catch (_) {
     // fallback must never fail the run
   }
+  const effortResolution = resolveEffectiveEffort(requestedEffort, model, merged);
+  const effort = effortResolution.effectiveEffort;
 
   // Derive target files from findings primary files and otherLocations
   const targetFilesSet = new Set();
@@ -463,6 +498,8 @@ function buildFixerEnvelope(options = {}) {
     targetFiles,
     model,
     effort,
+    requestedEffort: effortResolution.requestedEffort,
+    effectiveEffort: effortResolution.effectiveEffort,
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.fixPromptFileRel,
     evidenceFile: paths.fixEvidenceFileRel,
@@ -561,7 +598,18 @@ function buildFixerPrompt(options = {}) {
   };
   lines.push(renderTemplate('fixer-evidence-schema', { EVIDENCE_JSON: JSON.stringify(evidenceExample, null, 2) }));
 
-  return lines.join('\n');
+  const identity = resolveDispatchIdentity('review_fixer', {
+    config: options.config,
+    llmConfig: options.llmConfig,
+    model: options.model,
+    effort: options.effort,
+    requestedEffort: options.requestedEffort !== undefined ? options.requestedEffort : undefined,
+    effectiveEffort: options.effectiveEffort !== undefined ? options.effectiveEffort : undefined,
+    provider: options.provider,
+    harness: options.harness || options.harnessAdapter,
+    env: options.env
+  });
+  return prependRoleBrief(lines.join('\n'), identity);
 }
 
 /**

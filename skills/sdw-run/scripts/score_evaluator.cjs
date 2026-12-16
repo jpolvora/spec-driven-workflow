@@ -4,9 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, spawnSync } = require('child_process');
 const { parseAcceptanceCriteria } = require('./dag_planner.cjs');
-const { followUpRootFlag } = require('./harness_adapters.cjs');
+const { followUpRootFlag, resolveEffectiveEffort } = require('./harness_adapters.cjs');
 const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
-const { renderTemplate, loadJsonTemplate } = require('./prompt_templates.cjs');
+const { renderTemplate, loadJsonTemplate, resolveDispatchIdentity, prependRoleBrief } = require('./prompt_templates.cjs');
 
 const CRITICITY_LEVELS = ['permissive', 'strict', 'perfectionist'];
 const DEFAULT_CRITICITY = 'strict';
@@ -91,6 +91,7 @@ function resolveJudgeConfig(config) {
   const baseModel = llmModel || normOpt(scoring.judgeModel);
   const baseEffort = llmEffort || normOpt(scoring.judgeEffort);
   const fb = applyJudgeFallback(baseModel, baseEffort, config);
+  const effortResolution = resolveEffectiveEffort(fb.effort, fb.model, config || {});
 
   return {
     mode: command ? 'command' : 'agent',
@@ -98,7 +99,9 @@ function resolveJudgeConfig(config) {
     command,
     model: fb.model,
     provider: normOpt(scoring.judgeProvider),
-    effort: fb.effort,
+    effort: effortResolution.effectiveEffort,
+    requestedEffort: effortResolution.requestedEffort,
+    effectiveEffort: effortResolution.effectiveEffort,
     apiEndpoint: normOpt(scoring.judgeApiEndpoint),
     criticity,
     timeoutMs,
@@ -185,11 +188,12 @@ function buildJudgeEnvelope(options) {
   const resolvedSkillsRoot = skillsRoot || 'skills';
   let resolvedModel = (judge && judge.model) || null;
   let resolvedEffort = (judge && judge.effort) || null;
+  let requestedEffort = (judge && judge.requestedEffort) || resolvedEffort || null;
+  const effectiveConfig = (options && options.config && typeof options.config === 'object')
+    ? options.config
+    : {};
+  const merged = { ...effectiveConfig };
   try {
-    const effectiveConfig = (options && options.config && typeof options.config === 'object')
-      ? options.config
-      : {};
-    const merged = { ...effectiveConfig };
     if (options && options.llmConfig && typeof options.llmConfig === 'object') {
       merged.llmConfig = options.llmConfig;
     }
@@ -201,12 +205,20 @@ function buildJudgeEnvelope(options) {
           if (!resolvedModel && res.model) resolvedModel = res.model;
           else if (!resolvedModel) resolvedModel = res.model;
           else if (merged.llmConfig) resolvedModel = res.model;
-          if (!resolvedEffort && res.effort) resolvedEffort = res.effort;
-          else if (merged.llmConfig && res.effort) resolvedEffort = res.effort;
+          if (!resolvedEffort && res.effort) {
+            resolvedEffort = res.effort;
+            requestedEffort = res.effort;
+          } else if (merged.llmConfig && res.effort) {
+            resolvedEffort = res.effort;
+            requestedEffort = res.effort;
+          }
           // When an explicit llmConfig is present it wins over a stale judge param.
           if (merged.llmConfig) {
             resolvedModel = res.model;
-            if (res.effort) resolvedEffort = res.effort;
+            if (res.effort) {
+              resolvedEffort = res.effort;
+              requestedEffort = res.effort;
+            }
           }
         }
       }
@@ -235,13 +247,22 @@ function buildJudgeEnvelope(options) {
   } catch (_) {
     // fallback must never fail the run
   }
+  const explicitEffective = (judge && judge.effectiveEffort !== undefined)
+    ? normOpt(judge.effectiveEffort)
+    : ((options && options.effectiveEffort !== undefined) ? normOpt(options.effectiveEffort) : undefined);
+  const effortResolution = resolveEffectiveEffort(requestedEffort || resolvedEffort, resolvedModel, merged);
+  const effectiveEffort = explicitEffective !== undefined
+    ? explicitEffective
+    : effortResolution.effectiveEffort;
   const envelope = {
     type: 'judge',
     role: 'conformance_judge',
     slug,
     runId,
     model: resolvedModel,
-    effort: resolvedEffort,
+    effort: effectiveEffort,
+    requestedEffort: requestedEffort || effortResolution.requestedEffort,
+    effectiveEffort,
     skillsRoot: resolvedSkillsRoot,
     promptFile: paths.promptFileRel,
     verdictFile: paths.verdictFileRel,
@@ -521,8 +542,24 @@ function buildJudgePrompt(options) {
   if (judge && judge.effort) judgeMeta.push(`effort=${judge.effort}`);
   if (judge && judge.apiEndpoint) judgeMeta.push(`endpoint=${judge.apiEndpoint}`);
 
+  const identity = resolveDispatchIdentity('conformance_judge', {
+    config: options.config,
+    llmConfig: options.llmConfig,
+    model: options.model || (judge && judge.model),
+    effort: options.effort || (judge && judge.effort),
+    requestedEffort: options.requestedEffort !== undefined
+      ? options.requestedEffort
+      : (judge && judge.requestedEffort),
+    effectiveEffort: options.effectiveEffort !== undefined
+      ? options.effectiveEffort
+      : (judge && judge.effectiveEffort),
+    provider: options.provider || (judge && judge.provider),
+    harness: options.harness || options.harnessAdapter,
+    env: options.env
+  });
+
   return {
-    prompt: lines.join('\n'),
+    prompt: prependRoleBrief(lines.join('\n'), identity),
     criteriaText: criteriaBlock(acs) + '\n',
     criticity: criticityLevel,
     judgeMeta,
@@ -628,8 +665,21 @@ function buildSupplementaryJudgePrompt(options) {
   }));
   lines.push('');
 
+  const briefRole = typeof opts.role === 'string' && opts.role.trim() ? opts.role.trim() : 'conformance_judge';
+  const identity = resolveDispatchIdentity(briefRole, {
+    config: opts.config,
+    llmConfig: opts.llmConfig,
+    model: opts.model,
+    effort: opts.effort,
+    requestedEffort: opts.requestedEffort,
+    effectiveEffort: opts.effectiveEffort,
+    provider: opts.provider,
+    harness: opts.harness || opts.harnessAdapter,
+    env: opts.env
+  });
+
   return {
-    prompt: lines.join('\n'),
+    prompt: prependRoleBrief(lines.join('\n'), identity),
     criteriaText: criteriaBlock(acs) + '\n',
     criticity: criticityLevel,
     totalAcs: acs.length,
@@ -721,6 +771,16 @@ function buildSplitSubsetArtifacts(options) {
     diff: { text: cappedSubset.text, files: visibleFiles, bytes: cappedSubset.bytes, truncated: cappedSubset.truncated },
     criticity: opts.criticity,
     skillsRoot: opts.skillsRoot,
+    role: typeof opts.role === 'string' && opts.role.trim() ? opts.role.trim() : 'split_judge',
+    config: opts.config,
+    llmConfig: opts.llmConfig,
+    model: opts.model,
+    effort: opts.effort,
+    requestedEffort: opts.requestedEffort,
+    effectiveEffort: opts.effectiveEffort,
+    provider: opts.provider,
+    harness: opts.harness || opts.harnessAdapter,
+    env: opts.env,
     ...((opts.fenceRoot || opts.cloneRoot || opts.sandboxRoot) ? { fenceRoot: opts.fenceRoot, cloneRoot: opts.cloneRoot, sandboxRoot: opts.sandboxRoot, sourceRoot: opts.sourceRoot } : {})
   });
   const names = subsetArtifactNames(label);
@@ -1473,6 +1533,45 @@ function allFlagValues(values, flag) {
   return out;
 }
 
+// Loads the effective project config for the CLI subset emitter (spec 00174
+// CR-002) and resolves the split-judge dispatch identity from it, so the
+// emitted prompt carries the same provider/model/effort/harness as the
+// configured judge rather than unresolved markers. Missing or unreadable
+// config degrades to no identity fields, keeping unresolved fallbacks honest.
+function resolveSubsetCliIdentity(specFile) {
+  try {
+    const sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+    if (!sdwConfig || typeof sdwConfig.loadConfig !== 'function') return {};
+    const findRoot = typeof sdwConfig.findProjectRoot === 'function'
+      ? sdwConfig.findProjectRoot
+      : (dir) => path.resolve(dir);
+    const roots = [];
+    if (specFile) roots.push(findRoot(path.dirname(path.resolve(specFile))));
+    roots.push(findRoot(process.cwd()));
+    const projectRoot = roots.find(root => fs.existsSync(path.join(root, '.sdw', 'config.json')));
+    if (!projectRoot) return {};
+    const config = sdwConfig.loadConfig(projectRoot);
+    const llmConfig = config.llmConfig;
+    const identity = resolveDispatchIdentity('split_judge', {
+      config,
+      llmConfig,
+      env: process.env
+    });
+    return {
+      config,
+      llmConfig,
+      model: identity.model,
+      effort: identity.effectiveEffort,
+      requestedEffort: identity.requestedEffort,
+      effectiveEffort: identity.effectiveEffort,
+      provider: identity.provider,
+      harness: identity.harness
+    };
+  } catch (_) {
+    return {};
+  }
+}
+
 /**
  * Deterministic subset emitter (Spec 00119 round 2): carves one labelled
  * subset criteria/diff/prompt artifact set from an uncapped full diff.
@@ -1551,7 +1650,8 @@ function subsetCliMain(argv) {
     uncappedDiffText,
     files: allFlagValues(values, '--files'),
     criticity: criticity || undefined,
-    skillsRoot: lastFlag(values, '--skills-root') || undefined
+    skillsRoot: lastFlag(values, '--skills-root') || undefined,
+    ...resolveSubsetCliIdentity(specFile)
   });
   if (!built.valid) return failWith(1, built.errors.join('\n'));
   try {

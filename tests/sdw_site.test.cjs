@@ -1385,3 +1385,260 @@ test('00173 AC4: FEATURES.md and docs/index.html describe the active-run default
   assert.match(html, /fall\s?back/i, 'docs/index.html must describe the unavailable-SCM fallback');
   assert.match(html, /unconfigured|unauthenticated|not authenticated|disabled/i, 'docs/index.html must name the unavailable-SCM reason');
 });
+
+// ---------------------------------------------------------------------------
+// 00174-task-1-test (AC1-AC3): every dispatched role gets a short capability
+// brief from one catalog keyed by role id, placed at the top of the prompt
+// before the environment and scope sections, with a rendered dispatch identity
+// (provider, model, effective effort, harness) that states the effort deviation.
+// TDD red: no role brief catalog or contract documentation exists yet. The
+// implementation creates skills/sdw-run/references/role_briefs.md, documents
+// the contract in orchestrator_protocol.md / SKILL.md / FEATURES.md / site
+// copy, and regenerates the skills-data island via scripts/build-site.cjs.
+// ---------------------------------------------------------------------------
+
+const ROLE_BRIEF_IDS = [
+  'planner', 'test_author', 'implementation', 'conformance_judge',
+  'code_reviewer', 'review_fixer', 'ship', 'retro', 'refiner', 'split_judge'
+];
+
+const ROLE_BRIEF_DOC_SURFACES = [
+  'skills/sdw-run/references/orchestrator_protocol.md',
+  'skills/sdw-run/SKILL.md',
+  'FEATURES.md',
+  'docs/index.html'
+];
+
+function assertRoleCatalogCoversAllIds(text, label) {
+  for (const id of ROLE_BRIEF_IDS) {
+    assert.ok(new RegExp(`\\b${id}\\b`).test(text), `${label} must key a brief by role id "${id}"`);
+  }
+  const keyLines = text.split(/\r?\n/).filter((line) =>
+    ROLE_BRIEF_IDS.some((id) => new RegExp(`\\b${id}\\b`).test(line))
+  );
+  assert.ok(
+    keyLines.length >= ROLE_BRIEF_IDS.length,
+    `${label} must hold at least one line per role id (found ${keyLines.length})`
+  );
+}
+
+test('00174 AC1: a single role brief catalog exists at the documented path and is keyed by all ten dispatch role ids', () => {
+  const catalogPath = path.join(repoRoot, 'skills', 'sdw-run', 'references', 'role_briefs.md');
+  assert.ok(fs.existsSync(catalogPath), 'skills/sdw-run/references/role_briefs.md must exist (single role brief catalog)');
+  assertRoleCatalogCoversAllIds(fs.readFileSync(catalogPath, 'utf8'), 'skills/sdw-run/references/role_briefs.md');
+
+  const protocol = readRequired(
+    path.join(repoRoot, 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md'),
+    'skills/sdw-run/references/orchestrator_protocol.md (00174 AC1)'
+  );
+  assert.ok(/role_briefs\.md/.test(protocol), 'orchestrator_protocol.md must point at the single role brief catalog role_briefs.md');
+});
+
+function assertBriefPlacementContract(text, label) {
+  assert.ok(/role[\s-]?brief|brief/i.test(text), `${label} must describe the role brief`);
+  assert.ok(
+    /(?:opens|opening|top|front|start|beginning|first|prepend|precede)[^\n]{0,140}(?:brief|prompt)|(?:brief|prompt)[^\n]{0,140}(?:opens|top|front|start|first|prepend)/i.test(text),
+    `${label} must state the brief is placed at the top of the prompt`
+  );
+  assert.ok(
+    /(?:before|precedes|ahead of|prior to)[^\n]{0,140}(?:environment|scope)|(?:environment|scope)[^\n]{0,140}(?:after|follow)/i.test(text),
+    `${label} must state the brief precedes the environment and scope sections`
+  );
+}
+
+function assertDispatchIdentityContract(text, label) {
+  for (const [re, requirement] of [
+    [/provider/i, 'the resolved provider'],
+    [/model/i, 'the resolved model'],
+    [/effort/i, 'the resolved effort'],
+    [/harness/i, 'the harness'],
+    [/effective/i, 'the effective effort'],
+    [/requested/i, 'the requested effort'],
+    [/deviat|differ/i, 'the deviation when effective effort differs from requested effort']
+  ]) {
+    assert.ok(re.test(text), `${label} must name ${requirement}`);
+  }
+}
+
+test('00174 AC2: the brief-placement contract is documented across sdw-run protocol, skill, FEATURES, and site copy', () => {
+  for (const rel of ROLE_BRIEF_DOC_SURFACES) {
+    assertBriefPlacementContract(readRequired(path.join(repoRoot, rel), rel), rel);
+  }
+});
+
+test('00174 AC3: the dispatch-identity contract is documented across sdw-run protocol, skill, FEATURES, and site copy', () => {
+  for (const rel of ROLE_BRIEF_DOC_SURFACES) {
+    assertDispatchIdentityContract(readRequired(path.join(repoRoot, rel), rel), rel);
+  }
+});
+
+test('00174 AC2/AC3: the committed skills-data island embeds the brief-placement and dispatch-identity contract for sdw-run', () => {
+  const islandMatch = readRequired(indexPath, 'docs/index.html (00174 AC2/AC3 island)')
+    .match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must contain the skills-data island (00174 AC2/AC3)');
+  const island = JSON.parse(islandMatch[1].trim());
+  assert.ok(island['sdw-run'], 'skills-data island must embed sdw-run (the brief contract producer)');
+  assertBriefPlacementContract(island['sdw-run'], 'docs/index.html skills-data island sdw-run entry');
+  assertDispatchIdentityContract(island['sdw-run'], 'docs/index.html skills-data island sdw-run entry');
+});
+
+// ---------------------------------------------------------------------------
+// 00174-task-2-test (AC4-AC6): resilience and content discipline of the role
+// brief. AC4 pins the exact named `unresolved` fallbacks for every identity
+// field and for a role absent from the catalog, plus that dispatch continues
+// (no throw, original body preserved). AC5 lints the catalog bodies through
+// the renderer's own producer/consumer (loadRoleBriefs) for vendor, model,
+// harness/command, and capability-assumption tokens; a resolved vendor/model
+// may appear only in the rendered identity block. AC6 lints the same bodies
+// against acceptance-criteria, scope-fence, and evidence-contract text.
+// ---------------------------------------------------------------------------
+
+const promptTemplates = require('../skills/sdw-run/scripts/prompt_templates.cjs');
+
+function tokenRegex(token) {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i');
+}
+
+test('00174 AC4: fully unresolved dispatch identity renders the exact named markers and never throws', () => {
+  const identity = promptTemplates.renderDispatchIdentity();
+  assert.equal(
+    identity,
+    [
+      '## Dispatch Identity',
+      '- Provider: unresolved',
+      '- Model: unresolved',
+      '- Effective effort: unresolved',
+      '- Harness: unresolved'
+    ].join('\n'),
+    'a dispatch with no resolvable identity must render the exact four named unresolved markers, not throw'
+  );
+});
+
+test('00174 AC4: each unresolved input shape degrades to the exact per-field fallback', () => {
+  // Adversarial: every shape the resolver can produce for a missing value.
+  const cases = [
+    [{ provider: null }, '- Provider: unresolved'],
+    [{ model: undefined }, '- Model: unresolved'],
+    [{ effort: '' }, '- Effective effort: unresolved'],
+    [{ harness: '   ' }, '- Harness: unresolved'],
+    [{ provider: 'unresolved' }, '- Provider: unresolved'],
+    [{ model: 'UNRESOLVED' }, '- Model: unresolved'],
+    [{ effectiveEffort: ' unresolved ' }, '- Effective effort: unresolved'],
+    [{ harness: 'UnResolved' }, '- Harness: unresolved']
+  ];
+  for (const [opts, expectedLine] of cases) {
+    const identity = promptTemplates.renderDispatchIdentity(opts);
+    const lines = identity.split('\n');
+    assert.ok(lines.includes(expectedLine), `expected exact fallback ${JSON.stringify(expectedLine)} for ${JSON.stringify(opts)}; got: ${identity}`);
+  }
+});
+
+test('00174 AC4: a partially resolved identity keeps resolved values and still pins unresolved markers', () => {
+  const identity = promptTemplates.renderDispatchIdentity({
+    provider: 'opencode-go',
+    model: null,
+    effort: 'high',
+    harness: ''
+  });
+  assert.ok(identity.includes('- Provider: opencode-go'), 'a resolved value must be kept verbatim');
+  assert.ok(identity.includes('- Model: unresolved'), 'an unresolved model must render the exact marker even when other fields resolve');
+  assert.ok(identity.includes('- Effective effort: high'), 'a resolved effort must be kept verbatim');
+  assert.ok(identity.includes('- Harness: unresolved'), 'an unresolved harness must render the exact marker');
+});
+
+test('00174 AC4: a missing or unknown role renders the exact unresolved role brief marker without throwing', () => {
+  const unknown = promptTemplates.renderRoleBriefBlock({ role: 'legacy_role_999' });
+  assert.ok(
+    unknown.includes('- unresolved role brief: role "legacy_role_999" is not present in skills/sdw-run/references/role_briefs.md'),
+    'an unknown dispatched role must render the exact named unresolved role brief marker, not throw'
+  );
+  assert.ok(!unknown.includes('## Role Brief: legacy_role_999'), 'an unknown role must not be presented as if it had a real brief');
+
+  const absent = promptTemplates.renderRoleBriefBlock();
+  assert.ok(
+    absent.includes('- unresolved role brief: no role id supplied is not present in skills/sdw-run/references/role_briefs.md'),
+    'a dispatch without a role id must render the exact "no role id supplied" unresolved marker'
+  );
+});
+
+test('00174 AC4: prependRoleBrief continues the dispatch on an unresolved role (marker plus preserved body)', () => {
+  const sentinel = 'ORIGINAL-DISPATCH-BODY-00174';
+  const rendered = promptTemplates.prependRoleBrief(sentinel, { role: 'ghost_role' });
+  assert.ok(typeof rendered === 'string', 'prepending on an unresolved role must return a prompt, not throw');
+  assert.ok(rendered.includes('- unresolved role brief: role "ghost_role"'), 'the unresolved marker must be present');
+  assert.ok(rendered.includes(sentinel), 'the original dispatch body must be preserved, so the dispatch continues');
+  assert.ok(
+    rendered.indexOf('- unresolved role brief:') < rendered.indexOf(sentinel),
+    'the unresolved brief must be prepended before the original body'
+  );
+});
+
+// Catalog agnosticism (AC5) and no-restatement (AC6) lint the renderer's
+// parsed brief bodies, so the rendered identity block is excluded by
+// construction (it is produced by renderDispatchIdentity, not the catalog).
+const AGNOSTICISM_TOKENS = {
+  'vendor or model name': [
+    'openai', 'anthropic', 'google', 'deepmind', 'microsoft', 'amazon', 'aws', 'cohere', 'mistral',
+    'nvidia', 'perplexity', 'xai', 'gpt', 'chatgpt', 'claude', 'gemini', 'sonnet', 'opus', 'haiku',
+    'llama', 'deepseek', 'qwen', 'kimi', 'glm', 'grok', 'opencode', 'opencode2', 'cursor', 'copilot',
+    'windsurf', 'aider', 'cline', 'devin', 'codex', 'beam-contributor', 'savant', 'subq-savant', 'current'
+  ],
+  'harness-specific tool or command name': [
+    'npx', 'npm', 'pnpm', 'yarn', 'sudo', 'pkexec', 'docker', 'kubectl', 'gh', 'az', 'bash',
+    'powershell', 'memo', 'node', 'git', 'shell'
+  ],
+  'capability assumption': [
+    'context window', 'token budget', 'tokens', 'multimodal', 'vision', 'reasoning model',
+    'long context', 'can run commands', 'has access to', 'supports tools'
+  ]
+};
+
+function lintBriefBodies(groups, assertion) {
+  const briefs = promptTemplates.loadRoleBriefs();
+  assert.equal(
+    Object.keys(briefs).length,
+    10,
+    'the catalog must expose exactly ten parsed brief bodies, so the lint cannot pass on an empty set'
+  );
+  for (const [role, body] of Object.entries(briefs)) {
+    assert.ok(typeof body === 'string' && body.trim().length > 0, `role "${role}" must have a non-empty brief body`);
+    for (const [groupName, tokens] of Object.entries(groups)) {
+      for (const token of tokens) {
+        assertion(!tokenRegex(token).test(body), `${groupName} "${token}" must not appear in the "${role}" brief body; got: ${body}`);
+      }
+    }
+  }
+}
+
+test('00174 AC5: role brief bodies are free of vendor, model, harness/command, and capability-assumption tokens', () => {
+  lintBriefBodies(AGNOSTICISM_TOKENS, (ok, message) => assert.ok(ok, message));
+});
+
+test('00174 AC5: a resolved vendor/model appears only in the rendered identity block, never in the brief body', () => {
+  const rendered = promptTemplates.renderRoleBriefBlock({
+    role: 'planner', provider: 'opencode-go', model: 'gpt-4o'
+  });
+  const splitAt = rendered.indexOf('## Dispatch Identity');
+  assert.ok(splitAt !== -1, 'the rendered block must carry the dispatch identity section');
+  const briefSection = rendered.slice(0, splitAt);
+  const identitySection = rendered.slice(splitAt);
+  assert.ok(!/opencode-go|gpt-4o/i.test(briefSection), 'the brief body must not name a vendor or model even when identity resolves to one');
+  assert.ok(identitySection.includes('- Provider: opencode-go'), 'the vendor belongs in the identity block');
+  assert.ok(identitySection.includes('- Model: gpt-4o'), 'the model belongs in the identity block');
+});
+
+test('00174 AC6: role brief bodies do not restate acceptance criteria, scope fence, or evidence-contract text', () => {
+  const restatementTokens = [
+    'acceptance criteria', 'scope fence', 'evidence contract', 'evidence file', 'report contract',
+    'fileschanged', 'acids', 'coveredacs', 'targetfiles', 'status: success',
+    'do not modify production code', 'the system shall'
+  ];
+  lintBriefBodies({ 'criteria/scope/evidence restatement': restatementTokens }, (ok, message) => assert.ok(ok, message));
+
+  const briefs = promptTemplates.loadRoleBriefs();
+  for (const [role, body] of Object.entries(briefs)) {
+    assert.ok(!/\bac\s*\d+\b/i.test(body), `the "${role}" brief must not restate AC ids; got: ${body}`);
+    assert.ok(!/\bshall\b/i.test(body), `the "${role}" brief must not restate EARS "shall" criteria text; got: ${body}`);
+  }
+});
