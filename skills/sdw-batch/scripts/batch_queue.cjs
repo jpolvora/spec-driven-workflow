@@ -27,8 +27,6 @@ const PAUSE_STATUS = {
 // is never allowed to queue more follow-ups.
 const FOLLOW_UP_POLICIES = ['queue', 'record', 'none'];
 const TURBO_BATCH_VALUES = ['auto', 'on', 'off'];
-const TURBO_AC_LIMIT = 15;
-const TURBO_FILE_LIMIT = 6;
 const DEFAULT_FOLLOW_UP_POLICY = 'queue';
 const QUEUED_SEVERITIES = ['critical', 'high'];
 
@@ -40,6 +38,21 @@ function normalizePath(value) {
 function say(options, message) {
   if (options && options.json) console.error(message);
   else console.log(message);
+}
+
+// Spec 00170: the turbo guardrail limits resolve through the one shared
+// resolver in sdw-config (absent keys keep the 15/6 defaults). No second
+// default literal lives here.
+let turboGuardrailResolver = null;
+function turboGuardrailLimitsOf(config) {
+  if (!turboGuardrailResolver) {
+    const sdwConfig = require('../../sdw-config/scripts/sdw_config.cjs');
+    if (!sdwConfig || typeof sdwConfig.resolveTurboGuardrailLimits !== 'function') {
+      throw new Error('sdw-config resolveTurboGuardrailLimits is unavailable; cannot resolve turbo guardrail limits');
+    }
+    turboGuardrailResolver = sdwConfig.resolveTurboGuardrailLimits;
+  }
+  return turboGuardrailResolver(config || {});
 }
 
 function loadConfig(targetRoot) {
@@ -65,6 +78,9 @@ function loadConfig(targetRoot) {
   if (turboBatchPresent && !TURBO_BATCH_VALUES.includes(raw.turboBatch)) {
     throw new Error(`invalid turboBatch "${raw.turboBatch}" in .sdw/config.json: expected one of auto, on, off`);
   }
+  // Spec 00170 AC4: validate the guardrail limits at batch start, before any
+  // delegation and regardless of turboBatch or a CLI --turbo switch.
+  const turboGuardrailLimits = turboGuardrailLimitsOf(raw);
   return {
     root,
     specsDir: expand(raw.specsDir, path.join(root, '.sdw', 'specs')),
@@ -74,7 +90,9 @@ function loadConfig(targetRoot) {
     branching: raw.branching && typeof raw.branching === 'object' && !Array.isArray(raw.branching) ? raw.branching : {},
     scmProvider: typeof raw.scmProvider === 'string' && raw.scmProvider.trim() ? raw.scmProvider.trim() : 'none',
     turboBatch: turboBatchPresent ? raw.turboBatch : 'off',
-    turboBatchPresent
+    turboBatchPresent,
+    turboGuardrailMaxAcs: turboGuardrailLimits.acLimit,
+    turboGuardrailMaxTargetFiles: turboGuardrailLimits.targetFileLimit
   };
 }
 
@@ -154,7 +172,8 @@ function resolveBatchTurboDecision({ config, manifest, item } = {}) {
   if (policy.turboCli) return { mode: 'turbo', basis: 'cli-forced', forced: true, ...counts };
   if (snapshot === 'on') return { mode: 'turbo', basis: 'config-on', forced: true, ...counts };
   if (snapshot === 'auto') {
-    const fits = acCount <= TURBO_AC_LIMIT && targetFileCount <= TURBO_FILE_LIMIT;
+    const limits = turboGuardrailLimitsOf(config);
+    const fits = acCount <= limits.acLimit && targetFileCount <= limits.targetFileLimit;
     return { mode: fits ? 'turbo' : 'full', basis: 'config-auto', forced: false, auto: true, ...counts };
   }
   if (present) return { mode: 'full', basis: 'config-off', forced: false, ...counts };

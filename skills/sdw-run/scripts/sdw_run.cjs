@@ -627,8 +627,6 @@ function hasPendingShipDelivery(state) {
 // in the run state (state.blockedGate), a field the parent can read back.
 // Every gate-failure return path below records the gate before returning, and
 // all of those paths return before Step 8, so no ship or merge is attempted.
-const TURBO_AC_LIMIT = 15;
-const TURBO_FILE_LIMIT = 6;
 const TURBO_DISCLOSURE = 'Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.';
 
 function runModeOf(state) {
@@ -710,9 +708,26 @@ function formatVerificationSummary(summary) {
   return `Verification: ${scopeText}; --full-tests: ${summary.fullTests}${summary.fallbackReason ? `; fallbackReason: ${summary.fallbackReason}` : ''}`;
 }
 
-function turboGuardrailVerdict(acCount, targetFileCount) {
-  const pass = acCount <= TURBO_AC_LIMIT && targetFileCount <= TURBO_FILE_LIMIT;
-  return { pass, acCount, targetFileCount, acLimit: TURBO_AC_LIMIT, targetFileLimit: TURBO_FILE_LIMIT };
+// Spec 00170: turbo guardrail limits come from the one shared resolver in
+// sdw-config; no second default literal lives here. Resolves a config object
+// (flat turboGuardrailMaxAcs / turboGuardrailMaxTargetFiles keys) or nothing
+// (defaults) to the resolved limits object ({ acLimit, targetFileLimit }).
+function turboGuardrailLimitsOf(config, targetRoot, options) {
+  let helper = null;
+  try {
+    helper = targetRoot ? getSdwConfigHelper(targetRoot, options || {}) : require('../../sdw-config/scripts/sdw_config.cjs');
+  } catch (e) {
+    if (e && /turboGuardrail/.test(String(e.message || ''))) throw e;
+  }
+  if (helper && typeof helper.resolveTurboGuardrailLimits === 'function') {
+    return helper.resolveTurboGuardrailLimits(config || {});
+  }
+  throw new Error('sdw-config resolveTurboGuardrailLimits is unavailable; cannot resolve turbo guardrail limits');
+}
+
+function turboGuardrailVerdict(acCount, targetFileCount, limits) {
+  const pass = acCount <= limits.acLimit && targetFileCount <= limits.targetFileLimit;
+  return { pass, acCount, targetFileCount, acLimit: limits.acLimit, targetFileLimit: limits.targetFileLimit };
 }
 
 function failedDeliveryGates(gates) {
@@ -1283,12 +1298,13 @@ function printRunDryRunPlan(context) {
       turboAcCount = null;
     }
   }
+  const turboLimits = turbo ? turboGuardrailLimitsOf(config, targetRoot, options) : null;
   const turboPlan = turbo ? {
     mode: 'turbo',
     acCount: turboAcCount,
-    acLimit: TURBO_AC_LIMIT,
-    targetFileLimit: TURBO_FILE_LIMIT,
-    preliminaryGuardrail: turboAcCount !== null && turboAcCount > TURBO_AC_LIMIT ? 'refuse' : 'pass',
+    acLimit: turboLimits.acLimit,
+    targetFileLimit: turboLimits.targetFileLimit,
+    preliminaryGuardrail: turboAcCount !== null && turboAcCount > turboLimits.acLimit ? 'refuse' : 'pass',
     preliminaryBasis: 'acceptance-criterion count only; the target-file count is evaluated at Step 3 after Step 2 resolution'
   } : null;
   const steps = turbo ? [
@@ -1360,7 +1376,7 @@ function printRunDryRunPlan(context) {
   console.log(`[sdw-run dry-run] Steps: ${steps.join(' -> ')}`);
   if (turboPlan) {
     console.log('[sdw-run dry-run] Mode: turbo (Steps 3, 5, and 7 skipped; Step 8 retained).');
-    console.log(`[sdw-run dry-run] Turbo guardrail (preliminary): ${turboPlan.acCount} acceptance criteria (limit ${TURBO_AC_LIMIT}) -> ${turboPlan.preliminaryGuardrail}; target-file count evaluated at Step 3.`);
+    console.log(`[sdw-run dry-run] Turbo guardrail (preliminary): ${turboPlan.acCount} acceptance criteria (limit ${turboPlan.acLimit}) -> ${turboPlan.preliminaryGuardrail}; target-file count evaluated at Step 3.`);
   }
   console.log('[sdw-run dry-run] No steps executed (--dry-run).');
   return 0;
@@ -2006,15 +2022,16 @@ function cmdRun(options) {
   if (turboMode && startStep <= 3 && state.steps[3].status !== 'completed' && state.steps[3].status !== 'skipped') {
     const turboAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
     const turboTargetFiles = dagPlanner.resolveDeclaredTargetFiles(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot });
-    const verdict = turboGuardrailVerdict(turboAcs.length, turboTargetFiles.length);
+    const turboLimits = turboGuardrailLimitsOf(config, targetRoot, options);
+    const verdict = turboGuardrailVerdict(turboAcs.length, turboTargetFiles.length, turboLimits);
     if (!verdict.pass && !turboForced && turboAuto) {
       state.mode = 'full';
       state.turboFallback = { acCount: turboAcs.length, targetFileCount: turboTargetFiles.length, basis: 'auto-fallback', at: new Date().toISOString() };
       state = stateManager.saveRunState(targetRoot, state);
       turboMode = false;
-      console.log(`[Step 3: DAG Generation] Turbo batch-auto item exceeds the size guardrail (ACs ${turboAcs.length}/${TURBO_AC_LIMIT}, target files ${turboTargetFiles.length}/${TURBO_FILE_LIMIT}); falling back to the full path.`);
+      console.log(`[Step 3: DAG Generation] Turbo batch-auto item exceeds the size guardrail (ACs ${turboAcs.length}/${verdict.acLimit}, target files ${turboTargetFiles.length}/${verdict.targetFileLimit}); falling back to the full path.`);
     } else if (!verdict.pass && !turboForced) {
-      const message = `Turbo refused: specification has ${turboAcs.length} acceptance criteria (limit ${TURBO_AC_LIMIT}) and ${turboTargetFiles.length} resolved target files (limit ${TURBO_FILE_LIMIT}). Remedy: start a new full run without --turbo (--new-run) or split the specification.`;
+      const message = `Turbo refused: specification has ${turboAcs.length} acceptance criteria (limit ${verdict.acLimit}) and ${turboTargetFiles.length} resolved target files (limit ${verdict.targetFileLimit}). Remedy: start a new full run without --turbo (--new-run) or split the specification.`;
       console.error(`[Step 3: DAG Generation] ${message}`);
       state = stateManager.updateStepState(targetRoot, state.runId, 3, 'failed', { turboIneligible: true, reason: 'turbo', acCount: turboAcs.length, targetFileCount: turboTargetFiles.length, targetFiles: turboTargetFiles, error: message });
       state.status = 'failed';
@@ -2024,7 +2041,7 @@ function cmdRun(options) {
     } else {
       const guardrail = verdict.pass ? 'pass' : 'bypassed';
       if (!verdict.pass) {
-        console.log(`[Step 3: DAG Generation] Turbo forced: guardrail exceeded (ACs ${turboAcs.length}/${TURBO_AC_LIMIT}, target files ${turboTargetFiles.length}/${TURBO_FILE_LIMIT}); counts recorded as a bypassed warning.`);
+        console.log(`[Step 3: DAG Generation] Turbo forced: guardrail exceeded (ACs ${turboAcs.length}/${verdict.acLimit}, target files ${turboTargetFiles.length}/${verdict.targetFileLimit}); counts recorded as a bypassed warning.`);
       }
       const syntheticTask = {
         id: 'task-turbo',
@@ -2057,7 +2074,7 @@ function cmdRun(options) {
         targetFileCount: turboTargetFiles.length,
         targetFiles: turboTargetFiles,
         guardrail,
-        ...(guardrail === 'bypassed' ? { bypassedWarning: `forced turbo bypassed the size guardrail (ACs ${turboAcs.length}/${TURBO_AC_LIMIT}, target files ${turboTargetFiles.length}/${TURBO_FILE_LIMIT})` } : {}),
+        ...(guardrail === 'bypassed' ? { bypassedWarning: `forced turbo bypassed the size guardrail (ACs ${turboAcs.length}/${verdict.acLimit}, target files ${turboTargetFiles.length}/${verdict.targetFileLimit})` } : {}),
         tasks: dagPlan.tasks,
         totalTasks: 1
       });
@@ -6130,7 +6147,5 @@ module.exports = {
   runModeOf,
   isTurboRun,
   turboGuardrailVerdict,
-  TURBO_AC_LIMIT,
-  TURBO_FILE_LIMIT,
   TURBO_DISCLOSURE
 };

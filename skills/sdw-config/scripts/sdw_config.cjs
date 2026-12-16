@@ -534,6 +534,8 @@ const DEFAULT_CONFIG = {
   securityChecksEnabled: false,
   useWorktrees: false,
   turboBatch: 'off',
+  turboGuardrailMaxAcs: 15,
+  turboGuardrailMaxTargetFiles: 6,
   useFeatureBranches: false,
   branching: {
     strategy: 'trunk',
@@ -806,6 +808,18 @@ const DEFAULT_SCHEMA = {
       "enum": ["auto", "on", "off"],
       "description": "sdw-batch turbo selection (spec 00142): auto runs small items on the sdw-run turbo short path, on forces turbo for every item, off (default when absent) keeps every item on the full path. A batch --turbo switch overrides this value for that batch.",
       "default": "off"
+    },
+    "turboGuardrailMaxAcs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Turbo size guardrail: maximum acceptance criteria for the sdw-run turbo short path, enforced by batch auto selection (sdw-batch) and the unforced single-run --turbo refusal (sdw-run). Absent or null resolves to 15; 0 is allowed and means no positive-AC specification fits.",
+      "default": 15
+    },
+    "turboGuardrailMaxTargetFiles": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Turbo size guardrail: maximum resolved target files for the sdw-run turbo short path, enforced by batch auto selection (sdw-batch) and the unforced single-run --turbo refusal (sdw-run). Absent or null resolves to 6; 0 is allowed and means no specification with a target file fits.",
+      "default": 6
     },
     "useFeatureBranches": {
       "type": "boolean",
@@ -1297,6 +1311,29 @@ function constitutionPathEscapes(value) {
   return false;
 }
 
+// Spec 00170: the single resolution path for the turbo size guardrail limits.
+// Absent or null keys fall back to DEFAULT_CONFIG (15 ACs / 6 target files);
+// present values must be non-negative integers (0 is allowed and fits nothing
+// positive). Throws naming the offending key so batch start and sdw-run fail
+// closed instead of silently widening or narrowing the guardrail.
+function resolveTurboGuardrailLimits(config) {
+  const source = config && typeof config === 'object' && !Array.isArray(config) ? config : {};
+  const pick = (key) => {
+    if (!Object.prototype.hasOwnProperty.call(source, key) || source[key] === null || source[key] === undefined) {
+      return DEFAULT_CONFIG[key];
+    }
+    const value = source[key];
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+      throw new Error(`invalid ${key} ${JSON.stringify(value)} in .sdw/config.json: expected a non-negative integer`);
+    }
+    return value;
+  };
+  return {
+    acLimit: pick('turboGuardrailMaxAcs'),
+    targetFileLimit: pick('turboGuardrailMaxTargetFiles')
+  };
+}
+
 function validateConfigSchema(config, projectRoot) {
   const errors = [];
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
@@ -1460,6 +1497,17 @@ function validateConfigSchema(config, projectRoot) {
   if ('turboBatch' in config) {
     if (!['auto', 'on', 'off'].includes(config.turboBatch)) {
       errors.push(`Property "turboBatch" must be one of "auto", "on", "off" (got ${JSON.stringify(config.turboBatch)}).`);
+    }
+  }
+
+  // turboGuardrailMaxAcs / turboGuardrailMaxTargetFiles (spec 00170):
+  // non-negative integers; absent or null resolves through the shared resolver.
+  for (const key of ['turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
+    if (key in config && config[key] !== null && config[key] !== undefined) {
+      const value = config[key];
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+        errors.push(`Property "${key}" must be a non-negative integer (got ${JSON.stringify(value)}).`);
+      }
     }
   }
 
@@ -1874,6 +1922,11 @@ function loadConfig(targetRoot, options = {}) {
       ...((rawConfig && rawConfig.constitution && typeof rawConfig.constitution === 'object' && !Array.isArray(rawConfig.constitution)) ? rawConfig.constitution : {})
     }
   };
+  // Spec 00170: a null guardrail limit reads as absent (resolver semantics),
+  // so it must not override the DEFAULT_CONFIG values merged above.
+  for (const key of ['turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
+    if (merged[key] === null || merged[key] === undefined) merged[key] = DEFAULT_CONFIG[key];
+  }
   const resolved = {};
 
   for (const [key, value] of Object.entries(merged)) {
@@ -3089,6 +3142,7 @@ module.exports = {
   rankAutoloadCandidates,
   loadConfig,
   validateConfigSchema,
+  resolveTurboGuardrailLimits,
   resolveBranching,
   resolveSkillsRoot,
   resolveLlmConfig,

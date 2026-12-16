@@ -360,3 +360,57 @@ test('00165 AC3 negative: sync fails closed on an invalid published schema witho
   assert.equal(fs.readFileSync(configPath(root)).toString(), before.toString(),
     'config.json stays byte-identical after a failed sync');
 });
+
+// ---------------------------------------------------------------------------
+// 00170-turbo-guardrail-resolution-split-00159-a: AC1 pins the new guardrail
+// defaults across the embedded schema and both published schema copies, plus
+// init/sync materialization. TDD-red until those schema entries land.
+// ---------------------------------------------------------------------------
+
+test('00170 AC1: embedded and both published schemas declare guardrail defaults 15/6 as non-negative integers', () => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const repoRoot = path.resolve(__dirname, '..');
+  const copies = [
+    ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA],
+    ['.sdw/config.schema.json', readJson(path.join(repoRoot, '.sdw', 'config.schema.json'))],
+    ['skills/sdw-config/references/config.schema.json',
+      readJson(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'))]
+  ];
+  const expected = [
+    ['turboGuardrailMaxAcs', 15],
+    ['turboGuardrailMaxTargetFiles', 6]
+  ];
+  for (const [label, schema] of copies) {
+    for (const [key, defaultValue] of expected) {
+      const prop = schema.properties[key];
+      assert.ok(prop, `${label} declares ${key}`);
+      assert.equal(prop.type, 'integer', `${label} declares ${key} as integer`);
+      assert.equal(prop.minimum, 0, `${label} keeps ${key} non-negative`);
+      assert.equal(prop.default, defaultValue, `${label} defaults ${key} to exactly ${defaultValue}`);
+    }
+  }
+});
+
+test('00170 AC1: init materializes guardrail defaults 15/6 from the schema', (t) => {
+  const root = makeProject(t);
+  const config = readJson(configPath(root));
+  assert.equal(config.turboGuardrailMaxAcs, 15, 'init adds turboGuardrailMaxAcs as exactly 15');
+  assert.equal(config.turboGuardrailMaxTargetFiles, 6, 'init adds turboGuardrailMaxTargetFiles as exactly 6');
+});
+
+test('00170 AC1 sequence: sync adds an absent guardrail default and preserves a configured one across repeated attempts', (t) => {
+  const root = makeProject(t);
+  const file = configPath(root);
+  const config = readJson(file);
+  delete config.turboGuardrailMaxAcs;
+  config.turboGuardrailMaxTargetFiles = 4; // legacy configured value
+  writeJson(file, config);
+
+  for (const attempt of ['first', 'second']) {
+    const proc = run(root, 'sync');
+    assert.equal(proc.status, 0, `${attempt} sync must succeed: ${output(proc)}`);
+    const synced = readJson(file);
+    assert.equal(synced.turboGuardrailMaxAcs, 15, `${attempt} sync adds the absent AC limit as exactly 15`);
+    assert.equal(synced.turboGuardrailMaxTargetFiles, 4, `${attempt} sync never overwrites the configured file limit 4`);
+  }
+});

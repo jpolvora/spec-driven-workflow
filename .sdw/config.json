@@ -42,6 +42,8 @@
   "securityChecksEnabled": true,
   "useWorktrees": false,
   "turboBatch": "auto",
+  "turboGuardrailMaxAcs": 15,
+  "turboGuardrailMaxTargetFiles": 6,
   "useFeatureBranches": true,
   "branching": {
     "strategy": "gitflow",

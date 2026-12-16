@@ -506,6 +506,20 @@ dispatch, and model configuration.
 - Plan on a file with semantic references only: expect that file reported as `semantic` (not proposed for a second block), with fixture contents and mtimes unchanged (companion spec 00156 behavior); refusal behavior belongs to companion spec 00155.
 - Missing nested target (such as `.cursor/rules/x.mdc`): expect the file created minimally with parent directories under root only, never outside `--root`.
 - Missing nested target whose parent directories would fall outside `--root`: escaping-path refusal belongs to companion spec 00155 and is not asserted in this split.
+- AC1: The system shall resolve absent `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` to 15 and 6, so batch `auto` and single-run `--turbo` keep today's behavior.
+- AC2: When `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` are configured, the system shall delegate batch `auto` items within the configured limits to turbo, fall back to full beyond them, and refuse unforced single-run `--turbo` beyond them with a remedy message naming the configured values.
+- AC3: While a forced turbo path is active (`turboBatch: on`, batch `--turbo`, or `--turbo-forced`), the system shall bypass the guardrail and record the counts and configured limits as a bypassed warning.
+- AC4: If a guardrail limit is not a non-negative integer, then the system shall fail `sdw-config check` and batch start with an error naming the offending key and delegate nothing.
+- Producers: `.sdw/config.json` (human-edited source), `DEFAULT_CONFIG` / `DEFAULT_SCHEMA` in `skills/sdw-config/scripts/sdw_config.cjs` (single default authority), `resolveTurboGuardrailLimits` (single resolution path), the local reader in `batch_queue.cjs` (batch start validation), and `loadProjectConfig` in `sdw_run.cjs` (merged config plus the degraded-branch mirror). Companion 00171-b later adds the manifest `policy` snapshot as a batch-lifetime producer.
+- Consumers: `resolveBatchTurboDecision` in `batch_queue.cjs` (batch `auto` fits check and `on` / CLI forcing), `turboGuardrailVerdict` and its Step 3 callers in `sdw_run.cjs` (auto-fallback, unforced refusal, forced bypassed warning), the dry-run preliminary verdict, and `sdw-config check` validation.
+- Ordering keys: the CLI `--turbo` switch outranks `turboBatch` exactly as today; in this split the limits come only from config, and companion 00171-b makes the manifest `policy` snapshot authoritative for the life of a batch, with the snapshot outranking live config. No timestamp or mtime participates.
+- Legacy data: a `.sdw/config.json` without the keys resolves to 15 / 6; a manifest `policy` without the new fields resumes on 15 / 6 (companion 00171-b); a run state without recorded limit fields stays readable because no schema requires them. Legacy values are never rewritten into old files.
+- Multi-attempt and failure-after-success: an invalid config aborts batch start before any delegation; a failed `sdw-config check` mutates nothing; a turbo item that exceeds the guardrail at Step 3 finalizes to full (`auto-fallback`) and continues; a forced item records the bypassed warning and continues; a config edit mid-batch applies to the next batch only (companion 00171-b owns the resume evidence).
+- `turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated.
+- `turboGuardrailMaxAcs: "15"` (string): expect the same rejection, naming the key as the wrong type.
+- `turboGuardrailMaxAcs: 0`: expect the documented zero policy to apply (allowed means no positive-AC `auto` item fits and unforced `--turbo` refuses; clamped means the resolved value is 1), with a test pinning the chosen behavior.
+- Invalid limit plus batch `--turbo`: expect batch start to still fail closed naming the key, because the forced switch does not bypass config validation.
+- Absent keys with a 16-AC item: expect full under batch `auto` and refusal for unforced single-run `--turbo`, both on the 15 / 6 defaults.
 
 ## Architecture & stack
 
@@ -560,6 +574,7 @@ dispatch, and model configuration.
 - AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).
 - AC4: While any canonical identity surface is rendered or consumed, the system shall keep the bare task id unchanged in run state keys, `--task` CLI values, evidence `taskId` fields, `SDW_TASK_ID`, and prompt/evidence filenames.
 - Consumers: workers and hosts reading prompt files (display only); run state `taskStates` keyed by canonical task id; `task finish --task <id>` CLI; evidence validator `taskId`; prompt/evidence filename builders; `SDW_TASK_ID` environment. All consumers keep the bare canonical id.
+- Ordering keys: the CLI `--turbo` switch outranks `turboBatch` exactly as today; in this split the limits come only from config, and companion 00171-b makes the manifest `policy` snapshot authoritative for the life of a batch, with the snapshot outranking live config. No timestamp or mtime participates.
 
 ## Delivered features
 
@@ -607,4 +622,5 @@ dispatch, and model configuration.
 | 00153 | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) |
 | 00155 | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) |
 | 00157 | autoload apply insertion idempotence and already-configured guard (split 00154-b of issue 215) |
+| 00170 | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) |
 <!-- /sdw-constitution:managed -->
