@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-16 · Specs folded: 128 · Areas: 16
+- Updated: 2026-12-16 · Specs folded: 129 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 128 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 129 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -20,7 +20,7 @@ The product is currently delivered by 128 implemented specification(s) across 16
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
-| scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 5 | [area-scm.md](constitution/area-scm.md) |
+| scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 6 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 8 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
 | general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 44 | [area-general.md](constitution/area-general.md) |
@@ -164,6 +164,7 @@ The product is currently delivered by 128 implemented specification(s) across 16
 | 126 | 00170 | 00170-turbo-guardrail-resolution-split-00159-a | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) | general |
 | 127 | 00171 | 00171-turbo-guardrail-snapshot-docs-split-00159-b | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) | general |
 | 128 | 00163 | 00163-us-241-feat-sdw-batch-queue-table-shows | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue | sdw-batch |
+| 129 | 00172 | 00172-scm-issue-create-two-layer-active-routing-split-00160-a | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) | scm |
 
 ## Delivered features
 
@@ -297,4 +298,5 @@ The product is currently delivered by 128 implemented specification(s) across 16
 | 00170-turbo-guardrail-resolution-split-00159-a | 00170 | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) |
 | 00171-turbo-guardrail-snapshot-docs-split-00159-b | 00171 | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) |
 | 00163-us-241-feat-sdw-batch-queue-table-shows | 00163 | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue |
+| 00172-scm-issue-create-two-layer-active-routing-split-00160-a | 00172 | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) |
 <!-- /sdw-constitution:managed -->

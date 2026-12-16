@@ -11,7 +11,9 @@ const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const { resolveScmProvider, checkScmCapability, createScmProvider } = require('../skills/sdw-spec/scripts/scm_provider_contract.cjs');
-const { importRemoteSpec } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+const { importRemoteSpec, createRemoteIssue } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+// 00172 AC4: the base contract that providers must extend with createWorkItem.
+const { ScmProvider } = require('../skills/sdw-spec/scripts/providers/base.cjs');
 
 // Spec 027: wire the deterministic judge stub for unattended runs past Step 4.
 require('./fixtures/judge_env.cjs').installJudgeEnv();
@@ -791,8 +793,54 @@ test('sdw-scm-provider - Azure createPullRequest passes description inline inste
     base: 'master'
   });
 
-  assert.ok(createCommand.includes('--description "Line one" "Line two"'), 'Body lines must be passed inline');
+  // #260: the multi-line body is ONE quoted --description token, never one
+  // quoted token per line (extra positionals are rejected by az).
+  assert.ok(createCommand.includes('--description "Line one\nLine two"'), 'Multi-line body must be a single quoted --description token');
+  assert.ok(!createCommand.includes('"Line one" "Line two"'), 'Body lines must not be passed as separate quoted tokens');
+  assert.strictEqual((createCommand.match(/--description/g) || []).length, 1, 'create argv carries exactly one --description flag');
   assert.ok(!createCommand.includes('@'), 'Description must not use the unsupported @file form');
+});
+
+test('sdw-scm-provider - #260 Azure PR create and update pass multi-line body as one --description token', async () => {
+  const commands = [];
+  const provider = createScmProvider('ado', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      if (cmd.includes('az repos pr list')) return JSON.stringify([]);
+      if (cmd.includes('az repos pr create')) {
+        return JSON.stringify({ pullRequestId: 78, url: 'https://dev.azure.com/org/proj/_git/repo/pullrequest/78' });
+      }
+      if (cmd.includes('az repos pr update')) return '';
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+
+  const body = 'Line one\nLine two\nLine three';
+  await provider.createPullRequest({
+    title: 'feat: multiline body',
+    body,
+    head: 'feature/multiline',
+    base: 'master'
+  });
+  await provider.updatePullRequest({
+    prNumber: 78,
+    body,
+    appendBody: false
+  });
+
+  const createCommand = commands.find(c => c.includes('az repos pr create'));
+  const updateCommand = commands.find(c => c.includes('az repos pr update'));
+  assert.ok(createCommand, 'PR create command must be issued');
+  assert.ok(updateCommand, 'PR update command must be issued');
+  for (const [label, command] of [['create', createCommand], ['update', updateCommand]]) {
+    assert.strictEqual((command.match(/--description/g) || []).length, 1, `${label} argv carries exactly one --description flag`);
+    assert.ok(
+      command.includes(`--description "${body}"`),
+      `${label} --description must be one quoted token holding the full multi-line body, got: ${command}`
+    );
+    assert.ok(!command.includes('"Line one" "Line two"'), `${label} body lines must not be separate quoted tokens`);
+    assert.match(command, /--output json\b/, `${label} argv pins --output json`);
+  }
 });
 
 test('sdw-scm-provider - GitHub checkPrStatus treats no checks as not passed', async () => {
@@ -1004,4 +1052,297 @@ test('sdw-scm-provider - 00125 AC1/AC3: GitHub and AzureDevOps render the resolv
     );
     assert.ok(!ado.comment.includes('LLM model: sdw-ship-pr'), 'the skill name must never be posted as a model value');
   }
+});
+
+// ---------------------------------------------------------------------------
+// 00172 AC4: ScmProvider create contract.
+// The base contract declares createWorkItem; GitHub and Azure DevOps implement
+// it with their documented CLI argv and return a normalized {id,title,url,state}
+// item. Unsupported providers are refused with a named reason.
+// TDD RED: neither the base contract nor either provider implements create yet.
+// ---------------------------------------------------------------------------
+
+const ISSUE2424_URL = 'https://github.com/org/repo/issues/2424';
+const ADO7788_URL = 'https://dev.azure.com/myorg/myproj/_workitems/edit/7788';
+const AC4_BODY = `## Part 1 — For humans
+
+Goal: prove the provider create contract.
+Why: authoring during a run must reach the remote issue surface.
+User-visible change: createWorkItem returns a normalized item.
+
+## Part 2 — For the implementing agent
+
+### Acceptance Criteria
+
+- AC1: The provider shall return a normalized id and url.
+`;
+
+test('sdw-scm-provider - 00172 AC4: ScmProvider base declares createWorkItem with a named not-implemented error', async () => {
+  assert.strictEqual(
+    typeof ScmProvider.prototype.createWorkItem,
+    'function',
+    '00172 AC4: ScmProvider base contract must declare createWorkItem(options).'
+  );
+  const base = new ScmProvider();
+  await assert.rejects(
+    () => base.createWorkItem({ title: 'Base refusal', body: AC4_BODY }),
+    /createWorkItem must be implemented by provider/,
+    'the base createWorkItem must fail closed with a named reason'
+  );
+});
+
+test('sdw-scm-provider - 00172 AC4: GitHub createWorkItem uses gh issue create argv and returns normalized id/url', async () => {
+  const commands = [];
+  const provider = createScmProvider('github', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      return `${ISSUE2424_URL}\n`;
+    }
+  });
+  assert.strictEqual(
+    typeof provider.createWorkItem,
+    'function',
+    '00172 AC4: GitHubProvider must implement createWorkItem(options).'
+  );
+
+  const item = await provider.createWorkItem({ title: 'Add OAuth login', body: AC4_BODY, label: 'security' });
+
+  const createCmd = commands.find(c => c.includes('gh issue create'));
+  assert.ok(createCmd, `00172 AC4: must invoke gh issue create, got: ${JSON.stringify(commands)}`);
+  assert.match(createCmd, /^gh issue create\b/, 'create argv starts with gh issue create');
+  assert.match(createCmd, /--title/, 'create argv carries --title');
+  assert.ok(createCmd.includes('Add OAuth login'), 'create argv carries the title value');
+  assert.match(createCmd, /--body-file/, 'create argv carries --body-file for the two-layer body');
+  assert.match(createCmd, /--label/, 'create argv carries --label when a label is supplied');
+  assert.ok(createCmd.includes('security'), 'create argv carries the label value');
+
+  assert.strictEqual(item.id, '2424', 'normalized id is the numeric issue id parsed from the URL');
+  assert.strictEqual(item.url, ISSUE2424_URL, 'normalized url is the URL returned by gh');
+  assert.strictEqual(item.title, 'Add OAuth login', 'normalized title is preserved');
+  assert.strictEqual(item.state, 'open', 'normalized state defaults to open');
+});
+
+test('sdw-scm-provider - 00172 AC4: Azure DevOps createWorkItem uses az work-item create argv and returns normalized id/url', async () => {
+  const commands = [];
+  const provider = createScmProvider('ado', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      return JSON.stringify({
+        id: 7788,
+        fields: { 'System.Title': 'Fix login timeout', 'System.State': 'Active' },
+        _links: { html: { href: ADO7788_URL } }
+      });
+    }
+  });
+  assert.strictEqual(
+    typeof provider.createWorkItem,
+    'function',
+    '00172 AC4: AzureDevOpsProvider must implement createWorkItem(options).'
+  );
+
+  const item = await provider.createWorkItem({ title: 'Fix login timeout', body: AC4_BODY, type: 'Task' });
+
+  const createCmd = commands.find(c => c.includes('az boards work-item create'));
+  assert.ok(createCmd, `00172 AC4: must invoke az boards work-item create, got: ${JSON.stringify(commands)}`);
+  assert.match(createCmd, /az boards work-item create/, 'create argv starts with az boards work-item create');
+  assert.match(createCmd, /--type/, 'create argv carries --type');
+  assert.match(createCmd, /--title/, 'create argv carries --title');
+  assert.match(createCmd, /--description/, 'create argv carries --description for the two-layer body');
+  const outputFlagIndex = parseCommandWords(createCmd).indexOf('--output');
+  assert.ok(outputFlagIndex >= 0, `create argv pins --output json, got: ${createCmd}`);
+  assert.strictEqual(
+    parseCommandWords(createCmd)[outputFlagIndex + 1],
+    'json',
+    'create argv pins --output json so user CLI output-format defaults cannot change stdout'
+  );
+
+  // CR-001: a multi-line body must be one quoted --description token, never
+  // one argv token per body line (az rejects extra positional arguments).
+  assert.ok(AC4_BODY.includes('\n'), 'fixture body must be multi-line to exercise the argv');
+  const words = parseCommandWords(createCmd);
+  const descriptionFlags = words.filter(word => word === '--description');
+  assert.strictEqual(descriptionFlags.length, 1, 'create argv carries exactly one --description flag');
+  const descriptionIndex = words.indexOf('--description');
+  assert.strictEqual(
+    words[descriptionIndex + 1],
+    AC4_BODY,
+    '--description must be a single argv token containing the full multi-line body'
+  );
+  const afterBody = words[descriptionIndex + 2];
+  assert.ok(
+    afterBody === undefined || afterBody.startsWith('--'),
+    `no extra positional token may follow the --description body, got: ${JSON.stringify(afterBody)}`
+  );
+
+  assert.strictEqual(item.id, '7788', 'normalized id is the work item id');
+  assert.strictEqual(item.url, ADO7788_URL, 'normalized url is the web link returned by az');
+  assert.strictEqual(item.title, 'Fix login timeout', 'normalized title is preserved');
+  assert.strictEqual(item.state, 'active', 'normalized state is lowercased from System.State');
+});
+
+test('sdw-scm-provider - 00172 CI: ADO exit-0 non-JSON create is outcome unknown, keeps pending, and retry never second-creates', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ado-unparsed-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const commands = [];
+  let createCalls = 0;
+  const provider = createScmProvider('ado', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      if (cmd.includes('az boards work-item create')) {
+        createCalls += 1;
+        return 'Work item created (plain text, not JSON)';
+      }
+      if (cmd.includes('az boards query')) return '[]';
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+  const options = {
+    root,
+    title: 'ADO unparsed create fixture',
+    description: 'Prove outcome-unknown handling for ADO create.',
+    acceptanceCriteria: ['The system shall keep the pending dedupe record when ADO stdout is not JSON.'],
+    provider: 'ado',
+    scmProvider: provider
+  };
+
+  await assert.rejects(
+    () => createRemoteIssue(options),
+    /outcome unknown/i,
+    'exit-0 unparseable stdout must surface outcome unknown, not an explicit failure'
+  );
+  const createCmd = commands.find(c => c.includes('az boards work-item create'));
+  assert.ok(createCmd && /--output json\b/.test(createCmd), `create argv must pin --output json, got: ${createCmd}`);
+  assert.strictEqual(createCalls, 1, 'first attempt invokes create once');
+
+  const recordDir = path.join(root, '.sdw', 'state', 'scm-created');
+  const pendingFiles = fs.readdirSync(recordDir).filter((f) => f.endsWith('.json'));
+  assert.strictEqual(pendingFiles.length, 1, 'pending dedupe record must be retained');
+  const pending = JSON.parse(fs.readFileSync(path.join(recordDir, pendingFiles[0]), 'utf8'));
+  assert.strictEqual(pending.status, 'pending');
+  assert.strictEqual(pending.provider, 'ado');
+
+  await assert.rejects(
+    () => createRemoteIssue(options),
+    /outcome unknown/i,
+    'retry with an unreconciled pending ADO record stays outcome unknown'
+  );
+  assert.strictEqual(createCalls, 1, 'retry must not invoke az work-item create a second time');
+});
+
+test('sdw-scm-provider - 00172 CI: ADO create json stdout yields normalized item', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ado-create-json-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const commands = [];
+  const provider = createScmProvider('ado', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      if (cmd.includes('az boards work-item create')) {
+        return JSON.stringify({
+          id: 7788,
+          fields: { 'System.Title': 'Fix login timeout', 'System.State': 'Active' },
+          _links: { html: { href: ADO7788_URL } }
+        });
+      }
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+
+  const item = await createRemoteIssue({
+    root,
+    title: 'ADO structured create fixture',
+    description: 'Prove normalized ADO create through createRemoteIssue.',
+    acceptanceCriteria: ['The system shall normalize the ADO work item id, url, and state.'],
+    provider: 'ado',
+    scmProvider: provider
+  });
+
+  const createCmd = commands.find(c => c.includes('az boards work-item create'));
+  assert.ok(createCmd && /--output json\b/.test(createCmd), `create argv must pin --output json, got: ${createCmd}`);
+  assert.strictEqual(item.id, '7788', 'normalized id is the work item id');
+  assert.strictEqual(item.url, ADO7788_URL, 'normalized url is the web link returned by az');
+  assert.strictEqual(item.state, 'active', 'normalized state is lowercased');
+});
+
+// Parse the shell command string emitted by a provider into argv words so the
+// test can assert token boundaries without running any provider CLI.
+function parseCommandWords(command) {
+  const words = [];
+  let current = '';
+  let inWord = false;
+  let quote = null;
+  const text = String(command || '');
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote === '"') {
+      if (ch === '\\' && i + 1 < text.length) {
+        current += text[++i];
+        continue;
+      }
+      if (ch === '"') {
+        quote = null;
+        continue;
+      }
+      current += ch;
+      continue;
+    }
+    if (ch === '"') {
+      quote = '"';
+      inWord = true;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (inWord) {
+        words.push(current);
+        current = '';
+        inWord = false;
+      }
+      continue;
+    }
+    current += ch;
+    inWord = true;
+  }
+  if (inWord) words.push(current);
+  return words;
+}
+
+test('sdw-scm-provider - 00172 CR-002: title-only createRemoteIssue refuses before any provider call', async () => {
+  const calls = [];
+  const spy = {
+    createWorkItem: async (options) => {
+      calls.push(options);
+      return { id: '1', title: options.title, url: 'https://github.com/org/repo/issues/1', state: 'open' };
+    }
+  };
+  await assert.rejects(
+    () => createRemoteIssue({ title: 'Bare title', provider: 'github', scmProvider: spy }),
+    (err) => {
+      assert.match(err.message, /acceptance-criteria/, `refusal must name missing acceptance criteria: ${err.message}`);
+      assert.ok(
+        !err.message.includes('The system shall create the remote SCM issue for Bare title'),
+        'the invented self-referential criterion must not be synthesized'
+      );
+      return true;
+    }
+  );
+  assert.strictEqual(calls.length, 0, 'title-only create must make zero provider calls');
+});
+
+test('sdw-scm-provider - 00172 AC4: none and unsupported providers are refused with a named reason', () => {
+  let noneError = null;
+  try {
+    createScmProvider('none', { executor: () => { throw new Error('must not reach a CLI'); } });
+  } catch (err) {
+    noneError = err;
+  }
+  assert.ok(noneError, '00172 AC4: createScmProvider must refuse the none provider');
+  assert.match(noneError.message, /none/, 'the refusal must name the provider "none"');
+
+  let unknownError = null;
+  try {
+    createScmProvider('gitlab', { executor: () => { throw new Error('must not reach a CLI'); } });
+  } catch (err) {
+    unknownError = err;
+  }
+  assert.ok(unknownError, '00172 AC4: createScmProvider must refuse an unsupported provider');
+  assert.match(unknownError.message, /gitlab/, 'the refusal must name the unsupported provider');
 });

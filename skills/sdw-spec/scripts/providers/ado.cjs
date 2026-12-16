@@ -115,6 +115,59 @@ class AzureDevOpsProvider extends ScmProvider {
     }
   }
 
+  async createWorkItem(options = {}) {
+    const { title, body = '', organization, project } = options;
+    const type = options.type || options.workItemType || 'Task';
+    if (!title) {
+      throw new Error('title is required for Azure DevOps createWorkItem.');
+    }
+    const quote = (value) => `"${String(value).replace(/(["\\$`])/g, '\\$1')}"`;
+    const parts = [
+      'az boards work-item create',
+      `--type ${quote(type)}`,
+      `--title ${quote(title)}`
+    ];
+    if (organization) parts.push(`--organization ${quote(organization)}`);
+    if (project) parts.push(`--project ${quote(project)}`);
+    parts.push(`--description ${quote(String(body || ''))}`);
+    parts.push('--output json');
+    let stdout;
+    try {
+      stdout = this.executor(parts.join(' '));
+    } catch (err) {
+      // Explicit non-zero exit proves no item was created: the caller drops
+      // its pending record on this throw.
+      const errMsg = err.stderr ? err.stderr.toString().trim() : err.message;
+      throw new Error(`Azure DevOps SCM Provider failed to create work item: ${errMsg}`);
+    }
+    let data = null;
+    try {
+      data = JSON.parse(String(stdout || ''));
+    } catch (e) {
+      data = null;
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      // az exited 0 but stdout is unparseable: the item may exist. Return an
+      // unparsed result (no id/url) so the caller keeps the pending dedupe
+      // record and reconciles by title instead of creating a duplicate.
+      return { id: '', title, url: '', state: '' };
+    }
+    const fields = data.fields || {};
+    const id = data.id !== undefined && data.id !== null ? String(data.id) : '';
+    const url = (data._links && data._links.html && data._links.html.href) || data.url || '';
+    const state = String(fields['System.State'] || 'new').toLowerCase();
+    if (!id || !url) {
+      // Parsed JSON that lacks the id or URL is also outcome-unknown.
+      return { id: '', title: fields['System.Title'] || title, url: String(url || ''), state };
+    }
+    return {
+      id,
+      title: fields['System.Title'] || title,
+      url: String(url),
+      state
+    };
+  }
+
   async findActivePullRequest(options = {}) {
     const { head, base } = options;
     if (!head) throw new Error('head branch is required for Azure DevOps findActivePullRequest.');
@@ -176,7 +229,7 @@ class AzureDevOpsProvider extends ScmProvider {
         body,
         reused: false,
         dryRun: true,
-        command: `az repos pr create --source-branch "${head}" ${base ? `--target-branch "${base}"` : ''} --title "${title}"`
+        command: `az repos pr create --source-branch "${head}" ${base ? `--target-branch "${base}"` : ''} --title "${title}" --output json`
       };
     }
 
@@ -188,16 +241,16 @@ class AzureDevOpsProvider extends ScmProvider {
       let descArg = '';
       if (body) {
         // `az repos pr create --description` takes literal values and does not expand `@file`.
-        // Pass each body line as its own quoted argument; Azure CLI joins them with newlines.
+        // Emit the whole multi-line body as ONE quoted token (same fix as
+        // createWorkItem); per-line tokens become rejected positional args.
         const quoteArg = value => `"${String(value).replace(/(["\\$`])/g, '\\$1')}"`;
-        const bodyLines = String(body).split(/\r?\n/);
-        descArg = `--description ${bodyLines.map(quoteArg).join(' ')}`;
+        descArg = `--description ${quoteArg(String(body))}`;
       }
       const validWorkItems = Array.isArray(workItems)
         ? workItems.map(id => String(id).trim()).filter(id => /^\d+$/.test(id))
         : [];
       const workItemsArg = validWorkItems.length > 0 ? `--work-items ${validWorkItems.join(' ')}` : '';
-      const cmd = `az repos pr create --source-branch "${head}" ${baseArg} --title "${cleanTitle}" ${descArg} ${draftArg} ${workItemsArg} --output json`.trim().replace(/\s+/g, ' ');
+      const cmd = `az repos pr create --source-branch "${head}" ${baseArg} --title "${cleanTitle}" ${descArg} ${draftArg} ${workItemsArg} --output json`.trim();
       const stdout = this.executor(cmd);
       const data = JSON.parse(stdout);
 
@@ -266,12 +319,11 @@ class AzureDevOpsProvider extends ScmProvider {
       let descArg = '';
       if (finalBody) {
         const quoteArg = value => `"${String(value).replace(/(["\\$`])/g, '\\$1')}"`;
-        const bodyLines = String(finalBody).split(/\r?\n/);
-        descArg = `--description ${bodyLines.map(quoteArg).join(' ')}`;
+        descArg = `--description ${quoteArg(String(finalBody))}`;
       }
       const titleArg = title ? `--title "${title.replace(/["`$\\]/g, '\\$&')}"` : '';
       if (descArg || titleArg) {
-        this.executor(`az repos pr update --id ${prNumber} ${titleArg} ${descArg}`.trim());
+        this.executor(`az repos pr update --id ${prNumber} ${titleArg} ${descArg} --output json`.trim());
       }
       return {
         number: String(prNumber),
@@ -463,7 +515,7 @@ class AzureDevOpsProvider extends ScmProvider {
     }
     const deleteFlag = deleteSourceBranch ? ' --delete-source-branch true' : '';
     try {
-      this.executor(`az repos pr update --id ${prNumber} --status completed${deleteFlag}`);
+      this.executor(`az repos pr update --id ${prNumber} --status completed${deleteFlag} --output json`);
       return { merged: true, dryRun: false, prNumber: Number(prNumber) };
     } catch (err) {
       throw cliFailure('Azure DevOps mergePullRequest', err);
@@ -481,7 +533,7 @@ class AzureDevOpsProvider extends ScmProvider {
     }
     const commentArg = comment ? ` --discussion "${comment.replace(/(["\\$`])/g, '\\$1')}"` : '';
     try {
-      this.executor(`az boards work-item update --id ${issueId} --state Closed${commentArg}`);
+      this.executor(`az boards work-item update --id ${issueId} --state Closed${commentArg} --output json`);
       return { closed: true, dryRun: false, issueId };
     } catch (err) {
       throw cliFailure('Azure DevOps closeIssue', err);

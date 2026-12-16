@@ -34,6 +34,10 @@ class ScmProvider {
     throw new Error('queryWorkItems must be implemented by provider.');
   }
 
+  async createWorkItem(options = {}) {
+    throw new Error('createWorkItem must be implemented by provider.');
+  }
+
   async createPullRequest(options = {}) {
     throw new Error('createPullRequest must be implemented by provider.');
   }

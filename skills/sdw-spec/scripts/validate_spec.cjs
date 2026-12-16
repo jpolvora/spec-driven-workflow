@@ -470,6 +470,12 @@ function headingLineIndex(text, heading) {
   return match ? match.index : -1;
 }
 
+function headingLineCount(text, heading) {
+  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const matches = String(text || '').match(new RegExp(`^${escaped}\\s*$`, 'gm'));
+  return matches ? matches.length : 0;
+}
+
 function conflictTokens(text) {
   const stop = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'is', 'are', 'be', 'all', 'every', 'each', 'and', 'or', 'for', 'on', 'with', 'as', 'at', 'by', 'it', 'its', 'this', 'that']);
   const tokens = new Set();
@@ -515,6 +521,20 @@ function dualLayerFindings(text, mode) {
   const idx2 = headingLineIndex(text, AREA2_HEADING);
   const has1 = idx1 >= 0;
   const has2 = idx2 >= 0;
+  const count1 = headingLineCount(text, AREA1_HEADING);
+  const count2 = headingLineCount(text, AREA2_HEADING);
+  if (count1 > 1 || count2 > 1) {
+    const duplicated = [];
+    if (count1 > 1) duplicated.push(`Area 1 (${AREA1_HEADING}) appears ${count1} times`);
+    if (count2 > 1) duplicated.push(`Area 2 (${AREA2_HEADING}) appears ${count2} times`);
+    return {
+      format: 'dual-layer',
+      errors: [{
+        code: 'area-malformed',
+        message: `area-malformed: duplicate pinned area heading - ${duplicated.join('; ')}; each pinned area heading must appear exactly once.`,
+      }],
+    };
+  }
   const malformed = nearMissAreaMarker(text);
   if (malformed) {
     return {

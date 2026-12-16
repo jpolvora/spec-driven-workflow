@@ -79,12 +79,32 @@ class GitHubProvider extends ScmProvider {
     }
   }
 
+  // CR-001: this provider can run a complete title-scoped, all-states search
+  // server-side, so an empty result proves a title is absent (see
+  // recoverRemoteIssueByTitle in spec_creator.cjs).
+  supportsTitleScopedQuery() {
+    return true;
+  }
+
   async queryWorkItems(query = {}) {
     try {
-      const stateFlag = query.state ? `--state ${String(query.state).replace(/[^a-zA-Z]/g, '')}` : '';
+      const rawTitle = typeof query.title === 'string' ? query.title.trim() : '';
+      const explicitSearch = typeof query.search === 'string' && query.search.trim() ? query.search.trim() : '';
+      const titleScoped = Boolean(rawTitle || explicitSearch || query.titleScoped);
+      const stateMatch = query.state ? String(query.state).toLowerCase().match(/^(open|closed|all)$/) : null;
+      let stateValue = stateMatch ? stateMatch[1] : '';
+      if (titleScoped && !stateValue) stateValue = 'all';
+      const stateFlag = stateValue ? `--state ${stateValue}` : '';
       const limit = query.limit && /^\d+$/.test(String(query.limit)) ? query.limit : 20;
       const limitFlag = `--limit ${limit}`;
-      const cmd = `gh issue list ${stateFlag} ${limitFlag} --json number,title,body,url,state,labels`.trim().replace(/\s+/g, ' ');
+      const quote = (value) => `"${String(value).replace(/(["\\$`])/g, '\\$1')}"`;
+      let searchFlag = '';
+      if (explicitSearch) {
+        searchFlag = `--search ${quote(explicitSearch)}`;
+      } else if (rawTitle) {
+        searchFlag = `--search ${quote(`in:title "${rawTitle}"`)}`;
+      }
+      const cmd = `gh issue list ${searchFlag} ${stateFlag} ${limitFlag} --json number,title,body,url,state,labels`.trim().replace(/\s{2,}/g, ' ');
       const stdout = this.executor(cmd);
       const items = JSON.parse(stdout);
 
@@ -105,6 +125,53 @@ class GitHubProvider extends ScmProvider {
     } catch (err) {
       const errMsg = err.stderr ? err.stderr.toString().trim() : err.message;
       throw new Error(`GitHub SCM Provider failed to query issues: ${errMsg}`);
+    }
+  }
+
+  async createWorkItem(options = {}) {
+    const { title, body = '', label, labels, repo } = options;
+    if (!title) {
+      throw new Error('title is required for GitHub createWorkItem.');
+    }
+    if (repo && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(String(repo))) {
+      throw new Error(`repo must be in owner/repo form for GitHub createWorkItem: ${repo}`);
+    }
+    const labelValues = [
+      ...(label ? [label] : []),
+      ...(Array.isArray(labels) ? labels : [])
+    ].map((value) => String(value).trim()).filter(Boolean);
+    const quote = (value) => `"${String(value).replace(/(["\\$`])/g, '\\$1')}"`;
+
+    let tempBodyFile = null;
+    try {
+      const tmpDir = os.tmpdir();
+      tempBodyFile = path.join(tmpDir, `sdw-issue-body-${Date.now()}-${Math.random().toString(36).slice(2)}.md`);
+      fs.writeFileSync(tempBodyFile, body || '', 'utf8');
+      const parts = [
+        'gh issue create',
+        `--title ${quote(title)}`,
+        `--body-file "${tempBodyFile.replace(/\\/g, '/')}"`
+      ];
+      if (repo) parts.push(`--repo ${repo}`);
+      for (const labelValue of labelValues) {
+        parts.push(`--label ${quote(labelValue)}`);
+      }
+      const stdout = String(this.executor(parts.join(' ')) || '');
+      const urlMatch = stdout.match(/https?:\/\/\S+/);
+      const url = urlMatch ? urlMatch[0] : stdout.trim().split(/\s+/).filter(Boolean)[0] || '';
+      const idMatch = url.match(/\/issues\/(\d+)/) || stdout.match(/\/issues\/(\d+)/);
+      return {
+        id: idMatch ? idMatch[1] : '',
+        title,
+        url,
+        state: 'open'
+      };
+    } catch (err) {
+      throw cliFailure('GitHub createWorkItem', err);
+    } finally {
+      if (tempBodyFile && fs.existsSync(tempBodyFile)) {
+        try { fs.unlinkSync(tempBodyFile); } catch (e) {}
+      }
     }
   }
 
