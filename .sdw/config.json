@@ -43,7 +43,7 @@
   "useWorktrees": false,
   "turboBatch": "auto",
   "turboGuardrailMaxAcs": 15,
-  "turboGuardrailMaxTargetFiles": 6,
+  "turboGuardrailMaxTargetFiles": 10,
   "useFeatureBranches": true,
   "branching": {
     "strategy": "gitflow",
@@ -77,8 +77,8 @@
   },
   "dag": {
     "maxUnits": 5,
-    "maxAcsPerUnit": 5,
-    "maxFilesPerUnit": 3
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
   },
   "verification": {
     "buildCommand": null,
@@ -101,7 +101,7 @@
     },
     "implement": {
       "model": "opencode-go/deepseek-v4.1-flash",
-      "effort": "max"
+      "effort": "default"
     },
     "test": {
       "model": "opencode-go/hy4-flash",
@@ -109,7 +109,7 @@
     },
     "judge": {
       "model": "opencode-go/subq-savant-1.4-free",
-      "effort": "default"
+      "effort": "low"
     },
     "reviewer": {
       "model": "opencode-go/hy4-flash",
