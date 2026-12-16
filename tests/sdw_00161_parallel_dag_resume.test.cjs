@@ -260,3 +260,32 @@ test('00161 AC7 (red): resume honors the recorded parallel setting when on-disk 
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });
+
+test('00161 invariant: an abandoned wave task may be re-dispatched while siblings stay active', () => {
+  const fixture = setupFixture();
+  try {
+    const activeIds = firstParallelWave(fixture.plan).slice(0, 2);
+    const stateFile = parkParallelWave(fixture, activeIds, true);
+    const [abandonedId, siblingId] = activeIds;
+
+    const abandon = withCapturedConsole(() => sdwRun.cmdTaskAbandon({
+      root: fixture.root, runId: RUN_ID, taskId: abandonedId, reason: 'worker lost'
+    }));
+    assert.equal(abandon.result, 0, `task abandon succeeds: ${abandon.output}`);
+    assert.deepEqual(loadState(stateFile).steps[4].dispatch.activeTaskIds, [siblingId],
+      'the sibling stays active after one wave member is abandoned');
+
+    const next = withCapturedConsole(() => sdwRun.cmdTaskNext({ root: fixture.root, runId: RUN_ID }));
+    assert.equal(next.result, 0, `task next re-dispatches the abandoned wave task: ${next.output}`);
+    assert.match(next.output, new RegExp(`\\[Step 4: Dispatch\\] ${abandonedId} dispatched`),
+      'the re-dispatched envelope names the abandoned task');
+
+    const after = loadState(stateFile);
+    assert.deepEqual(after.steps[4].dispatch.activeTaskIds.slice().sort(), activeIds.slice().sort(),
+      'the re-dispatched task rejoins the in-flight wave instead of replacing it');
+    assert.ok(after.steps[4].tasks[abandonedId].worktree,
+      'the re-dispatched parallel task is bound to its own worktree');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});

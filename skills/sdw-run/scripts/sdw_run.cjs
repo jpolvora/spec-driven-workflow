@@ -4407,21 +4407,30 @@ function dispatchNextTask(context) {
   step4.tasks = step4.tasks || {};
   const tasks = step4.tasks;
   const dispatch = getDispatchRecord(state);
-  const activeIds = Array.isArray(dispatch.activeTaskIds) ? dispatch.activeTaskIds : [];
-  const activeLabel = dispatch.activeTaskId || activeIds[0];
-  if (dispatch.activeTaskId || activeIds.length > 0) {
-    return {
-      ok: false,
-      state,
-      reason: `Task "${activeLabel}" is already dispatched. Finish it or abandon it before dispatching another task.`
-    };
-  }
-
   const dagTasks = (dagPlan && Array.isArray(dagPlan.tasks) && dagPlan.tasks.length > 0)
     ? dagPlan.tasks
     : getDagTasksForState(state);
   const completedIds = new Set(Object.keys(tasks).filter(id => tasks[id].status === 'completed'));
   const incomplete = dagTasks.filter(task => !completedIds.has(task.id));
+  const activeIds = Array.isArray(dispatch.activeTaskIds) ? dispatch.activeTaskIds : [];
+  const activeIdSet = new Set(activeIds);
+  const pendingIncomplete = incomplete.filter(task => !activeIdSet.has(task.id));
+  const independentPair = (a, b) => {
+    if (!a || !b || a.id === b.id) return false;
+    const aFiles = new Set(a.targetFiles || []);
+    if ((b.targetFiles || []).some(file => aFiles.has(file))) return false;
+    const aAcs = new Set(a.coveredAcs || []);
+    if ((b.coveredAcs || []).some(id => aAcs.has(id))) return false;
+    const aDeps = new Set(a.dependencies || []);
+    const bDeps = new Set(b.dependencies || []);
+    if (aDeps.has(b.id) || bDeps.has(a.id)) return false;
+    const aTest = a.role === 'test_author' || a.id.endsWith('-test');
+    const bTest = b.role === 'test_author' || b.id.endsWith('-test');
+    const aImpl = a.role === 'implementation' || a.id.endsWith('-impl');
+    const bImpl = b.role === 'implementation' || b.id.endsWith('-impl');
+    if ((aTest && bImpl) || (aImpl && bTest)) return false;
+    return true;
+  };
 
   if (incomplete.length === 0) {
     return {
@@ -4432,8 +4441,17 @@ function dispatchNextTask(context) {
     };
   }
 
-  const ready = incomplete.find(task => (task.dependencies || []).every(dep => completedIds.has(dep)));
-  if (!ready) {
+  const explicitTaskId = options && (options.taskId || options.task_id) ? String(options.taskId) : null;
+  const readyCandidates = pendingIncomplete.filter(task => (task.dependencies || []).every(dep => completedIds.has(dep)));
+  if (readyCandidates.length === 0) {
+    if (dispatch.activeTaskId || activeIds.length > 0) {
+      const activeLabel = dispatch.activeTaskId || activeIds[0];
+      return {
+        ok: false,
+        state,
+        reason: `Task "${activeLabel}" is already dispatched. Finish it or abandon it before dispatching another task.`
+      };
+    }
     const blocking = [...new Set(incomplete.flatMap(task => (task.dependencies || []).filter(dep => !completedIds.has(dep))))];
     return {
       ok: false,
@@ -4441,6 +4459,9 @@ function dispatchNextTask(context) {
       reason: `No DAG task is dispatchable. Pending task(s) ${incomplete.map(task => task.id).join(', ')} are blocked by: ${blocking.join(', ')}.`
     };
   }
+  const ready = explicitTaskId
+    ? (readyCandidates.find(task => task.id === explicitTaskId) || readyCandidates[0])
+    : (readyCandidates.find(task => tasks[task.id] && tasks[task.id].abandonedAt) || readyCandidates[0]);
 
   const config = context.config || loadProjectConfig(targetRoot, options);
   const testPatterns = (config && config.implementation && config.implementation.testPatterns) || undefined;
@@ -4489,26 +4510,38 @@ function dispatchNextTask(context) {
     else worktreesEffective = Boolean(config && config.useWorktrees) || Boolean(state && state.useWorktrees);
   }
 
-  let selected = [ready];
+  const activeTasks = activeIds.map(id => dagTasks.find(task => task.id === id)).filter(Boolean);
+  let rejoinCandidate = null;
+  if (dispatch.activeTaskId || activeIds.length > 0) {
+    const activeLabel = dispatch.activeTaskId || activeIds[0];
+    if (parallelRequested && worktreesEffective && !parallelFallbackReason) {
+      const candidates = explicitTaskId
+        ? readyCandidates.filter(task => task.id === explicitTaskId)
+        : readyCandidates.slice().sort((a, b) => {
+            const aAbandoned = tasks[a.id] && tasks[a.id].abandonedAt ? 1 : 0;
+            const bAbandoned = tasks[b.id] && tasks[b.id].abandonedAt ? 1 : 0;
+            return bAbandoned - aAbandoned;
+          });
+      rejoinCandidate = candidates.find(candidate => candidate.parallelizable === true
+        && activeTasks.every(active => independentPair(active, candidate))) || null;
+    }
+    if (!rejoinCandidate) {
+      return {
+        ok: false,
+        state,
+        reason: `Task "${activeLabel}" is already dispatched. Finish it or abandon it before dispatching another task.`
+      };
+    }
+  }
+
+  let selected = [rejoinCandidate || ready];
   let parallelMode = false;
-  if (parallelRequested && worktreesEffective && ready.parallelizable === true) {
-    const readyTasks = incomplete.filter(task => (task.dependencies || []).every(dep => completedIds.has(dep)));
-    const independentPair = (a, b) => {
-      if (!a || !b || a.id === b.id) return false;
-      const aFiles = new Set(a.targetFiles || []);
-      if ((b.targetFiles || []).some(file => aFiles.has(file))) return false;
-      const aAcs = new Set(a.coveredAcs || []);
-      if ((b.coveredAcs || []).some(id => aAcs.has(id))) return false;
-      const aTest = a.role === 'test_author' || a.id.endsWith('-test');
-      const bTest = b.role === 'test_author' || b.id.endsWith('-test');
-      const aImpl = a.role === 'implementation' || a.id.endsWith('-impl');
-      const bImpl = b.role === 'implementation' || b.id.endsWith('-impl');
-      if ((aTest && bImpl) || (aImpl && bTest)) return false;
-      return true;
-    };
+  if (rejoinCandidate) {
+    parallelMode = true;
+  } else if (parallelRequested && worktreesEffective && ready.parallelizable === true) {
+    const readyTasks = readyCandidates.filter(task => task.id !== ready.id);
     const wave = [ready];
     for (const candidate of readyTasks) {
-      if (candidate.id === ready.id) continue;
       if (candidate.parallelizable !== true) continue;
       if (ready.level !== undefined && candidate.level !== undefined && candidate.level !== ready.level) continue;
       if (wave.every(other => independentPair(other, candidate))) wave.push(candidate);
@@ -4582,10 +4615,15 @@ function dispatchNextTask(context) {
     availableModels: (options && options.availableModels) || config.availableModels
   };
   const dispatchedAt = new Date().toISOString();
-  const dispatchBaseline = implementationRunner.captureDispatchBaseline(targetRoot);
+  const dispatchBaseline = rejoinCandidate && dispatch.baseline
+    ? dispatch.baseline
+    : implementationRunner.captureDispatchBaseline(targetRoot);
   dispatch.dispatchedAt = dispatchedAt;
   dispatch.baseline = dispatchBaseline;
-  dispatch.activeTaskIds = selected.map(task => task.id);
+  const selectedIds = selected.map(task => task.id);
+  dispatch.activeTaskIds = rejoinCandidate
+    ? Array.from(new Set([...activeIds, ...selectedIds]))
+    : selectedIds;
   dispatch.activeTaskId = dispatch.activeTaskIds[0] || null;
   const envelopes = [];
 
