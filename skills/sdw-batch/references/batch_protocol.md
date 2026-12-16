@@ -7,7 +7,7 @@
 For each queue item, `sdw-batch` runs one of:
 
 ```bash
-node skills/sdw-run/scripts/sdw_run.cjs run <specPath> --run-id <runId> --unattended --root <projectRoot>
+node skills/sdw-run/scripts/sdw_run.cjs run <specPath> --run-id <runId> --unattended --batch-delegated --root <projectRoot>
 node skills/sdw-run/scripts/sdw_run.cjs resume --run-id <runId> --root <projectRoot>
 ```
 
@@ -18,6 +18,7 @@ The child process inherits stdio and is awaited. Its exit code is the queue deci
 | `0` | Single-spec pipeline completed | Mark item completed, record delivery commit, sync index, next item |
 | `4` | Dispatch pause (`awaiting_implementation`) | Record item + `runId`, manifest `paused`, exit `4` |
 | `5` | Judge pause (`awaiting_judgment`) | Record item + `runId`, manifest `paused`, exit `5` |
+| `6` | Run-level already-implemented outcome (registry `completed` or prior delivery for the same slug or frontmatter `id`+`source` while the registry still says pending) | Mark item `already_implemented` with a `skipReason` naming the delivering specification/run, persist, and continue with the next item in the same invocation (no pause, halt, or `--continue-on-error` needed) |
 | other | Failure | Halt (default) or record and advance (`--continue-on-error`) |
 
 Exit `3` (`--abort-on-gaps` grilling cancellation) is not a batch pause: the queue delegates unattended and never requests that flag, so a `3` is handled as a failure.
@@ -95,6 +96,8 @@ Timing fields: manifest `startedAt` equals `createdAt` at creation and manifest 
 
 Before an item is delegated, `sdw-batch` reads the specification registry (`{specsDir}/index.specs.md`) and skips every spec recorded as `completed` or `archived` that has no open recorded run, recording the queue item as `already_implemented` with a `skipReason`. An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed` is not skipped: a `completed` run reconciles, and a `paused`, `in_progress`, or `failed` run is delegated again with that runId (see section 4), because Step 6 writes the registry row to `completed` before Step 8 delivers, so skipping would lose delivery or mask a failure as implemented. The check runs when the manifest is created and again per item before delegation, so a spec completed since the batch started (or during a resume) is never implemented twice. A registry that cannot be read warns and never blocks the queue.
 
+Run-level backstop: the delegated `sdw-run` itself checks the registry and prior completed run deliveries at startup. When it detects a registry `completed` row or a prior delivery for the same slug or frontmatter `id`+`source` while the registry still says `pending`, a batch-delegated run exits `6` with a structured already-implemented outcome naming the delivering specification and run instead of starting implementation. `sdw-batch` maps exit `6` to `already_implemented` (skip reason `already implemented by <deliveringSlug> (run <runId>)`), persists the manifest, and continues with the next queue item in the same invocation; it never pauses, halts, or requires `--continue-on-error`, and a re-resume skips the recorded item without re-delegating it. A normal non-batch `sdw-run` instead refuses with exit `1` naming `--second-pass` and `--force` as the remedies; `--force` proceeds and records the forced reason in run state, `--second-pass` keeps its refinement eligibility, and archived specifications keep their existing refusal/override behavior.
+
 A batch never refines a delivered specification. Refinement is an explicit single-spec call: `sdw-run run <specPath> --second-pass` (alias `--refine`).
 
 ## 3. Retro Follow-Up
@@ -137,7 +140,7 @@ A failed specification creation is recorded as `{ candidateId, error }` in `fail
 
 - Default: the item is marked `failed`, the manifest becomes `halted`, remaining items stay `pending`, and the command exits `1`.
 - `--continue-on-error`: the failure is recorded and the queue advances; the final manifest becomes `completed_with_errors` and the command exits `1`.
-- Batch exit codes are `0` (completed), `1` (failure, finished with errors, or paused on `awaiting_merge`), `4`/`5` (propagated pauses). A delegated failure code is recorded in `error`, never re-emitted, so no caller can mistake a failure for a pause.
+- Batch exit codes are `0` (completed), `1` (failure, finished with errors, or paused on `awaiting_merge`), `4`/`5` (propagated pauses), `6` (reserved delegated run outcome: item marked `already_implemented` and the queue continues; never a pause or failure). A delegated failure code is recorded in `error`, never re-emitted, so no caller can mistake a failure for a pause.
 - Resuming a batch whose manifest is `completed_with_errors` returns `1` and leaves the manifest unchanged; it never re-labels the batch as `completed`.
 - Review-loop exhaustion: when a delegated run halts at `review_failed` (a capped submit at the iteration ceiling), exhaustion recovery is `sdw-run resume --run-id <id> --review-max-iterations <higher>`, which re-dispatches a fresh reviewer at the same round under the raised ceiling (see `orchestrator_protocol.md` Step 7 for the full sequence and raise-vs-waiver guidance). The queue item stays halted until that single-run resume completes; then resume the batch with `sdw-batch resume`.
 

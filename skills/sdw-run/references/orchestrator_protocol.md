@@ -81,6 +81,13 @@ Completion reconcile: when every step is `completed`/`skipped`, `reconcileComple
 
 Harness reload record: when `sdw-batch` delegates an item after the harness surface changed, it passes `harnessReload` (`{ previousSlug, changedFiles, atHead }`) to the run; `sdw-run` records it verbatim in run state (`state.harnessReload`) and renders it in the Step 2 artifact, and a resume preserves the stored record; in host-driven mode the host must re-read the changed skill files listed in `harnessReload.changedFiles` (reload them into context) before dispatching the next item's first task, while in unattended command mode the record suffices because workers are fresh subprocesses.
 
+### Pre-flight Staleness Gate & Step 2 Advisory (Spec 00168)
+- **Run-startup detection:** after sandbox clone creation and before branch/run-state/blueprint creation, `sdw-run` reads `index.specs.md` and prior completed run deliveries (`findPriorDelivery`). A registry row recorded `completed`, or a prior delivery (`status: completed` with `deliveryCommit`) for the same slug or the same frontmatter `id`+`source` while the registry still says `pending`, triggers the gate.
+- **Interactive refusal:** a normal run without `--second-pass`/`--force` refuses with exit `1` and `options._runResult.error` naming both remedies (`--second-pass` to refine the delivered implementation, `--force` to rerun explicitly), writing no run state or blueprint. Archived specifications keep their existing refusal/override behavior (`--force` or `--allow-archived`), and `--second-pass` keeps its eligibility contract.
+- **Forced rerun:** `--force` proceeds and records the forced reason in run state (`state.forceOverride`, `state.forcedReason`, using `--reason` when given). A `--force` rerun that fails midway leaves the registry `completed` row intact until its own Step 6 delivery.
+- **Batch-delegated outcome:** when batch invokes the run with `--batch-delegated`, detection instead exits `6` with a structured already-implemented outcome naming the delivering specification/run; `sdw-batch` marks the item `already_implemented` with a skip reason naming that delivering spec/run and continues the queue without pausing or halting.
+- **Step 2 advisory (non-blocking):** after blueprint/target resolution, Step 2 consults prior delivery and `sdw-memory` constitution/history hints read-only; when constitution delivered-feature hints match the slug or AC keywords, the advisory names each signal in console output, in the Step 2 artifact (`## Already-Satisfied Advisory`), and in run state (`state.steps[2].output.advisory`, `state.step2.advisory`). When no signal fires, nothing is emitted and dispatch prompts stay byte-identical; the advisory never blocks, pauses, or changes the exit code.
+
 ## 4. Branch & Worktree Strategy Protocol
 
 Configurable feature branch activation and per-task isolated git worktrees:
@@ -118,7 +125,7 @@ Intermediate outputs of human-auditable steps (2, 3, 5) are persisted as human-r
 - **State Linkage:** Run state records `state.artifactsDir` and `state.steps[N].artifact` with forward slashes relative to project root.
 
 ### Scope & In-Scope Steps
-- **Step 2 (Refinement):** `{slug}-step-2.md` contains metadata header, `## Decision Gaps & Resolutions` table, `## Decision Tree Walk` summary, and `## Refined Spec Snapshot`.
+- **Step 2 (Refinement):** `{slug}-step-2.md` contains metadata header, `## Decision Gaps & Resolutions` table, `## Decision Tree Walk` summary, and `## Refined Spec Snapshot`; when an already-satisfied signal fires it additionally carries `## Already-Satisfied Advisory` naming each signal (absent otherwise).
 - **Step 3 (DAG Generation):** `{slug}-step-3.md` contains metadata header, `## Complexity Analysis`, `## Task Decomposition` table, and `## Task Context Prompts` blocks.
 - **Step 5 (Conformance Scoring):** `{slug}-step-5.md` contains metadata header, `## Implementation Summary`, `## Conformance Score` evaluation, `## Verified Acceptance Criteria`, `## Failing Acceptance Criteria`, and `## Feedback`.
 - **Step 7 (Delegated Code Review):** `{slug}-step-7.md` is the `sdw-code-review` Markdown fix-plan report (header, findings table, detailed findings, fix plan) written via `--report`.

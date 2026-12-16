@@ -187,7 +187,9 @@ test('sdw-run branch & worktree - AC6, AC8, AC9, AC10: Feature branch creation, 
       runId: runId2,
       minScore: 0,
       skipReview: true,
-      skipPr: true
+      skipPr: true,
+      // Spec 00168: a rerun of a completed specification requires --force.
+      force: true
     };
     const code2 = sdwRun.cmdRun(opts2);
     if (code2 !== 0) {

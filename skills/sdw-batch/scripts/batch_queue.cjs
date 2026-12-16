@@ -16,10 +16,14 @@ const HARNESS_PATHS = ['skills', '.agents/skills', 'AGENTS.md'];
 
 // Batch delegation is unattended and never passes --abort-on-gaps, so the only
 // pause codes sdw-run can return here are dispatch (4) and judgment (5).
+// Spec 00168: exit 6 is the reserved structured already-implemented outcome
+// (prior delivery detected at run startup), mapped to already_implemented
+// with skip-and-continue, never to a pause or failure.
 const PAUSE_STATUS = {
   4: 'awaiting_implementation',
   5: 'awaiting_judgment'
 };
+const ALREADY_IMPLEMENTED_EXIT = 6;
 
 // Spec 00046: a completed run records its retrospective candidates in
 // state.retro. The batch consumes them under one explicit policy: only
@@ -218,6 +222,90 @@ function implementedStatuses(config) {
   } catch (e) {
     console.warn(`[sdw-batch] WARNING: could not read the specification index: ${e.message}`);
     return new Map();
+  }
+}
+
+function parseFrontmatterFields(content) {
+  const match = String(content || '').match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|$)/);
+  if (!match) return {};
+  const values = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const item = line.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
+    if (!item) continue;
+    let value = item[2].trim().replace(/^['"]|['"]$/g, '');
+    if (value === 'null' || value === '~') value = null;
+    values[item[1]] = value;
+  }
+  return values;
+}
+
+function readSpecFrontmatterAt(root, filePath) {
+  if (!filePath) return null;
+  try {
+    const abs = path.isAbsolute(filePath) ? filePath : path.resolve(root, filePath);
+    if (fs.statSync(abs).isFile()) return parseFrontmatterFields(fs.readFileSync(abs, 'utf8'));
+  } catch (e) {}
+  return null;
+}
+
+// Spec 00168: when a delegated run exits 6 (run-level already-implemented
+// outcome), resolve the delivering specification/run from completed run
+// states (same slug, or same frontmatter id+source) for the skip reason.
+function findDeliveringSpec(config, item) {
+  const fallback = { specSlug: item.slug, runId: null, deliveryCommit: null };
+  try {
+    let stateDir = config.stateDir;
+    if (fs.existsSync(path.join(config.root, '.sdw', 'config.json'))) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(path.join(config.root, '.sdw', 'config.json'), 'utf8'));
+        if (raw && typeof raw.stateDir === 'string' && raw.stateDir.trim()) {
+          stateDir = path.resolve(raw.stateDir.replace(/\{projectRoot\}/g, normalizePath(config.root)));
+        }
+      } catch (e) {}
+    }
+    if (!fs.existsSync(stateDir)) return fallback;
+    const deliveries = fs.readdirSync(stateDir)
+      .filter(name => name.endsWith('.state.json'))
+      .map(name => {
+        try {
+          return JSON.parse(fs.readFileSync(path.join(stateDir, name), 'utf8'));
+        } catch (e) {
+          return null;
+        }
+      })
+      .filter(run => run && run.status === 'completed' && run.deliveryCommit)
+      .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+    if (deliveries.length === 0) return fallback;
+    const sameSlug = deliveries.find(run => run.specSlug === item.slug);
+    if (sameSlug) {
+      return {
+        specSlug: sameSlug.specSlug || item.slug,
+        runId: sameSlug.runId || null,
+        deliveryCommit: sameSlug.deliveryCommit || null
+      };
+    }
+    const current = readSpecFrontmatterAt(config.root, item.spec);
+    const currentId = current && current.id !== undefined && current.id !== null ? String(current.id).trim() : '';
+    const currentSource = current && current.source !== undefined && current.source !== null ? String(current.source).trim() : '';
+    if (currentId && currentSource) {
+      for (const run of deliveries) {
+        let fm = readSpecFrontmatterAt(config.root, run.specPath);
+        if (!fm && run.specSlug) fm = readSpecFrontmatterAt(config.root, path.join(config.specsDir, `${run.specSlug}.md`));
+        if (!fm) continue;
+        const id = fm.id !== undefined && fm.id !== null ? String(fm.id).trim() : '';
+        const source = fm.source !== undefined && fm.source !== null ? String(fm.source).trim() : '';
+        if (id && source && id === currentId && source === currentSource) {
+          return {
+            specSlug: run.specSlug || item.slug,
+            runId: run.runId || null,
+            deliveryCommit: run.deliveryCommit || null
+          };
+        }
+      }
+    }
+    return fallback;
+  } catch (e) {
+    return fallback;
   }
 }
 
@@ -629,7 +717,7 @@ function invokeOrchestrator({ config, runId, specPath, resume, harnessReload, tu
   const script = orchestratorScript();
   const args = resume
     ? [script, 'resume', '--run-id', runId, '--root', config.root]
-    : [script, 'run', path.resolve(config.root, specPath), '--run-id', runId, '--unattended', '--root', config.root];
+    : [script, 'run', path.resolve(config.root, specPath), '--run-id', runId, '--unattended', '--batch-delegated', '--root', config.root];
   if (turboDecision && turboDecision.mode === 'turbo') {
     args.push('--turbo');
     if (turboDecision.forced) args.push('--turbo-forced');
@@ -1219,7 +1307,8 @@ function finishFailure(manifest, config, item, exitCode, message, options, conti
     saveManifest(config, manifest);
     console.error(`\n[sdw-batch] Halting queue on failure: "${item.slug}". Remaining ${manifest.total - item.index - 1} specification(s) pending.`);
     printSummary(manifest, options);
-    // Batch exit codes stay unambiguous: 0 completed, 1 failure, 4/5 pause.
+    // Batch exit codes stay unambiguous: 0 completed, 1 failure, 4/5 pause,
+    // 6 reserved for the run-level already-implemented skip-and-continue.
     return 1;
   }
   say(options, `[sdw-batch] "${item.slug}" failed; continuing queue (--continue-on-error).`);
@@ -1574,6 +1663,16 @@ function executeQueue(manifest, config, options) {
       saveManifest(config, manifest);
       if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
       if (syncIndex) triggerSpecSync(config);
+    } else if (exitCode === ALREADY_IMPLEMENTED_EXIT) {
+      const delivering = findDeliveringSpec(config, item);
+      item.status = 'already_implemented';
+      item.skipReason = `already implemented by ${delivering.specSlug}${delivering.runId ? ` (run ${delivering.runId})` : ''}`;
+      item.error = null;
+      item.blockingReason = null;
+      stampItemEndedAt(item);
+      saveManifest(config, manifest);
+      say(options, `[sdw-batch] Skipping already-implemented specification [${item.index + 1}/${manifest.total}]: ${item.slug} (${item.skipReason})`);
+      if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
     } else if (PAUSE_STATUS[exitCode]) {
       item.status = PAUSE_STATUS[exitCode];
       item.error = null;
@@ -1906,6 +2005,7 @@ module.exports = {
   triggerSpecSync,
   validateSpecs,
   TURBO_BATCH_VALUES,
+  ALREADY_IMPLEMENTED_EXIT,
   countSpecAcceptanceCriteria,
   countNamedExistingTargetFiles,
   resolveBatchTurboDecision

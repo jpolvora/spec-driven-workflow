@@ -143,6 +143,7 @@ function parseArgs(args) {
     implementationMode: null,
     refineMode: false,
     newRun: false,
+    batchDelegated: false,
     ackPrepare: undefined,
     harnessReload: null
   };
@@ -185,6 +186,7 @@ function parseArgs(args) {
     else if (arg === '--force') result.force = true;
     else if (arg === '--allow-archived') result.allowArchived = true;
     else if (arg === '--second-pass' || arg === '--refine') result.refineMode = true;
+    else if (arg === '--batch-delegated' || arg === '--batch') result.batchDelegated = true;
     else if (arg === '--new-run') result.newRun = true;
     else if (arg === '--latest') result.latest = true;
     else if (arg === '--dry-run') result.dryRun = true;
@@ -288,35 +290,108 @@ function getBaseCommit(projectRoot) {
   }
 }
 
+function parseSpecFrontmatter(content) {
+  const match = String(content || '').match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|$)/);
+  if (!match) return {};
+  const values = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const item = line.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
+    if (!item) continue;
+    let value = item[2].trim().replace(/^['"]|['"]$/g, '');
+    if (value === 'null' || value === '~') value = null;
+    values[item[1]] = value;
+  }
+  return values;
+}
+
+function readRunSpecFrontmatter(targetRoot, specsDir, run) {
+  const candidates = [];
+  if (run && run.specPath) {
+    candidates.push(path.isAbsolute(run.specPath) ? run.specPath : path.resolve(targetRoot, run.specPath));
+  }
+  if (run && run.specSlug) {
+    candidates.push(path.resolve(specsDir, `${run.specSlug}.md`));
+  }
+  for (const candidate of candidates) {
+    try {
+      if (fs.statSync(candidate).isFile()) return parseSpecFrontmatter(fs.readFileSync(candidate, 'utf8'));
+    } catch (e) {}
+  }
+  return null;
+}
+
+function listCompletedDeliveries(targetRoot) {
+  const root = path.resolve(targetRoot);
+  let stateDir = path.join(root, '.sdw', 'state');
+  let specsDir = path.join(root, '.sdw', 'specs');
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+    if (raw && typeof raw.stateDir === 'string' && raw.stateDir.trim()) {
+      stateDir = path.resolve(raw.stateDir.replace(/\{projectRoot\}/g, root));
+    }
+    if (raw && typeof raw.specsDir === 'string' && raw.specsDir.trim()) {
+      specsDir = path.resolve(raw.specsDir.replace(/\{projectRoot\}/g, root));
+    }
+  } catch (e) {}
+  if (!fs.existsSync(stateDir)) return { deliveries: [], specsDir };
+  const deliveries = fs.readdirSync(stateDir)
+    .filter(name => name.endsWith('.state.json'))
+    .map(name => {
+      try {
+        return JSON.parse(fs.readFileSync(path.join(stateDir, name), 'utf8'));
+      } catch (e) {
+        return null;
+      }
+    })
+    .filter(run => run && run.status === 'completed' && run.deliveryCommit)
+    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+  return { deliveries, specsDir };
+}
+
+// Structured prior-delivery record: same slug, or same frontmatter id+source.
+function findPriorDelivery(targetRoot, specSlug, options = {}) {
+  try {
+    const root = path.resolve(targetRoot);
+    const { deliveries, specsDir } = listCompletedDeliveries(root);
+    if (deliveries.length === 0) return null;
+    const bySlug = deliveries.find(run => run.specSlug === specSlug);
+    if (bySlug) {
+      return {
+        specSlug: bySlug.specSlug || specSlug,
+        runId: bySlug.runId || null,
+        deliveryCommit: bySlug.deliveryCommit || null
+      };
+    }
+    const current = options.frontmatter || (options.specContent ? parseSpecFrontmatter(options.specContent) : null);
+    const currentId = current && current.id !== undefined && current.id !== null ? String(current.id).trim() : '';
+    const currentSource = current && current.source !== undefined && current.source !== null ? String(current.source).trim() : '';
+    if (currentId && currentSource) {
+      for (const run of deliveries) {
+        const fm = readRunSpecFrontmatter(root, specsDir, run);
+        if (!fm) continue;
+        const id = fm.id !== undefined && fm.id !== null ? String(fm.id).trim() : '';
+        const source = fm.source !== undefined && fm.source !== null ? String(fm.source).trim() : '';
+        if (id && source && id === currentId && source === currentSource) {
+          return {
+            specSlug: run.specSlug || specSlug,
+            runId: run.runId || null,
+            deliveryCommit: run.deliveryCommit || null
+          };
+        }
+      }
+    }
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
 // Latest delivery commit recorded for a completed run of this specification.
 // A second pass uses it as the base so scoring and review see the delivered
 // implementation, not only the refinement delta.
 function findPriorDeliveryCommit(targetRoot, specSlug) {
-  try {
-    const root = path.resolve(targetRoot);
-    let stateDir = path.join(root, '.sdw', 'state');
-    try {
-      const raw = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
-      if (raw && typeof raw.stateDir === 'string' && raw.stateDir.trim()) {
-        stateDir = path.resolve(raw.stateDir.replace(/\{projectRoot\}/g, root));
-      }
-    } catch (e) {}
-    if (!fs.existsSync(stateDir)) return null;
-    const runs = fs.readdirSync(stateDir)
-      .filter(name => name.endsWith('.state.json'))
-      .map(name => {
-        try {
-          return JSON.parse(fs.readFileSync(path.join(stateDir, name), 'utf8'));
-        } catch (e) {
-          return null;
-        }
-      })
-      .filter(run => run && run.specSlug === specSlug && run.status === 'completed' && run.deliveryCommit)
-      .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
-    return runs.length > 0 ? runs[0].deliveryCommit : null;
-  } catch (e) {
-    return null;
-  }
+  const prior = findPriorDelivery(targetRoot, specSlug);
+  return prior ? prior.deliveryCommit : null;
 }
 
 function isGitRepo(projectRoot) {
@@ -1636,6 +1711,7 @@ function cmdRun(options) {
   // Quality check: inspect index.specs.md status if available
   const specIndex = getSpecIndexHelper(targetRoot, resolveOptions);
   let registryStatus = null;
+  let forceOverrideRecord = null;
   if (specIndex) {
     try {
       const idxData = specIndex.readIndex({ root: targetRoot });
@@ -1656,6 +1732,67 @@ function cmdRun(options) {
         }
       }
     } catch (err) {}
+  }
+
+  // Spec 00168 pre-flight staleness gate: a completed registry row or a prior
+  // delivery (same slug or same frontmatter id+source) refuses a normal run
+  // before blueprint/state creation; batch-delegated runs get a structured
+  // already-implemented outcome, --force proceeds with an auditable reason,
+  // and --second-pass / archived semantics stay untouched.
+  // An explicit continuation of an existing run state (resume / re-entry of a
+  // paused, in-progress, failed, or completed run) keeps its existing
+  // delegation/reconciliation contract instead of being refused as new work.
+  const resumesExistingRun = Boolean(options.runId
+    && fs.existsSync(stateManager.getStateFilePath(targetRoot, options.runId)));
+  if (registryStatus !== 'archived' && !options.refineMode && !resumesExistingRun) {
+    const currentFrontmatter = parseSpecFrontmatter(rawSpecContent);
+    const priorDelivery = findPriorDelivery(targetRoot, specSlug, { frontmatter: currentFrontmatter });
+    if (registryStatus === 'completed' || priorDelivery) {
+      const delivering = priorDelivery || { specSlug, runId: null, deliveryCommit: null };
+      const alreadyImplementedOutcome = {
+        type: 'already-implemented',
+        status: 'already-implemented',
+        specSlug,
+        deliveringSpecSlug: delivering.specSlug || specSlug,
+        deliveringRunId: delivering.runId || null,
+        deliveryCommit: delivering.deliveryCommit || null,
+        registryStatus
+      };
+      const deliveringRef = `"${alreadyImplementedOutcome.deliveringSpecSlug}"${alreadyImplementedOutcome.deliveringRunId ? ` (run ${alreadyImplementedOutcome.deliveringRunId})` : ''}`;
+      const reasonText = registryStatus === 'completed'
+        ? `Specification "${specSlug}" is already marked "completed" in index.specs.md.`
+        : `Specification "${specSlug}" has a prior delivery by ${deliveringRef} while index.specs.md still records it pending.`;
+      if (options.force) {
+        const reason = options.reason && String(options.reason).trim()
+          ? String(options.reason).trim()
+          : `forced rerun of already implemented specification "${specSlug}"`;
+        forceOverrideRecord = {
+          flag: '--force',
+          reason,
+          specSlug,
+          registryStatus,
+          deliveringSpecSlug: alreadyImplementedOutcome.deliveringSpecSlug,
+          deliveringRunId: alreadyImplementedOutcome.deliveringRunId,
+          deliveryCommit: alreadyImplementedOutcome.deliveryCommit,
+          at: new Date().toISOString()
+        };
+        console.log(`[sdw-run] Forced rerun: ${reasonText} Reason: ${reason}`);
+      } else if (options.batchDelegated || options.batch) {
+        console.log(`[sdw-run] Already implemented: ${reasonText} Delivered by ${deliveringRef}.`);
+        options._runResult = {
+          ...alreadyImplementedOutcome,
+          runId: options.runId || null,
+          outcome: 'already-implemented',
+          error: null
+        };
+        return 6;
+      } else {
+        const message = `${reasonText} Refusing to re-implement it. Use --second-pass to refine the delivered implementation or --force to rerun explicitly.`;
+        console.error(`[sdw-run] Blocked: ${message}`);
+        options._runResult = { error: message, status: 'refused', alreadyImplemented: alreadyImplementedOutcome };
+        return 1;
+      }
+    }
   }
 
   // Second pass (refinement): only an already-delivered specification qualifies.
@@ -1914,6 +2051,14 @@ function cmdRun(options) {
     });
   }
 
+  // Spec 00168 AC3: a --force rerun over an already-implemented specification
+  // records an auditable forced reason in run state.
+  if (forceOverrideRecord) {
+    state.forceOverride = forceOverrideRecord;
+    state.forcedReason = forceOverrideRecord.reason;
+    state = stateManager.saveRunState(targetRoot, state);
+  }
+
   // Persist and restore the mode so `resume` continues as a second pass.
   const refineMode = Boolean(options.refineMode || state.refineMode);
   if (refineMode && !state.refineMode) {
@@ -2021,11 +2166,15 @@ function cmdRun(options) {
       chosenOption: g.defaultChoice
     }));
 
+    const step2Advisory = computeStep2Advisory(targetRoot, effectiveSpecContent, { specSlug });
+    if (step2Advisory) logStep2Advisory(step2Advisory);
+
     const refinementOutput = {
       hasGaps: grillingResult.hasGaps,
       gaps: grillingResult.gaps,
       gapsResolved: resolvedGaps,
-      blueprint: grillingResult.blueprint
+      blueprint: grillingResult.blueprint,
+      ...(step2Advisory ? { advisory: step2Advisory } : {})
     };
 
     console.log(`[Step 2: Refinement] Refinement complete. Blueprint generated for ${grillingResult.blueprint.targetFiles.length} target file(s).`);
@@ -2038,7 +2187,15 @@ function cmdRun(options) {
       artifactsDir: state.artifactsDir,
       harnessReload: state.harnessReload || harnessReload
     });
+    if (step2Advisory) appendStep2AdvisoryArtifact(targetRoot, step2Artifact, step2Advisory);
     state = stateManager.updateStepState(targetRoot, state.runId, 2, 'completed', refinementOutput, null, { artifact: step2Artifact });
+    if (step2Advisory) {
+      state.step2 = {
+        ...(state.step2 && typeof state.step2 === 'object' && !Array.isArray(state.step2) ? state.step2 : {}),
+        advisory: step2Advisory
+      };
+      state = stateManager.saveRunState(targetRoot, state);
+    }
   }
 
   // Step 3: Complexity Analysis & DAG Task Decomposition (AC3, AC7)
@@ -3961,6 +4118,86 @@ function inferTaskRoleFromId(taskId) {
   if (taskId.endsWith('-impl')) return 'implementation';
   if (taskId.endsWith('-test')) return 'test_author';
   return undefined;
+}
+
+// Spec 00168 Step 2 already-satisfied advisory: read-only signals from a
+// prior delivery and the constitution delivered-feature consultation. Returns
+// null when no signal fires so clean runs emit nothing and keep prompt shapes
+// byte-identical; never blocks or changes the exit code.
+function computeStep2Advisory(targetRoot, specContent, context = {}) {
+  try {
+    const signals = [];
+    const frontmatter = parseSpecFrontmatter(specContent);
+    const specSlug = context.specSlug;
+    const prior = findPriorDelivery(targetRoot, specSlug, { frontmatter });
+    if (prior) {
+      signals.push({
+        kind: 'prior-delivery',
+        specSlug: prior.specSlug || specSlug,
+        runId: prior.runId || null,
+        deliveryCommit: prior.deliveryCommit || null,
+        summary: `prior delivery by "${prior.specSlug || specSlug}"${prior.runId ? ` (run ${prior.runId})` : ''}${prior.deliveryCommit ? ` at ${prior.deliveryCommit}` : ''}`
+      });
+    }
+    const acTexts = (String(specContent || '').match(/^- AC\d+:\s*(.+)$/gm) || [])
+      .map(line => line.replace(/^- AC\d+:\s*/, '').trim())
+      .filter(Boolean);
+    const queryText = [specSlug, frontmatter.title || '', ...acTexts].filter(Boolean).join(' ');
+    try {
+      const sdwMemory = require('../../sdw-memory/scripts/sdw_memory.cjs');
+      if (sdwMemory && typeof sdwMemory.consultMemory === 'function') {
+        const consulted = sdwMemory.consultMemory(targetRoot, queryText, { backends: ['constitution', 'history'], limit: 10 });
+        const constitutionHints = consulted && consulted.constitution && Array.isArray(consulted.constitution.hints)
+          ? consulted.constitution.hints
+          : [];
+        for (const hint of constitutionHints) {
+          signals.push({
+            kind: 'constitution-delivered-feature',
+            source: 'constitution',
+            area: hint.area || null,
+            path: hint.path || hint.file || hint.provenance || null,
+            specSlug: hint.specSlug || null,
+            snippet: String(hint.snippet || hint.title || '').replace(/\s+/g, ' ').trim().slice(0, 320)
+          });
+        }
+      }
+    } catch (e) {}
+    if (signals.length === 0) return null;
+    return { signals };
+  } catch (e) {
+    return null;
+  }
+}
+
+function advisorySignalSummary(signal) {
+  if (!signal) return '';
+  if (signal.kind === 'prior-delivery') {
+    return `prior-delivery [${signal.specSlug}${signal.runId ? ` run ${signal.runId}` : ''}${signal.deliveryCommit ? ` commit ${signal.deliveryCommit}` : ''}]`;
+  }
+  const artifact = signal.path || '(unknown artifact)';
+  const area = signal.area ? ` area:${signal.area}` : '';
+  return `constitution-delivered-feature [${artifact}]${area}: ${signal.snippet || ''}`;
+}
+
+function logStep2Advisory(advisory) {
+  if (!advisory || !Array.isArray(advisory.signals) || advisory.signals.length === 0) return;
+  console.log('[Step 2: Refinement] Advisory: already-satisfied signals detected (non-blocking; continuing):');
+  for (const signal of advisory.signals) {
+    console.log(`  * Signal: ${advisorySignalSummary(signal)}`);
+  }
+}
+
+function appendStep2AdvisoryArtifact(targetRoot, artifactRelPath, advisory) {
+  if (!artifactRelPath || !advisory || !Array.isArray(advisory.signals) || advisory.signals.length === 0) return;
+  try {
+    const absPath = path.isAbsolute(artifactRelPath) ? artifactRelPath : path.resolve(targetRoot, artifactRelPath);
+    let section = '\n## Already-Satisfied Advisory\n\n';
+    section += 'Non-blocking signals that this pending specification may already be satisfied by earlier work:\n\n';
+    for (const signal of advisory.signals) {
+      section += `- **Signal (${signal.kind || 'signal'}):** ${advisorySignalSummary(signal)}\n`;
+    }
+    fs.appendFileSync(absPath, section, 'utf8');
+  } catch (e) {}
 }
 
 const PROJECT_CONTEXT_BUDGET = 4000;
@@ -6201,7 +6438,7 @@ Options:
   --new-run              Start a new run even when another run for the same specification is open
   --task <id>            DAG task ID for task next/finish/abandon (alias: --task-id)
   --evidence <path>      Path to evidence JSON file (alias: --evidence-path)
-  --reason <text>        Why the dispatched task is being abandoned
+  --reason <text>        Why the dispatched task is being abandoned, or the forced reason for a --force rerun
   --verdict <path>       Path to judge verdict JSON file for score submit
   --report <path>        Path to code review report JSON file for review submit
   --review-max-iterations <n> Override maximum review-and-fix iterations for Step 7
@@ -6229,8 +6466,11 @@ Options:
   --skip-pr              Skip pull request preparation step
   --turbo                Turbo short path: skip Steps 3 (DAG), 5 (judge), 7 (local review); Step 8 retained (run/resume)
   --full-tests           Force the full test suite at the Step 4 gate for this run; recorded in run state and locked on resume (run/resume)
-  --force                Override quality gates or allow execution on archived specs
+  --force                Override quality gates, allow archived specs, or rerun a completed
+                         specification explicitly (the forced reason is recorded in run state)
   --allow-archived       Permit execution of specs marked archived in index.specs.md
+  --batch-delegated      Delegation marker: a prior-delivery detection exits with the structured
+                         already-implemented outcome (exit code 6) instead of the interactive refusal
   --second-pass          Refine an already implemented spec (alias: --refine):
                          review what was delivered, simplify, report, commit only
                          on a real change, and ship only when a commit was created
