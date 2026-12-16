@@ -300,26 +300,43 @@ function isRunOrBatchActive(config) {
     const terminalRunStatuses = new Set(['completed', 'failed']);
     const activeBatchStatuses = new Set(['in_progress', 'paused', 'halted']);
     const inFlightItemStatuses = new Set(['in_progress', 'awaiting_implementation', 'awaiting_judgment', 'failed']);
-    for (const name of entries) {
-      const isRun = name.endsWith('.state.json');
-      const isBatch = /^batch-.*\.json$/.test(name);
-      if (!isRun && !isBatch) continue;
-      let data;
+    const readState = (name) => {
       try {
-        data = JSON.parse(fs.readFileSync(path.join(stateDir, name), 'utf8'));
+        const data = JSON.parse(fs.readFileSync(path.join(stateDir, name), 'utf8'));
+        return (data && typeof data === 'object') ? data : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    for (const name of entries) {
+      if (!name.endsWith('.state.json')) continue;
+      const data = readState(name);
+      if (!data) continue;
+      const status = String(data.status || '').toLowerCase();
+      if (status && !terminalRunStatuses.has(status)) return true;
+    }
+    // Batch manifests: mirror sdw-batch discovery (batch_queue.cjs
+    // findManifestFile), where only the newest batch-*.json by mtime drives
+    // the decision. Older manifests are ignored. A missing or unreadable
+    // newest manifest reads as inactive without falling back to older files.
+    let newestBatch = null;
+    for (const name of entries) {
+      if (!/^batch-.*\.json$/.test(name)) continue;
+      let mtimeMs;
+      try {
+        mtimeMs = fs.statSync(path.join(stateDir, name)).mtimeMs;
       } catch (e) {
         continue;
       }
-      if (!data || typeof data !== 'object') continue;
-      const status = String(data.status || '').toLowerCase();
-      if (isRun) {
-        if (status && !terminalRunStatuses.has(status)) return true;
-      } else {
-        if (activeBatchStatuses.has(status)) return true;
-        const items = Array.isArray(data.items) ? data.items : [];
-        if (items.some((item) => item && inFlightItemStatuses.has(String(item.status || '').toLowerCase()))) return true;
-      }
+      if (!newestBatch || mtimeMs > newestBatch.mtimeMs) newestBatch = { name, mtimeMs };
     }
+    if (!newestBatch) return false;
+    const batch = readState(newestBatch.name);
+    if (!batch) return false;
+    const status = String(batch.status || '').toLowerCase();
+    if (activeBatchStatuses.has(status)) return true;
+    const items = Array.isArray(batch.items) ? batch.items : [];
+    if (items.some((item) => item && inFlightItemStatuses.has(String(item.status || '').toLowerCase()))) return true;
     return false;
   } catch (e) {
     return false;

@@ -273,6 +273,55 @@ test('00172 AC5: active run/batch detection is read-only across repeated attempt
   }
 });
 
+test('00172 AC5: only the newest batch manifest by mtime drives active/inactive detection', () => {
+  const isActive = loadActiveHelper();
+  const ws = setupWorkspace({ active: false });
+  const cfg = {
+    ...JSON.parse(fs.readFileSync(path.join(ws.sdwDir, 'config.json'), 'utf8')),
+    root: ws.tmpDir,
+    projectRoot: ws.tmpDir,
+    stateDir: ws.stateDir
+  };
+  const setMtime = (name, iso) => {
+    const file = path.join(ws.stateDir, name);
+    const when = new Date(iso);
+    fs.utimesSync(file, when, when);
+  };
+
+  try {
+    // Older paused/in-flight manifest + newer completed manifest -> inactive.
+    writeBatchManifest(ws.stateDir, 'batch-older.json', 'paused', ['in_progress']);
+    writeBatchManifest(ws.stateDir, 'batch-newer.json', 'completed', []);
+    setMtime('batch-older.json', '2026-12-15T00:00:00.000Z');
+    setMtime('batch-newer.json', '2026-12-15T01:00:00.000Z');
+    assert.strictEqual(
+      activeFlag(isActive(cfg)),
+      false,
+      'newer completed batch must override an older in-flight manifest'
+    );
+
+    // Inverse: older completed manifest + newer paused/in-flight manifest -> active.
+    setMtime('batch-older.json', '2026-12-15T01:00:00.000Z');
+    setMtime('batch-newer.json', '2026-12-15T00:00:00.000Z');
+    assert.strictEqual(
+      activeFlag(isActive(cfg)),
+      true,
+      'newer in-flight batch must override an older completed manifest'
+    );
+
+    // Unreadable newest manifest reads inactive without falling back to older ones.
+    fs.writeFileSync(path.join(ws.stateDir, 'batch-newest-corrupt.json'), '{not json', 'utf8');
+    setMtime('batch-newest-corrupt.json', '2026-12-15T02:00:00.000Z');
+    assert.strictEqual(
+      activeFlag(isActive(cfg)),
+      false,
+      'an unreadable newest manifest reads inactive without falling back'
+    );
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // AC5: active + configured + authenticated routing (spec steps 2 and 4)
 // ---------------------------------------------------------------------------
