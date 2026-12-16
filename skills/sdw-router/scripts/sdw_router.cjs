@@ -849,11 +849,13 @@ const GERUND_BASE_OVERRIDES = {
 
 function gerundToBaseVerb(word) {
   const lower = String(word || '').toLowerCase();
-  if (GERUND_BASE_OVERRIDES[lower]) return GERUND_BASE_OVERRIDES[lower];
-  if (!/^[a-z]+ing$/.test(lower) || lower.length <= 4) return null;
-  const stem = lower.slice(0, -3);
-  if (!stem) return null;
-  return stem;
+  // CR-002: derive only from recognized action gerunds in the verb lexicon.
+  // Blind -ing stripping invents non-words ("shipping" -> "shipp") and turns
+  // nominal titles ("booking flow", "training", "billing", "onboarding")
+  // into fake requirements. Unknown or ambiguous -ing nouns refuse closed.
+  return Object.prototype.hasOwnProperty.call(GERUND_BASE_OVERRIDES, lower)
+    ? GERUND_BASE_OVERRIDES[lower]
+    : null;
 }
 
 const AUTHORING_INTENT_TAIL_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\b[^:;\n]*?\b(?:spec|specification|issue)\b\s*(.*)$/i;
@@ -1006,8 +1008,29 @@ function createScmIssueViaSpecCli(providerName, title, prompt, root) {
   }
 }
 
-function isSpecAuthoringPrompt(lower) {
-  return /\b(?:create|author|draft|write|new|open|file)\b[^.]{0,80}\b(?:spec|specification|issue)\b/.test(lower);
+// CR-001: remote creation is gated on an authoring imperative, not on any
+// incidental co-occurrence of a directive word and an issue/spec noun.
+// Accepted shapes: a clause-initial directive verb (with optional invocation
+// or please/can-you prefix) governing issue/spec/specification within a short
+// modifier span, or the same imperative as a standalone clause after a
+// sentence/clause boundary. Explanatory and interrogative prompts such as
+// "the spec file has an issue with the EARS criteria, explain it" do not match.
+const AUTHORING_CLAUSE_RE = /^(?:[/@]?sdw-[a-z0-9_-]+\s+)?(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:create|author|draft|write|open|file|new)\s+((?:[A-Za-z0-9_-]+\s+){0,4}?)(?:spec|specification|issue)\b/i;
+const AUTHORING_CLAUSE_STOPWORD_RE = /\b(?:has|have|had|is|are|was|were|be|been|being|do|does|did|will|would|should|may|might|must|explain|explains|explained|explaining|describe|describes|contain|contains|include|includes|about|with|without|regarding)\b/i;
+
+function isSpecAuthoringPrompt(prompt) {
+  const text = String(prompt || '').trim();
+  if (!text) return false;
+  const clauses = text.split(/\r?\n|[.!?]+(?=\s|$)|;|,|\s+(?:and|then)\s+/i);
+  for (const raw of clauses) {
+    const clause = raw.trim().replace(/^[\s"'`]+/, '');
+    if (!clause) continue;
+    const match = clause.match(AUTHORING_CLAUSE_RE);
+    if (!match) continue;
+    if (AUTHORING_CLAUSE_STOPWORD_RE.test(match[1] || '')) continue;
+    return true;
+  }
+  return false;
 }
 
 function titleFromAuthoringPrompt(prompt) {
@@ -1024,8 +1047,7 @@ function titleFromAuthoringPrompt(prompt) {
 function applyActiveScmAuthoringDefault(route, prompt, options, root) {
   if (!route || route.hasError || route.isAmbiguous || route.targetSkill !== 'sdw-spec') return route;
   if (!options || (!options.root && !options.skills)) return route;
-  const lower = String(prompt || '').toLowerCase();
-  if (!isSpecAuthoringPrompt(lower)) return route;
+  if (!isSpecAuthoringPrompt(prompt)) return route;
   const cfg = loadWorkspaceConfig(root);
   const activeCfg = { ...cfg, projectRoot: cfg.projectRoot || root, root };
   if (!isRunOrBatchActive(activeCfg)) return route;
@@ -1066,7 +1088,10 @@ function applyActiveScmAuthoringDefault(route, prompt, options, root) {
       scm: { provider, id: created.id, title: created.title, url: created.url, state: created.state, created: true }
     };
   } catch (err) {
-    const reason = `SCM issue creation failed for provider "${provider}": ${(err && err.message) || err}`;
+    const detail = String((err && err.message) || err || '');
+    const reason = /outcome unknown/i.test(detail)
+      ? `SCM issue creation outcome unknown for provider "${provider}": ${detail}`
+      : `SCM issue creation failed for provider "${provider}": ${detail}`;
     // CR-002: a provider create failure is not an AC7 fallback case. Surface
     // the error and write nothing local; only disabled/unsupported/missing-CLI/
     // unauthenticated SCM routes fall back to local sdw-spec.

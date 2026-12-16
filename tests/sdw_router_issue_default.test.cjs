@@ -1133,3 +1133,79 @@ test('00172 AC5: a terminal run on the next router turn routes authoring back to
     cleanupWorkspace(ws);
   }
 });
+
+// CR-001: incidental noun phrases ("the spec file has an issue") and
+// interrogative/explanatory prompts must not create a remote issue even in an
+// active run; clause-initial authoring imperatives still do.
+test('00172 CR-001: explanatory issue/spec prompts never create a remote issue', () => {
+  const ws = setupWorkspace({ active: true });
+  const explanatory = [
+    'the spec file has an issue with the EARS criteria, explain it',
+    'this issue with the spec file is confusing, explain it',
+    'can you explain why the spec file has an issue?',
+    'why does create an issue fail?'
+  ];
+  try {
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      const beforeGit = gitSnapshot(ws.tmpDir);
+      for (const prompt of explanatory) {
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(
+          !isRemoteIssueRoute(route),
+          `non-authoring prompt must not route to remote creation: ${JSON.stringify(prompt)}: ${JSON.stringify(route)}`
+        );
+        assert.ok(
+          !blob.includes(FAKE_ISSUE_URL),
+          `non-authoring prompt must not publish an issue URL: ${JSON.stringify(prompt)}: ${blob}`
+        );
+      }
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.doesNotMatch(invocations, /issue create/, `no provider issue create may run for explanatory prompts: ${invocations}`);
+      assert.ok(!fs.existsSync(`${logPath}.body`), 'no issue body may be published for explanatory prompts');
+      assert.deepStrictEqual(gitSnapshot(ws.tmpDir), beforeGit, 'explanatory routing must leave git byte-identical');
+
+      // Positive shape preserved: an explicit imperative clause still creates.
+      const positive = callRoute(ws, 'review the spec file, then create an issue: the system must log failures');
+      assert.ok(isRemoteIssueRoute(positive.route), `standalone authoring imperative must still create: ${JSON.stringify(positive.route)}`);
+      assert.ok(positive.blob.includes(FAKE_ISSUE_URL), 'authoring imperative reports the issue URL');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});
+
+// CR-002: only recognized action gerunds derive an intent criterion; nominal
+// -ing titles refuse closed instead of publishing invented or non-word criteria.
+test('00172 CR-002: nominal gerund titles derive no criterion and never create', () => {
+  const ws = setupWorkspace({ active: true });
+  const nominalPrompts = [
+    'create a spec for shipping',
+    'create a spec for booking flow',
+    'create a spec for training',
+    'create a spec for billing',
+    'create a spec for onboarding',
+    'create a spec for ranking'
+  ];
+  try {
+    for (const prompt of nominalPrompts) {
+      const input = sdwRouter.remoteIssueInputFromPrompt(prompt, 'Nominal title');
+      assert.deepStrictEqual(input.acceptanceCriteria, [], `nominal gerund title must derive no criterion: ${prompt}`);
+      assert.deepStrictEqual(input.steps, [], `nominal gerund title must derive no steps: ${prompt}`);
+    }
+    const adding = sdwRouter.remoteIssueInputFromPrompt('create a spec for adding a login rate limit', 'Add login rate limit');
+    assert.deepStrictEqual(adding.acceptanceCriteria, ['The system shall add a login rate limit.'], 'recognized action gerund still derives');
+
+    withFakeGh(FAKE_ISSUE_URL, ({ logPath }) => {
+      for (const prompt of ['create a spec for shipping', 'create a spec for booking flow', 'create a spec for training']) {
+        const { route, blob } = callRoute(ws, prompt);
+        assert.ok(!isRemoteIssueRoute(route), `nominal title must not create remotely: ${prompt}: ${JSON.stringify(route)}`);
+        assert.ok(!blob.includes(FAKE_ISSUE_URL), `nominal title must not publish an issue URL: ${prompt}: ${blob}`);
+      }
+      const invocations = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+      assert.doesNotMatch(invocations, /issue create/, `nominal gerund titles must make zero provider create calls: ${invocations}`);
+      assert.ok(!/\bThe system shall (?:shipp|book|train)\b/i.test(invocations), 'invented nominal criteria must not leak');
+    });
+  } finally {
+    cleanupWorkspace(ws);
+  }
+});

@@ -872,28 +872,40 @@ function assertValidDualLayerIssueBody(body) {
   }
 }
 
-// Spec 00172 line 107 (CR-003): when a remote item is created but its URL
-// reporting fails, a retry for the identical title+body must return the
-// recorded normalized item instead of creating a duplicate. Records live only
-// under {stateDir}/scm-created (runtime state), never under specsDir or the
-// registry.
-function remoteIssueRecordPath(stateDir, title, body) {
-  const key = crypto.createHash('sha256').update(`${title}${body}`).digest('hex');
+// Spec 00172 line 107 (CR-003/CR-004): when a remote item is created but its
+// URL reporting fails, a retry for the identical title+body must return the
+// recorded normalized item instead of creating a duplicate. Records are keyed
+// by provider + title + body (so one provider never reuses another provider's
+// item), carry createdAt, and expire after 30 days: an expired record is
+// ignored, a fresh create proceeds and overwrites it. A pending record is
+// written before the provider call so an unparsed create can be reconciled by
+// querying the provider by exact title instead of duplicating on retry.
+// Records live only under {stateDir}/scm-created (runtime state), never under
+// specsDir or the registry.
+const REMOTE_ISSUE_RECORD_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function normalizeRemoteProviderLabel(value) {
+  const raw = String(value || 'custom').trim().toLowerCase();
+  if (raw === 'gh' || raw === 'github') return 'github';
+  if (raw === 'ado' || raw === 'az' || raw === 'azure-devops' || raw === 'azure_devops') return 'ado';
+  return raw || 'custom';
+}
+
+function remoteIssueRecordPath(stateDir, providerLabel, title, body) {
+  const key = crypto.createHash('sha256').update(`${providerLabel}\n${title}\n${body}`).digest('hex');
   return path.join(stateDir, 'scm-created', `${key}.json`);
 }
 
-function readRecordedRemoteIssue(recordPath, title, body) {
+function readRecordedRemoteIssue(recordPath, providerLabel, title, body, now = Date.now()) {
   try {
     if (!fs.existsSync(recordPath)) return null;
     const record = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
     if (!record || record.title !== title || record.body !== body) return null;
-    if (record.id === undefined || record.id === null || record.id === '') return null;
-    return {
-      id: String(record.id),
-      title: record.itemTitle || record.title || title,
-      url: record.url || '',
-      state: record.state || ''
-    };
+    if (normalizeRemoteProviderLabel(record.provider) !== providerLabel) return null;
+    const createdAt = Date.parse(record.createdAt || '');
+    if (!Number.isFinite(createdAt)) return null;
+    if (now - createdAt > REMOTE_ISSUE_RECORD_TTL_MS) return null;
+    return record;
   } catch (e) {
     return null;
   }
@@ -902,6 +914,78 @@ function readRecordedRemoteIssue(recordPath, title, body) {
 function writeRecordedRemoteIssue(recordPath, record) {
   fs.mkdirSync(path.dirname(recordPath), { recursive: true });
   fs.writeFileSync(recordPath, JSON.stringify(record, null, 2), 'utf8');
+}
+
+function removeRecordedRemoteIssue(recordPath) {
+  const recordDir = path.dirname(recordPath);
+  try { fs.unlinkSync(recordPath); } catch (e) {}
+  try {
+    if (fs.existsSync(recordDir) && fs.readdirSync(recordDir).length === 0) fs.rmdirSync(recordDir);
+  } catch (e) {}
+}
+
+function recordedItemFromRecord(record, fallbackTitle) {
+  if (!record || record.status === 'pending') return null;
+  if (record.id === undefined || record.id === null || record.id === '') return null;
+  return {
+    id: String(record.id),
+    title: record.itemTitle || record.title || fallbackTitle,
+    url: record.url || '',
+    state: record.state || ''
+  };
+}
+
+function finalizeRecordedRemoteIssue(recordPath, baseRecord, providerLabel, title, body, item) {
+  writeRecordedRemoteIssue(recordPath, {
+    version: 2,
+    provider: providerLabel,
+    title,
+    body,
+    status: 'created',
+    itemTitle: item.title || title,
+    id: String(item.id),
+    url: item.url || '',
+    state: item.state || '',
+    createdAt: (baseRecord && baseRecord.createdAt) || new Date().toISOString()
+  });
+}
+
+// Reconcile a pending (or unparsed) create by querying the provider for the
+// exact title. `provenAbsent` is true only when the provider answers and the
+// result set contains no item with this title; query errors or ambiguity keep
+// the pending record so a retry never creates a duplicate.
+async function recoverRemoteIssueByTitle(provider, title, body) {
+  if (!provider || typeof provider.queryWorkItems !== 'function') {
+    return { found: null, provenAbsent: false };
+  }
+  let items;
+  try {
+    items = await provider.queryWorkItems({ title, body: String(body), limit: 100 });
+  } catch (err) {
+    return { found: null, provenAbsent: false, error: err };
+  }
+  if (!Array.isArray(items)) return { found: null, provenAbsent: false };
+  const titleMatches = items.filter((item) => item && String(item.title || '') === title);
+  if (titleMatches.length === 0) return { found: null, provenAbsent: true };
+  const matchesBody = (item) => {
+    const candidate = item.description !== undefined ? item.description : item.body;
+    if (typeof candidate !== 'string') return false;
+    return candidate === String(body) || candidate.trim() === String(body || '').trim();
+  };
+  const bodyMatches = titleMatches.filter(matchesBody);
+  const chosen = bodyMatches.length > 0 ? bodyMatches[0] : (titleMatches.length === 1 ? titleMatches[0] : null);
+  if (!chosen) return { found: null, provenAbsent: false };
+  const id = chosen.id === undefined || chosen.id === null ? '' : String(chosen.id);
+  if (!id) return { found: null, provenAbsent: false };
+  return {
+    found: {
+      id,
+      title: chosen.title || title,
+      url: chosen.url || '',
+      state: chosen.state || ''
+    },
+    provenAbsent: false
+  };
 }
 
 async function createRemoteIssue(options = {}) {
@@ -919,11 +1003,6 @@ async function createRemoteIssue(options = {}) {
   assertValidDualLayerIssueBody(body);
 
   const { root, stateDir } = resolvePaths(options.root);
-  const recordPath = remoteIssueRecordPath(stateDir, title, body);
-  const recorded = readRecordedRemoteIssue(recordPath, title, body);
-  if (recorded) {
-    return { ...recorded, body };
-  }
 
   let provider = null;
   let providerLabel = typeof options.provider === 'string'
@@ -963,32 +1042,68 @@ async function createRemoteIssue(options = {}) {
     throw new Error('SCM issue creation refused: unsupported provider - the resolved provider does not implement createWorkItem.');
   }
 
+  providerLabel = normalizeRemoteProviderLabel(providerLabel);
+  const recordPath = remoteIssueRecordPath(stateDir, providerLabel, title, body);
+  const recorded = readRecordedRemoteIssue(recordPath, providerLabel, title, body);
+  if (recorded) {
+    const recordedItem = recordedItemFromRecord(recorded, title);
+    if (recordedItem) {
+      return { ...recordedItem, body };
+    }
+    if (recorded.status === 'pending') {
+      const recovery = await recoverRemoteIssueByTitle(provider, title, body);
+      if (recovery.found) {
+        finalizeRecordedRemoteIssue(recordPath, recorded, providerLabel, title, body, recovery.found);
+        return { ...recovery.found, body };
+      }
+      if (!recovery.provenAbsent) {
+        throw new Error(`SCM issue creation outcome unknown: a pending create record exists for "${title}" and recovery could not prove the item is absent; retry reconciles by querying the provider before creating.`);
+      }
+    }
+  }
+
   const createOptions = { title, body };
   if (options.labels !== undefined) createOptions.labels = options.labels;
   if (options.label !== undefined) createOptions.label = options.label;
   if (options.type !== undefined) createOptions.type = options.type;
-  const created = await provider.createWorkItem(createOptions);
-  if (!created || created.id === undefined || created.id === null || created.id === '') {
-    throw new Error('SCM issue creation failed: provider returned empty or invalid data (no item id).');
-  }
-  const normalized = {
-    id: String(created.id),
-    title: created.title || title,
-    url: created.url || '',
-    state: created.state || ''
-  };
-  // Persist the dedupe record before returning/reporting the created item.
-  writeRecordedRemoteIssue(recordPath, {
-    version: 1,
+  // Pending record before the provider call: if the item is created but the
+  // provider output is unparseable, a retry reconciles instead of duplicating.
+  const pendingRecord = {
+    version: 2,
+    provider: providerLabel,
     title,
     body,
-    provider: providerLabel,
-    itemTitle: normalized.title,
-    id: normalized.id,
-    url: normalized.url,
-    state: normalized.state,
+    status: 'pending',
     createdAt: new Date().toISOString()
-  });
+  };
+  writeRecordedRemoteIssue(recordPath, pendingRecord);
+  let created;
+  try {
+    created = await provider.createWorkItem(createOptions);
+  } catch (err) {
+    // An explicit provider failure proves no item was created; drop pending.
+    removeRecordedRemoteIssue(recordPath);
+    throw err;
+  }
+  let normalized = null;
+  if (created && created.id !== undefined && created.id !== null && created.id !== '') {
+    normalized = {
+      id: String(created.id),
+      title: created.title || title,
+      url: created.url || '',
+      state: created.state || ''
+    };
+  } else {
+    const recovery = await recoverRemoteIssueByTitle(provider, title, body);
+    if (recovery.found) {
+      normalized = recovery.found;
+    } else {
+      // Keep the pending record; retry queries before any further create.
+      throw new Error(`SCM issue creation outcome unknown: provider returned no parseable item id or URL for "${title}"; a pending record is kept and retry reconciles by querying the provider before creating.`);
+    }
+  }
+  // Persist the finalized dedupe record before returning/reporting the item.
+  finalizeRecordedRemoteIssue(recordPath, pendingRecord, providerLabel, title, body, normalized);
   return { ...normalized, body };
 }
 

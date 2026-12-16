@@ -534,3 +534,168 @@ test('00172 CR-003: retry after simulated reporting failure returns the recorded
   );
   assert.equal(fs.existsSync(path.join(failRoot, '.sdw', 'specs')), false, 'failed create writes no local spec');
 });
+
+// CR-003: the dedupe key includes the provider (cross-provider identical
+// title+body creates via the requested provider) and records expire after 30
+// days (expired record ignored, fresh create proceeds and overwrites it).
+test('00172 CR-003: dedupe record is provider-scoped and expires after 30 days', async (t) => {
+  const createRemoteIssue = loadRemoteCreate();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-provider-ttl-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const body = dualLayerWellFormed();
+  const ghCalls = [];
+  const adoItems = [];
+  const ghProvider = issueProviderSpy(ghCalls);
+  const adoProvider = {
+    async createWorkItem(options) {
+      adoItems.push(options);
+      return {
+        id: '88',
+        title: options.title || '',
+        url: 'https://dev.azure.com/org/proj/_workitems/edit/88',
+        state: 'active',
+      };
+    },
+  };
+  const shared = { root, title: 'Provider scoped fixture', body };
+
+  const ghItem = await createRemoteIssue({ ...shared, provider: 'github', scmProvider: ghProvider });
+  assert.strictEqual(ghItem.id, '42');
+  assert.strictEqual(ghCalls.length, 1, 'GitHub create runs once');
+
+  const adoItem = await createRemoteIssue({ ...shared, provider: 'ado', scmProvider: adoProvider });
+  assert.strictEqual(adoItem.id, '88', 'same title+body via ADO must create a new ADO item, not reuse GitHub item');
+  assert.strictEqual(adoItems.length, 1, 'ADO create runs for the requested provider');
+  assert.match(adoItem.url, /dev\.azure\.com/, 'ADO result carries the ADO URL');
+  assert.strictEqual(ghCalls.length, 1, 'cross-provider request must not create a second GitHub item');
+
+  const recordDir = path.join(root, '.sdw', 'state', 'scm-created');
+  const recordFiles = fs.readdirSync(recordDir).filter((f) => f.endsWith('.json'));
+  assert.strictEqual(recordFiles.length, 2, 'provider-scoped key yields one record per provider');
+  const records = recordFiles.map((f) => JSON.parse(fs.readFileSync(path.join(recordDir, f), 'utf8')));
+  assert.deepStrictEqual(records.map((r) => r.provider).sort(), ['ado', 'github'], 'each record stores its provider');
+  for (const record of records) {
+    assert.ok(Number.isFinite(Date.parse(record.createdAt)), 'record carries createdAt');
+  }
+
+  // Expire the GitHub record (31 days old): a fresh create must proceed and
+  // overwrite the expired record.
+  const ghRecordPath = recordFiles
+    .map((f) => path.join(recordDir, f))
+    .find((full) => JSON.parse(fs.readFileSync(full, 'utf8')).provider === 'github');
+  const expired = JSON.parse(fs.readFileSync(ghRecordPath, 'utf8'));
+  expired.createdAt = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
+  fs.writeFileSync(ghRecordPath, JSON.stringify(expired, null, 2), 'utf8');
+
+  const freshGhItem = await createRemoteIssue({ ...shared, provider: 'github', scmProvider: ghProvider });
+  assert.strictEqual(ghCalls.length, 2, 'expired record is ignored and a fresh provider create runs');
+  assert.strictEqual(freshGhItem.id, '42');
+  const rewritten = JSON.parse(fs.readFileSync(ghRecordPath, 'utf8'));
+  assert.ok(Date.now() - Date.parse(rewritten.createdAt) < 60 * 1000, 'fresh create overwrites the record with a new createdAt');
+});
+
+// CR-004: a pending record is written before the provider call so a created
+// item with unparseable output is reconciled by query and never duplicated.
+test('00172 CR-004: unparsed create keeps a pending record and retry reconciles with one provider create', async (t) => {
+  const createRemoteIssue = loadRemoteCreate();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-pending-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const body = dualLayerWellFormed();
+  const title = 'Unparsed create fixture';
+  let createCalls = 0;
+  let queryCalls = 0;
+  const provider = {
+    async createWorkItem(options) {
+      createCalls += 1;
+      return { id: '', title: options.title || '', url: '', state: 'open' };
+    },
+    async queryWorkItems() {
+      queryCalls += 1;
+      if (queryCalls === 1) throw new Error('query temporarily unavailable');
+      return [{
+        id: '99',
+        title,
+        description: body,
+        url: 'https://github.com/org/repo/issues/99',
+        state: 'open',
+      }];
+    },
+  };
+  const options = { root, title, body, provider: 'github', scmProvider: provider };
+
+  await assert.rejects(
+    () => createRemoteIssue(options),
+    (err) => {
+      assert.match(err.message, /outcome unknown/i, `error must say outcome unknown: ${err.message}`);
+      assert.match(err.message, /retry reconciles/i, `error must mention retry reconciliation: ${err.message}`);
+      assert.doesNotMatch(err.message, /creation failed/i, 'error must never claim creation failed');
+      return true;
+    }
+  );
+  const recordDir = path.join(root, '.sdw', 'state', 'scm-created');
+  const pendingFiles = fs.readdirSync(recordDir).filter((f) => f.endsWith('.json'));
+  assert.strictEqual(pendingFiles.length, 1, 'pending record is kept when recovery fails');
+  const pending = JSON.parse(fs.readFileSync(path.join(recordDir, pendingFiles[0]), 'utf8'));
+  assert.strictEqual(pending.status, 'pending');
+  assert.strictEqual(pending.provider, 'github');
+  assert.ok(!pending.id && !pending.url, 'pending record carries no id or URL');
+  assert.ok(Number.isFinite(Date.parse(pending.createdAt)), 'pending record carries createdAt');
+
+  const retry = await createRemoteIssue(options);
+  assert.strictEqual(retry.id, '99', 'retry returns the item recovered by exact title');
+  assert.strictEqual(retry.url, 'https://github.com/org/repo/issues/99');
+  assert.strictEqual(createCalls, 1, 'created-but-unparsed then retry invokes provider create exactly once total');
+  assert.strictEqual(queryCalls, 2, 'first create recovery and retry both query the provider');
+  const finalized = JSON.parse(fs.readFileSync(path.join(recordDir, pendingFiles[0]), 'utf8'));
+  assert.strictEqual(finalized.status, 'created');
+  assert.strictEqual(finalized.id, '99');
+
+  // Without query support, a pending retry cannot prove absence and must not
+  // create a duplicate.
+  const noQueryRoot = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-noquery-'));
+  t.after(() => fs.rmSync(noQueryRoot, { recursive: true, force: true }));
+  let noQueryCreates = 0;
+  const noQueryProvider = {
+    async createWorkItem() {
+      noQueryCreates += 1;
+      return { id: '', title, url: '', state: 'open' };
+    },
+  };
+  const noQueryOptions = { root: noQueryRoot, title, body, provider: 'github', scmProvider: noQueryProvider };
+  await assert.rejects(() => createRemoteIssue(noQueryOptions), /outcome unknown/i);
+  await assert.rejects(() => createRemoteIssue(noQueryOptions), /outcome unknown/i);
+  assert.strictEqual(noQueryCreates, 1, 'retry without recovery query support must not create a duplicate');
+});
+
+// CR-005: a second occurrence of a pinned area heading fails authoring
+// validation as area-malformed and refuses before any provider call.
+test('00172 CR-005: duplicate pinned area heading is refused as area-malformed before create', async (t) => {
+  const createRemoteIssue = loadRemoteCreate();
+  const body = dualLayerWellFormed();
+  const duplicateArea2 = `${body}\n${AREA2}\n`;
+  const result = validate(duplicateArea2, { mode: 'authoring' });
+  assert.equal(result.ok, false, 'duplicate pinned heading must fail authoring validation');
+  assert.ok(
+    result.errors.some((e) => e.code === 'area-malformed' && /duplicate/i.test(e.message)),
+    `duplicate heading must report area-malformed: ${JSON.stringify(result.errors)}`
+  );
+  const duplicateArea1 = body.replace(`${AREA1}\n\n${area1Prose()}`, `${AREA1}\n\n${area1Prose()}\n\n${AREA1}`);
+  const result1 = validate(duplicateArea1, { mode: 'authoring' });
+  assert.equal(result1.ok, false, 'duplicate Area 1 heading must fail authoring validation');
+  assert.ok(result1.errors.some((e) => e.code === 'area-malformed' && /duplicate/i.test(e.message)));
+
+  const calls = [];
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-workflows-dup-heading-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  await assert.rejects(
+    () => createRemoteIssue({
+      root,
+      title: 'Duplicate heading fixture',
+      body: duplicateArea2,
+      provider: 'github',
+      scmProvider: issueProviderSpy(calls),
+    }),
+    /area-malformed/
+  );
+  assert.equal(calls.length, 0, 'duplicate pinned heading must refuse before createWorkItem runs');
+});
