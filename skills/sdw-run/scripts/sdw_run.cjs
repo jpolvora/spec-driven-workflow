@@ -2026,14 +2026,14 @@ function cmdRun(options) {
     const verdict = turboGuardrailVerdict(turboAcs.length, turboTargetFiles.length, turboLimits);
     if (!verdict.pass && !turboForced && turboAuto) {
       state.mode = 'full';
-      state.turboFallback = { acCount: turboAcs.length, targetFileCount: turboTargetFiles.length, basis: 'auto-fallback', at: new Date().toISOString() };
+      state.turboFallback = { acCount: turboAcs.length, targetFileCount: turboTargetFiles.length, acLimit: verdict.acLimit, targetFileLimit: verdict.targetFileLimit, basis: 'auto-fallback', at: new Date().toISOString() };
       state = stateManager.saveRunState(targetRoot, state);
       turboMode = false;
       console.log(`[Step 3: DAG Generation] Turbo batch-auto item exceeds the size guardrail (ACs ${turboAcs.length}/${verdict.acLimit}, target files ${turboTargetFiles.length}/${verdict.targetFileLimit}); falling back to the full path.`);
     } else if (!verdict.pass && !turboForced) {
       const message = `Turbo refused: specification has ${turboAcs.length} acceptance criteria (limit ${verdict.acLimit}) and ${turboTargetFiles.length} resolved target files (limit ${verdict.targetFileLimit}). Remedy: start a new full run without --turbo (--new-run) or split the specification.`;
       console.error(`[Step 3: DAG Generation] ${message}`);
-      state = stateManager.updateStepState(targetRoot, state.runId, 3, 'failed', { turboIneligible: true, reason: 'turbo', acCount: turboAcs.length, targetFileCount: turboTargetFiles.length, targetFiles: turboTargetFiles, error: message });
+      state = stateManager.updateStepState(targetRoot, state.runId, 3, 'failed', { turboIneligible: true, reason: 'turbo', acCount: turboAcs.length, targetFileCount: turboTargetFiles.length, acLimit: verdict.acLimit, targetFileLimit: verdict.targetFileLimit, targetFiles: turboTargetFiles, error: message });
       state.status = 'failed';
       state = stateManager.saveRunState(targetRoot, state);
       options._runResult = { runId: state.runId, status: 'failed', error: message };
@@ -2072,6 +2072,8 @@ function cmdRun(options) {
         mode: 'turbo',
         acCount: turboAcs.length,
         targetFileCount: turboTargetFiles.length,
+        acLimit: verdict.acLimit,
+        targetFileLimit: verdict.targetFileLimit,
         targetFiles: turboTargetFiles,
         guardrail,
         ...(guardrail === 'bypassed' ? { bypassedWarning: `forced turbo bypassed the size guardrail (ACs ${turboAcs.length}/${verdict.acLimit}, target files ${turboTargetFiles.length}/${verdict.targetFileLimit})` } : {}),
