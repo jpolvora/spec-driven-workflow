@@ -1467,6 +1467,7 @@ function printRunDryRunPlan(context) {
     for (const error of errors) {
       console.error(`  ${error.ac ? `${error.ac}: ` : ''}${error.message}`);
     }
+    console.error('  Non-canonical specification: rewrite the spec using the dual-layer spec format.');
     return 1;
   }
 
