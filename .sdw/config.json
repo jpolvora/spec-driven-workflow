@@ -113,7 +113,7 @@
     },
     "reviewer": {
       "model": "opencode-go/hy4-flash",
-      "effort": "high"
+      "effort": "default"
     },
     "fixer": {
       "model": "opencode-go/deepseek-v4.1-flash",
