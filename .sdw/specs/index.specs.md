@@ -180,7 +180,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00180 | 00180-us-280-fix-sdw-ship-pr-observe-existing | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly | completed | medium | github | 2026-12-17 | PASS | - |
 | 00181 | 00181-us-281-fix-sdw-spec-emit-the-invariants | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import | completed | medium | github | 2026-12-17 | PASS | - |
 | 00182 | 00182-us-282-fix-sdw-run-ordered-step-tasks-w | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation | completed | medium | github | 2026-12-17 | PASS | - |
-| 00183 | 00183-us-287-fix-sdw-run-turbo-runs-persist-r | fix(sdw-run): turbo runs persist required regression tests instead of discarding them | pending | medium | github | 2026-12-17 | PASS | - |
+| 00183 | 00183-us-287-fix-sdw-run-turbo-runs-persist-r | fix(sdw-run): turbo runs persist required regression tests instead of discarding them | completed | medium | github | 2026-12-17 | PASS | - |
 | 00184 | 00184-us-288-fix-sdw-run-sdw-config-detect-ll | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch | pending | medium | github | 2026-12-17 | PASS | - |
 | 00185 | 00185-us-289-fix-sdw-spec-issue-create-derive | fix(sdw-spec): issue create derives the remote title from the body H1 | completed | medium | github | 2026-12-17 | PASS | - |
 
