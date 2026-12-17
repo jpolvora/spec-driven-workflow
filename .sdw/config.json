@@ -98,8 +98,7 @@
   "maxPreemptions": 10,
   "llmConfig": {
     "orch": {
-      "model": "opencode-go/muse-ember-1.1",
-      "effort": "default"
+      "model": "current"     
     },
     "implement": {
       "model": "opencode-go/hy4-flash",
