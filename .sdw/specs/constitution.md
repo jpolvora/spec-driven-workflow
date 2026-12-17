@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-17 · Specs folded: 137 · Areas: 16
+- Updated: 2026-12-17 · Specs folded: 138 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 137 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 138 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 137 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 9 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 45 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 46 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 2 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -173,6 +173,7 @@ The product is currently delivered by 137 implemented specification(s) across 16
 | 135 | 00175 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies | sdw-ship-pr |
 | 136 | 00166 | 00166-us-246-spec-template-full-title-on-top | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent | general |
 | 137 | 00176 | 00176-us-266-perf-sdw-run-sdw-batch-map-order | perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count | sdw-run |
+| 138 | 00158 | 00158-us-228-docs-reposition-readme-website-a | docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing | general |
 
 ## Delivered features
 
@@ -315,4 +316,5 @@ The product is currently delivered by 137 implemented specification(s) across 16
 | 00175-us-265-feat-sdw-ship-pr-include-a-spec | 00175 | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies |
 | 00166-us-246-spec-template-full-title-on-top | 00166 | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent |
 | 00176-us-266-perf-sdw-run-sdw-batch-map-order | 00176 | perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count |
+| 00158-us-228-docs-reposition-readme-website-a | 00158 | docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing |
 <!-- /sdw-constitution:managed -->

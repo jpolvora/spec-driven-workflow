@@ -54,14 +54,11 @@ per-agent targets, and subsets are covered in [§4](#4-installing-skills-with-np
 
 ## 1. Overview & Motivation
 
-**Spec-Driven Workflow (SDW)** is a modern reimagining and simplification of the `workflow-skills` framework.
+**Spec-Driven Workflow (SDW)** is spec-driven development (SDD) plus test-driven development (TDD) with professional guardrails that make AI-assisted development safe to release as production software. The written specification is the contract: requirements become EARS acceptance criteria in one versioned file, and implementation, scoring, and review all trace back to it. Implementation is fenced to the criteria and target files the spec names, and a worker proves the work with corroborated evidence rather than claims.
 
-### Why the Rework?
-- **Smarter Frontier Models:** Modern LLMs possess advanced reasoning, tool calling, and architecture comprehension out of the box. They no longer require excessive boilerplate instructions, micro-managed prompts, or multi-page rule books.
-- **Speed & Token Efficiency:** Eliminating prompt sediment drastically decreases token load per turn, lowers inference costs, minimizes API latency, and preserves precious context window space for actual project code.
-- **Repeatable Predictability:** Rather than relying on fragile prompt suggestions, SDW relies on deterministic Node.js tool anchors, structured state-machine transitions, and empirical verification gates.
+Those virtues come from named mechanisms. **Gates** (build, test, secret scan, evidence validation) must pass before a step advances. An LLM **judge** scores every acceptance criterion against the diff; below the configured minimum (default 9/10) the work **loops** back for rework. A fresh **review** worker inspects the diff and a separate **fixer** applies surgical remediation, so no worker approves its own change (separation of duties). Each gate **fails closed**: a missing or malformed verdict stops the pipeline instead of approving weak work. The result is an **auditable trail** from spec, through scored gates and resolved review threads, to a converged, merged pull request.
 
-SDW standardizes how developers specify, refine, implement, review, and ship features across both local workspaces and remote trackers (GitHub, Azure DevOps).
+The same guardrails cover the shipped surface: a generated, area-split constitution with an automatic delivery-time update hook, memory query-back, and fenced reverse-specs; one schema-validated `.sdw/config.json` for per-role models and efforts, judge thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles; an explicit turbo fast path with size limits, a retained evidence gate, and PR disclosure; memory backends, batch, sandbox, and second-pass modes; ship, converge, and retro with evidence-bound candidates; a front-door router with a clarification gate and pass-through; resumable run state with checkpoint commits and tags; DAG decomposition with test-before-implementation pairing and one checkpoint commit per accepted task; delegated review with a separate fixer; and configurable, context-fenced subagents. The platform is harness-agnostic and zero-dependency: Markdown skills plus Node.js 22 standard-library scripts, with a fault-injection-proven native test suite behind every gate.
 
 ### Highlights
 
