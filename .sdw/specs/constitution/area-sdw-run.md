@@ -603,4 +603,5 @@ review, and pull-request shipping.
 | 00178 | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record |
 | 00182 | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation |
 | 00183 | fix(sdw-run): turbo runs persist required regression tests instead of discarding them |
+| 00184 | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch |
 <!-- /sdw-constitution:managed -->
