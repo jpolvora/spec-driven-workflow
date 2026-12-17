@@ -940,8 +940,21 @@ async function recoverRemoteIssueByTitle(provider, title, body) {
   };
 }
 
+// Spec 00185: the body-file create path has no explicit title; the first H1
+// line of the body is the real subject. Only an H1 qualifies (a deeper heading
+// is not promoted), and its text is trimmed.
+function deriveTitleFromBody(body) {
+  if (typeof body !== 'string') return null;
+  const h1 = body.match(/^#\s+(.+)$/m);
+  if (!h1) return null;
+  const derived = String(h1[1]).replace(/\s+/g, ' ').trim();
+  return derived || null;
+}
+
 async function createRemoteIssue(options = {}) {
-  const title = String(options.title || 'SCM issue').replace(/\s+/g, ' ').trim() || 'SCM issue';
+  const explicitTitle = String(options.title || '').replace(/\s+/g, ' ').trim();
+  const derivedTitle = explicitTitle || deriveTitleFromBody(options.body);
+  const title = String(derivedTitle || 'SCM issue').replace(/\s+/g, ' ').trim() || 'SCM issue';
   let body = (typeof options.body === 'string' && options.body.trim()) ? options.body : null;
   if (!body) {
     body = synthesizeCanonicalSpec({

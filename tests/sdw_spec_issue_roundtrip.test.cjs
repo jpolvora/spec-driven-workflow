@@ -291,3 +291,92 @@ test('00172 AC3 failure-after-success: a refused second import leaves the first 
   const after = fs.readFileSync(path.join(pathToFirst, files[0]), 'utf8');
   assert.equal(after, content, 'the failed retry must leave the successful import byte-identical');
 });
+
+// Spec 00185: title derivation in the body-file issue-create path. The
+// provider captures the exact options passed to createWorkItem, so these pin
+// the precedence chain: explicit title, then body H1, then "SCM issue".
+test('00185 AC1: body H1 becomes the remote title when no explicit title is supplied', async (t) => {
+  const calls = [];
+  await createRemoteIssue({
+    root: makeRepo(t),
+    provider: 'github',
+    body: authoredIssueBody(),
+    scmProvider: {
+      async createWorkItem(options) {
+        calls.push(options);
+        return { id: '44', title: options.title, url: 'https://github.com/org/repo/issues/44', state: 'open' };
+      },
+    },
+  });
+  assert.equal(calls.length, 1, 'body-file creation reaches the provider exactly once');
+  assert.equal(calls[0].title, 'Round trip issue fixture', 'remote title is the trimmed body H1 text');
+});
+
+test('00185 AC2: explicit title overrides the body H1', async (t) => {
+  const calls = [];
+  await createRemoteIssue({
+    root: makeRepo(t),
+    provider: 'github',
+    body: authoredIssueBody(),
+    title: 'Explicit wins',
+    scmProvider: {
+      async createWorkItem(options) {
+        calls.push(options);
+        return { id: '45', title: options.title, url: 'https://github.com/org/repo/issues/45', state: 'open' };
+      },
+    },
+  });
+  assert.equal(calls.length, 1, 'explicit-title creation reaches the provider exactly once');
+  assert.equal(calls[0].title, 'Explicit wins', 'explicit title wins over the body H1');
+});
+
+test('00185 AC3: structured create without a title keeps the SCM issue fallback', async (t) => {
+  const calls = [];
+  await createRemoteIssue({
+    root: makeRepo(t),
+    provider: 'github',
+    description: 'Body rendered by the shared structured create path.',
+    goal: 'Prove the shared-path body imports without rework.',
+    why: 'An issue written through the new path must import as a valid spec.',
+    userVisibleChange: 'Importers see the same two areas authored at creation.',
+    scope: 'The shared create path and later import of that issue.',
+    outOfScope: 'Auto-importing a created issue at creation time.',
+    humanOwnedDecisions: 'The pinned area headings stay authoritative.',
+    steps: [
+      { text: 'Render the body through the shared scaffold.', doneWhen: 'authoring validation passes.' },
+    ],
+    acceptanceCriteria: [
+      'The system shall preserve the first shared-path criterion verbatim.',
+      'When the shared-path body is imported, the system shall keep the second criterion in position two.',
+    ],
+    scmProvider: {
+      async createWorkItem(options) {
+        calls.push(options);
+        return { id: '46', title: options.title, url: 'https://github.com/org/repo/issues/46', state: 'open' };
+      },
+    },
+  });
+  assert.equal(calls.length, 1, 'structured creation reaches the provider exactly once');
+  assert.equal(calls[0].title, 'SCM issue', 'no explicit title and no body H1 keep the fallback title');
+});
+
+test('00185 AC3: body with only a deeper heading is refused before any provider call', async (t) => {
+  const calls = [];
+  const deeperHeadingBody = authoredIssueBody().replace(/^# Round trip issue fixture/m, '## Round trip issue fixture');
+  await assert.rejects(
+    () => createRemoteIssue({
+      root: makeRepo(t),
+      provider: 'github',
+      body: deeperHeadingBody,
+      scmProvider: {
+        async createWorkItem(options) {
+          calls.push(options);
+          return { id: '47', title: options.title, url: 'https://github.com/org/repo/issues/47', state: 'open' };
+        },
+      },
+    }),
+    /title-missing/,
+    'a body whose first heading is not an H1 is refused before any provider call'
+  );
+  assert.equal(calls.length, 0, 'a deeper heading is never promoted and no remote item is created');
+});
