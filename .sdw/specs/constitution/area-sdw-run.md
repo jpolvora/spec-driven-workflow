@@ -604,4 +604,5 @@ review, and pull-request shipping.
 | 00182 | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation |
 | 00183 | fix(sdw-run): turbo runs persist required regression tests instead of discarding them |
 | 00184 | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch |
+| 00186 | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files |
 <!-- /sdw-constitution:managed -->

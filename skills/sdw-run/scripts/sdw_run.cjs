@@ -856,7 +856,7 @@ function declaredRegressionTestFiles(specContent, options = {}) {
     seen.add(file);
     files.push(file);
   };
-  for (const file of dagPlanner.extractExactFiles(text)) add(file);
+  for (const file of dagPlanner.extractExactFiles(text, { targetRoot: options.targetRoot || '.' })) add(file);
   for (const step of dagPlanner.parseOrderedSteps(text)) {
     const info = dagPlanner.extractOrderedStepFiles(step, { targetRoot: options.targetRoot || '.' });
     for (const file of info.targetFiles) add(file);
@@ -5443,7 +5443,7 @@ function cmdTaskFinish(options) {
   }
   if (writeSet.length > 0 && !state.refineMode && evidenceData.noChange !== true && specContent) {
     const writeSetSet = new Set(writeSet);
-    const exactFiles = dagPlanner.extractExactFiles(specContent)
+    const exactFiles = dagPlanner.extractExactFiles(specContent, { targetRoot })
       .map(normalizeWriteSetEntry)
       .filter((file) => writeSetSet.has(file));
     const changedSet = new Set((Array.isArray(evidenceData.filesChanged) ? evidenceData.filesChanged : [])
