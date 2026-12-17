@@ -1551,6 +1551,105 @@ async function runShipPr(options = {}, customExecutor = null) {
   const log = options.json ? console.error : console.log;
   const warn = options.json ? console.error : console.warn;
 
+  // Step 5 state persistence is shared by the normal delivery tail and the
+  // spec 00180 already-merged early exit, so both write the same Step 8 shape.
+  const persistShipState = () => {
+    if (options.runId && !dryRun) {
+      const stateFilePath = locateStateFile(projectRoot, options.runId, specSlug, config);
+      if (stateFilePath && fs.existsSync(stateFilePath)) {
+        try {
+          const stateData = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
+          if (!stateData.steps) stateData.steps = {};
+
+          const hasActivePr = Boolean(report.pullRequest && (report.pullRequest.url || report.pullRequest.number));
+          const isStepCompleted = report.success
+            || (hasActivePr && (report.shipStatus === 'review_pending' || report.shipStatus === 'awaiting_merge'));
+          const existingStep8 = stateData.steps[8] || {};
+          const nowIso = new Date().toISOString();
+          stateData.steps[8] = {
+            step: 8,
+            name: 'pr_preparation',
+            status: isStepCompleted ? 'completed' : 'failed',
+            timestamp: nowIso,
+            completedAt: isStepCompleted ? nowIso : (existingStep8.completedAt || null),
+            artifact: existingStep8.artifact !== undefined ? existingStep8.artifact : null,
+            output: {
+              ...(existingStep8.output || {}),
+              pullRequest: report.pullRequest,
+              shipStatus: report.shipStatus,
+              nonBlocking: Boolean(report.nonBlocking),
+              adaptedActivePr: Boolean(report.adaptedActivePr),
+              pushedBranch: report.pushed ? head : null,
+              merge: report.merge || null,
+              issueClosure: report.issueClosure || null,
+              branchingSync: report.branchingSync || null,
+              reviewConvergence: report.reviewConvergence
+            }
+          };
+
+          stateData.pullRequest = report.pullRequest;
+          stateData.shipStatus = report.shipStatus;
+          // Mirror steps[8].output.merge at top level (same `|| null` shape):
+          // sdw-batch reconciliation reads state.merge.ok, so a steps-only
+          // observed merge left the top level stale ok:false after a direct
+          // invocation. Unconditional assignment also clears a stale refusal
+          // when this invocation records no merge.
+          stateData.merge = report.merge || null;
+          if (report.branchingSync) stateData.branchingSync = report.branchingSync;
+          if (report.merge && report.merge.ok === true) {
+            stateData.status = 'completed';
+            // CR-001 (round 4): a successful ship/merge supersedes earlier
+            // Step 8 ship failures (tagged or pre-tag untagged), so status
+            // no longer advertises the stale gate error. Preserve warnings
+            // and the untagged 'git push failed:' advisory from sdw-run.
+            if (Array.isArray(stateData.errors)) {
+              stateData.errors = stateData.errors.filter((e) => {
+                if (!e) return false;
+                if (e.warning || Number(e.step) !== 8) return true;
+                return typeof e.error === 'string' && e.error.startsWith('git push failed:');
+              });
+            }
+            if (config && config.retro && config.retro.enabled) {
+              try {
+                let retroModule = null;
+                try {
+                  retroModule = require(path.join(projectRoot, 'skills', 'sdw-retro', 'scripts', 'retro.cjs'));
+                } catch {
+                  try {
+                    retroModule = require(path.join(projectRoot, '.agents', 'skills', 'sdw-retro', 'scripts', 'retro.cjs'));
+                  } catch {
+                    retroModule = require('../../sdw-retro/scripts/retro.cjs');
+                  }
+                }
+                if (retroModule && typeof retroModule.runRetro === 'function') {
+                  const retroRes = retroModule.runRetro({
+                    root: projectRoot,
+                    runId: options.runId,
+                    json: true
+                  });
+                  stateData.retro = {
+                    status: 'completed',
+                    reportJson: retroRes.outputs ? retroRes.outputs.json : null,
+                    reportMd: retroRes.outputs ? retroRes.outputs.markdown : null
+                  };
+                }
+              } catch (retroErr) {
+                stateData.retro = {
+                  status: 'failed',
+                  error: retroErr.message
+                };
+              }
+            }
+          }
+          fs.writeFileSync(stateFilePath, JSON.stringify(stateData, null, 2), 'utf8');
+          log(`[sdw-ship-pr] Updated run state at ${stateFilePath}`);
+        } catch (saveErr) {
+          warn(`[sdw-ship-pr] Warning: Could not update state file: ${saveErr.message}`);
+        }
+      }
+    }
+  };
+
   // AC7: dry-run prints the assembled body, closing keyword included, and the
   // simulated PR path issues no create or edit command.
   if (dryRun) {
@@ -1559,6 +1658,60 @@ async function runShipPr(options = {}, customExecutor = null) {
   }
 
   try {
+    // Spec 00180 AC1/AC3: observe existing PR state (all states) before the
+    // pre-PR gates. A MERGED PR for this head into base means delivery already
+    // landed: report it and exit 0 instead of failing in createPullRequest on
+    // a branch that has no new commits. OPEN/CLOSED-unmerged and no-PR paths
+    // keep the existing gates and create/reuse flow unchanged.
+    if (scmProviderName !== 'none' && scmContract) {
+      let mergedPr = null;
+      try {
+        const observationProvider = scmContract.createScmProvider(scmProviderName, { executor });
+        if (typeof observationProvider.findMergedPullRequest === 'function') {
+          mergedPr = await observationProvider.findMergedPullRequest({ head, base });
+        }
+      } catch (observationErr) {
+        // A failed read is not a false MERGED observation; the existing path runs.
+        mergedPr = null;
+      }
+
+      if (mergedPr) {
+        let canExitMerged = true;
+        if (options.runId && !dryRun) {
+          // A missing run state still fails closed through the existing gate.
+          try {
+            const statePath = locateStateFile(projectRoot, options.runId, specSlug, config);
+            canExitMerged = Boolean(statePath && fs.existsSync(statePath));
+          } catch (stateErr) {
+            canExitMerged = false;
+          }
+        }
+        if (canExitMerged) {
+          report.pullRequest = {
+            number: mergedPr.number,
+            url: mergedPr.url || null,
+            head: mergedPr.head || head,
+            base: mergedPr.base || base,
+            title: mergedPr.title || '',
+            reused: true,
+            dryRun: Boolean(dryRun),
+            merged: true,
+            state: 'MERGED',
+            mergedAt: mergedPr.mergedAt || null
+          };
+          report.mergedPrObserved = true;
+          report.shipStatus = 'delivered';
+          report.success = true;
+          report.nonBlocking = false;
+          report.adaptedActivePr = false;
+          log(`[sdw-ship-pr] Pull request #${mergedPr.number} is already MERGED (${mergedPr.url || 'no url'}); reporting it without pre-PR gates or createPullRequest.`);
+          persistShipState();
+          return report;
+        }
+        log(`[sdw-ship-pr] Pull request #${mergedPr.number} is MERGED, but run state for "${options.runId}" is missing; continuing with the fail-closed pre-PR gates.`);
+      }
+    }
+
     // Step 1: Pre-PR Verification Gates
     log('[sdw-ship-pr] Evaluating pre-PR requirements...');
 
@@ -3135,101 +3288,8 @@ async function runShipPr(options = {}, customExecutor = null) {
       });
     }
 
-    // Step 5: State Persistence (never in dry-run: AC13 forbids writing run state)
-    if (options.runId && !dryRun) {
-      const stateFilePath = locateStateFile(projectRoot, options.runId, specSlug, config);
-      if (stateFilePath && fs.existsSync(stateFilePath)) {
-        try {
-          const stateData = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
-          if (!stateData.steps) stateData.steps = {};
-          
-          const hasActivePr = Boolean(report.pullRequest && (report.pullRequest.url || report.pullRequest.number));
-          const isStepCompleted = report.success
-            || (hasActivePr && (report.shipStatus === 'review_pending' || report.shipStatus === 'awaiting_merge'));
-          const existingStep8 = stateData.steps[8] || {};
-          const nowIso = new Date().toISOString();
-          stateData.steps[8] = {
-            step: 8,
-            name: 'pr_preparation',
-            status: isStepCompleted ? 'completed' : 'failed',
-            timestamp: nowIso,
-            completedAt: isStepCompleted ? nowIso : (existingStep8.completedAt || null),
-            artifact: existingStep8.artifact !== undefined ? existingStep8.artifact : null,
-            output: {
-              ...(existingStep8.output || {}),
-              pullRequest: report.pullRequest,
-              shipStatus: report.shipStatus,
-              nonBlocking: Boolean(report.nonBlocking),
-              adaptedActivePr: Boolean(report.adaptedActivePr),
-              pushedBranch: report.pushed ? head : null,
-              merge: report.merge || null,
-              issueClosure: report.issueClosure || null,
-              branchingSync: report.branchingSync || null,
-              reviewConvergence: report.reviewConvergence
-            }
-          };
-
-          stateData.pullRequest = report.pullRequest;
-          stateData.shipStatus = report.shipStatus;
-          // Mirror steps[8].output.merge at top level (same `|| null` shape):
-          // sdw-batch reconciliation reads state.merge.ok, so a steps-only
-          // observed merge left the top level stale ok:false after a direct
-          // invocation. Unconditional assignment also clears a stale refusal
-          // when this invocation records no merge.
-          stateData.merge = report.merge || null;
-          if (report.branchingSync) stateData.branchingSync = report.branchingSync;
-          if (report.merge && report.merge.ok === true) {
-            stateData.status = 'completed';
-            // CR-001 (round 4): a successful ship/merge supersedes earlier
-            // Step 8 ship failures (tagged or pre-tag untagged), so status
-            // no longer advertises the stale gate error. Preserve warnings
-            // and the untagged 'git push failed:' advisory from sdw-run.
-            if (Array.isArray(stateData.errors)) {
-              stateData.errors = stateData.errors.filter((e) => {
-                if (!e) return false;
-                if (e.warning || Number(e.step) !== 8) return true;
-                return typeof e.error === 'string' && e.error.startsWith('git push failed:');
-              });
-            }
-            if (config && config.retro && config.retro.enabled) {
-              try {
-                let retroModule = null;
-                try {
-                  retroModule = require(path.join(projectRoot, 'skills', 'sdw-retro', 'scripts', 'retro.cjs'));
-                } catch {
-                  try {
-                    retroModule = require(path.join(projectRoot, '.agents', 'skills', 'sdw-retro', 'scripts', 'retro.cjs'));
-                  } catch {
-                    retroModule = require('../../sdw-retro/scripts/retro.cjs');
-                  }
-                }
-                if (retroModule && typeof retroModule.runRetro === 'function') {
-                  const retroRes = retroModule.runRetro({
-                    root: projectRoot,
-                    runId: options.runId,
-                    json: true
-                  });
-                  stateData.retro = {
-                    status: 'completed',
-                    reportJson: retroRes.outputs ? retroRes.outputs.json : null,
-                    reportMd: retroRes.outputs ? retroRes.outputs.markdown : null
-                  };
-                }
-              } catch (retroErr) {
-                stateData.retro = {
-                  status: 'failed',
-                  error: retroErr.message
-                };
-              }
-            }
-          }
-          fs.writeFileSync(stateFilePath, JSON.stringify(stateData, null, 2), 'utf8');
-          log(`[sdw-ship-pr] Updated run state at ${stateFilePath}`);
-        } catch (saveErr) {
-          warn(`[sdw-ship-pr] Warning: Could not update state file: ${saveErr.message}`);
-        }
-      }
-    }
+    // Step 5: State Persistence (never in dry-run: AC13 forbids writing run state).
+    persistShipState();
 
     return report;
   } catch (err) {

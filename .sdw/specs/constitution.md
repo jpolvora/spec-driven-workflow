@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-17 · Specs folded: 142 · Areas: 16
+- Updated: 2026-12-17 · Specs folded: 143 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 142 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 143 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -21,7 +21,7 @@ The product is currently delivered by 142 implemented specification(s) across 16
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
-| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 9 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
+| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 10 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
 | general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 46 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
@@ -178,6 +178,7 @@ The product is currently delivered by 142 implemented specification(s) across 16
 | 140 | 00178 | 00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record | sdw-run |
 | 141 | 00182 | 00182-us-282-fix-sdw-run-ordered-step-tasks-w | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation | sdw-run |
 | 142 | 00181 | 00181-us-281-fix-sdw-spec-emit-the-invariants | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import | sdw-spec |
+| 143 | 00180 | 00180-us-280-fix-sdw-ship-pr-observe-existing | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly | sdw-ship-pr |
 
 ## Delivered features
 
@@ -325,4 +326,5 @@ The product is currently delivered by 142 implemented specification(s) across 16
 | 00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates | 00178 | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record |
 | 00182-us-282-fix-sdw-run-ordered-step-tasks-w | 00182 | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation |
 | 00181-us-281-fix-sdw-spec-emit-the-invariants | 00181 | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import |
+| 00180-us-280-fix-sdw-ship-pr-observe-existing | 00180 | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly |
 <!-- /sdw-constitution:managed -->

@@ -210,4 +210,5 @@ handoff.
 | 00128 | sdw-ship-pr native check watch never associates Actions runs on gh without pr checks --json and can block unbounded on a queued run |
 | 00132 | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs |
 | 00175 | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies |
+| 00180 | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly |
 <!-- /sdw-constitution:managed -->

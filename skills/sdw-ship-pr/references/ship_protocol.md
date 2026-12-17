@@ -100,6 +100,7 @@ When the specification selected by `--spec` declares a supported tracker `source
    - Reads `scmProvider` from `.sdw/config.json`.
    - If `none`: PR creation is skipped. Standalone delivery is marked complete locally.
    - If `github` or `ado`: SCM CLI capability (`gh` or `az`) is verified.
+   - **Already-Merged Observation (spec 00180):** Before the pre-PR gates run, the provider queries pull requests for the head into the base in all states (`gh pr list --state all` / `az repos pr list --status all`). When a MERGED PR exists for the exact head, ship-pr reports that PR's number and URL, records `mergedPrObserved: true`, and exits 0 without running gates or calling `createPullRequest`. With `--run-id`, the merged PR identity is persisted in Step 8 output on the normal delivery path. OPEN or CLOSED-unmerged PRs and branches with no PR keep the existing gates and create/reuse flow. A missing run state still fails closed through the run-state gate. Dry-run reports the merged PR without writing run state or mutating the remote.
 2. **Idempotent Reuse & Active PR Adaptation:**
    - Queries open pull requests matching head branch into base branch (`gh pr list --head ...` or `az repos pr list --source-branch ...`).
    - If an open PR already exists, reuses the existing PR number and URL without creating duplicates.
