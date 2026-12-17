@@ -7,10 +7,9 @@ sourceIssue: 293
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/293
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-17
 ---
-
 # fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files
 
 ### Goal

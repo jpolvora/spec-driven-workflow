@@ -183,7 +183,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00183 | 00183-us-287-fix-sdw-run-turbo-runs-persist-r | fix(sdw-run): turbo runs persist required regression tests instead of discarding them | completed | medium | github | 2026-12-17 | PASS | - |
 | 00184 | 00184-us-288-fix-sdw-run-sdw-config-detect-ll | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch | completed | medium | github | 2026-12-17 | PASS | - |
 | 00185 | 00185-us-289-fix-sdw-spec-issue-create-derive | fix(sdw-spec): issue create derives the remote title from the body H1 | completed | medium | github | 2026-12-17 | PASS | - |
-| 00186 | 00186-us-293-fix-sdw-run-turbo-target-file-re | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files | pending | medium | github | 2026-12-17 | PASS | - |
+| 00186 | 00186-us-293-fix-sdw-run-turbo-target-file-re | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files | completed | medium | github | 2026-12-17 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
