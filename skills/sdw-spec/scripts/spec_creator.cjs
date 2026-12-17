@@ -284,10 +284,6 @@ ${remoteValidationBody}
 |------------|----------------|-----------|-----------|
 | Dual-layer reuse | Reuse the existing two-layer spec format | One shared format avoids rework after import | y |
 
-## Invariants & Edge Cases
-
-${remoteInvariantsBody}
-
 ## Definition of Ready (DoR)
 
 | Readiness Item | Requirement | Verification Method |
