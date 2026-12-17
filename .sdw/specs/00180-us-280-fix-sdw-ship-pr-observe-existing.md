@@ -7,10 +7,9 @@ sourceIssue: 280
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/280
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-17
 ---
-
 # fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly
 
 ### Goal
