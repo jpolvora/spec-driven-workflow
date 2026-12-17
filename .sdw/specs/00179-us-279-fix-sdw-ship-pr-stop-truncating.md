@@ -7,10 +7,9 @@ sourceIssue: 279
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/279
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-17
 ---
-
 # fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push
 
 ### Goal

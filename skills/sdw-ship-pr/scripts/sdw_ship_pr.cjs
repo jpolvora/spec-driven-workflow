@@ -194,39 +194,52 @@ function formatAcceptanceCriteria(count, ids) {
 }
 
 // Spec 00175 AC5: keep the rendered delivery summary within 12 lines and
-// 800 characters so large specifications stay readable.
+// 800 characters so large specifications stay readable. Spec 00179 AC1:
+// bounding must never cut prose mid-sentence, so an oversized line is either
+// cut at its last complete sentence inside the budget or omitted entirely.
 const DELIVERY_SUMMARY_MAX_LINES = 12;
 const DELIVERY_SUMMARY_MAX_CHARS = 800;
 
+// Returns the prefix of `line` that ends at a complete sentence within
+// `maxChars`, or null when no sentence boundary fits. Null tells the caller to
+// drop the line instead of emitting a mid-sentence fragment.
 function truncateDeliveryLine(line, maxChars) {
   if (line.length <= maxChars) return line;
-  if (maxChars <= 1) return line.slice(0, Math.max(0, maxChars));
-  let slice = line.slice(0, maxChars - 1).trimEnd();
-  const boundary = slice.lastIndexOf(' ');
-  if (boundary > Math.floor(maxChars / 2)) slice = slice.slice(0, boundary).trimEnd();
-  return `${slice}…`;
+  if (maxChars <= 1) return null;
+  const slice = line.slice(0, maxChars);
+  let cut = -1;
+  const sentenceEnd = /[.!?]["')\]]*(?=\s|$)/g;
+  let match;
+  while ((match = sentenceEnd.exec(slice)) !== null) cut = match.index + match[0].length;
+  if (cut <= 0) return null;
+  return slice.slice(0, cut).trimEnd();
+}
+
+function dropBoundedLine(bounded, index) {
+  bounded.splice(index, 1);
+  while (bounded.length > 0 && bounded[bounded.length - 1] === '') bounded.pop();
+  while (bounded.length > 0 && bounded[0] === '') bounded.shift();
 }
 
 function boundDeliverySummaryLines(lines) {
   const bounded = lines.slice(0, DELIVERY_SUMMARY_MAX_LINES);
   while (bounded.length > 0 && bounded[bounded.length - 1] === '') bounded.pop();
   const rendered = () => bounded.join('\n');
-  while (rendered().length > DELIVERY_SUMMARY_MAX_CHARS && bounded.length > 1) {
+  while (rendered().length > DELIVERY_SUMMARY_MAX_CHARS && bounded.length > 0) {
     let longest = 0;
     for (let i = 1; i < bounded.length; i++) {
       if (bounded[i].length > bounded[longest].length) longest = i;
     }
     const overflow = rendered().length - DELIVERY_SUMMARY_MAX_CHARS;
     const target = bounded[longest].length - overflow;
-    if (target <= 1) {
-      bounded.pop();
-      while (bounded.length > 0 && bounded[bounded.length - 1] === '') bounded.pop();
+    const shortened = truncateDeliveryLine(bounded[longest], Math.max(1, target));
+    // No sentence boundary fits the budget, or the cut made no progress: omit
+    // the whole line rather than leave a mid-sentence fragment behind.
+    if (shortened === null || shortened === bounded[longest]) {
+      dropBoundedLine(bounded, longest);
       continue;
     }
-    bounded[longest] = truncateDeliveryLine(bounded[longest], target);
-  }
-  if (bounded.length > 0 && rendered().length > DELIVERY_SUMMARY_MAX_CHARS) {
-    bounded[0] = truncateDeliveryLine(bounded[0], DELIVERY_SUMMARY_MAX_CHARS);
+    bounded[longest] = shortened;
   }
   return bounded;
 }
@@ -2177,7 +2190,10 @@ async function runShipPr(options = {}, customExecutor = null) {
 
       log(`[sdw-ship-pr] Pull request ${prResult.reused ? 'reused' : 'created'}: ${prResult.url || '(dry-run simulated)'}`);
 
-      // When an active PR is open/reused, complement the PR and update description if relevant
+      // When an active PR is reused, rebuild the body from the current head so
+      // later pushes are reflected instead of leaving the creation-time prose
+      // frozen. Spec 00179 AC2/AC3: keep ## Summary/## Delivery summary and the
+      // closing keyword while replacing the stale summary content.
       if (prResult.reused && prResult.number && typeof provider.updatePullRequest === 'function') {
         const headCommit = safeGit(executor, 'git rev-parse --short HEAD').trim() || 'HEAD';
         const latestList = branchCommits.slice(0, 5).map((c) => `- \`${c.short}\` ${c.subject}`).join('\n');
@@ -2185,32 +2201,45 @@ async function runShipPr(options = {}, customExecutor = null) {
           `### Amending Delivery${specSlug && specSlug !== 'unspecified' ? `: ${specSlug}` : ''}`,
           `- Commit: \`${headCommit}\``,
           `- HEAD: \`${headCommit}\``,
-          `- Timestamp: ${new Date().toISOString()}`,
           `- Commits in range \`${base}..${head}\`: ${branchCommits.length}`,
           `- Files changed: ${branchFiles.length}`,
           latestList ? `#### Latest commits\n${latestList}` : null
         ].filter(Boolean).join('\n');
-        const amendment = options.body || amendmentNote || body;
         const closingKeyword = issueLink.present ? issueLink.keyword : null;
-        let newBodyContent = amendment;
-        let appendBody = true;
-        if (closingKeyword) {
-          // AC6: the body carries the closing keyword exactly once. Read the
-          // reused body, drop any previous closing line, and rewrite in one write.
-          const existingBody = readPullRequestBody(scmProviderName, prResult.number, executor);
-          if (existingBody !== null) {
-            const combined = [existingBody, amendment].filter((part) => String(part || '').trim()).join('\n\n---\n\n');
-            newBodyContent = appendClosingKeyword(combined, closingKeyword);
-            appendBody = false;
-          } else {
-            // The existing body could not be read; append the amendment with the
-            // keyword rather than overwrite content this run did not see.
-            newBodyContent = appendClosingKeyword(amendment, closingKeyword);
-          }
+        const existingBody = readPullRequestBody(scmProviderName, prResult.number, executor);
+        // `body` was assembled from the current head commits at the start of
+        // this ship; strip its keyword so the combined body carries it once.
+        const currentBody = stripClosingKeywordLines(options.body || body);
+        const parts = [currentBody];
+        if (existingBody !== null) {
+          const strippedExisting = stripClosingKeywordLines(existingBody);
+          // Replace, never accumulate: drop segments that are previous
+          // ship-generated bodies (## Summary) or superseded amendment notes,
+          // and keep only foreign existing content (for example a body written
+          // outside ship-pr) plus the amendment describing the current head.
+          // Ship-generated bodies carry no internal separator, so the join
+          // separator delimits whole prior bodies.
+          const preservedSegments = String(strippedExisting || '')
+            .split('\n\n---\n\n')
+            .map((segment) => segment.trim())
+            .filter((segment) => segment
+              && segment !== currentBody.trim()
+              && !segment.startsWith('## Summary')
+              && !(segment.startsWith('### Amending Delivery') && !segment.includes(`- Commit: \`${headCommit}\``)));
+          if (preservedSegments.length > 0) parts.push(preservedSegments.join('\n\n---\n\n'));
         }
-        if (newBodyContent || (!options.title && title)) {
+        // Guard on the amendment's own commit line, not a bare hash substring:
+        // the head hash also appears in the ## Commits list of every body.
+        if (!options.body && amendmentNote && !(existingBody && existingBody.includes(`- Commit: \`${headCommit}\``))) parts.push(amendmentNote);
+        let newBodyContent = parts.filter((part) => String(part || '').trim()).join('\n\n---\n\n');
+        if (closingKeyword) newBodyContent = appendClosingKeyword(newBodyContent, closingKeyword);
+        // When the live body could not be read, let the provider append our
+        // regenerated content to it rather than overwrite unseen content.
+        const appendBody = existingBody === null;
+        const unchangedBody = existingBody !== null && newBodyContent === existingBody;
+        if ((newBodyContent && !unchangedBody) || (!options.title && title)) {
           try {
-            log(`[sdw-ship-pr] Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: complementing PR #${prResult.number} description with amending delivery...`);
+            log(`[sdw-ship-pr] Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: updating PR #${prResult.number} description with the current head summary...`);
             await provider.updatePullRequest({
               prNumber: prResult.number,
               title: options.title ? undefined : title,
