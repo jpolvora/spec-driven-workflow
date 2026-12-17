@@ -2213,11 +2213,19 @@ async function runShipPr(options = {}, customExecutor = null) {
         const parts = [currentBody];
         if (existingBody !== null) {
           const strippedExisting = stripClosingKeywordLines(existingBody);
-          // Preserve existing content only when the regenerated body is not
-          // already part of it, so repeated reuse does not accumulate bodies.
-          if (strippedExisting && !strippedExisting.includes(currentBody)) {
-            parts.push(strippedExisting);
-          }
+          // Replace, never accumulate: drop segments that are previous
+          // ship-generated bodies (## Summary) or superseded amendment notes,
+          // and keep only foreign existing content (for example a body written
+          // outside ship-pr). Ship-generated bodies carry no internal
+          // separator, so the join separator delimits whole prior bodies.
+          const preservedSegments = String(strippedExisting || '')
+            .split('\n\n---\n\n')
+            .map((segment) => segment.trim())
+            .filter((segment) => segment
+              && segment !== currentBody.trim()
+              && !segment.startsWith('## Summary')
+              && !segment.startsWith('### Amending Delivery'));
+          if (preservedSegments.length > 0) parts.push(preservedSegments.join('\n\n---\n\n'));
         }
         if (!options.body && amendmentNote && !(existingBody && existingBody.includes(headCommit))) parts.push(amendmentNote);
         let newBodyContent = parts.filter((part) => String(part || '').trim()).join('\n\n---\n\n');
