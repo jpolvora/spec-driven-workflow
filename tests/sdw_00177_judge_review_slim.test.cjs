@@ -232,3 +232,315 @@ test('AC3: no gate-reuse descriptor at all is the exact missing-gate fallback, n
   assertMatch(p, RUN_TESTS, 'absent descriptor instructs the judge to run tests');
   assert.ok(!FABRICATED_PASS.test(p), 'absent descriptor must not fabricate a Step 4 pass');
 });
+
+// ---------------------------------------------------------------------------
+// Task 2 (test author): AC4-AC6 pins for the Step 7 must-fix early-stop and
+// the unchanged Step 5 score/verdict contract. Only test files are touched.
+// ---------------------------------------------------------------------------
+
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { execSync } = require('child_process');
+
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+
+function captureConsole(fn) {
+  const lines = [];
+  const orig = { log: console.log, warn: console.warn, error: console.error };
+  const sink = (...args) => lines.push(args.map(String).join(' '));
+  console.log = sink;
+  console.warn = sink;
+  console.error = sink;
+  try {
+    const result = fn();
+    return { result, output: lines.join('\n') };
+  } finally {
+    console.log = orig.log;
+    console.warn = orig.warn;
+    console.error = orig.error;
+  }
+}
+
+function finding(id, severity, overrides = {}) {
+  return {
+    id,
+    defectClass: overrides.defectClass || 'logic',
+    file: overrides.file || 'app.cjs',
+    line: overrides.line || 1,
+    evidence: overrides.evidence || 'observable defect evidence',
+    otherLocations: overrides.otherLocations || [],
+    severity,
+    status: overrides.status || 'open'
+  };
+}
+
+function writeAwaitingReviewState(root, runId, extra = {}) {
+  const stateDir = path.join(root, '.sdw', 'state');
+  fs.mkdirSync(stateDir, { recursive: true });
+  const state = {
+    runId,
+    specSlug: 'slim-judge-spec',
+    specPath: '.sdw/specs/slim-judge-spec.md',
+    status: 'in_progress',
+    ...extra,
+    steps: {
+      7: {
+        name: 'code_review',
+        status: 'awaiting_review',
+        output: {
+          codeReview: {
+            mode: 'subagent',
+            round: 1,
+            maxIterations: 5,
+            status: 'awaiting_review',
+            rounds: []
+          }
+        }
+      }
+    }
+  };
+  fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify(state, null, 2), 'utf8');
+  return state;
+}
+
+function setupReviewWorkspace(runId) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00177-ac45-'));
+  fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state'
+  }, null, 2), 'utf8');
+  fs.writeFileSync(path.join(root, '.sdw', 'specs', 'slim-judge-spec.md'), SPEC_BODY, 'utf8');
+  writeAwaitingReviewState(root, runId);
+  return {
+    root,
+    runId,
+    reviewDir: path.join(root, '.sdw', 'state', 'slim-judge-spec', runId)
+  };
+}
+
+function submitReport(ws, runId, report) {
+  const reportPath = path.join(ws.root, `report-${runId}.json`);
+  fs.writeFileSync(reportPath, JSON.stringify(report, null, 2), 'utf8');
+  return captureConsole(() => sdwRun.cmdReviewSubmit({ root: ws.root, runId, reportPath }));
+}
+
+// AC4: a round-1 report with only advisory findings completes Step 7 after
+// round 1: no fixer envelope, no fix prompt, no round 2, report preserved.
+test('AC4: advisory-only round 1 completes Step 7 after round 1 with no fixer or round 2', () => {
+  const runId = 'run-00177-ac4-clean';
+  const ws = setupReviewWorkspace(runId);
+  try {
+    const { result: code, output } = submitReport(ws, runId, {
+      passed: true,
+      blockingCount: 0,
+      findings: [finding('ADV-1', 'info', { evidence: 'advisory note only' })],
+      summary: 'advisory only'
+    });
+    assert.equal(code, 0, `review submit must accept a clean report:\n${output}`);
+
+    const state = stateManager.loadRunState(ws.root, runId);
+    assert.equal(state.steps[7].status, 'completed', 'Step 7 must be completed after round 1');
+    const cr = state.steps[7].output.codeReview;
+    assert.equal(cr.status, 'completed', 'code review state must be completed');
+    assert.equal(cr.round, 1, 'no round 2 may start on a clean round 1');
+    assert.equal(cr.rounds.length, 1, 'exactly one review round is recorded');
+    assert.equal(cr.rounds[0].report.passed, true);
+    assert.equal(cr.rounds[0].report.findings[0].severity, 'info', 'advisory finding stays in the report');
+    assert.equal(state.steps[7].output.fixerEnvelope, undefined, 'no fixer envelope on a clean round 1');
+    assert.ok(!output.includes('Fixer envelope:'), 'no fixer dispatch on a clean round 1');
+    assert.ok(!output.includes('review fix-finish'), 'no remediation follow-up on a clean round 1');
+    assert.ok(!fs.existsSync(path.join(ws.reviewDir, 'step-7-fix-round-1.prompt.md')), 'no fix prompt written');
+    assert.ok(!fs.existsSync(path.join(ws.reviewDir, 'step-7-review-round-2.prompt.md')), 'no round-2 prompt written');
+    assert.equal(state.status, 'paused', 'run pauses for resume, not for a fix round');
+    assert.ok(Object.prototype.hasOwnProperty.call(state, 'reviewCommit'),
+      'review commit field is recorded on the clean path (null in a non-git fixture)');
+  } finally {
+    fs.rmSync(ws.root, { recursive: true, force: true });
+  }
+});
+
+// AC4: severity aliases that normalize to advisory info must not trigger a
+// fixer either (the subagent schema carries info/nitpick, CLI carries
+// suggestion, both advisory).
+test('AC4: nitpick advisory alias normalizes to info and still completes after round 1', () => {
+  const runId = 'run-00177-ac4-alias';
+  const ws = setupReviewWorkspace(runId);
+  try {
+    const { result: code, output } = submitReport(ws, runId, {
+      passed: true,
+      blockingCount: 0,
+      findings: [finding('ADV-2', 'nitpick')]
+    });
+    assert.equal(code, 0, `advisory alias report must be accepted:\n${output}`);
+    const state = stateManager.loadRunState(ws.root, runId);
+    assert.equal(state.steps[7].status, 'completed');
+    assert.equal(state.steps[7].output.codeReview.rounds[0].report.findings[0].severity, 'info',
+      'nitpick is normalized to advisory info, not a must-fix severity');
+    assert.equal(state.steps[7].output.fixerEnvelope, undefined);
+  } finally {
+    fs.rmSync(ws.root, { recursive: true, force: true });
+  }
+});
+
+// AC5 (stateful sequence): a must-fix round 1 dispatches a scoped fixer, the
+// fix-finish records a scoped fix commit, then round 2 re-review opens.
+test('AC5: must-fix round 1 dispatches scoped fixer, records fix commit, and opens round 2', () => {
+  const runId = 'run-00177-ac5-seq';
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00177-ac5-git-'));
+  const reviewDir = path.join(root, '.sdw', 'state', 'slim-judge-spec', runId);
+  try {
+    fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      stateDir: '{projectRoot}/.sdw/state'
+    }, null, 2), 'utf8');
+    fs.writeFileSync(path.join(root, '.sdw', 'specs', 'slim-judge-spec.md'), SPEC_BODY, 'utf8');
+    fs.writeFileSync(path.join(root, 'app.cjs'), 'module.exports = { ok: true };\n', 'utf8');
+    execSync('git init -q', { cwd: root, stdio: 'ignore' });
+    execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+    execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+    execSync('git add -A', { cwd: root, stdio: 'ignore' });
+    execSync('git commit -q -m baseline', { cwd: root, stdio: 'ignore' });
+    const baseCommit = execSync('git rev-parse HEAD', { cwd: root, encoding: 'utf8' }).trim();
+    writeAwaitingReviewState(root, runId, { baseCommit });
+
+    const reportPath = path.join(root, 'report-ac5.json');
+    fs.writeFileSync(reportPath, JSON.stringify({
+      passed: false,
+      blockingCount: 1,
+      findings: [finding('CR-001', 'critical', { file: 'app.cjs' })]
+    }, null, 2), 'utf8');
+    const first = captureConsole(() => sdwRun.cmdReviewSubmit({ root, runId, reportPath }));
+    assert.equal(first.result, 0, `must-fix round 1 must dispatch the fixer:\n${first.output}`);
+
+    let state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[7].status, 'awaiting_review_fix', 'round 1 must enter the fix path');
+    let cr = state.steps[7].output.codeReview;
+    assert.equal(cr.round, 1, 'fix round is still round 1 before fix-finish');
+    assert.equal(cr.status, 'awaiting_review_fix');
+    assert.equal(cr.rounds.length, 1, 'only round 1 is recorded so far');
+    const envelope = state.steps[7].output.fixerEnvelope;
+    assert.ok(envelope, 'fixer envelope must be persisted');
+    assert.equal(envelope.type, 'fix');
+    assert.deepStrictEqual(envelope.targetFiles, ['app.cjs'], 'fixer scope is limited to the finding file');
+    assert.ok(fs.existsSync(path.join(reviewDir, 'step-7-fix-round-1.prompt.md')), 'fixer prompt written for round 1');
+    assert.ok(first.output.includes('review fix-finish'), 'follow-up must point at fix evidence');
+
+    // Apply the scoped fix and submit passing, round-bound fix evidence.
+    fs.writeFileSync(path.join(root, 'app.cjs'), 'module.exports = { ok: false };\n', 'utf8');
+    const evidencePath = path.join(root, 'fix-evidence.json');
+    fs.writeFileSync(evidencePath, JSON.stringify({
+      runId,
+      iteration: 1,
+      modifiedFiles: ['app.cjs'],
+      findingsFixed: ['CR-001'],
+      verification: { passed: true, commands: ['node -e "process.exit(0)"'] },
+      summary: 'scoped fix applied'
+    }, null, 2), 'utf8');
+    const second = captureConsole(() => sdwRun.cmdReviewFixFinish({ root, runId, evidencePath }));
+    assert.equal(second.result, 0, `fix-finish must record the fix commit and advance:\n${second.output}`);
+
+    state = stateManager.loadRunState(root, runId);
+    cr = state.steps[7].output.codeReview;
+    assert.equal(cr.round, 2, 'round advances to 2 only after a real fix commit');
+    assert.equal(cr.status, 'awaiting_review', 'round 2 awaits re-review');
+    assert.equal(state.steps[7].status, 'awaiting_review');
+    assert.equal(state.steps[7].output.envelope.iteration, 2, 'round-2 reviewer envelope dispatched');
+    assert.ok(fs.existsSync(path.join(reviewDir, 'step-7-review-round-2.prompt.md')), 'round-2 reviewer prompt written');
+
+    const log = execSync('git --no-pager log --pretty=format:%s', { cwd: root, encoding: 'utf8' });
+    assert.ok(log.includes('fix(slim-judge-spec): address code review findings (round 1)'),
+      `scoped fix commit message preserved (log: ${log})`);
+    const committed = execSync('git --no-pager show --pretty=format: --name-only HEAD', { cwd: root, encoding: 'utf8' })
+      .split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    assert.deepStrictEqual(committed, ['app.cjs'], 'fix commit contains only the scoped finding file');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Adversarial severity check derived from AC4's "no open critical or warning
+// findings" precondition: a report whose counters look clean but that still
+// carries an open critical finding is not a clean round 1 and must not
+// early-stop. Current code checks only blockingCount/passed, so this is red
+// until the explicit must-fix predicate is wired into review submit.
+test('AC4/AC5: an open critical finding makes round 1 non-clean even with blockingCount 0 and passed true', () => {
+  const runId = 'run-00177-ac45-severity';
+  const ws = setupReviewWorkspace(runId);
+  try {
+    const { result: code, output } = submitReport(ws, runId, {
+      passed: true,
+      blockingCount: 0,
+      findings: [finding('CR-ADV', 'critical')]
+    });
+    assert.equal(code, 0, `report must still be schema-valid:\n${output}`);
+    const state = stateManager.loadRunState(ws.root, runId);
+    assert.notEqual(state.steps[7].status, 'completed',
+      'a round 1 carrying an open critical finding must not be treated as a clean early stop');
+    assert.equal(state.steps[7].status, 'awaiting_review_fix', 'must-fix severity must dispatch the fixer');
+    assert.ok(state.steps[7].output.fixerEnvelope, 'must-fix severity must carry a fixer envelope');
+  } finally {
+    fs.rmSync(ws.root, { recursive: true, force: true });
+  }
+});
+
+// AC6: Step 5 score threshold and score computation stay unchanged.
+test('AC6: Step 5 score threshold stays at default 9 with unchanged boundary behavior', () => {
+  const acs = Array.from({ length: 10 }, (_, i) => ({ id: `AC${i + 1}`, text: `criterion ${i + 1}` }));
+  function verdictFor(count) {
+    return {
+      score: count,
+      verdicts: acs.map((ac, i) => ({ id: ac.id, verdict: i < count ? 'verified' : 'failed', evidence: 'diff evidence' }))
+    };
+  }
+  function apply(count, options) {
+    const validated = scoreEvaluator.validateVerdict(verdictFor(count), { acs });
+    assert.equal(validated.valid, true, 'fixture verdict must satisfy the unchanged schema');
+    return scoreEvaluator.applyVerdict(validated.data, options);
+  }
+  const nine = apply(9, { acs });
+  assert.equal(nine.minScore, 9, 'default score threshold is exactly 9');
+  assert.equal(nine.score, 9);
+  assert.equal(nine.passed, true, 'score 9 meets the default threshold');
+  const eight = apply(8, { acs });
+  assert.equal(eight.score, 8);
+  assert.equal(eight.passed, false, 'score 8 fails the default threshold');
+  const explicit = apply(8, { acs, minScore: 8 });
+  assert.equal(explicit.passed, true, 'explicit minScore is still honored');
+});
+
+// AC6: judge verdict schema and per-AC verdict format stay unchanged.
+test('AC6: judge verdict schema and per-AC verdict format remain unchanged', () => {
+  assert.deepStrictEqual(scoreEvaluator.VERDICT_VALUES, ['verified', 'failed'], 'verdict enum is unchanged');
+  const acs = [{ id: 'AC1', text: 'one' }, { id: 'AC2', text: 'two' }];
+  const validated = scoreEvaluator.validateVerdict({
+    score: 10,
+    verdicts: [
+      { id: 'AC1', verdict: 'VERIFIED', evidence: 'diff shows it' },
+      { id: 'AC2', verdict: 'failed', evidence: 'behaviour missing' }
+    ]
+  }, { acs });
+  assert.equal(validated.valid, true);
+  assert.deepStrictEqual(Object.keys(validated.data).sort(), ['notes', 'qualitativeFindings', 'score', 'verdicts'],
+    'top-level verdict shape is unchanged');
+  assert.deepStrictEqual(validated.data.verdicts.map(v => Object.keys(v).sort()),
+    [['evidence', 'id', 'verdict'], ['evidence', 'id', 'verdict']],
+    'per-AC verdict entry shape is exactly id/verdict/evidence');
+  assert.equal(validated.data.verdicts[0].verdict, 'verified', 'verdict values normalize to lowercase');
+
+  const badScore = scoreEvaluator.validateVerdict({ score: 11, verdicts: validated.data.verdicts }, { acs });
+  assert.equal(badScore.valid, false, 'out-of-range score is still rejected');
+  const noEvidence = scoreEvaluator.validateVerdict({
+    score: 10,
+    verdicts: [{ id: 'AC1', verdict: 'verified', evidence: '  ' }, { id: 'AC2', verdict: 'verified', evidence: 'e' }]
+  }, { acs });
+  assert.equal(noEvidence.valid, false, 'empty per-AC evidence is still rejected');
+  const duplicate = scoreEvaluator.validateVerdict({
+    score: 10,
+    verdicts: [{ id: 'AC1', verdict: 'verified', evidence: 'e' }, { id: 'AC1', verdict: 'verified', evidence: 'e' }]
+  }, { acs });
+  assert.equal(duplicate.valid, false, 'duplicate per-AC verdict is still rejected');
+});
