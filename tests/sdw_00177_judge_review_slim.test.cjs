@@ -544,3 +544,248 @@ test('AC6: judge verdict schema and per-AC verdict format remain unchanged', () 
   }, { acs });
   assert.equal(duplicate.valid, false, 'duplicate per-AC verdict is still rejected');
 });
+
+// ---------------------------------------------------------------------------
+// Task 3 (test author): AC7-AC9. Only test files are touched.
+//
+// AC7 is a green-by-design pin: turbo Step 5/7 skips already exist and must
+// stay unchanged. AC8 (Step 4 tree fingerprint) and the AC9 producer/consumer
+// handoff are TDD-red until task-3-impl lands the fingerprint helper.
+// ---------------------------------------------------------------------------
+
+const TURBO_SPEC = `---
+slug: turbo-demo
+---
+# Turbo Demo
+
+## Implementation Plan
+
+## Acceptance Criteria
+- AC1: The system shall store a greeting in \`src/app.cjs\`.
+- AC2: The system shall read the greeting from \`src/app.cjs\`.
+- AC3: The system shall print the greeting from \`src/app.cjs\`.
+
+## Definition of Ready (DoR)
+
+| Readiness Item | Requirement | Verification Method |
+|----------------|-------------|---------------------|
+| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |
+`;
+
+function setupTurboRepo() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00177-ac7-turbo-'));
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.writeFileSync(path.join(specsDir, 'turbo-demo.md'), TURBO_SPEC);
+  fs.writeFileSync(path.join(root, 'src', 'app.cjs'), '// baseline\n');
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+  execSync('git add .sdw src', { cwd: root, stdio: 'ignore' });
+  execSync('git commit -q -m baseline', { cwd: root, stdio: 'ignore' });
+  return root;
+}
+
+function walkFiles(dir, out) {
+  try {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walkFiles(full, out);
+      else out.push(full);
+    }
+  } catch (e) {}
+  return out;
+}
+
+// AC7: unchanged turbo behavior. Drive a real turbo run past task finish into
+// resume, then assert Steps 5/7 are skipped with reason turbo and that no
+// judge prompt or review-loop artifact was ever written.
+test('AC7: turbo run keeps Steps 5 and 7 skipped with reason turbo and writes no judge or review-loop artifacts', () => {
+  const root = setupTurboRepo();
+  try {
+    const first = captureConsole(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(first.result, 4, 'turbo run pauses at Step 4 dispatch');
+    const runId = stateManager.findLatestRunState(root).runId;
+
+    fs.appendFileSync(path.join(root, 'src', 'app.cjs'), '// turbo work\n');
+    const evidencePath = path.join(root, `${runId}.evidence.json`);
+    fs.writeFileSync(evidencePath, JSON.stringify({
+      taskId: 'task-turbo',
+      status: 'success',
+      acIds: ['AC1', 'AC2', 'AC3'],
+      filesChanged: ['src/app.cjs'],
+      acEvidence: { AC1: 'src/app.cjs', AC2: 'src/app.cjs::work', AC3: 'src/app.cjs:2' },
+      tests: [],
+      summary: 'turbo implementation'
+    }), 'utf8');
+    const finished = captureConsole(() => sdwRun.cmdTaskFinish({ root, runId, taskId: 'task-turbo', evidencePath }));
+    assert.equal(finished.result, 0, 'turbo synthetic task is accepted');
+
+    const resumed = captureConsole(() => sdwRun.cmdResume({ root, runId, skipPr: true }));
+    assert.equal(resumed.result, 0, `turbo resume completes without Step 5/7:\n${resumed.output}`);
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.mode, 'turbo', 'mode stays locked to turbo');
+    assert.equal(state.steps[5].status, 'skipped', 'Step 5 stays skipped in turbo mode');
+    assert.equal(state.steps[5].output.reason, 'turbo', 'Step 5 skip reason is exactly turbo');
+    assert.equal(state.steps[7].status, 'skipped', 'Step 7 stays skipped in turbo mode');
+    assert.equal(state.steps[7].output.reason, 'turbo', 'Step 7 skip reason is exactly turbo');
+
+    assert.ok(!resumed.output.includes('awaiting_judgment'), 'no judge pause in a turbo run');
+    assert.ok(!resumed.output.includes('Dispatched fresh-context judge'), 'no judge dispatch in a turbo run');
+    const artifacts = walkFiles(path.join(root, '.sdw', 'state'), []);
+    const judgeOrReview = artifacts.filter(p => /step-5-judge|step-7-(fix|review)|judge-prompt/i.test(p));
+    assert.deepEqual(judgeOrReview, [], 'no judge prompt or review-loop artifact is written in turbo mode');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function setupGateRepo() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00177-ac8-gate-'));
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+  fs.writeFileSync(path.join(root, 'app.cjs'), 'module.exports = { ok: true };\n', 'utf8');
+  execSync('git add -A', { cwd: root, stdio: 'ignore' });
+  execSync('git commit -q -m baseline', { cwd: root, stdio: 'ignore' });
+  return root;
+}
+
+function passingGateResult(root) {
+  const config = {
+    enableTestingFeatures: true,
+    runAllTests: true,
+    verification: {
+      testCommand: 'node -e "process.exit(0)"',
+      affectedTestCommand: 'node -e "process.exit(0)"'
+    },
+    implementation: { testPatterns: ['tests/**'] }
+  };
+  return captureConsole(() => sdwRun.runVerificationGates(root, config, {
+    runAllTests: true, slug: 'slim-judge-spec'
+  })).result;
+}
+
+// AC8: the Step 4 test gate must record a non-empty, deterministic tree
+// fingerprint and it must be stable across repeated runs on the identical
+// tree. TDD-red: current gates.test has no fingerprint field.
+test('AC8: passing Step 4 test gate records a stable, non-empty tree fingerprint for an identical tree', () => {
+  const root = setupGateRepo();
+  try {
+    const first = passingGateResult(root);
+    assert.equal(first.gates.test.status, 'passed', 'gate fixture must pass');
+    const fp1 = first.gates.test.treeFingerprint;
+    assert.ok(typeof fp1 === 'string' && fp1.length > 0,
+      'a passing Step 4 test gate must record a non-empty deterministic tree fingerprint');
+
+    const second = passingGateResult(root);
+    assert.equal(second.gates.test.status, 'passed', 'second gate run must also pass');
+    assert.equal(second.gates.test.treeFingerprint, fp1,
+      'an identical tree must yield the same fingerprint so judge gate reuse can match');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// AC8: a tracked-file edit (without a commit) must change the fingerprint,
+// otherwise a Step 5 run on a changed tree could reuse stale Step 4 evidence.
+test('AC8: a tracked file edit changes the recorded tree fingerprint', () => {
+  const root = setupGateRepo();
+  try {
+    const fpBefore = passingGateResult(root).gates.test.treeFingerprint;
+    assert.ok(typeof fpBefore === 'string' && fpBefore.length > 0,
+      'baseline gate must record a fingerprint before the edit');
+
+    fs.appendFileSync(path.join(root, 'app.cjs'), '\nmodule.exports.changed = true;\n', 'utf8');
+    const fpAfter = passingGateResult(root).gates.test.treeFingerprint;
+    assert.ok(typeof fpAfter === 'string' && fpAfter.length > 0,
+      'post-edit gate must also record a fingerprint');
+    assert.notEqual(fpAfter, fpBefore,
+      'a tracked file edit must change the fingerprint so stale gate evidence is invalidated');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// AC8 regression pin: adding the fingerprint must not remove the existing
+// gate record fields, and the fingerprint computation must not mutate the tree.
+test('AC8: tree fingerprint recording preserves existing gate fields and leaves the tree unchanged', () => {
+  const root = setupGateRepo();
+  try {
+    const before = fs.readFileSync(path.join(root, 'app.cjs'), 'utf8');
+    const gitBefore = execSync('git status --porcelain', { cwd: root, encoding: 'utf8' });
+    const result = passingGateResult(root);
+    const gate = result.gates.test;
+
+    assert.equal(gate.status, 'passed');
+    assert.equal(gate.exitCode, 0);
+    assert.ok(typeof gate.durationMs === 'number');
+    assert.ok(typeof gate.scope === 'string');
+    assert.ok(Object.prototype.hasOwnProperty.call(gate, 'fallbackReason'));
+    assert.ok(Array.isArray(gate.selected));
+    assert.ok(typeof gate.total === 'number');
+    assert.ok(typeof gate.selectorMs === 'number');
+    assert.ok(Object.prototype.hasOwnProperty.call(gate, 'treeFingerprint'),
+      'the fingerprint field is added, not substituted for the gate record');
+
+    assert.equal(fs.readFileSync(path.join(root, 'app.cjs'), 'utf8'), before,
+      'fingerprint computation must not modify the tested tree');
+    assert.equal(execSync('git status --porcelain', { cwd: root, encoding: 'utf8' }), gitBefore,
+      'gate recording must leave git status unchanged');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// AC9: pin the producer (runVerificationGates) to the consumer (judge prompt)
+// using the real recorded fingerprint, so the capped-only prompt, reuse on an
+// identical tree, and fail-closed mismatch are pinned end to end. TDD-red
+// until the Step 4 fingerprint helper is implemented.
+test('AC9: real Step 4 fingerprint drives capped-only judge reuse on an identical tree and fail-closed mismatch on a changed tree', () => {
+  const root = setupGateRepo();
+  try {
+    const fpA = passingGateResult(root).gates.test.treeFingerprint;
+    assert.ok(typeof fpA === 'string' && fpA.length > 0,
+      'AC9 handoff needs a real Step 4 fingerprint from the producer');
+
+    const diff = truncatedDiff();
+    const reusable = {
+      reusable: true,
+      reason: null,
+      gate: { ...REUSABLE_GATE.gate, treeFingerprint: fpA, currentTreeFingerprint: fpA }
+    };
+    const sameTree = buildPrompt({ uncappedDiff: { text: `+${BEYOND_CAP}\n` }, gateReuse: reusable }, diff);
+    assert.ok(sameTree.prompt.includes('+AC1 visible head'), 'capped diff head is embedded');
+    assert.ok(!sameTree.prompt.includes(BEYOND_CAP), 'uncapped text is never embedded');
+    assertMatch(sameTree.prompt, /\[diff truncated at \d+ bytes\]/, 'truncation marker is present');
+    assert.ok(sameTree.prompt.includes(UNCAPPED_DOC), 'uncapped artifact path is advertised');
+    assertMatch(sameTree.prompt, NO_FULL_SUITE, 'identical passing tree permits gate reuse');
+    assert.ok(!/(missing-gate|gate-not-passed|missing-fingerprint|fingerprint-mismatch)/.test(sameTree.prompt),
+      'reusable prompt carries no fail-closed reason');
+
+    fs.appendFileSync(path.join(root, 'app.cjs'), '\nmodule.exports.changed = true;\n', 'utf8');
+    const fpB = passingGateResult(root).gates.test.treeFingerprint;
+    assert.notEqual(fpB, fpA, 'changed tree must yield a different fingerprint');
+    const stale = {
+      reusable: false,
+      reason: 'fingerprint-mismatch',
+      gate: { ...REUSABLE_GATE.gate, treeFingerprint: fpA, currentTreeFingerprint: fpB }
+    };
+    const frozen = JSON.stringify(stale);
+    const changed = buildPrompt({ gateReuse: stale });
+    assert.equal(JSON.stringify(stale), frozen, 'gate-reuse descriptor stays read-only');
+    assert.ok(changed.prompt.includes('fingerprint-mismatch'), 'changed tree records the exact mismatch reason');
+    assertMatch(changed.prompt, REUSE_UNAVAILABLE, 'changed tree marks reuse unavailable');
+    assertMatch(changed.prompt, RUN_TESTS, 'changed tree instructs the judge to run tests');
+    assert.ok(!NO_FULL_SUITE.test(changed.prompt), 'stale gate must not keep the no-full-suite rule');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
