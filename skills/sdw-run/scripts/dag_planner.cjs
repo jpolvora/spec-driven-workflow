@@ -313,13 +313,29 @@ function extractOrderedStepFiles(step, options) {
 // exempt: "Run `node ...` to regenerate the skills-data island..." promises
 // the same output deliverable as a step opening with the output verb, so the
 // output verb governs wherever it leads the step or follows a purpose clause.
+// Detection is anchored to the action (leading verb or `to <verb>` purpose
+// clause), never to a word anywhere in the text: the adjective "generated"
+// in "verify the generated skills data island" is not an output promise.
+// `build`, `sync`, and `emit` join the directive set so a command-only step
+// such as "Build the site island with `node scripts/build-site.cjs`" refuses
+// even though its only named path is a command to execute (00176 AC2).
+const ORDERED_OUTPUT_VERBS = 'regenerat\\w*|refresh\\w*|rebuild\\w*|build\\w*|sync\\w*|emit\\w*|publish\\w*|generate\\w*|update\\w*|create\\w*|write\\w*|produce\\w*';
+const ORDERED_LEAD_OUTPUT = new RegExp(`^(?:${ORDERED_OUTPUT_VERBS})\\b`, 'i');
+const ORDERED_PURPOSE_OUTPUT = new RegExp(`\\bto\\s+(?:${ORDERED_OUTPUT_VERBS})\\b`, 'i');
+// Verbs that are only ever actions, never the adjective "generated", may
+// still appear mid-text after a neutral lead ("Run the checks. Regenerate the
+// site island."). `generate` is deliberately absent.
+const ORDERED_ANYWHERE_OUTPUT = /\b(?:regenerat\w*|refresh\w*|rebuild\w*|publish\w*)\b/i;
+
 function isUnassignableOrderedStep(info) {
   if (!info || info.namedFiles.length === 0 || info.targetFiles.length > 0) return false;
   const mainText = info.mainText || '';
-  const cleaned = mainText.replace(/^\s*\*+/, '');
-  if (/^(?:regenerat\w*|refresh\w*|rebuild\w*|publish\w*|generate\w*|update\w*|create\w*|write\w*|produce\w*)\b/i.test(cleaned)) return true;
-  if (/\bto\s+(?:regenerat\w*|refresh\w*|rebuild\w*|publish\w*|generate\w*|update\w*|create\w*|write\w*|produce\w*)\b/i.test(mainText)) return true;
-  return /\b(?:regenerat\w*|refresh\w*|rebuild\w*|publish\w*|generate\w*)\b/i.test(mainText);
+  // A bold label ("**Build the island.**") precedes the action; strip its
+  // opening markers so the leading-verb check reads the action, not the
+  // label's markup, while staying anchored to the start of the step.
+  if (ORDERED_LEAD_OUTPUT.test(mainText.replace(/^\s*\*+\s*/, ''))) return true;
+  if (ORDERED_PURPOSE_OUTPUT.test(mainText)) return true;
+  return ORDERED_ANYWHERE_OUTPUT.test(mainText);
 }
 
 // Ordered-step coverage (spec 00176 AC3): one entry per ordered step mapping

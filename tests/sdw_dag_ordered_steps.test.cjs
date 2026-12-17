@@ -428,6 +428,66 @@ test('AC2/AC3: a command-led regeneration step refuses and maps to the notice, n
   assert.match(refused.reason, /unmapped-ordered-step/, 'the notice is the unmapped-ordered-step reason');
 });
 
+// CR-001 false-refusal shape: "generate" as an adjective in validation prose
+// must not be read as an output promise. A pure validation step naming only a
+// command path keeps the pre-existing plan and maps to the first impl unit,
+// contributing no file to any task write set.
+test('CR-001: a validation step mentioning "generated" stays planned and maps to the first implementation unit', () => {
+  const content = buildSpec(
+    [
+      '- AC1: The system shall add `fetchWidget` in `src/widget.cjs`.',
+      '- AC2: The system shall keep the widget counter stable.'
+    ],
+    [
+      '1. **Wire the helper.** Extend `src/widget.cjs` with `fetchWidget`.',
+      '   Done when: the helper is callable.',
+      '2. **Run site tests.** Run `node --test tests/sdw_site.test.cjs` to verify the generated skills data island.',
+      '   Done when: the site tests pass.'
+    ]
+  );
+
+  const plan = planFor(content, { blueprint: { targetFiles: ['src/widget.cjs'] } });
+
+  assert.notEqual(plan.refused, true, 'a pure validation step does not refuse the plan');
+  assert.deepEqual(plan.tasks.map((task) => task.id), ['task-1'], 'the pre-existing single unit stays intact');
+  const coverage = coverageWithSteps(plan, 2);
+  const disposition = dispositionOf(coverage[1]);
+  assert.equal(disposition.kind, 'task', 'the validation step maps to a covering task');
+  const coveringTask = plan.tasks.find((task) => task.id === disposition.id);
+  assert.ok(coveringTask, 'the covering task exists in the plan');
+  assert.deepEqual(coveringTask.targetFiles, ['src/widget.cjs'], 'the validation command adds no write-set file');
+});
+
+// CR-001 missed-refusal shape: a command-only output step led by "Build"
+// promises an artifact but names no assignable file. Its output verb is in a
+// bold label ("**Build the island.**") and in the leading action, with no
+// `to <verb>` purpose clause, so Step 3 must still refuse (00176 AC2).
+test('CR-001: a command-only "Build the site island" step refuses Step 3 and maps to the notice', () => {
+  const content = buildSpec(
+    [
+      '- AC1: The system shall add `fetchWidget` in `src/widget.cjs`.',
+      '- AC2: The system shall keep the widget counter stable.'
+    ],
+    [
+      '1. **Wire the helper.** Extend `src/widget.cjs` with `fetchWidget`.',
+      '   Done when: the helper is callable.',
+      '2. **Build the island.** Build the site island with `node scripts/build-site.cjs`.',
+      '   Done when: the island reflects the helper.'
+    ]
+  );
+
+  const plan = planFor(content, { blueprint: { targetFiles: ['src/widget.cjs'] } });
+
+  assert.equal(plan.refused, true, 'the command-only output step refuses Step 3');
+  assert.equal(plan.reason, 'unmapped-ordered-step', 'the refusal reason is explicit');
+  assert.deepEqual(plan.tasks, [], 'no Step 4 task is dispatched on refusal');
+  const coverage = coverageWithSteps(plan, 2);
+  assert.equal(dispositionOf(coverage[0]).kind, 'task', 'step 1 still maps to a task');
+  const refused = dispositionOf(coverage[1]);
+  assert.equal(refused.kind, 'notice', 'step 2 maps to a refusal notice');
+  assert.match(refused.reason, /unmapped-ordered-step/, 'the notice is the unmapped-ordered-step reason');
+});
+
 // A canonical-format spec (H1 matches the frontmatter title and exactly one
 // `## Implementation Plan` heading) for the full cmdRun consumer tests.
 function fullRunSpec(slug, criteria, orderedSteps) {
