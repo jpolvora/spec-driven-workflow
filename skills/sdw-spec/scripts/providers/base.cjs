@@ -46,6 +46,11 @@ class ScmProvider {
     throw new Error('findActivePullRequest must be implemented by provider.');
   }
 
+  // All-states lookup used by ship-pr before its pre-PR gates (spec 00180).
+  async findMergedPullRequest(options = {}) {
+    throw new Error('findMergedPullRequest must be implemented by provider.');
+  }
+
   // Native watch capability: providers that can block until pull-request checks
   // settle override this instead of relying on caller-side timer polling.
   supportsNativeWatch() {

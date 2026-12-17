@@ -199,6 +199,42 @@ class GitHubProvider extends ScmProvider {
     return null;
   }
 
+  // Spec 00180: all-states lookup so ship-pr can observe an already-MERGED PR
+  // before its pre-PR gates. findActivePullRequest stays open-only for reuse.
+  async findMergedPullRequest(options = {}) {
+    const { head, base } = options;
+    if (!head) throw new Error('head branch is required for GitHub findMergedPullRequest.');
+    assertSafeRef(head, 'head');
+    if (base) assertSafeRef(base, 'base');
+
+    const baseFlag = base ? `--base "${base}"` : '';
+    const checkCmd = `gh pr list --head "${head}" ${baseFlag} --state all --json number,url,title,headRefName,baseRefName,state,mergedAt`;
+    let existing;
+    try {
+      existing = JSON.parse(this.executor(checkCmd) || '[]');
+    } catch (e) {
+      return null;
+    }
+    if (!Array.isArray(existing)) return null;
+    const pr = existing.find((row) => {
+      if (!row || typeof row !== 'object') return false;
+      if (row.headRefName && row.headRefName !== head) return false;
+      if (base && row.baseRefName && row.baseRefName !== base) return false;
+      return String(row.state || '').toUpperCase() === 'MERGED'
+        || Boolean(row.mergedAt) || row.merged === true || row.prMerged === true;
+    });
+    if (!pr) return null;
+    return {
+      number: String(pr.number),
+      url: pr.url || '',
+      head: pr.headRefName || head,
+      base: pr.baseRefName || (base || 'main'),
+      title: pr.title || '',
+      state: 'MERGED',
+      mergedAt: pr.mergedAt || null
+    };
+  }
+
   async createPullRequest(options = {}) {
     const { title, body = '', head, base, draft = false, dryRun = false } = options;
     if (!title || !head) {

@@ -192,6 +192,45 @@ class AzureDevOpsProvider extends ScmProvider {
     return null;
   }
 
+  // Spec 00180: all-states lookup so ship-pr can observe an already-merged PR
+  // before its pre-PR gates. findActivePullRequest stays active-only for reuse.
+  async findMergedPullRequest(options = {}) {
+    const { head, base } = options;
+    if (!head) throw new Error('head branch is required for Azure DevOps findMergedPullRequest.');
+    assertSafeRef(head, 'head');
+    if (base) assertSafeRef(base, 'base');
+
+    const baseFlag = base ? `--target-branch "${base}"` : '';
+    const checkCmd = `az repos pr list --source-branch "${head}" ${baseFlag} --status all --output json`;
+    let existing;
+    try {
+      existing = JSON.parse(this.executor(checkCmd) || '[]');
+    } catch (e) {
+      return null;
+    }
+    if (!Array.isArray(existing)) return null;
+    const pr = existing.find((row) => {
+      if (!row || typeof row !== 'object') return false;
+      const source = row.sourceRefName ? String(row.sourceRefName).replace('refs/heads/', '') : null;
+      if (source && source !== head) return false;
+      const target = row.targetRefName ? String(row.targetRefName).replace('refs/heads/', '') : null;
+      if (base && target && target !== base) return false;
+      return String(row.status || '').toLowerCase() === 'completed'
+        || String(row.state || '').toUpperCase() === 'MERGED'
+        || row.merged === true || row.prMerged === true;
+    });
+    if (!pr) return null;
+    return {
+      number: String(pr.pullRequestId || pr.id),
+      url: pr.url || (pr._links && pr._links.web && pr._links.web.href) || '',
+      head: pr.sourceRefName ? String(pr.sourceRefName).replace('refs/heads/', '') : head,
+      base: pr.targetRefName ? String(pr.targetRefName).replace('refs/heads/', '') : (base || 'main'),
+      title: pr.title || '',
+      state: 'MERGED',
+      mergedAt: pr.closedDate || null
+    };
+  }
+
   async createPullRequest(options = {}) {
     const { title, body = '', head, base, draft = false, dryRun = false, workItems = [] } = options;
     if (!title || !head) {
