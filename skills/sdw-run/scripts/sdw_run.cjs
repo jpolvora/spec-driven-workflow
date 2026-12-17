@@ -2,6 +2,7 @@
 'use strict';
 
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const { execSync, spawnSync } = require('child_process');
 
@@ -965,6 +966,35 @@ function quotePath(value) {
   return `'${str.replace(/'/g, "'\\''")}'`;
 }
 
+/**
+ * Deterministic fingerprint of the current worktree's tracked files. Read-only:
+ * hashes each tracked path's working-tree bytes, so an uncommitted edit to a
+ * tracked file changes the digest while the worktree and git status stay
+ * untouched. Returns null on any git/read failure or an empty tracked set so
+ * gate-reuse consumers treat the evidence as absent (fail-closed).
+ */
+function computeTreeFingerprint(targetRoot) {
+  let raw;
+  try {
+    raw = execSync('git ls-files -z', { cwd: targetRoot, stdio: ['ignore', 'pipe', 'ignore'], encoding: 'buffer' });
+  } catch (e) {
+    return null;
+  }
+  const tracked = raw.toString('utf8').split('\0').filter(Boolean).sort();
+  if (tracked.length === 0) return null;
+  const hash = crypto.createHash('sha256');
+  for (const rel of tracked) {
+    try {
+      hash.update(rel).update('\0');
+      hash.update(fs.readFileSync(path.join(targetRoot, rel)));
+      hash.update('\0');
+    } catch (e) {
+      return null;
+    }
+  }
+  return hash.digest('hex');
+}
+
 function runVerificationGates(targetRoot, config, options = {}) {
   assertNodeVersion();
   const gates = {};
@@ -1158,7 +1188,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
         execSync(attemptCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
         testPassed = true;
         const durationMs = Date.now() - start;
-        gates.test = { status: 'passed', exitCode: 0, durationMs, scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs };
+        gates.test = { status: 'passed', exitCode: 0, durationMs, scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs, treeFingerprint: computeTreeFingerprint(targetRoot) };
         console.log(`[Step 4: Verification Gate] Tests passed (${durationMs}ms).`);
       } catch (err) {
         lastErr = err;
@@ -1168,7 +1198,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
           const errMsg = maxFixAttempts > 0
             ? `Test verification failed after ${maxFixAttempts} attempt(s): ${err.message}`
             : `Test verification failed: ${err.message}`;
-          gates.test = { status: 'failed', exitCode: err.status || 1, durationMs, error: errMsg, scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs };
+          gates.test = { status: 'failed', exitCode: err.status || 1, durationMs, error: errMsg, scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs, treeFingerprint: computeTreeFingerprint(targetRoot) };
           console.error(`[Step 4: Verification Gate] ${errMsg}`);
           if (runId) {
             stateManager.recordError(targetRoot, runId, 4, errMsg);
@@ -1193,7 +1223,7 @@ function runVerificationGates(targetRoot, config, options = {}) {
                 stateManager.recordError(targetRoot, runId, 4, 'Fix commit rejected: secret leak detected');
               }
               passed = false;
-              gates.test = { status: 'failed', exitCode: 1, durationMs: Date.now() - start, error: 'Fix commit rejected: secret leak detected', scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs };
+              gates.test = { status: 'failed', exitCode: 1, durationMs: Date.now() - start, error: 'Fix commit rejected: secret leak detected', scope: resolvedScope, fallbackReason: attemptFallbackReason, selected: attemptSelected, total: attemptTotal, selectorMs: attemptSelectorMs, treeFingerprint: computeTreeFingerprint(targetRoot) };
               break;
             }
           }
@@ -7018,6 +7048,7 @@ if (require.main === module) {
 
 module.exports = {
   runVerificationGates,
+  computeTreeFingerprint,
   cmdRun,
   cmdResume,
   cmdStatus,
