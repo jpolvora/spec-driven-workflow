@@ -429,9 +429,13 @@ function normalizeExactFilePath(raw) {
 
 /**
  * Extracts the specification's declared Exact files in declaration order.
- * Reads every `Exact files and symbols:` line, strips parenthetical symbol
- * hints, and normalizes paths (forward slashes, no leading `./`). A
- * specification without the line declares no Exact files.
+ * Reads both declaration formats: an inline `Exact files and symbols:` line,
+ * and an `### Exact files and symbols` heading whose following paragraph names
+ * the files in backticks (the canonical format imported specifications use).
+ * Parenthetical symbol hints are stripped and paths are normalized (forward
+ * slashes, no leading `./`). A specification with neither form declares none.
+ * A heading section stops at the next heading, so Validation commands and
+ * other sections never seed the set.
  */
 function extractExactFiles(specContent) {
   const text = String(specContent || '');
@@ -443,14 +447,29 @@ function extractExactFiles(specContent) {
     seen.add(normalized);
     files.push(normalized);
   };
-  for (const match of text.matchAll(/^[ \t]*(?:[-*]\s*)?Exact files and symbols:[ \t]*([^\r\n]*)$/gmi)) {
-    const segment = match[1].replace(/\([^)]*\)/g, ' ');
-    const withoutBackticks = segment.replace(/`([^`\n]+)`/g, (full, token) => {
-      add(token);
+  const addFromSegment = (segment, fileLikeOnly) => {
+    const stripped = String(segment || '').replace(/\([^)]*\)/g, ' ');
+    const withoutBackticks = stripped.replace(/`([^`\n]+)`/g, (full, token) => {
+      // A heading paragraph also names symbols ("— `DEFAULT_SCHEMA.retro`"),
+      // so only backticked spans that look like project paths are files there.
+      // The inline line keeps its original, more permissive handling.
+      if (!fileLikeOnly || specGrilling.looksLikeProjectPath(token)) add(token);
       return ' ';
     });
     for (const bare of withoutBackticks.matchAll(/(?:^|[\s,;:])((?:\.{0,2}\/)?(?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+\.[A-Za-z0-9]+)(?=$|[\s,;:.])/g)) {
       add(bare[1]);
+    }
+  };
+  for (const match of text.matchAll(/^[ \t]*(?:[-*]\s*)?Exact files and symbols:[ \t]*([^\r\n]*)$/gmi)) {
+    addFromSegment(match[1]);
+  }
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const heading = lines[i].match(/^\s{0,3}#{1,6}\s+(.+?)\s*$/);
+    if (!heading || !/^exact files and symbols\b/i.test(heading[1].trim())) continue;
+    for (let j = i + 1; j < lines.length; j += 1) {
+      if (/^\s{0,3}#{1,6}\s+/.test(lines[j])) break;
+      if (lines[j].trim()) addFromSegment(lines[j], true);
     }
   }
   return files;
