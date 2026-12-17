@@ -649,6 +649,22 @@ function isMaxIterationsReached(iteration, maxIterations = DEFAULT_MAX_ITERATION
   return Number(iteration) >= Number(maxIterations);
 }
 
+/**
+ * Spec 00177 AC4/AC5: must-fix findings are open `critical` or `warning`.
+ * Severity aliases (e.g. nitpick -> info) normalize via normalizeSeverity, so
+ * advisory severities never trigger the fix-and-re-review path.
+ */
+function hasMustFixFindings(findings) {
+  if (!Array.isArray(findings)) return false;
+  return findings.some(f => {
+    if (!f || typeof f !== 'object') return false;
+    const status = f.status === undefined || f.status === null ? 'open' : String(f.status).trim().toLowerCase();
+    if (status !== 'open') return false;
+    const severity = normalizeSeverity(f.severity);
+    return severity === 'critical' || severity === 'warning';
+  });
+}
+
 module.exports = {
   DEFAULT_MODE,
   DEFAULT_MAX_ITERATIONS,
@@ -662,5 +678,6 @@ module.exports = {
   buildFixerPrompt,
   validateFixScope,
   formatFixCommitMessage,
-  isMaxIterationsReached
+  isMaxIterationsReached,
+  hasMustFixFindings
 };

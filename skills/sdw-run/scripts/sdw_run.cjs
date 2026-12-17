@@ -6221,7 +6221,8 @@ function cmdReviewSubmit(options) {
     reportFile: path.relative(targetRoot, reportFileAbs).replace(/\\/g, '/')
   });
 
-  if (validation.data.blockingCount === 0 && validation.data.passed !== false) {
+  if (validation.data.blockingCount === 0 && validation.data.passed !== false &&
+      !reviewEvaluator.hasMustFixFindings(validation.data.findings)) {
     codeReviewState.status = 'completed';
     state.steps[7] = state.steps[7] || { name: 'code_review', status: 'pending', output: null, artifact: null };
     state.steps[7].status = 'completed';
