@@ -135,7 +135,7 @@ function validateEvidence(evidence, options = {}) {
     return { valid: false, errors: ['Evidence must be a JSON object.'] };
   }
 
-  const { expectedTaskId, specAcs, assignedAcIds, projectRoot, allowEmptyFilesChanged, taskRole, testPatterns, sandboxRoot, fenceRoot, orderedStepNumber } = options;
+  const { expectedTaskId, specAcs, assignedAcIds, projectRoot, allowEmptyFilesChanged, taskRole, testPatterns, sandboxRoot, fenceRoot, orderedStepNumber, declaredTestFiles } = options;
   const root = projectRoot ? path.resolve(projectRoot) : process.cwd();
   const fenceResolved = (fenceRoot || sandboxRoot) ? path.resolve(String(fenceRoot || sandboxRoot)) : null;
   const fenceReal = fenceResolved ? resolveThroughSymlinks(fenceResolved) : null;
@@ -279,6 +279,23 @@ function validateEvidence(evidence, options = {}) {
       }
       if (taskRole === 'test_author' && !isTestFile(normalized, testPatterns)) {
         errors.push(`Rejecting task: test author worker modified production file ${normalized}`);
+      }
+    }
+
+    // Spec 00183 AC2: a turbo task whose specification declares a regression
+    // test file must change that file. Fail closed and name every declared
+    // test file the evidence leaves unchanged.
+    if (Array.isArray(declaredTestFiles) && declaredTestFiles.length > 0) {
+      const changedSet = new Set(
+        (Array.isArray(evidence.filesChanged) ? evidence.filesChanged : [])
+          .map(normalizeWriteSetPath)
+          .filter(Boolean)
+      );
+      for (const raw of declaredTestFiles) {
+        const declared = normalizeWriteSetPath(raw);
+        if (declared && !changedSet.has(declared)) {
+          errors.push(`Rejecting turbo evidence: spec-declared regression test file "${declared}" was not changed; add it to "filesChanged" and resubmit.`);
+        }
       }
     }
   }
