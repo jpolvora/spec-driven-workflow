@@ -995,6 +995,38 @@ function computeTreeFingerprint(targetRoot) {
   return hash.digest('hex');
 }
 
+/**
+ * Builds the Step 5 gate-reuse descriptor passed to the judge prompt and
+ * envelope. Fail-closed: reuse is claimed only when the Step 4 test gate
+ * passed and its recorded tree fingerprint is present and equals the
+ * fingerprint recomputed from the current tree at capture time. Every other
+ * shape carries a concrete fallback reason and never claims tests passed.
+ */
+function buildGateReuseDescriptor(gateRecord, currentFingerprint) {
+  const gateSummary = (gate) => ({
+    status: gate.status === undefined || gate.status === null ? null : gate.status,
+    scope: gate.scope === undefined || gate.scope === null ? null : gate.scope,
+    fallbackReason: gate.fallbackReason === undefined || gate.fallbackReason === null ? null : gate.fallbackReason,
+    selected: gate.selected,
+    total: gate.total === undefined || gate.total === null ? null : gate.total,
+    durationMs: gate.durationMs === undefined || gate.durationMs === null ? null : gate.durationMs
+  });
+  if (!gateRecord || typeof gateRecord !== 'object') {
+    return { reusable: false, reason: 'missing-gate', gate: null };
+  }
+  if (gateRecord.status !== 'passed') {
+    return { reusable: false, reason: 'gate-not-passed', gate: gateSummary(gateRecord) };
+  }
+  const recordedFingerprint = gateRecord.treeFingerprint;
+  if (!recordedFingerprint || !currentFingerprint) {
+    return { reusable: false, reason: 'missing-fingerprint', gate: gateSummary(gateRecord) };
+  }
+  if (recordedFingerprint !== currentFingerprint) {
+    return { reusable: false, reason: 'fingerprint-mismatch', gate: gateSummary(gateRecord) };
+  }
+  return { reusable: true, reason: null, gate: gateSummary(gateRecord) };
+}
+
 function runVerificationGates(targetRoot, config, options = {}) {
   assertNodeVersion();
   const gates = {};
@@ -3032,8 +3064,13 @@ function cmdRun(options) {
 
       const resolvedSkillsRoot = (skillsInfo && skillsInfo.skillsRoot) ? normalizePath(path.relative(targetRoot, skillsInfo.skillsRoot)) || 'skills' : 'skills';
       const judgeDiff = scoreEvaluator.collectDiff(targetRoot, state.baseCommit);
+      // Spec 00177 AC2/AC3: recompute the current tree fingerprint at capture
+      // time and hand the judge a fail-closed Step 4 gate-reuse descriptor.
+      const step4TestGate = (state.steps[4] && state.steps[4].gates && state.steps[4].gates.test) || null;
+      const gateReuse = buildGateReuseDescriptor(step4TestGate, computeTreeFingerprint(targetRoot));
       const judgeBundle = scoreEvaluator.buildJudgePrompt({
         slug: specSlug,
+        gateReuse,
         acs: specAcs,
         diff: judgeDiff,
         criticity: judgeConfig.criticity,
@@ -3122,6 +3159,7 @@ function cmdRun(options) {
             config,
             llmConfig: config.llmConfig,
             availableModels: options.availableModels || config.availableModels,
+            gateReuse,
             ...sandboxFenceOptionsFor(targetRoot, options)
           });
         }
