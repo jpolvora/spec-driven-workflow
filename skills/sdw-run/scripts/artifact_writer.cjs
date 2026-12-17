@@ -185,6 +185,23 @@ function writeStep3Artifact(options) {
       md += `${(exactCoverage && exactCoverage.note) || 'n/a: no Exact files declared'}\n\n`;
     }
 
+    // Ordered-step Coverage (spec 00176 AC3)
+    const orderedCoverage = dagPlan && Array.isArray(dagPlan.orderedStepCoverage) ? dagPlan.orderedStepCoverage : [];
+    if (orderedCoverage.length > 0) {
+      md += `## Ordered-step Coverage\n\n`;
+      md += `| Step | Covering Task | Reason |\n`;
+      md += `|---|---|---|\n`;
+      for (const entry of orderedCoverage) {
+        const taskId = entry.taskId !== undefined ? entry.taskId
+          : (entry.task !== undefined ? entry.task
+            : (entry.coveredBy !== undefined ? entry.coveredBy
+              : (entry.coveringTask !== undefined ? entry.coveringTask : '-')));
+        const reason = entry.reason ? String(entry.reason).replace(/\|/g, '\\|') : '-';
+        md += `| ${entry.step !== undefined ? entry.step : (entry.stepNumber !== undefined ? entry.stepNumber : entry.number)} | ${taskId} | ${reason} |\n`;
+      }
+      md += `\n`;
+    }
+
     // Task Context Prompts
     md += `## Task Context Prompts\n\n`;
     const specNumberMatch = String(specSlug || '').match(/^(\d+)(?:-|$)/);

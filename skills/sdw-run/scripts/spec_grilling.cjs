@@ -63,17 +63,47 @@ function looksLikeProjectPath(rawToken) {
   return normalized;
 }
 
-function extractTargetFiles(specContent) {
+// Command-like spans name paths to execute, not to edit (spec 00176 AC5).
+// The starter set mirrors the DAG planner's ordered-step command starters so
+// both classifiers agree on what a command span is.
+const COMMAND_SPAN_STARTERS = new Set(['node', 'npm', 'npx', 'yarn', 'pnpm', 'bash', 'sh', 'git', 'gh', 'az', 'curl', 'jq']);
+
+function isCommandLikeSpan(span) {
+  const trimmed = String(span || '').trim();
+  if (!trimmed) return false;
+  const firstToken = trimmed.split(/\s+/)[0].toLowerCase().replace(/^[("'`\[]+/, '');
+  return COMMAND_SPAN_STARTERS.has(firstToken) || /(^|\s)--/.test(trimmed);
+}
+
+// A specification file is read-only input, so the generic scan never seeds
+// `.sdw/specs/*.md` as a target. It counts only when an Exact-files
+// declaration names it, which the planner resolves separately.
+function isSpecFilePath(candidate) {
+  return /^\.sdw\/specs\/[^/]+\.md$/i.test(candidate);
+}
+
+/**
+ * Extracts project-relative file paths named in backticked spans or fenced
+ * blocks. Command-like spans are skipped by default (spec 00176 AC5: their
+ * arguments are executed, not edited), so declared-target consumers count
+ * only the paths a specification declares. Planning surfaces that resolve the
+ * files a step or blueprint names pass includeCommandSpans: true.
+ */
+function extractTargetFiles(specContent, options = {}) {
   if (!specContent) return [];
+  const includeCommandSpans = Boolean(options.includeCommandSpans);
   const files = new Set();
   const push = (raw) => {
     const candidate = looksLikeProjectPath(raw);
-    if (candidate) files.add(candidate);
+    if (candidate && !isSpecFilePath(candidate)) files.add(candidate);
   };
 
   // Backticked spans hold either one path or a command line that names paths.
+  // Command-like spans are skipped whole unless the planning scan asks for
+  // them: their arguments are validation or regeneration inputs.
   for (const match of specContent.matchAll(/`([^`\n]+)`/g)) {
     const span = match[1].trim();
+    if (!includeCommandSpans && isCommandLikeSpan(span)) continue;
     push(span);
     for (const token of span.split(/\s+/)) push(token);
   }
@@ -197,7 +227,7 @@ function generateRefinementBlueprint(specContent, options = {}) {
   // pathless specification resolves no target file here: the planner falls back
   // to a verified bucket or refuses, and never synthesizes `skills/<slug>/...`
   // from the slug.
-  let targetFiles = options.targetFiles || extractTargetFiles(specContent);
+  let targetFiles = options.targetFiles || extractTargetFiles(specContent, { includeCommandSpans: true });
   if (!targetFiles || targetFiles.length === 0) {
     targetFiles = extractDeclaredNewFiles(specContent);
   }
@@ -285,5 +315,6 @@ module.exports = {
   generateRefinementBlueprint,
   extractDeclaredNewFiles,
   extractTargetFiles,
-  loadProjectInstructions
+  loadProjectInstructions,
+  looksLikeProjectPath
 };

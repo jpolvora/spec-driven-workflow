@@ -68,7 +68,7 @@ test('running row shows the executing step derived from run state, completed/pen
 
     assert.equal(rowCells(output, '00001-done')[2], 'completed', 'completed rows never carry a step label');
     assert.equal(rowCells(output, '00002-live')[2], 'awaiting_implementation');
-    assert.equal(rowCells(output, '00002-live')[3], '4/8 implementation');
+    assert.equal(rowCells(output, '00002-live')[3], '4/8 impl');
     assert.equal(rowCells(output, '00003-ghost')[2], 'in_progress', 'a missing run state degrades to the plain status');
     assert.equal(rowCells(output, '00004-next')[2], 'pending', 'pending rows without a run stay plain');
   } finally {
@@ -97,10 +97,10 @@ test('judge/review/shipping steps render by derivation, and a stateless render s
     const reviewing = completedSteps(6);
     reviewing['7'] = { name: 'code_review', status: 'awaiting_review' };
     writeRunState(root, 'run-live', reviewing, 6);
-    assert.equal(rowCells(queue.formatStatus(manifest, { config }), '00001-live')[3], '7/8 code_review');
+    assert.equal(rowCells(queue.formatStatus(manifest, { config }), '00001-live')[3], '7/8 review');
 
     // Root-only resolution (loadConfig fallback) finds the same run state.
-    assert.equal(rowCells(queue.formatStatus(manifest, { root }), '00001-live')[3], '7/8 code_review');
+    assert.equal(rowCells(queue.formatStatus(manifest, { root }), '00001-live')[3], '7/8 review');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

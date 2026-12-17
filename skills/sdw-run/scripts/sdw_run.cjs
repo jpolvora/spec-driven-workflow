@@ -1499,11 +1499,19 @@ function printRunDryRunPlan(context) {
 function refuseDagPlan(targetRoot, state, plan, options) {
   const isCapRefusal = plan.reason === 'cap-exceeded';
   const isExactCoverageRefusal = plan.reason === 'exact-files-uncovered';
+  const isUnmappedOrderedStepRefusal = plan.reason === 'unmapped-ordered-step';
+  const unmappedStepNumber = plan.stepNumber !== undefined ? plan.stepNumber
+    : (plan.step !== undefined ? plan.step : (plan.orderedStep && plan.orderedStep.number));
+  const unmappedDeliverable = plan.deliverable
+    || (plan.orderedStep && plan.orderedStep.text)
+    || plan.error || '';
   const detail = plan.reason === 'missing-target-file'
     ? `fallback rule "${plan.fallbackRule}" names files the repository lacks: ${plan.missingFiles.join(', ')}`
-    : (isExactCoverageRefusal
-      ? `Exact files in no task write set: ${(plan.missingExactFiles || []).join(', ')}; ${plan.declaration || 'assign each Exact path to a task write set or split the specification'}`
-      : `the specification names no implementation file and declares no new file; ${plan.declaration}`);
+    : (isUnmappedOrderedStepRefusal
+      ? `ordered step ${unmappedStepNumber} deliverable cannot be assigned to a DAG task unit: ${unmappedDeliverable}`
+      : (isExactCoverageRefusal
+        ? `Exact files in no task write set: ${(plan.missingExactFiles || []).join(', ')}; ${plan.declaration || 'assign each Exact path to a task write set or split the specification'}`
+        : `the specification names no implementation file and declares no new file; ${plan.declaration}`));
   const message = isCapRefusal
     ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=5`)
     : `DAG plan refused (${plan.reason}): ${detail}.`;
@@ -1513,7 +1521,8 @@ function refuseDagPlan(targetRoot, state, plan, options) {
       console.error(`[Step 3: DAG Generation] splitProposal: ${entry.slug} acIds=${(entry.acIds || []).join(',')} files=${(entry.targetFiles || []).join(',')}`);
     }
   }
-  const step3Artifact = plan.exactFileCoverage
+  const step3Artifact = (plan.exactFileCoverage
+    || (Array.isArray(plan.orderedStepCoverage) && plan.orderedStepCoverage.length > 0))
     ? artifactWriter.writeStep3Artifact({
       targetRoot,
       specSlug: plan.specSlug || state.specSlug,
@@ -1533,6 +1542,9 @@ function refuseDagPlan(targetRoot, state, plan, options) {
   );
   if (plan.exactFileCoverage) {
     next.exactFileCoverage = plan.exactFileCoverage;
+  }
+  if (plan.orderedStepCoverage) {
+    next.orderedStepCoverage = plan.orderedStepCoverage;
   }
   next.status = 'failed';
   stateManager.saveRunState(targetRoot, next);
@@ -2411,6 +2423,7 @@ function cmdRun(options) {
     console.log(`[Step 3: DAG Generation] Complexity: ${dagPlan.complexity.level}. Generated ${dagPlan.totalTasks} task(s).`);
     state.dagTasks = dagPlan.tasks;
     state.exactFileCoverage = dagPlan.exactFileCoverage;
+    state.orderedStepCoverage = dagPlan.orderedStepCoverage;
     state = stateManager.saveRunState(targetRoot, state);
     const step3Artifact = artifactWriter.writeStep3Artifact({
       targetRoot,
@@ -5751,7 +5764,7 @@ function cmdDagPreview(options) {
   const slugMatch = specContent.match(/slug:\s*([^\r\n]+)/);
   const slug = slugMatch ? slugMatch[1].trim() : path.basename(specAbs, path.extname(specAbs));
   const namedFiles = [...new Set([
-    ...specGrilling.extractTargetFiles(specContent),
+    ...specGrilling.extractTargetFiles(specContent, { includeCommandSpans: true }),
     ...specGrilling.extractDeclaredNewFiles(specContent)
   ])];
   // Preview must print the plan the configured run would execute, so derive

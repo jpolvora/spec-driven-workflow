@@ -598,4 +598,5 @@ review, and pull-request shipping.
 | 00168 | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) |
 | 00169 | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) |
 | 00174 | feat(sdw-run): give every dispatched agent role a capability brief in its prompt |
+| 00176 | perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count |
 <!-- /sdw-constitution:managed -->

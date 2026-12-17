@@ -85,7 +85,10 @@ test('AC14-AC17: resolveBatchTurboDecision applies CLI over snapshot over absent
   try {
     fs.writeFileSync(path.join(root, 'target-a.cjs'), '// a\n');
     fs.writeFileSync(path.join(root, 'target-b.md'), '# b\n');
-    const small = writeSpec(root, '00001-small.md', '00001-small', 3, 'Targets: `target-a.cjs` and `target-b.md`.');
+    // 00176 AC4: targets must be declared, so the fixture names them as Exact
+    // files rather than in a free-text `Targets:` line. The count and mode
+    // assertions below stay unchanged.
+    const small = writeSpec(root, '00001-small.md', '00001-small', 3, 'Exact files and symbols: `target-a.cjs`, `target-b.md`.');
     const big = writeSpec(root, '00002-big.md', '00002-big', 16);
     const config = { root };
 
@@ -790,6 +793,394 @@ test('00171 CR-001 end-to-end: a legacy manifest without limit fields delegates 
     assert.equal(state.steps[3].output.guardrail, 'pass');
     assert.equal(state.steps[3].output.acLimit, 15, 'the delegated run enforced the legacy 15 default, not the live 5');
     assert.equal(state.steps[3].output.targetFileLimit, 6, 'the delegated run enforced the legacy 6 default, not the live 1');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00176 AC4: the turbo auto target-file count includes only declared files
+// (acceptance-criterion targets, ordered-step deliverables, declared new files,
+// and exact-file declarations). Validation-command arguments, regeneration
+// scripts and the specification file itself do not count unless declared.
+// ---------------------------------------------------------------------------
+
+const DECLARED_TARGET_PATHS = [
+  'skills/widget/scripts/widget.cjs',
+  'tests/widget.test.cjs',
+  'docs/index.html',
+  'scripts/build-site.cjs',
+  'skills/sdw-rules/scripts/sdw_rules.cjs',
+  'tests/sdw_site.test.cjs',
+  'tests/sdw_site_interactions.test.cjs',
+  'skills/sdw-spec/scripts/validate_spec.cjs'
+];
+
+function writeDeclaredTargetSpec(root, options = {}) {
+  const slug = options.slug || '00175-shape';
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  for (const file of DECLARED_TARGET_PATHS) {
+    const absolute = path.join(root, file);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, `// fixture ${file}\n`, 'utf8');
+  }
+  const acs = options.acs || [
+    '- AC1: The system shall add `fetchWidget` in `skills/widget/scripts/widget.cjs`.',
+    '- AC2: The system shall add exact-text tests in `tests/widget.test.cjs`.',
+    '- AC3: The system shall keep the explicit-body path unchanged.',
+    '- AC4: The system shall preserve the turbo disclosure.',
+    '- AC5: The system shall bound the delivery summary.',
+    '- AC6: The system shall preserve a caller-supplied body.'
+  ];
+  const orderedSteps = options.orderedSteps === undefined ? [
+    '5. **Document the contract.** Update `docs/index.html` to describe the widget contract,',
+    '   regenerate the skills-data island with `node scripts/build-site.cjs`, and run the site tests.',
+    '   Done when: `node scripts/build-site.cjs` succeeds and',
+    '   `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs` passes.'
+  ] : options.orderedSteps;
+  const exactLine = options.exactLine === undefined
+    ? 'Exact files and symbols: `skills/widget/scripts/widget.cjs`, `tests/widget.test.cjs`.'
+    : options.exactLine;
+  const newFileLine = options.newFile === undefined
+    ? '- `skills/widget/references/widget.md`'
+    : options.newFile;
+  const lines = [
+    '---',
+    `slug: ${slug}`,
+    'title: "declared target count fixture"',
+    '---',
+    '# declared target count fixture',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Ordered steps',
+    '',
+    ...orderedSteps,
+    '',
+    '### Acceptance Criteria',
+    ...acs,
+    '',
+    exactLine,
+    '',
+    '## New files',
+    '',
+    newFileLine,
+    '',
+    '### Validation commands',
+    '',
+    '- `node scripts/build-site.cjs`',
+    '- `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`',
+    '- `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`',
+    `- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/${slug}.md\``,
+    ''
+  ];
+  const spec = path.join(specsDir, `${slug}.md`);
+  fs.writeFileSync(spec, lines.join('\n'), 'utf8');
+  return spec;
+}
+
+function autoDecision(root, spec, policy = { turboBatch: 'auto', turboBatchPresent: true }) {
+  return queue.resolveBatchTurboDecision({
+    config: { root },
+    manifest: { policy },
+    item: { spec: path.relative(root, spec) }
+  });
+}
+
+test('00176 AC4: declared targets count as four and a spec-00175 shape stays turbo under the default 6', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root);
+    const content = fs.readFileSync(spec, 'utf8');
+    const decision = autoDecision(root, spec);
+
+    assert.equal(decision.acCount, 6);
+    assert.equal(
+      decision.targetFileCount,
+      4,
+      'exactly the two AC/exact files, the ordered-step doc, and the declared new file count'
+    );
+    assert.equal(decision.mode, 'turbo', 'validation commands and scripts do not inflate the count past 6');
+    assert.equal(decision.basis, 'config-auto');
+    assert.equal(content.includes('`node scripts/build-site.cjs`'), true, 'fixture still names the regeneration script');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4 negative: command, script and spec paths with no declarations count as exactly zero', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root, {
+      slug: 'validation-only',
+      acs: [
+        '- AC1: The system shall preserve the first behaviour.',
+        '- AC2: The system shall preserve the second behaviour.',
+        '- AC3: The system shall preserve the third behaviour.'
+      ],
+      orderedSteps: [],
+      exactLine: '',
+      newFile: ''
+    });
+    const decision = autoDecision(root, spec);
+
+    assert.equal(decision.acCount, 3);
+    assert.equal(decision.targetFileCount, 0, 'no declared target file exists in this specification');
+    assert.equal(decision.mode, 'turbo');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4: a declared new file counts before it exists', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root, {
+      slug: 'declared-new-file',
+      acs: [
+        '- AC1: The system shall preserve the first behaviour.',
+        '- AC2: The system shall preserve the second behaviour.'
+      ],
+      orderedSteps: [],
+      exactLine: ''
+    });
+    const declared = path.join(root, 'skills/widget/references/widget.md');
+    assert.equal(fs.existsSync(declared), false, 'the declared new file is absent on disk');
+    assert.equal(autoDecision(root, spec).targetFileCount, 1, 'the declared new file is counted entirely');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4: spec 00175 stays turbo-eligible at default limits despite its validation paths', () => {
+  const spec = path.join(
+    path.resolve(__dirname, '..'),
+    '.sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md'
+  );
+  const content = fs.readFileSync(spec, 'utf8');
+  const decision = queue.resolveBatchTurboDecision({
+    config: { root: path.resolve(__dirname, '..') },
+    manifest: { policy: { turboBatch: 'auto', turboBatchPresent: true } },
+    item: { spec: path.relative(path.resolve(__dirname, '..'), spec) }
+  });
+  assert.equal(decision.acCount, 6);
+  assert.ok(decision.targetFileCount <= 6, 'declared targets fit the default target-file guardrail');
+  assert.ok(decision.targetFileCount < 9, 'validation commands, scripts and the spec path are not counted');
+  assert.equal(decision.mode, 'turbo', 'the one-script-plus-one-test-shaped item stays on the turbo path');
+  assert.equal(content.includes('`node scripts/build-site.cjs`'), true, 'the producer still names regeneration in validation');
+});
+
+// ---------------------------------------------------------------------------
+// 00176 AC5 (Task 3): the turbo auto count excludes validation-command
+// arguments, regeneration script paths, and the specification file itself
+// unless a declaration names them. These paths are created on disk and named
+// inside acceptance criteria, so a whole-spec backtick scan would count them;
+// the declared count must be exactly zero (or exactly the declared subset).
+// TDD-red for the task-3-impl-owned extraction behavior.
+// ---------------------------------------------------------------------------
+
+const AC5_COMMAND_PATHS = [
+  'tests/sdw_site.test.cjs',
+  'scripts/build-site.cjs',
+  '.sdw/specs/ac5-command-paths.md'
+];
+
+function writeAcCommandSpec(root, options = {}) {
+  const slug = options.slug || 'ac5-command-paths';
+  const spec = writeDeclaredTargetSpec(root, {
+    slug,
+    acs: [
+      '- AC1: The system shall validate with `node --test tests/sdw_site.test.cjs` and keep behaviour.',
+      '- AC2: The system shall regenerate with `node scripts/build-site.cjs`.',
+      `- AC3: The system shall preserve the source at \`.sdw/specs/${slug}.md\`.`
+    ],
+    orderedSteps: [],
+    exactLine: options.exactLine === undefined ? '' : options.exactLine,
+    newFile: ''
+  });
+  return spec;
+}
+
+test('00176 AC5: command arguments, regeneration scripts and the spec path named in ACs count as exactly zero', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeAcCommandSpec(root);
+    const content = fs.readFileSync(spec, 'utf8');
+    for (const file of AC5_COMMAND_PATHS) {
+      assert.equal(fs.existsSync(path.join(root, file)), true, `${file} exists, so exclusion is not a missing file`);
+      assert.equal(content.includes(file), true, `fixture names ${file}`);
+    }
+    const decision = autoDecision(root, spec);
+    assert.equal(decision.targetFileCount, 0, 'none of the command, script, or spec paths is a declared target');
+    assert.equal(decision.mode, 'turbo', 'the empty declared count stays turbo-eligible');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC5: command/script paths count only when declared, and the spec path stays excluded unless declared', () => {
+  const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
+  const cases = [
+    {
+      slug: 'ac5-declared-scripts',
+      exactLine: 'Exact files and symbols: `scripts/build-site.cjs`, `tests/sdw_site.test.cjs`.',
+      expected: ['scripts/build-site.cjs', 'tests/sdw_site.test.cjs']
+    },
+    {
+      slug: 'ac5-declared-spec',
+      exactLine: 'Exact files and symbols: `.sdw/specs/ac5-declared-spec.md`.',
+      expected: ['.sdw/specs/ac5-declared-spec.md']
+    }
+  ];
+  for (const scenario of cases) {
+    const root = setupRoot();
+    try {
+      const spec = writeAcCommandSpec(root, { slug: scenario.slug, exactLine: scenario.exactLine });
+      const resolved = dagPlanner.resolveDeclaredTargetFiles(fs.readFileSync(spec, 'utf8'), {
+        targetRoot: root,
+        slug: scenario.slug
+      });
+      assert.deepEqual(
+        [...resolved].sort(),
+        [...scenario.expected].sort(),
+        'only the declared subset counts; command and spec paths are otherwise excluded'
+      );
+      const decision = autoDecision(root, spec);
+      assert.equal(decision.targetFileCount, scenario.expected.length, 'the batch count matches the declared subset exactly');
+      assert.equal(decision.mode, 'turbo', 'the declared subset stays under the default 6-file guardrail');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00176 AC7: a multi-subsystem specification whose declared targets exceed
+// turboGuardrailMaxTargetFiles keeps the item on the full path under turbo auto.
+// AC8: the spec-00175 shape (one script plus one test, six ACs, validation
+// commands naming site tests and scripts) stays turbo-eligible at default
+// limits. These fixtures declare targets through exact-file lines so the count
+// is driven by declarations, not by whole-spec backtick scans.
+// ---------------------------------------------------------------------------
+
+function writeMultiSubsystemSpec(root, declaredCount, options = {}) {
+  const slug = options.slug || '00001-multi-subsystem';
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const files = Array.from({ length: declaredCount }, (_, i) => `src/subsystem-${i + 1}.cjs`);
+  for (const file of files) {
+    const absolute = path.join(root, file);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, `// fixture ${file}\n`, 'utf8');
+  }
+  const acs = Array.from(
+    { length: options.acCount || 4 },
+    (_, i) => `- AC${i + 1}: The system shall handle subsystem case ${i + 1}.`
+  );
+  const exactLine = 'Exact files and symbols: ' + files.map((file) => `\`${file}\``).join(', ') + '.';
+  const spec = path.join(specsDir, `${slug}.md`);
+  fs.writeFileSync(spec, [
+    '---',
+    `slug: ${slug}`,
+    '---',
+    `# ${slug}`,
+    '',
+    'Fixture specification for a multi-subsystem change.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Acceptance Criteria',
+    ...acs,
+    '',
+    exactLine,
+    ''
+  ].join('\n'), 'utf8');
+  return spec;
+}
+
+test('00176 AC7: an over-limit multi-subsystem spec stays full under turbo auto', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeMultiSubsystemSpec(root, 7);
+    const decision = autoDecision(root, spec);
+    assert.equal(decision.acCount, 4);
+    assert.equal(decision.acLimit, 15, 'default AC guardrail limit');
+    assert.equal(decision.targetFileCount, 7, 'all seven declared subsystem files count');
+    assert.equal(decision.targetFileLimit, 6, 'default target-file guardrail limit');
+    assert.equal(decision.mode, 'full', 'an over-limit auto item keeps the full path');
+    assert.equal(decision.basis, 'config-auto');
+    assert.equal(decision.forced, false, 'the full decision is not a forced path');
+    assert.equal(decision.auto, true);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC7: the exact 6-file boundary stays turbo while 7 goes full', () => {
+  const root = setupRoot();
+  try {
+    const atLimit = writeMultiSubsystemSpec(root, 6, { slug: '00001-at-limit' });
+    const overLimit = writeMultiSubsystemSpec(root, 7, { slug: '00002-over-limit' });
+    const at = autoDecision(root, atLimit);
+    const over = autoDecision(root, overLimit);
+    assert.equal(at.targetFileCount, 6);
+    assert.equal(at.mode, 'turbo', 'exactly six declared files fit the default guardrail');
+    assert.equal(over.targetFileCount, 7);
+    assert.equal(over.mode, 'full', 'seven declared files exceed it');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC7: a raised target limit admits the over-limit spec under auto while forced paths still turbo', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeMultiSubsystemSpec(root, 7);
+    const raised = queue.resolveBatchTurboDecision({
+      config: { root },
+      manifest: { policy: { turboBatch: 'auto', turboBatchPresent: true, targetFileLimit: 9, acLimit: 15 } },
+      item: { spec: path.relative(root, spec) }
+    });
+    assert.equal(raised.targetFileCount, 7);
+    assert.equal(raised.targetFileLimit, 9);
+    assert.equal(raised.mode, 'turbo', 'a raised declared target limit admits the same spec under auto');
+    const forced = queue.resolveBatchTurboDecision({
+      config: { root },
+      manifest: { policy: { turboBatch: 'on', turboBatchPresent: true } },
+      item: { spec: path.relative(root, spec) }
+    });
+    assert.equal(forced.mode, 'turbo', 'a forced path bypasses the guardrail');
+    assert.equal(forced.forced, true);
+    assert.equal(forced.basis, 'config-on');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation commands stays turbo', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root, {
+      slug: '00175-one-script-one-test',
+      orderedSteps: [],
+      exactLine: 'Exact files and symbols: `skills/widget/scripts/widget.cjs`, `tests/widget.test.cjs`.',
+      newFile: ''
+    });
+    const content = fs.readFileSync(spec, 'utf8');
+    assert.equal(queue.countSpecAcceptanceCriteria(content), 6, 'the pinned shape has six criteria');
+    for (const named of [
+      'tests/sdw_site.test.cjs',
+      'tests/sdw_site_interactions.test.cjs',
+      'scripts/build-site.cjs'
+    ]) {
+      assert.equal(content.includes(named), true, `validation commands name ${named}`);
+    }
+    const decision = autoDecision(root, spec);
+    assert.equal(decision.acCount, 6);
+    assert.equal(decision.targetFileCount, 2, 'only the one script and one test are declared targets');
+    assert.equal(decision.mode, 'turbo', 'the spec-00175 shape stays under the default guardrail');
+    assert.equal(decision.basis, 'config-auto');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
