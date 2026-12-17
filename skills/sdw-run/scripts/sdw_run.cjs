@@ -1422,6 +1422,24 @@ function loadProjectConfig(targetRoot, options = {}) {
   return config;
 }
 
+// Spec 00184: resolve the model-related config from .sdw/config.json as it reads
+// at dispatch start. A mid-session edit to a role's llmConfig applies from the
+// next dispatch of that role. Only llmConfig and availableModels are refreshed;
+// every other key keeps the entry-time object so the turbo policy snapshot,
+// branching, and paths never drift mid-run (AC3). Each call returns a fresh
+// object, so an envelope already built for an in-flight dispatch keeps its
+// resolved model and effort (AC2), and the fresh availableModels drives the
+// existing unavailable-model fallback in the envelope resolvers (AC4).
+function resolveDispatchConfig(targetRoot, options = {}, baseConfig = null) {
+  const fresh = loadProjectConfig(targetRoot, options);
+  const base = baseConfig || fresh;
+  return {
+    ...base,
+    llmConfig: fresh.llmConfig,
+    availableModels: fresh.availableModels
+  };
+}
+
 function resolveSpecPath(specInput, targetRoot, config) {
   if (!specInput) return null;
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
@@ -3000,7 +3018,10 @@ function cmdRun(options) {
     state = stateManager.updateStepState(targetRoot, state.runId, 5, 'in_progress');
 
     const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
-    const judgeConfig = scoreEvaluator.resolveJudgeConfig({ ...(config || {}), scoring: options.scoring || config.scoring, availableModels: options.availableModels || config.availableModels });
+    // Spec 00184: judge dispatch re-resolves llmConfig from the current config
+    // instead of reusing the entry-time object captured at command start.
+    const judgeDispatchConfig = resolveDispatchConfig(targetRoot, options, config);
+    const judgeConfig = scoreEvaluator.resolveJudgeConfig({ ...judgeDispatchConfig, scoring: options.scoring || config.scoring, availableModels: options.availableModels || judgeDispatchConfig.availableModels });
     const judgePaths = scoreEvaluator.resolveJudgePaths({
       targetRoot,
       stateDir: stateManager.resolveStateDir(targetRoot),
@@ -3151,8 +3172,8 @@ function cmdRun(options) {
         criticity: judgeConfig.criticity,
         judge: judgeConfig,
         skillsRoot: resolvedSkillsRoot,
-        config,
-        llmConfig: config.llmConfig,
+        config: judgeDispatchConfig,
+        llmConfig: judgeDispatchConfig.llmConfig,
         model: judgeConfig.model,
         effort: judgeConfig.effort,
         requestedEffort: judgeConfig.requestedEffort,
@@ -3231,9 +3252,9 @@ function cmdRun(options) {
             diff: judgeDiff,
             judge: judgeConfig,
             skillsRoot: resolvedSkillsRoot,
-            config,
-            llmConfig: config.llmConfig,
-            availableModels: options.availableModels || config.availableModels,
+            config: judgeDispatchConfig,
+            llmConfig: judgeDispatchConfig.llmConfig,
+            availableModels: options.availableModels || judgeDispatchConfig.availableModels,
             gateReuse,
             ...sandboxFenceOptionsFor(targetRoot, options)
           });
@@ -3698,6 +3719,10 @@ function cmdRun(options) {
         }
       } catch (e) {}
 
+      // Spec 00184: each review round dispatches with the config as it reads at
+      // that round's start; a mid-session reviewer/fixer change is honored by
+      // the next dispatch while the in-flight envelope keeps its own values.
+      const reviewDispatchConfig = resolveDispatchConfig(targetRoot, options, config);
       const envelope = reviewEvaluator.buildReviewerEnvelope({
         slug: specSlug,
         runId: state.runId,
@@ -3706,9 +3731,9 @@ function cmdRun(options) {
         skillsRoot: resolvedSkillsRoot,
         reviewConfig,
         iteration: currentRound,
-        config,
-        llmConfig: config.llmConfig,
-        availableModels: options.availableModels || config.availableModels,
+        config: reviewDispatchConfig,
+        llmConfig: reviewDispatchConfig.llmConfig,
+        availableModels: options.availableModels || reviewDispatchConfig.availableModels,
         ...sandboxFenceOptionsFor(targetRoot, options)
       });
 
@@ -3722,8 +3747,8 @@ function cmdRun(options) {
         instructions,
         traps,
         iteration: currentRound,
-        config,
-        llmConfig: config.llmConfig,
+        config: reviewDispatchConfig,
+        llmConfig: reviewDispatchConfig.llmConfig,
         reviewConfig,
         model: envelope.model,
         effort: envelope.effort,
@@ -4684,7 +4709,9 @@ function dispatchNextTask(context) {
     ? (readyCandidates.find(task => task.id === explicitTaskId) || readyCandidates[0])
     : (readyCandidates.find(task => tasks[task.id] && tasks[task.id].abandonedAt) || readyCandidates[0]);
 
-  const config = context.config || loadProjectConfig(targetRoot, options);
+  // Spec 00184: Step 4 / task-next dispatch resolves llmConfig from the config
+  // as it reads now, even when a caller supplied an entry-time config object.
+  const config = resolveDispatchConfig(targetRoot, options, context.config);
   const testPatterns = (config && config.implementation && config.implementation.testPatterns) || undefined;
   const sandboxed = Boolean(options && (options._sandbox || options.sandbox))
     || Boolean(sandbox.readMarker(targetRoot));
@@ -7217,6 +7244,7 @@ module.exports = {
   parseArgs,
   showHelp,
   loadProjectConfig,
+  resolveDispatchConfig,
   resolveSpecPath,
   collectDeliveryFiles,
   isAutonomousDelivery,

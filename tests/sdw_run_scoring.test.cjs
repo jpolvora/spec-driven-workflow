@@ -377,6 +377,44 @@ test('Judge config validation rejects unknown criticity and non-string model fie
   assert.equal(judge.mode, 'agent', 'Without a command the judge is the current agent model instance');
 });
 
+test('00184 AC1/AC3/AC4: judge dispatch resolves llmConfig.judge from the current config', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-judge-dispatch-'));
+  try {
+    fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+    const configPath = path.join(root, '.sdw', 'config.json');
+    const writeJudge = (model, effort, availableModels) => fs.writeFileSync(configPath, JSON.stringify({
+      llmConfig: { judge: { model, effort } },
+      availableModels
+    }, null, 2), 'utf8');
+
+    writeJudge('vendor/judge-a', 'high', ['vendor/judge-a']);
+    const first = scoreEvaluator.resolveJudgeConfig(sdwRun.resolveDispatchConfig(root, {}, null));
+    assert.equal(first.model, 'vendor/judge-a', 'first judge dispatch uses the current config');
+    assert.equal(first.requestedEffort, 'high');
+
+    writeJudge('vendor/judge-b', 'max', ['vendor/judge-b']);
+    const second = scoreEvaluator.resolveJudgeConfig(sdwRun.resolveDispatchConfig(root, {}, null));
+    assert.equal(second.model, 'vendor/judge-b', 'a mid-session judge change applies to the next dispatch');
+    assert.equal(second.requestedEffort, 'max');
+    assert.equal(first.model, 'vendor/judge-a', 'the earlier judge envelope is unchanged');
+
+    const unchanged = sdwRun.loadProjectConfig(root, {});
+    assert.equal(scoreEvaluator.resolveJudgeConfig(sdwRun.resolveDispatchConfig(root, {}, unchanged)).model, 'vendor/judge-b', 'an unchanged config resolves identically');
+
+    const originalWarn = console.warn;
+    console.warn = () => {};
+    try {
+      writeJudge('vendor/judge-missing', 'high', ['vendor/judge-b']);
+      const fallback = scoreEvaluator.resolveJudgeConfig(sdwRun.resolveDispatchConfig(root, {}, null));
+      assert.equal(fallback.model, 'current', 'an unavailable newest judge model falls back to the current session model');
+    } finally {
+      console.warn = originalWarn;
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('00106 CR-001 regression: applyVerdict absent minScore resolves to 9, explicit 8 preserved', () => {
   const acs = [1, 2, 3, 4, 5].map(n => ({ id: `AC${n}`, text: `Criterion ${n}` }));
   const verdict = {

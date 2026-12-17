@@ -146,6 +146,46 @@ test('00174 CR-001 regression: real turbo dispatch prompt resolves the implement
   }
 });
 
+test('00184 AC1/AC2: a mid-session model change applies to the next turbo dispatch, not the in-flight one', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    const configPath = path.join(root, '.sdw', 'config.json');
+    const writeLlm = (model, effort) => fs.writeFileSync(configPath, JSON.stringify({
+      llmConfig: { implement: { model, effort } },
+      harness: { adapter: 'opencode' }
+    }, null, 2), 'utf8');
+
+    writeLlm('vendor/first-model', 'high');
+    const first = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(first.result, 4, 'first turbo dispatch pauses like a full run');
+    const firstState = stateManager.findLatestRunState(root);
+    const runId = firstState.runId;
+    const firstPromptPath = path.resolve(root, firstState.steps[4].tasks['task-turbo'].promptPath);
+    const firstPrompt = fs.readFileSync(firstPromptPath, 'utf8');
+    assert.ok(firstPrompt.includes('- Model: vendor/first-model'), 'first dispatch carries its resolved model');
+    assert.equal(firstState.steps[4].tasks['task-turbo'].model, 'vendor/first-model', 'in-flight dispatch keeps its model');
+
+    // Operator tries a different model mid-session.
+    writeLlm('vendor/second-model', 'max');
+    assert.equal(sdwRun.cmdTaskAbandon({ root, runId, taskId: 'task-turbo', reason: 'try a new model' }), 0);
+    const second = captureLogs(() => sdwRun.cmdTaskNext({ root, runId, json: true }));
+    assert.equal(second.result, 0, 'a released turbo task dispatches again');
+    const nextState = stateManager.findLatestRunState(root);
+    assert.equal(nextState.steps[4].tasks['task-turbo'].model, 'vendor/second-model', 'next dispatch uses the newest config');
+    const secondPrompt = fs.readFileSync(firstPromptPath, 'utf8');
+    const secondModelLine = secondPrompt.split('\n').find(line => line.startsWith('- Model:'));
+    assert.equal(secondModelLine, '- Model: vendor/second-model', 'next dispatch identity names the new model');
+    assert.ok(firstPrompt.includes('- Model: vendor/first-model'), 'the earlier prompt snapshot is unchanged');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('AC4: turbo with --interactive keeps the grilling pause', () => {
   const root = setupRepo(SMALL_SPEC);
   try {
