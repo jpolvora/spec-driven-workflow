@@ -179,7 +179,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00179 | 00179-us-279-fix-sdw-ship-pr-stop-truncating | fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push | pending | medium | github | 2026-12-17 | PASS | - |
 | 00180 | 00180-us-280-fix-sdw-ship-pr-observe-existing | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly | pending | medium | github | 2026-12-17 | PASS | - |
 | 00181 | 00181-us-281-fix-sdw-spec-emit-the-invariants | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import | pending | medium | github | 2026-12-17 | PASS | - |
-| 00182 | 00182-us-282-fix-sdw-run-ordered-step-tasks-w | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation | pending | medium | github | 2026-12-17 | PASS | - |
+| 00182 | 00182-us-282-fix-sdw-run-ordered-step-tasks-w | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation | completed | medium | github | 2026-12-17 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

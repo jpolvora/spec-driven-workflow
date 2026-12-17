@@ -7,10 +7,9 @@ sourceIssue: 282
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/282
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-17
 ---
-
 # fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation
 
 ### Goal
