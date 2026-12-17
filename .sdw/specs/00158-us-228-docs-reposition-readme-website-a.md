@@ -7,7 +7,7 @@ sourceIssue: 228
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/228
 type: task
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-15
 ---
 # docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing
