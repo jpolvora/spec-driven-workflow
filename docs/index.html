@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Spec-Driven Workflow — Spec in. Verified PR out.</title>
-  <meta name="description" content="Spec-Driven Workflow (SDW): a written specification goes through an 8-step pipeline of named gates and comes out as a verified, reviewed pull request. 15 skills, configurable conformance gate (default 9/10), zero runtime dependencies, GitHub or Azure DevOps.">
+  <meta name="description" content="Spec-Driven Workflow (SDD + TDD): a spec-first contract and fenced, test-backed implementation advance through named gates, per-criterion scores, review loops, and fail-closed evidence. 15 skills, conformance gate default 9/10, zero runtime dependencies, GitHub or Azure DevOps.">
   <link rel="canonical" href="https://jpolvora.github.io/spec-driven-workflow/">
   <meta name="robots" content="index, follow">
   <meta name="author" content="Jone Polvora">
@@ -13,10 +13,10 @@
   <meta property="og:url" content="https://jpolvora.github.io/spec-driven-workflow/">
   <meta property="og:site_name" content="Spec-Driven Workflow">
   <meta property="og:title" content="Spec-Driven Workflow — Spec in. Verified PR out.">
-  <meta property="og:description" content="A written specification goes through an 8-step pipeline of named gates and comes out as a verified, reviewed pull request. 15 skills, default conformance gate 9/10, zero runtime dependencies.">
+  <meta property="og:description" content="Spec-driven development plus test-driven development with named gates, per-criterion scores, review loops, and fail-closed advancement. 15 skills, default conformance gate 9/10, zero runtime dependencies.">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Spec-Driven Workflow — Spec in. Verified PR out.">
-  <meta name="twitter:description" content="8-step pipeline, 15 skills, configurable conformance gate (default 9/10), zero runtime dependencies, GitHub or Azure DevOps through one provider contract.">
+  <meta name="twitter:description" content="Spec-first contract, fenced test-backed implementation, scored gates, review loops. 15 skills, conformance gate default 9/10, zero runtime dependencies, GitHub or Azure DevOps.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -31,7 +31,7 @@
     "operatingSystem": "Windows, macOS, Linux",
     "url": "https://jpolvora.github.io/spec-driven-workflow/",
     "codeRepository": "https://github.com/jpolvora/spec-driven-workflow",
-    "description": "Deterministic framework for spec-driven development with AI coding agents: a written specification goes through an 8-step pipeline and only named gates decide whether work advances. 15 skills, default conformance gate 9/10, zero runtime dependencies, GitHub or Azure DevOps through one provider contract.",
+    "description": "Spec-Driven Workflow (SDD + TDD): a written specification is the contract; fenced test-backed implementation advances through named gates, a per-criterion conformance score (default 9/10), review/fix loops, and fail-closed evidence. 15 skills, zero runtime dependencies, GitHub or Azure DevOps through one provider contract.",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
   }
   </script>
@@ -121,10 +121,10 @@
       <span class="badge-mono">15 skills &middot; 8-step pipeline</span>
     </a>
     <h1 id="hero-title">Spec in. <span class="gradient-text">Verified PR out.</span></h1>
-    <p class="hero-subtitle">SDW turns a written specification into a verified, reviewed pull request through named gates on any coding agent. No prompt soup, no skipped verification, no &ldquo;done&rdquo; claims without evidence.</p>
+    <p class="hero-subtitle">SDW is spec-driven development (SDD) plus test-driven development (TDD): the spec is the contract, implementation is fenced to its criteria and proven by tests, and named gates with a per-criterion score, review/fix loops, and fail-closed advancement decide what ships. 15 skills, 8-step pipeline, zero runtime dependencies, on any coding agent.</p>
     <div class="hero-proof">
       <span class="hero-proof-tag">Conformance gate &ge; 9/10 by default</span>
-      <span class="hero-proof-note">configurable in <code>.sdw/config.json</code>; below the minimum, work loops back for rework</span>
+      <span class="hero-proof-note">configurable in <code>.sdw/config.json</code>; fenced to the spec's criteria, and below the minimum the work loops back for rework</span>
     </div>
     <div class="hero-cta-row">
       <a href="#install" class="btn-primary">Install with npx</a>
@@ -678,19 +678,20 @@
     <div class="faq-list">
       <details class="faq-item">
         <summary>What is Spec-Driven Workflow?</summary>
-        <p>SDW is a deterministic framework for spec-driven development with AI coding agents: a written specification goes through an 8-step pipeline and only named gates decide whether work advances. Spec in, verified PR out.</p>
+        <p>SDW is spec-driven development (SDD) plus test-driven development (TDD) with professional guardrails. The written spec is the contract: EARS acceptance criteria in one versioned file. Implementation is fenced to those criteria and proven by tests; named gates, a per-criterion conformance score, review/fix loops with separation of duties, and fail-closed advancement decide what ships. Spec in, verified PR out.</p>
+        <p>The same guardrails cover the constitution bundle and its delivery-time update hook, one schema-validated config, the explicit turbo fast path, memory backends, batch, sandbox, and second-pass modes, ship/converge/retro, two-layer specs, the router front door, resumable crash-safe state, DAG decomposition, delegated review, and configurable subagents.</p>
       </details>
       <details class="faq-item">
         <summary>How many skills are there, and what is the conformance gate?</summary>
-        <p>SDW ships 15 <code>sdw-*</code> skills. An LLM judge scores each acceptance criterion against the diff; below the configured minimum (default 9/10) the work loops back for rework, and a missing verdict fails closed.</p>
+        <p>SDW ships 15 <code>sdw-*</code> skills. A judge fenced to the acceptance criteria and the generated diff scores each criterion; below the configured minimum (default 9/10) the work loops back for rework, and a missing or malformed verdict fails closed.</p>
       </details>
       <details class="faq-item">
         <summary>Which agents and source-control systems are supported?</summary>
-        <p>Skills are Markdown plus Node.js 22 CommonJS scripts, so any agent that can load <code>SKILL.md</code> can run them (OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh). GitHub and Azure DevOps share one provider contract, or use <code>none</code> for local-only work.</p>
+        <p>Skills are Markdown plus Node.js 22 CommonJS scripts, so any agent that can load <code>SKILL.md</code> can run them (OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh; 17 harness adapter shapes auto-detected, with portable path tokens). GitHub and Azure DevOps share one provider contract, or use <code>none</code> for local-only work.</p>
       </details>
       <details class="faq-item">
         <summary>Does SDW add runtime dependencies?</summary>
-        <p>No. SDW has zero runtime dependencies; runtime skill scripts use only the Node.js 22 standard library. The recommended install adds 16 discoverable skills: the 15 <code>sdw-*</code> skills plus <code>ws-memo</code>.</p>
+        <p>No. SDW has zero runtime dependencies; runtime skill scripts use only the Node.js 22 standard library, and the native test suite is fault-injection-proven. The recommended install adds 16 discoverable skills: the 15 <code>sdw-*</code> skills plus <code>ws-memo</code> for pluggable memory backends; <code>sdw-doctor</code> verifies the install.</p>
       </details>
       <details class="faq-item">
         <summary>Project scope or global scope?</summary>

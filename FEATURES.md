@@ -1,24 +1,36 @@
 # ✨ Spec-Driven Workflow (SDW) — Feature Showcase
 
-> **The next-generation, deterministic framework empowering frontier AI agents to specify, build, verify, and deliver production software.**
+> **Spec in, verified PR out: spec-driven development plus test-driven development with named gates, fences, scores, and review loops.**
 
 ---
 
 ## 🌟 Executive Summary
 
-**Spec-Driven Workflow (SDW)** re-architects how engineering teams build software alongside autonomous coding agents. By replacing fragile, monolithic prompt instructions with compact state machines, progressive disclosure, and deterministic verification anchors, SDW delivers **dramatically faster turnaround times**, **unprecedented token efficiency**, and **guaranteed delivery quality**.
+**Spec-Driven Workflow (SDW)** combines spec-driven development (SDD) and test-driven development (TDD) with professional guardrails that make AI-assisted development safe to release as production software. A spec-first contract fixes the acceptance criteria in one versioned file; implementation is fenced to those criteria and target files and proves itself with corroborated evidence; scored gates, review/fix loops with separation of duties, and fail-closed advancement decide whether work moves on. Every virtue below names the mechanism that earns it, and the final authority is an auditable trail from spec to merged pull request, not a superlative.
 
 ---
 
 ## ⚡ Core Value Proposition
 
-| Pillar | Traditional Agent Frameworks | Spec-Driven Workflow (SDW) |
+| Virtue | Traditional agent frameworks | SDW mechanism that earns it |
 |---|---|---|
-| **Context Window Overhead** | 3,000–10,000 tokens consumed on every turn by monolithic prompts | **≤ 120 lines** of Tier 1 dispatch rules, freeing 95%+ of context for code |
-| **Execution Determinism** | Stochastic, unpredictable prompt suggestions | Empirical exit criteria (`Done when:`), automated tests, and strict scoring gates |
-| **Agent / Harness Support** | Locked into proprietary harnesses or vendor-specific IDEs | **100% Agent & Harness Agnostic** (Antigravity, Cursor, Claude Code, OpenCode, Codex, CLI, dsh; harness adapter `dsh` detected via `DSH_USER_AGENT_SUFFIX` with `dsh headless` dispatch; refreshed shapes: `opencode run --variant`, `claude -p`, `agent -p --trust --force`, `agy -p --effort`) |
-| **Runtime Dependencies** | Heavy npm dependency trees and fragile Python wrappers | **Zero runtime npm dependencies** — pure Node.js 22 CommonJS standard library |
-| **Quality Assurance** | "Looks good to me" subjective completions | **Quantitative Conformance Scoring (0–10)** with automated re-implementation feedback loops |
+| **Bounded context** | Monolithic prompts consume the window every turn | Tier 1 `SKILL.md` ≤ 120 lines (`sdw-rules` ≤ 80) plus three-tier progressive disclosure, enforced by `sdw-rules doctor` and tested token budgets |
+| **Deterministic advancement** | Prompt suggestions decide when work is "done" | Empirical `Done when:` gates, build/test verification, a per-criterion score, and fail-closed verdicts |
+| **Portable harness support** | Vendor-specific IDE bindings | Harness-agnostic Markdown + Node.js scripts; auto-detected adapter shapes (Antigravity, Cursor, Claude Code, OpenCode, Codex, CLI, dsh via `DSH_USER_AGENT_SUFFIX`), refreshed command shapes, and portable `{projectRoot}` path tokens |
+| **Lightweight runtime** | Heavy dependency trees | Zero runtime npm dependencies; Node.js 22 standard library only, checked by `sdw-rules doctor` and the native suite |
+| **Scored quality** | "Looks good to me" completions | A 0–10 judge score over ACs plus diff, `scoreMin` default 9/10; below it a feedback loop re-implements, and a missing verdict fails closed |
+| **Constitution-ready** | Docs drift from shipped behavior | Generated constitution bundle with an automatic delivery-time `sdw-project update` hook, area-split current-state with a reconstructive fold, memory query-back, and fenced reverse-specs |
+| **Flexible configuration** | Flags scattered across files | One schema-validated `.sdw/config.json` for per-role models and efforts, judge mode and thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles |
+| **Explicit fast path** | Speedups that skip checks silently | `--turbo` opt-in with a 15-AC / 6-file size guardrail, retained evidence gate, PR disclosure, and no waiver of tests, security, or Step 8 gates |
+| **Config schema audit** | Undocumented keys | Grouped contract: autonomy dials (`autoShip`, `autoMerge`, `push`, fast cleanup), nine-role `llmConfig` routing with `availableModels` validation, judge/review modes and timeouts, verification gates and test segregation, pre-PR discovery obligations, retro follow-up policy, 17-adapter harness auto-detection, portable tokens, convergence preemption budget |
+| **Configurable subagents** | One prompt for every role | One fresh context-fenced worker per task, ≤ 10 memory hints at dispatch and authoring, judge/reviewer bundles fenced to criteria and diff, per-role model and effort routing, and on-disk state/artifacts/evidence that keep orchestrator context lean |
+| **DAG decomposition** | A flat to-do list | Criteria-count classifier with unit caps and split-required proposals, test-before-implementation wave/dependency structure, fenced per-task dispatch, and one checkpoint commit per accepted task |
+| **Delegated review** | Authors approve their own work | `sdw-code-review` as sole review authority, a fresh-context reviewer, a separate fixer with re-audit and same-class sweep, bounded rounds with ceiling-exhaustion recovery, CI agentic review, and the local review dry run |
+| **Ship, converge, retro** | Manual PR chores | Gated idempotent shipping with observed-merge recording, thread convergence that pushes fixes before resolving and never self-approves, and evidence-bound retrospectives routing candidates to specs, memory, or operator edits |
+| **Two-layer specs** | Two documents that drift | Human prose in Part 1 and an executor brief in Part 2 of one file, single-sourced criteria, dual-area scaffolding on new and import, format-aware fail-closed validation that leaves legacy specs unchanged, and Areas 1/2 as constitution fold sources |
+| **Front door & disciplines** | Hidden tooling | `sdw-router` intent routing with clarification gate and pass-through, `sdw-rules doctor`, `audit-spec`, `log-trap`, three-tier disclosure as tested token efficiency, and `npx skills` project/global install with `sdw-config`/`sdw-doctor` lifecycle |
+| **Crash-safe execution** | Lost progress on interruption | Resumable run state with checkpoint commits and tags, command-mode DAG execution, standalone review, and a fault-injection-proven native test suite |
+| **Self-improvement** | Lessons lost between runs | Dogfooded spec runs upgrade `skills/` through the same gates; retro candidates and memory records feed authoring/dispatch under operator decisions; regression tests plus constitution refresh make each lesson permanent |
 
 ---
 
@@ -172,7 +184,7 @@
 
 ### 10. 🧪 Battle-Tested Quality & Zero-Flake Test Suite
 
-*Engineering rigor backed by 100% native automated tests.*
+*Empirical gates backed by the `node:test` native suite and fault-injection probes.*
 
 - **Native Node.js Test Runner:** Built with `node:test` and `node:assert/strict` — zero third-party testing frameworks required.
 - **336 Comprehensive Test Scenarios:**
@@ -192,7 +204,7 @@
   - `sdw_fixer.test.cjs`: Findings intake validation, deterministic severity scoring, defect-class sibling sweep, trap and vault hint injection, trivial patch application, dry-run purity, report fields, and learning deduplication.
   - `sdw_memory.test.cjs`: Entry classification rubric, backend routing and offline fallback, duplicate-slug refusal, consolidation counts, and secret rejection.
   - `sdw_sandbox.test.cjs`: Plan-only dry-run purity, sandbox clone creation, origin removal, spec copying, node_modules linking, report rendering, cleanup, conflicting flags, nested rejection, absolute dispatch paths, and sandbox promote (dry-run purity, fail-closed refusals, feature-branch merge, pending-eval resume without re-merging, ship-ready recording, and the post-promote removal prompt: confirm removal, decline/default retention, non-interactive skip with the `sandbox clean` follow-up, and no prompt on refused/conflicted/`pending-eval` promotes).
-- **Fast Execution:** Entire test suite runs in ~40 seconds with 100% pass rate.
+- **Fast Execution:** The suite runs in ~40 seconds; during a run the gate selects the affected tests for the changed delta, and the ship gate runs the full suite.
 
 ---
 

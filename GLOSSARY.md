@@ -11,6 +11,8 @@ Spec-Driven Workflow is **opinionated**: the words below mean what this project 
 | Term | SDW meaning | Also called / not to be confused with |
 |---|---|---|
 | **Spec-Driven Workflow (SDW)** | This framework: skills, specifications, deterministic tooling, and the 8-step orchestrator that turn written requirements into delivered code. | *SDW*. Not a generic "AI workflow" and not a ticket system. |
+| **Spec-Driven Development (SDD)** | The practice SDW automates: a written specification is the contract, and EARS acceptance criteria in one versioned file drive implementation, scoring, and review. | *SDD*. Not a document template alone and not ticket tracking; the spec is normative and the code traces back to it. |
+| **Test-Driven Development (TDD)** | The practice SDW fences around implementation: tests back the spec's criteria, worker evidence is corroborated against the diff, and build/test gates plus a fail-closed conformance score decide advancement. | *TDD*. Not "write tests after the fact" and not coverage percentage; the AC is the promise and the test is the evidence. |
 | **Specification (spec)** | A single canonical Markdown file at `.sdw/specs/NNNNN-<slug>.md` containing YAML frontmatter, Description, Design Intent, EARS acceptance criteria, Notes, Out of Scope, Assumptions, Definition of Ready, and Validation notes. | *Spec*, *feature spec*. Not a user story, not an issue, not a PRD page in a wiki. |
 | **Spec slug** | The stable identifier `NNNNN-kebab-case-name` used in the file name, index row, run state, and branch names. | *Slug*, *spec id*. Not a ticket number. |
 | **Spec prefix** | The zero-padded five-digit number (`00001`, `00002`, …) that orders specs and prefixes the slug. | *Number*, *NNNNN*. |
