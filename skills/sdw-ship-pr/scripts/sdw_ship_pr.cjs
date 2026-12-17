@@ -2211,8 +2211,15 @@ async function runShipPr(options = {}, customExecutor = null) {
         // this ship; strip its keyword so the combined body carries it once.
         const currentBody = stripClosingKeywordLines(options.body || body);
         const parts = [currentBody];
-        if (existingBody !== null) parts.push(stripClosingKeywordLines(existingBody));
-        if (!options.body && amendmentNote) parts.push(amendmentNote);
+        if (existingBody !== null) {
+          const strippedExisting = stripClosingKeywordLines(existingBody);
+          // Preserve existing content only when the regenerated body is not
+          // already part of it, so repeated reuse does not accumulate bodies.
+          if (strippedExisting && !strippedExisting.includes(currentBody)) {
+            parts.push(strippedExisting);
+          }
+        }
+        if (!options.body && amendmentNote && !(existingBody && existingBody.includes(headCommit))) parts.push(amendmentNote);
         let newBodyContent = parts.filter((part) => String(part || '').trim()).join('\n\n---\n\n');
         if (closingKeyword) newBodyContent = appendClosingKeyword(newBodyContent, closingKeyword);
         // When the live body could not be read, let the provider append our
