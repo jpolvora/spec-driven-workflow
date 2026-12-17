@@ -50,6 +50,11 @@ function getTouchedFiles(baseCommit, projectRoot) {
  * SDW_JUDGE_COMMAND environment variable (CI/unattended injection). When no
  * command is configured the judge defaults to the current agent model instance:
  * the host agent performs the judgment and submits the verdict.
+ *
+ * Spec 00184: callers pass the config as it read at judge-dispatch start, so a
+ * mid-session llmConfig.judge change resolves here on the next dispatch while
+ * an envelope already built for an in-flight judge keeps its own values. The
+ * availableModels catalog on that fresh config drives AC4 fallback to current.
  */
 function resolveJudgeConfig(config) {
   const scoring = (config && typeof config.scoring === 'object' && config.scoring) ? config.scoring : {};

@@ -707,6 +707,10 @@ function orchestratorScript() {
   return path.resolve(__dirname, '..', '..', 'sdw-run', 'scripts', 'sdw_run.cjs');
 }
 
+// Spec 00184: each delegated item spawns a fresh sdw-run process, which reloads
+// .sdw/config.json at dispatch. A mid-session llmConfig change therefore applies
+// to the next item's dispatch, while the manifest turbo policy snapshot recorded
+// at batch start stays unchanged (model resolution is the only live value).
 function invokeOrchestrator({ config, runId, specPath, resume, harnessReload, turboDecision, turboLimits }) {
   const script = orchestratorScript();
   const args = resume

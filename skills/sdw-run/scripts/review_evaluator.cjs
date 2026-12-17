@@ -168,6 +168,10 @@ function resolveReviewPaths(options = {}) {
 /**
  * Builds the dispatch envelope for the fresh-context reviewer subagent (Spec 00076 AC3-AC5, Spec 00080 AC3).
  * Carries the resolved llmConfig.reviewer model and effort.
+ *
+ * Spec 00184: callers pass llmConfig/config/availableModels from the config as
+ * it read at this round's dispatch start; the loop re-resolves per round rather
+ * than reusing an entry-time object, and a built envelope is never mutated.
  */
 function buildReviewerEnvelope(options = {}) {
   const { slug, runId, targetRoot, stateDir, skillsRoot, reviewConfig = {}, iteration = 1 } = options;
@@ -424,6 +428,10 @@ function validateReviewReport(raw) {
 /**
  * Builds the dispatch envelope for the fresh-context fixer subagent (Spec 00076 AC10, AC11, Spec 00080 AC3).
  * Carries the resolved llmConfig.fixer model and effort.
+ *
+ * Spec 00184: the caller supplies llmConfig/availableModels from the config as
+ * it read at this dispatch start, so a mid-session fixer change takes effect at
+ * the next fixer dispatch and the AC4 fallback uses the fresh availableModels.
  */
 function buildFixerEnvelope(options = {}) {
   const { slug, runId, targetRoot, stateDir, iteration = 1, findings = [], skillsRoot } = options;
