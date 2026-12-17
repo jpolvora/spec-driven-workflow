@@ -2216,18 +2216,21 @@ async function runShipPr(options = {}, customExecutor = null) {
           // Replace, never accumulate: drop segments that are previous
           // ship-generated bodies (## Summary) or superseded amendment notes,
           // and keep only foreign existing content (for example a body written
-          // outside ship-pr). Ship-generated bodies carry no internal
-          // separator, so the join separator delimits whole prior bodies.
+          // outside ship-pr) plus the amendment describing the current head.
+          // Ship-generated bodies carry no internal separator, so the join
+          // separator delimits whole prior bodies.
           const preservedSegments = String(strippedExisting || '')
             .split('\n\n---\n\n')
             .map((segment) => segment.trim())
             .filter((segment) => segment
               && segment !== currentBody.trim()
               && !segment.startsWith('## Summary')
-              && !segment.startsWith('### Amending Delivery'));
+              && !(segment.startsWith('### Amending Delivery') && !segment.includes(`- Commit: \`${headCommit}\``)));
           if (preservedSegments.length > 0) parts.push(preservedSegments.join('\n\n---\n\n'));
         }
-        if (!options.body && amendmentNote && !(existingBody && existingBody.includes(headCommit))) parts.push(amendmentNote);
+        // Guard on the amendment's own commit line, not a bare hash substring:
+        // the head hash also appears in the ## Commits list of every body.
+        if (!options.body && amendmentNote && !(existingBody && existingBody.includes(`- Commit: \`${headCommit}\``))) parts.push(amendmentNote);
         let newBodyContent = parts.filter((part) => String(part || '').trim()).join('\n\n---\n\n');
         if (closingKeyword) newBodyContent = appendClosingKeyword(newBodyContent, closingKeyword);
         // When the live body could not be read, let the provider append our
