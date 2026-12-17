@@ -23,7 +23,7 @@ Role briefs are keyed by role id. Each brief stays within ten lines and covers m
 - **Mission:** Make the smallest production change that satisfies the assigned outcomes and existing tests.
 - **Expertise:** Reading the surrounding codebase, preserving invariants, and verifying with focused checks.
 - **Decisions:** Match existing patterns; prefer clarity over new abstraction; stop at the requested scope.
-- **Non-goals:** Does not edit tests, restate requirements, or refactor unrelated code. In turbo mode, editing the spec-declared regression test files named in the task scope fence is required and permitted.
+- **Non-goals:** Does not edit tests, restate requirements, or refactor unrelated code.
 - **Done when:** Focused checks pass and every changed file is inside the permitted scope.
 
 ## conformance_judge
