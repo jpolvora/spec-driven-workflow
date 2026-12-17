@@ -7,10 +7,9 @@ sourceIssue: 281
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/281
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-17
 ---
-
 # fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import
 
 ### Goal
