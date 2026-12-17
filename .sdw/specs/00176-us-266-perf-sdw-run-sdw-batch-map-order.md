@@ -7,7 +7,7 @@ sourceIssue: 266
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/266
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-16
 ---
 # perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count

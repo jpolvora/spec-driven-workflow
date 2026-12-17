@@ -15,6 +15,7 @@ const os = require('os');
 const { execSync } = require('child_process');
 
 const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
+const specGrilling = require('../skills/sdw-run/scripts/spec_grilling.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const { installJudgeEnv } = require('./fixtures/judge_env.cjs');
@@ -124,6 +125,37 @@ test('AC1: the task brief carries the ordered-step deliverable text', () => {
     /widget reference page/,
     'the ordered-step deliverable text is carried in the task brief'
   );
+});
+
+// AC1 regression (judge repro): the real Step 2 blueprint scans the whole
+// specification, so docs/index.html is already in task-1's write set. That
+// scan must not count as AC coverage: the step still gets its own unit
+// carrying the deliverable text, and coverage maps step 2 to that unit.
+test('AC1 regression: a whole-spec blueprint scan does not make an ordered step AC-covered', () => {
+  const content = buildSpec(
+    [
+      '- AC1: The system shall add `fetchWidget` in `src/widget.cjs`.',
+      '- AC2: The system shall keep the widget counter stable.'
+    ],
+    [
+      '1. **Wire the helper.** Extend `src/widget.cjs` with `fetchWidget`.',
+      '   Done when: the helper is callable.',
+      '2. **Document the helper.** Update `docs/index.html` to describe the widget reference page.',
+      '   Done when: the generated site reflects the helper.'
+    ]
+  );
+
+  const blueprint = specGrilling.generateRefinementBlueprint(content);
+  assert.ok(blueprint.targetFiles.includes('docs/index.html'), 'the Step 2 whole-spec scan already swept the step file in');
+  const plan = planFor(content, { blueprint });
+
+  assert.notEqual(plan.refused, true, 'plan is not refused');
+  const docTask = plan.tasks.find((task) => task.orderedStepNumber === 2);
+  assert.ok(docTask, 'the uncovered ordered step gets its own task unit despite the blueprint scan');
+  assert.ok(docTask.targetFiles.includes('docs/index.html'), 'the ordered unit owns the step file');
+  assert.match(serialized(docTask), /widget reference page/, 'the ordered unit brief carries the deliverable text');
+  const coverage = coverageWithSteps(plan, 2);
+  assert.equal(dispositionOf(coverage[1]).id, docTask.id, 'coverage maps step 2 to the unit carrying its deliverable');
 });
 
 // AC1 regression from the named producer: spec 00175 step 5 names protocol and
@@ -357,6 +389,42 @@ test('AC3: an unmapped-ordered-step refusal still records coverage for every ord
   assert.equal(dispositionOf(coverage[1]).kind, 'task', 'step 2 maps to a task');
   const refused = dispositionOf(coverage[2]);
   assert.equal(refused.kind, 'notice', 'step 3 maps to a refusal notice');
+  assert.match(refused.reason, /unmapped-ordered-step/, 'the notice is the unmapped-ordered-step reason');
+});
+
+// AC2/AC3 regression (judge repro): a command-led step is not exempt from
+// the output-deliverable check. "Run ... to regenerate ..." names only the
+// regeneration script, so Step 3 must refuse naming the step, and coverage
+// must map the step to the notice instead of a task owning no such file.
+test('AC2/AC3: a command-led regeneration step refuses and maps to the notice, never a bogus task', () => {
+  const content = buildSpec(
+    [
+      '- AC1: The system shall add `fetchWidget` in `skills/widget/scripts/widget.cjs`.',
+      '- AC2: The system shall keep the widget counter stable.'
+    ],
+    [
+      '1. **Wire the helper.** Extend `skills/widget/scripts/widget.cjs` with `fetchWidget`.',
+      '   Done when: the helper is callable.',
+      '2. Run `node scripts/build-site.cjs` to regenerate the skills-data island for the operator.',
+      '   Done when: the island reflects the helper.'
+    ]
+  );
+
+  const plan = planFor(content, {
+    blueprint: { targetFiles: ['skills/widget/scripts/widget.cjs'] }
+  });
+
+  assert.equal(plan.refused, true, 'Step 3 refuses the plan');
+  assert.equal(plan.reason, 'unmapped-ordered-step', 'refusal reason is explicit');
+  assert.deepEqual(plan.tasks, [], 'no Step 4 task is dispatched on refusal');
+  const notice = serialized(plan);
+  assert.match(notice, /\b2\b/, 'notice names the step number');
+  assert.match(notice, /skills-data island/, 'notice names the deliverable');
+  const coverage = coverageWithSteps(plan, 2);
+  assert.equal(dispositionOf(coverage[0]).kind, 'task', 'step 1 maps to a task');
+  assert.equal(coverage[1].taskId, undefined, 'step 2 names no covering task');
+  const refused = dispositionOf(coverage[1]);
+  assert.equal(refused.kind, 'notice', 'step 2 maps to a refusal notice');
   assert.match(refused.reason, /unmapped-ordered-step/, 'the notice is the unmapped-ordered-step reason');
 });
 

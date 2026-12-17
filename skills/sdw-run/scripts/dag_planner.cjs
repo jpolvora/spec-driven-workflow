@@ -307,13 +307,18 @@ function extractOrderedStepFiles(step, options) {
 
 // A step refuses planning only when it promises an output deliverable
 // (regenerating, refreshing, publishing a generated artifact) yet names no
-// assignable file to edit. Pure validation steps ("Run the site tests...")
-// and steps naming no path at all keep the pre-existing plan: checks are
-// executed by gates, not fenced to a worker write set.
+// assignable file to edit. Pure validation steps ("Run the site tests...") and
+// steps naming no path at all keep the pre-existing plan: checks are executed
+// by gates, not fenced to a worker write set. A command-led step is not
+// exempt: "Run `node ...` to regenerate the skills-data island..." promises
+// the same output deliverable as a step opening with the output verb, so the
+// output verb governs wherever it leads the step or follows a purpose clause.
 function isUnassignableOrderedStep(info) {
   if (!info || info.namedFiles.length === 0 || info.targetFiles.length > 0) return false;
   const mainText = info.mainText || '';
-  if (/^(run|execute|verify|validate|check)\b/i.test(mainText.replace(/^\s*\*+/, ''))) return false;
+  const cleaned = mainText.replace(/^\s*\*+/, '');
+  if (/^(?:regenerat\w*|refresh\w*|rebuild\w*|publish\w*|generate\w*|update\w*|create\w*|write\w*|produce\w*)\b/i.test(cleaned)) return true;
+  if (/\bto\s+(?:regenerat\w*|refresh\w*|rebuild\w*|publish\w*|generate\w*|update\w*|create\w*|write\w*|produce\w*)\b/i.test(mainText)) return true;
   return /\b(?:regenerat\w*|refresh\w*|rebuild\w*|publish\w*|generate\w*)\b/i.test(mainText);
 }
 
@@ -335,15 +340,30 @@ function orderedCoverageFromTasks(orderedStepInfos, tasks) {
       return { step: info.number, reason: 'unmapped-ordered-step', targetFiles: info.targetFiles || [], deliverable: info.text };
     }
     const wanted = (info.targetFiles || []).map(normalizeCoveragePath);
-    let match = wanted.length > 0
-      ? taskFiles.find((entry) => wanted.every((file) => entry.files.has(file)))
-      : null;
-    if (!match && wanted.length > 0) {
-      match = taskFiles.find((entry) => wanted.some((file) => entry.files.has(file)));
+    if (wanted.length === 0) {
+      // Pathless and validation-only steps name no write set to contain; they
+      // ride on the first implementation unit, never on a bogus file owner.
+      const fallback = taskFiles.find((entry) => entry.task.role !== 'test_author') || taskFiles[0] || null;
+      if (fallback) {
+        return { step: info.number, taskId: fallback.task.id, targetFiles: info.targetFiles || [] };
+      }
+      return { step: info.number, reason: 'unmapped-ordered-step', targetFiles: info.targetFiles || [], deliverable: info.text };
+    }
+    // Truthful coverage: a step is covered only by the ordered-step unit
+    // created for it, by one task owning every wanted file, or (split units)
+    // by a task owning part of a wanted set that tasks collectively own.
+    // Anything else is the refusal notice, never a task with no such files.
+    let match = taskFiles.find((entry) => entry.task.orderedStepNumber === info.number) || null;
+    if (!match) {
+      match = taskFiles.find((entry) => wanted.every((file) => entry.files.has(file))) || null;
     }
     if (!match) {
-      const fallback = taskFiles.find((entry) => entry.task.role !== 'test_author') || taskFiles[0] || null;
-      match = fallback && wanted.length === 0 ? fallback : null;
+      const union = new Set(taskFiles.flatMap((entry) => [...entry.files]));
+      if (wanted.every((file) => union.has(file))) {
+        match = taskFiles.find((entry) => entry.task.role !== 'test_author' && wanted.some((file) => entry.files.has(file)))
+          || taskFiles.find((entry) => wanted.some((file) => entry.files.has(file)))
+          || null;
+      }
     }
     if (match) {
       return { step: info.number, taskId: match.task.id, targetFiles: info.targetFiles || [] };
@@ -530,7 +550,7 @@ function generateDagPlan(specContent, options) {
       // The specification's own named paths (or the files it declares new) are
       // still its promise, so a path-naming specification is planned instead of
       // being refused as pathless.
-      const namedFiles = specGrilling.extractTargetFiles(specContent || '');
+      const namedFiles = specGrilling.extractTargetFiles(specContent || '', { includeCommandSpans: true });
       defaultTargetFiles = [...new Set([...namedFiles, ...declaredNewFiles])];
     }
   }
@@ -589,8 +609,16 @@ function generateDagPlan(specContent, options) {
   // Ordered-step coverage decision (spec 00176 AC1/AC2, fail-closed): an
   // ordered-step deliverable naming no assignable file refuses the plan
   // here, before any Step 4 dispatch. Deliverables naming files no
-  // acceptance-criterion unit covers get their own task unit below.
+  // acceptance-criterion unit covers get their own task unit below. Coverage
+  // is judged against the files the acceptance criteria themselves name plus
+  // Exact-file declarations, never against defaultTargetFiles: the Step 2
+  // blueprint scans the whole specification, so a step file it already swept
+  // in would otherwise look AC-covered while its deliverable text never
+  // reaches any task brief.
   const normalizePlanPath = (file) => String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  const acDerivedTargetFiles = new Set(
+    [...specNamedFiles, ...extractExactFiles(specContent || '')].map(normalizePlanPath)
+  );
   const unassignableStep = orderedStepInfos.find((info) => isUnassignableOrderedStep(info));
   if (unassignableStep) {
     const acUnitCount = complexity.level === 'complex'
@@ -606,7 +634,7 @@ function generateDagPlan(specContent, options) {
       deliverable: unassignableStep.text,
       orderedStep: { number: unassignableStep.number, text: unassignableStep.text },
       orderedStepCoverage: predictedOrderedCoverage(orderedStepInfos, {
-        assignedTargetFiles: new Set(defaultTargetFiles.map(normalizePlanPath)),
+        assignedTargetFiles: acDerivedTargetFiles,
         acUnitCount,
         segregateTests
       }),
@@ -616,11 +644,10 @@ function generateDagPlan(specContent, options) {
       tasks: []
     };
   }
-  const assignedTargetFiles = new Set(defaultTargetFiles.map(normalizePlanPath));
   const orderedStepUnits = orderedStepInfos
     .map((info) => ({
       ...info,
-      uncoveredFiles: info.targetFiles.filter((file) => !assignedTargetFiles.has(normalizePlanPath(file)))
+      uncoveredFiles: info.targetFiles.filter((file) => !acDerivedTargetFiles.has(normalizePlanPath(file)))
     }))
     .filter((info) => info.uncoveredFiles.length > 0);
 
@@ -845,8 +872,10 @@ function generateDagPlan(specContent, options) {
   }
 
   // Ordered-step units follow the acceptance-criterion units in step order
-  // (spec 00176 AC1): each carries its uncovered files in the write set and
-  // the whole step text in the brief, chained after the previous task.
+  // (spec 00176 AC1): each carries every file the step names in its write set
+  // and the whole step text in the brief, chained after the previous task.
+  // Owning the AC-covered files too keeps the coverage record truthful: the
+  // unit named for the step owns the step's whole deliverable.
   for (const [orderedIndex, info] of orderedStepUnits.entries()) {
     const unitNumber = units.length + orderedIndex + 1;
     const id = segregateTests ? `task-${unitNumber}-impl` : `task-${unitNumber}`;
@@ -863,7 +892,7 @@ function generateDagPlan(specContent, options) {
       parallelizable: false,
       dependencies: previousTaskId ? [previousTaskId] : [],
       status: 'pending',
-      targetFiles: info.uncoveredFiles,
+      targetFiles: info.targetFiles.slice(),
       ...(segregateTests ? { testPatterns } : {}),
       architecturalApproach: architecturalApproach || undefined,
       testPlan: testPlan || undefined,

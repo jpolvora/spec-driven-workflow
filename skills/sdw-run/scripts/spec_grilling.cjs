@@ -82,8 +82,16 @@ function isSpecFilePath(candidate) {
   return /^\.sdw\/specs\/[^/]+\.md$/i.test(candidate);
 }
 
-function extractTargetFiles(specContent) {
+/**
+ * Extracts project-relative file paths named in backticked spans or fenced
+ * blocks. Command-like spans are skipped by default (spec 00176 AC5: their
+ * arguments are executed, not edited), so declared-target consumers count
+ * only the paths a specification declares. Planning surfaces that resolve the
+ * files a step or blueprint names pass includeCommandSpans: true.
+ */
+function extractTargetFiles(specContent, options = {}) {
   if (!specContent) return [];
+  const includeCommandSpans = Boolean(options.includeCommandSpans);
   const files = new Set();
   const push = (raw) => {
     const candidate = looksLikeProjectPath(raw);
@@ -91,11 +99,11 @@ function extractTargetFiles(specContent) {
   };
 
   // Backticked spans hold either one path or a command line that names paths.
-  // Command-like spans are skipped whole: their arguments are validation or
-  // regeneration inputs, not declared targets (spec 00176 AC5).
+  // Command-like spans are skipped whole unless the planning scan asks for
+  // them: their arguments are validation or regeneration inputs.
   for (const match of specContent.matchAll(/`([^`\n]+)`/g)) {
     const span = match[1].trim();
-    if (isCommandLikeSpan(span)) continue;
+    if (!includeCommandSpans && isCommandLikeSpan(span)) continue;
     push(span);
     for (const token of span.split(/\s+/)) push(token);
   }
@@ -219,7 +227,7 @@ function generateRefinementBlueprint(specContent, options = {}) {
   // pathless specification resolves no target file here: the planner falls back
   // to a verified bucket or refuses, and never synthesizes `skills/<slug>/...`
   // from the slug.
-  let targetFiles = options.targetFiles || extractTargetFiles(specContent);
+  let targetFiles = options.targetFiles || extractTargetFiles(specContent, { includeCommandSpans: true });
   if (!targetFiles || targetFiles.length === 0) {
     targetFiles = extractDeclaredNewFiles(specContent);
   }

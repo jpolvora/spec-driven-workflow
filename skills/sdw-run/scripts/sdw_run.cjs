@@ -5764,7 +5764,7 @@ function cmdDagPreview(options) {
   const slugMatch = specContent.match(/slug:\s*([^\r\n]+)/);
   const slug = slugMatch ? slugMatch[1].trim() : path.basename(specAbs, path.extname(specAbs));
   const namedFiles = [...new Set([
-    ...specGrilling.extractTargetFiles(specContent),
+    ...specGrilling.extractTargetFiles(specContent, { includeCommandSpans: true }),
     ...specGrilling.extractDeclaredNewFiles(specContent)
   ])];
   // Preview must print the plan the configured run would execute, so derive
