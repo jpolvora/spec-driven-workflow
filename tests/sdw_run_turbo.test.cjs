@@ -1482,3 +1482,215 @@ test('00183 AC3: a turbo spec naming no test file dispatches and finishes as tod
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00186 AC1-AC3: turbo declared-target resolution must count the canonical
+// Exact-files declaration (an `### Exact files and symbols` heading followed
+// by a backticked paragraph), not just the one AC-prose backtick path.
+// TDD-red: dagPlanner.extractExactFiles only matches an inline
+// "Exact files and symbols:" line, so every declared file below except the
+// AC-prose path is missing from the synthetic task write set and task finish
+// rejects the specification's own work.
+// ---------------------------------------------------------------------------
+
+const CANONICAL_EXACT_FILES = [
+  'src/app.cjs',
+  'src/helper.cjs',
+  'skills/sdw-run/scripts/dag_planner.cjs',
+  'tests/turbo_exact.test.cjs',
+  'docs/index.html'
+];
+
+function canonicalExactFilesSpec() {
+  return [
+    '---',
+    'slug: turbo-demo',
+    '---',
+    '# turbo-demo',
+    '',
+    'Turbo target-file resolution fixture.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Acceptance Criteria',
+    '- AC1: The system shall resolve the greeting in `src/app.cjs`.',
+    '- AC2: The system shall format the greeting.',
+    '- AC3: The system shall preserve the turbo disclosure.',
+    '',
+    '### Exact files and symbols',
+    '',
+    '`src/app.cjs` (`resolveGreeting`), `src/helper.cjs` (`formatGreeting`), '
+      + '`skills/sdw-run/scripts/dag_planner.cjs` (`resolveDeclaredTargetFiles`), '
+      + '`tests/turbo_exact.test.cjs`, `docs/index.html`.',
+    '',
+    '### Validation commands',
+    '',
+    '- `node --test tests/turbo_exact.test.cjs`',
+    ''
+  ].join('\n');
+}
+
+function writeCanonicalExactFiles(root) {
+  for (const file of CANONICAL_EXACT_FILES) {
+    const absolute = path.join(root, file);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, `// fixture ${file}\n`, 'utf8');
+  }
+}
+
+function dispatchCanonicalTurbo(root) {
+  return captureLogs(() => sdwRun.cmdRun({
+    root,
+    specPath: '.sdw/specs/turbo-demo.md',
+    turbo: true,
+    segregateTests: false
+  }));
+}
+
+function canonicalEvidence(overrides = {}) {
+  return {
+    taskId: 'task-turbo',
+    status: 'success',
+    acIds: ['AC1', 'AC2', 'AC3'],
+    filesChanged: [...CANONICAL_EXACT_FILES],
+    tests: [],
+    summary: 'turbo implementation of every declared Exact file',
+    acEvidence: { AC1: 'src/app.cjs', AC2: 'src/app.cjs::work', AC3: 'src/app.cjs:2' },
+    ...overrides
+  };
+}
+
+test('00186 AC1: canonical Exact-files declarations enter the turbo synthetic task targetFiles write set', () => {
+  const root = setupRepo(canonicalExactFilesSpec());
+  try {
+    writeCanonicalExactFiles(root);
+    const { result } = dispatchCanonicalTurbo(root);
+    assert.equal(result, 4, 'five declared targets fit the guardrail and dispatch');
+    const state = stateManager.findLatestRunState(root);
+    const task = state.dagTasks[0];
+    assert.deepEqual(
+      [...(task.targetFiles || [])].sort(),
+      [...CANONICAL_EXACT_FILES].sort(),
+      'the synthetic task write set is the declared Exact-files set, not only the AC-prose path'
+    );
+    assert.equal(state.steps[3].output.targetFileCount, CANONICAL_EXACT_FILES.length);
+    const prompt = fs.readFileSync(path.resolve(root, state.steps[4].tasks['task-turbo'].promptPath), 'utf8');
+    for (const file of CANONICAL_EXACT_FILES) {
+      assert.ok(prompt.includes(`- \`${file}\``), `the prompt Target Files section lists ${file}`);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00186 AC2: turbo finish accepts evidence changing only the corrected declared write set', () => {
+  const root = setupRepo(canonicalExactFilesSpec());
+  try {
+    writeCanonicalExactFiles(root);
+    const { result } = dispatchCanonicalTurbo(root);
+    assert.equal(result, 4);
+    const runId = stateManager.findLatestRunState(root).runId;
+    for (const file of CANONICAL_EXACT_FILES) {
+      fs.appendFileSync(path.join(root, file), '// turbo work\n');
+    }
+    const accepted = captureLogs(() => sdwRun.cmdTaskFinish({
+      root,
+      runId,
+      taskId: 'task-turbo',
+      evidencePath: writeEvidence(root, runId, canonicalEvidence())
+    }));
+    assert.equal(
+      accepted.result,
+      0,
+      `the declared files are the write set, so no host correction is needed: ${accepted.logs.join('\n')}`
+    );
+    const done = stateManager.loadRunState(root, runId);
+    const finished = done.steps[4].tasks['task-turbo'];
+    assert.equal(finished.status, 'completed');
+    assert.ok(finished.checkpointTag, 'checkpoint saved like an uncorrected turbo finish');
+    assert.ok(
+      !Object.prototype.hasOwnProperty.call(finished, 'writeSetViolations'),
+      'no write-set violation was recorded against the declared files'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00186 AC2 sequence: an undeclared production file is still rejected after a rejected finish', () => {
+  const root = setupRepo(canonicalExactFilesSpec());
+  try {
+    writeCanonicalExactFiles(root);
+    const { result } = dispatchCanonicalTurbo(root);
+    assert.equal(result, 4);
+    const state = stateManager.findLatestRunState(root);
+    const runId = state.runId;
+    fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src', 'rogue.cjs'), '// undeclared work\n', 'utf8');
+    fs.appendFileSync(path.join(root, 'src', 'app.cjs'), '// declared work\n');
+    fs.appendFileSync(path.join(root, 'tests', 'turbo_exact.test.cjs'), '// declared test work\n');
+
+    const rejected = captureLogs(() => sdwRun.cmdTaskFinish({
+      root,
+      runId,
+      taskId: 'task-turbo',
+      evidencePath: writeEvidence(root, runId, canonicalEvidence({
+        filesChanged: ['src/app.cjs', 'tests/turbo_exact.test.cjs', 'src/rogue.cjs'],
+        summary: 'turbo implementation including an undeclared production file'
+      }))
+    }));
+    assert.equal(rejected.result, 1, 'the write-set gate still rejects an undeclared production file');
+    assert.match(rejected.logs.join('\n'), /src\/rogue\.cjs/, 'the rejection names the undeclared file');
+    const after = stateManager.loadRunState(root, runId);
+    assert.equal(after.steps[4].dispatch.activeTaskId, 'task-turbo', 'the rejected task stays dispatched');
+    assert.ok(
+      (after.steps[4].tasks['task-turbo'].writeSetViolations || []).includes('src/rogue.cjs'),
+      'the violation record names the undeclared file'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00186 AC3: a turbo spec with no Exact-files declaration resolves and finishes exactly as today', () => {
+  const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    assert.deepEqual(dagPlanner.extractExactFiles(SMALL_SPEC), [], 'no Exact files are declared');
+    assert.deepEqual(
+      dagPlanner.resolveDeclaredTargetFiles(SMALL_SPEC, { targetRoot: root, slug: 'turbo-demo' }),
+      ['src/app.cjs'],
+      'the no-declaration resolution stays the single AC-prose path'
+    );
+    const { result } = dispatchCanonicalTurbo(root);
+    assert.equal(result, 4);
+    const state = stateManager.findLatestRunState(root);
+    const runId = state.runId;
+    assert.deepEqual(state.dagTasks[0].targetFiles, ['src/app.cjs']);
+    assert.equal(state.steps[3].output.targetFileCount, 1);
+    assert.ok(
+      !Object.prototype.hasOwnProperty.call(state.dagTasks[0], 'declaredTestFiles'),
+      'no declared-test exception is synthesized without a declaration'
+    );
+
+    fs.appendFileSync(path.join(root, 'src', 'app.cjs'), '// turbo work\n');
+    const accepted = captureLogs(() => sdwRun.cmdTaskFinish({
+      root,
+      runId,
+      taskId: 'task-turbo',
+      evidencePath: writeEvidence(root, runId, {
+        taskId: 'task-turbo',
+        status: 'success',
+        acIds: ['AC1', 'AC2', 'AC3'],
+        filesChanged: ['src/app.cjs'],
+        tests: [],
+        summary: 'turbo implementation with no Exact-files declaration',
+        acEvidence: { AC1: 'src/app.cjs', AC2: 'src/app.cjs::work', AC3: 'src/app.cjs:2' }
+      })
+    }));
+    assert.equal(accepted.result, 0, 'today\'s evidence still finishes a spec with no declaration');
+    assert.equal(stateManager.loadRunState(root, runId).steps[4].tasks['task-turbo'].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
