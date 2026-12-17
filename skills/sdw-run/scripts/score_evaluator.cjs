@@ -509,27 +509,25 @@ function normalizeGateReuse(raw) {
 }
 
 /**
- * Renders the judge's Step 4 test gate guidance. A reusable gate carries the
- * recorded gate facts and forbids a full-suite rerun while allowing affected or
- * targeted suites. A non-reusable gate names the exact fail-closed reason and
- * instructs the judge to run tests; it carries no full-suite prohibition and no
- * claim that tests passed on an identical tree.
+ * Renders the judge's Step 4 test gate guidance through the judge-step4-gate*
+ * template fragments. A reusable gate carries the recorded gate facts and
+ * forbids a full-suite rerun while allowing affected or targeted suites. A
+ * non-reusable gate names the exact fail-closed reason and instructs the judge
+ * to run tests; it carries no full-suite prohibition and no claim that tests
+ * passed on an identical tree.
  */
 function renderJudgeGateSection(raw) {
   const gate = normalizeGateReuse(raw);
   if (gate.reusable) {
-    return [
-      '## Step 4 Test Gate (reusable)',
-      '- Step 4 test gate passed on the identical tree. Rely on this gate result as evidence for the delivered change.',
-      `- Recorded gate: status ${gate.status}; scope ${gate.scope}; selected suites ${gate.selected}; total tests ${gate.total}; duration ${gate.durationMs} ms.`,
-      '- Do not rerun the full test suite. You may run affected or targeted suites only.'
-    ].join('\n');
+    return renderTemplate('judge-step4-gate', {
+      GATE_STATUS: gate.status,
+      GATE_SCOPE: gate.scope,
+      GATE_SELECTED: gate.selected,
+      GATE_TOTAL: gate.total,
+      GATE_DURATION: gate.durationMs
+    });
   }
-  return [
-    '## Step 4 Test Gate (reuse unavailable)',
-    `- Gate reuse unavailable: ${gate.reason}.`,
-    `- The Step 4 test gate cannot be reused for this tree (${gate.reason}). Run the required tests yourself; do not treat any prior gate result as a pass for this tree.`
-  ].join('\n');
+  return renderTemplate('judge-step4-gate-unavailable', { GATE_REASON: gate.reason });
 }
 
 /**
