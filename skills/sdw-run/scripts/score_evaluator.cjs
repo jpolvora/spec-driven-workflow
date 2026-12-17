@@ -276,6 +276,16 @@ function buildJudgeEnvelope(options) {
     envelope.workingDir = fenceOpts.fenceRoot;
     envelope.sandboxFence = fenceOpts.fenceText;
   }
+  // Forward the Step 4 gate-reuse descriptor to the fresh-context judge so it
+  // receives the same gate summary (or fail-closed reason) as the prompt.
+  if (options && options.gateReuse && typeof options.gateReuse === 'object') {
+    const gr = options.gateReuse;
+    envelope.gateReuse = {
+      reusable: gr.reusable === true,
+      reason: (gr.reason === undefined || gr.reason === null) ? null : String(gr.reason),
+      gate: (gr.gate && typeof gr.gate === 'object' && !Array.isArray(gr.gate)) ? { ...gr.gate } : null
+    };
+  }
   return envelope;
 }
 
@@ -467,6 +477,61 @@ function criteriaBlock(acs) {
   return acs.map(ac => `- ${ac.id.trim()}: ${ac.text}`).join('\n');
 }
 
+const GATE_REUSE_REASONS = new Set(['missing-gate', 'gate-not-passed', 'missing-fingerprint', 'fingerprint-mismatch']);
+
+/**
+ * Normalizes the Step 5 gate-reuse descriptor without mutating the caller's
+ * object. Only an explicitly reusable descriptor yields the reuse path; every
+ * other shape, including an absent descriptor, is fail-closed to a concrete
+ * fallback reason so the judge never treats stale or missing Step 4 test gate
+ * evidence as a pass on the current tree.
+ */
+function normalizeGateReuse(raw) {
+  if (raw && typeof raw === 'object' && raw.reusable === true) {
+    const gate = (raw.gate && typeof raw.gate === 'object' && !Array.isArray(raw.gate)) ? raw.gate : {};
+    const selected = Array.isArray(gate.selected)
+      ? gate.selected.map(s => String(s)).join(', ')
+      : (gate.selected === undefined || gate.selected === null ? '' : String(gate.selected));
+    return {
+      reusable: true,
+      status: gate.status === undefined || gate.status === null ? '' : String(gate.status),
+      scope: gate.scope === undefined || gate.scope === null ? '' : String(gate.scope),
+      selected,
+      total: gate.total === undefined || gate.total === null ? '' : String(gate.total),
+      durationMs: gate.durationMs === undefined || gate.durationMs === null ? '' : String(gate.durationMs)
+    };
+  }
+  const rawReason = raw && typeof raw === 'object' && typeof raw.reason === 'string' ? raw.reason.trim() : '';
+  return {
+    reusable: false,
+    reason: GATE_REUSE_REASONS.has(rawReason) ? rawReason : 'missing-gate'
+  };
+}
+
+/**
+ * Renders the judge's Step 4 test gate guidance. A reusable gate carries the
+ * recorded gate facts and forbids a full-suite rerun while allowing affected or
+ * targeted suites. A non-reusable gate names the exact fail-closed reason and
+ * instructs the judge to run tests; it carries no full-suite prohibition and no
+ * claim that tests passed on an identical tree.
+ */
+function renderJudgeGateSection(raw) {
+  const gate = normalizeGateReuse(raw);
+  if (gate.reusable) {
+    return [
+      '## Step 4 Test Gate (reusable)',
+      '- Step 4 test gate passed on the identical tree. Rely on this gate result as evidence for the delivered change.',
+      `- Recorded gate: status ${gate.status}; scope ${gate.scope}; selected suites ${gate.selected}; total tests ${gate.total}; duration ${gate.durationMs} ms.`,
+      '- Do not rerun the full test suite. You may run affected or targeted suites only.'
+    ].join('\n');
+  }
+  return [
+    '## Step 4 Test Gate (reuse unavailable)',
+    `- Gate reuse unavailable: ${gate.reason}.`,
+    `- The Step 4 test gate cannot be reused for this tree (${gate.reason}). Run the required tests yourself; do not treat any prior gate result as a pass for this tree.`
+  ].join('\n');
+}
+
 /**
  * Builds the fenced judge prompt: acceptance criteria plus diff only
  * (Spec 027 AC3). Cumulative transcripts, evidence records, and blueprints are
@@ -534,6 +599,11 @@ function buildJudgePrompt(options) {
       BASE_LABEL: uncappedDiffBaseLabel
     }));
   }
+  // Step 4 test gate handoff. The descriptor is caller-owned and always
+  // fail-closed: no descriptor (or any unusable record) tells the judge to
+  // run tests instead of assuming the capped diff was already verified.
+  lines.push('');
+  lines.push(renderJudgeGateSection(options.gateReuse));
   lines.push('');
 
   const judgeMeta = [];
