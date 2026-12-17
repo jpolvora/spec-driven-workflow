@@ -7,7 +7,7 @@ sourceIssue: 272
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/272
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-16
 ---
 # perf(sdw-run): slim Step 5 judge (capped diff, no judge-internal full-suite rerun) and early-stop Step 7 review after clean round 1
