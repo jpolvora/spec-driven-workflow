@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-17 · Specs folded: 145 · Areas: 16
+- Updated: 2026-12-17 · Specs folded: 146 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 145 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 146 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 145 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 35 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 36 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 10 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -181,6 +181,7 @@ The product is currently delivered by 145 implemented specification(s) across 16
 | 143 | 00180 | 00180-us-280-fix-sdw-ship-pr-observe-existing | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly | sdw-ship-pr |
 | 144 | 00179 | 00179-us-279-fix-sdw-ship-pr-stop-truncating | fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push | sdw-ship-pr |
 | 145 | 00185 | 00185-us-289-fix-sdw-spec-issue-create-derive | fix(sdw-spec): issue create derives the remote title from the body H1 | sdw-spec |
+| 146 | 00183 | 00183-us-287-fix-sdw-run-turbo-runs-persist-r | fix(sdw-run): turbo runs persist required regression tests instead of discarding them | sdw-run |
 
 ## Delivered features
 
@@ -331,4 +332,5 @@ The product is currently delivered by 145 implemented specification(s) across 16
 | 00180-us-280-fix-sdw-ship-pr-observe-existing | 00180 | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly |
 | 00179-us-279-fix-sdw-ship-pr-stop-truncating | 00179 | fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push |
 | 00185-us-289-fix-sdw-spec-issue-create-derive | 00185 | fix(sdw-spec): issue create derives the remote title from the body H1 |
+| 00183-us-287-fix-sdw-run-turbo-runs-persist-r | 00183 | fix(sdw-run): turbo runs persist required regression tests instead of discarding them |
 <!-- /sdw-constitution:managed -->

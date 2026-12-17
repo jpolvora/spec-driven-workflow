@@ -1239,3 +1239,206 @@ test('00176 AC7: Step 3 batch-auto falls back to full when declared targets exce
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00183 AC1-AC3: turbo dispatch puts spec-declared regression test files in
+// the write set and gates evidence on them, while a specification naming no
+// test file keeps today's dispatch and finish behavior.
+// ---------------------------------------------------------------------------
+
+test('00183 AC1: declaredRegressionTestFiles reads ordered-step and Exact-files declarations only', () => {
+  const spec = [
+    '---',
+    'slug: turbo-demo',
+    '---',
+    '# turbo-demo',
+    '',
+    'Regression declaration fixture.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Ordered steps',
+    '',
+    '1. **Add a regression test.** Create `tests/declared_in_step.test.cjs` as a new file.',
+    '   Done when: `node --test tests/done_when_only.test.cjs` passes.',
+    '',
+    '### Acceptance Criteria',
+    '- AC1: The system shall validate with `node --test tests/ac_command_only.test.cjs`.',
+    '- AC2: The system shall mention tests/ac_prose_only.test.cjs in prose only.',
+    '',
+    '### Exact files and symbols',
+    '',
+    'Exact files and symbols: `tests/declared_in_exact.test.cjs`.',
+    '',
+    '### Validation commands',
+    '',
+    '- `node --test tests/validation_only.test.cjs`',
+    ''
+  ].join('\n');
+  const declared = sdwRun.declaredRegressionTestFiles(spec);
+
+  assert.deepEqual(
+    declared,
+    ['tests/declared_in_exact.test.cjs', 'tests/declared_in_step.test.cjs'],
+    'only a declaration in Exact files or an ordered step yields a regression test file'
+  );
+  for (const excluded of [
+    'tests/done_when_only.test.cjs',
+    'tests/ac_command_only.test.cjs',
+    'tests/ac_prose_only.test.cjs',
+    'tests/validation_only.test.cjs'
+  ]) {
+    assert.ok(
+      !declared.includes(excluded),
+      `${excluded} is named only in a Done when clause, AC prose, or a Validation command and is not declared`
+    );
+  }
+  assert.deepEqual(sdwRun.declaredRegressionTestFiles(SMALL_SPEC), [], 'a spec naming no test file declares none');
+});
+
+function turboRegressionSpec() {
+  return [
+    '---',
+    'slug: turbo-demo',
+    '---',
+    '# turbo-demo',
+    '',
+    'Turbo regression-test persistence fixture.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Ordered steps',
+    '',
+    '1. **Add the regression test.** Create `tests/turbo_regression.test.cjs` with a passing assertion.',
+    '   Done when: `node --test tests/turbo_regression.test.cjs` passes.',
+    '',
+    '### Acceptance Criteria',
+    '- AC1: The system shall store the greeting in `src/app.cjs`.',
+    '- AC2: The system shall preserve the turbo disclosure.',
+    '',
+    '### Exact files and symbols',
+    '',
+    '`src/app.cjs`.',
+    '',
+    '### Validation commands',
+    '',
+    '- `node --test tests/turbo_regression.test.cjs`',
+    ''
+  ].join('\n');
+}
+
+test('00183 AC1/AC2: a declared regression test is dispatched with a scoped exception and gates turbo evidence', () => {
+  const declaredTestFile = 'tests/turbo_regression.test.cjs';
+  const root = setupRepo(turboRegressionSpec());
+  try {
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, 'turbo dispatch pauses with the declared test in scope');
+    const state = stateManager.findLatestRunState(root);
+    const runId = state.runId;
+    assert.deepEqual(state.dagTasks[0].declaredTestFiles, [declaredTestFile], 'the dispatched task records the declared test');
+    assert.deepEqual(state.steps[3].output.declaredTestFiles, [declaredTestFile], 'Step 3 records the same declaration');
+    assert.ok(state.dagTasks[0].targetFiles.includes(declaredTestFile), 'the declared test is inside the task write set');
+    const prompt = fs.readFileSync(path.resolve(root, state.steps[4].tasks['task-turbo'].promptPath), 'utf8');
+    assert.match(prompt, /Scoped regression-test exception \(turbo\)/, 'the task prompt carries the scoped exception');
+    assert.ok(prompt.includes(declaredTestFile), 'the scoped exception names the declared test file');
+
+    fs.appendFileSync(path.join(root, 'src', 'app.cjs'), '// turbo work\n');
+    const base = {
+      taskId: 'task-turbo',
+      status: 'success',
+      acIds: ['AC1', 'AC2'],
+      filesChanged: ['src/app.cjs'],
+      tests: [],
+      summary: 'turbo implementation without the declared test'
+    };
+    const pointers = { AC1: 'src/app.cjs', AC2: 'src/app.cjs::work' };
+    const rejected = captureLogs(() => sdwRun.cmdTaskFinish({
+      root, runId, taskId: 'task-turbo',
+      evidencePath: writeEvidence(root, runId, { ...base, acEvidence: pointers })
+    }));
+    assert.equal(rejected.result, 1, 'turbo evidence without the declared test change is rejected');
+    assert.match(rejected.logs.join('\n'), /spec-declared regression test file/, 'the rejection names the gate');
+    assert.match(rejected.logs.join('\n'), /tests\/turbo_regression\.test\.cjs/, 'the rejection names the declared file');
+    const after = stateManager.loadRunState(root, runId);
+    assert.equal(after.steps[4].dispatch.activeTaskId, 'task-turbo', 'the task stays dispatched after rejection');
+    const tags = execSync('git tag --list', { cwd: root, encoding: 'utf8' }).trim();
+    assert.equal(tags, '', 'no checkpoint tag was created for the rejected evidence');
+
+    const testAbs = path.join(root, declaredTestFile);
+    fs.mkdirSync(path.dirname(testAbs), { recursive: true });
+    fs.writeFileSync(testAbs, [
+      "'use strict';",
+      "const test = require('node:test');",
+      "const assert = require('node:assert/strict');",
+      "test('00183 declared regression test is persisted', () => {",
+      '  assert.equal(1 + 1, 2);',
+      '});',
+      ''
+    ].join('\n'));
+
+    const accepted = captureLogs(() => sdwRun.cmdTaskFinish({
+      root, runId, taskId: 'task-turbo',
+      evidencePath: writeEvidence(root, runId, {
+        ...base,
+        filesChanged: ['src/app.cjs', declaredTestFile],
+        summary: 'turbo implementation with the declared regression test',
+        acEvidence: pointers
+      })
+    }));
+    assert.equal(accepted.result, 0, 'the same evidence accepts once the declared test file changed');
+    const done = stateManager.loadRunState(root, runId);
+    assert.equal(done.steps[4].tasks['task-turbo'].status, 'completed');
+    assert.ok(done.steps[4].tasks['task-turbo'].checkpointTag, 'checkpoint saved like the full path');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00183 AC3: a turbo spec naming no test file dispatches and finishes as today', () => {
+  const root = setupRepo(SMALL_SPEC);
+  try {
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, 'a spec with no declaration still pauses at turbo dispatch');
+    const state = stateManager.findLatestRunState(root);
+    const runId = state.runId;
+    assert.ok(
+      !Object.prototype.hasOwnProperty.call(state.dagTasks[0], 'declaredTestFiles'),
+      'the synthetic task records no declaredTestFiles field'
+    );
+    assert.ok(
+      !Object.prototype.hasOwnProperty.call(state.steps[3].output, 'declaredTestFiles'),
+      'Step 3 records no declaredTestFiles field'
+    );
+    const prompt = fs.readFileSync(path.resolve(root, state.steps[4].tasks['task-turbo'].promptPath), 'utf8');
+    assert.ok(!prompt.includes('Scoped regression-test exception (turbo)'), 'the prompt carries no scoped exception');
+
+    fs.appendFileSync(path.join(root, 'src', 'app.cjs'), '// turbo work\n');
+    const accepted = captureLogs(() => sdwRun.cmdTaskFinish({
+      root, runId, taskId: 'task-turbo',
+      evidencePath: writeEvidence(root, runId, {
+        taskId: 'task-turbo',
+        status: 'success',
+        acIds: ['AC1', 'AC2', 'AC3'],
+        filesChanged: ['src/app.cjs'],
+        tests: [],
+        summary: 'turbo implementation',
+        acEvidence: { AC1: 'src/app.cjs', AC2: 'src/app.cjs::work', AC3: 'src/app.cjs:2' }
+      })
+    }));
+    assert.equal(accepted.result, 0, 'today\'s evidence still finishes a spec with no declared test');
+    const done = stateManager.loadRunState(root, runId);
+    assert.equal(done.steps[4].tasks['task-turbo'].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

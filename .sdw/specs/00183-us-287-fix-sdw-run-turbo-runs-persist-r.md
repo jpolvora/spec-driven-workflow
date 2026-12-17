@@ -7,10 +7,9 @@ sourceIssue: 287
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/287
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-17
 ---
-
 # fix(sdw-run): turbo runs persist required regression tests instead of discarding them
 
 ### Goal

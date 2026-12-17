@@ -835,6 +835,35 @@ function turboGuardrailVerdict(acCount, targetFileCount, limits) {
   return { pass, acCount, targetFileCount, acLimit: limits.acLimit, targetFileLimit: limits.targetFileLimit };
 }
 
+/**
+ * Spec 00183 AC1/AC2: the test files a Turbo specification declares in its
+ * ordered steps or Exact files. Acceptance-criteria prose and Validation-
+ * section command mentions are deliberately not parsed, so a specification
+ * naming no new test file keeps today's dispatch and evidence behavior (AC3).
+ */
+function declaredRegressionTestFiles(specContent, options = {}) {
+  const text = String(specContent || '');
+  if (!text) return [];
+  const testPatterns = (Array.isArray(options.testPatterns) && options.testPatterns.length > 0)
+    ? options.testPatterns
+    : undefined;
+  const seen = new Set();
+  const files = [];
+  const add = (raw) => {
+    const file = String(raw || '').replace(/\\/g, '/').replace(/^\.\//, '').trim();
+    if (!file || seen.has(file)) return;
+    if (!evidenceValidator.isTestFile(file, testPatterns)) return;
+    seen.add(file);
+    files.push(file);
+  };
+  for (const file of dagPlanner.extractExactFiles(text)) add(file);
+  for (const step of dagPlanner.parseOrderedSteps(text)) {
+    const info = dagPlanner.extractOrderedStepFiles(step, { targetRoot: options.targetRoot || '.' });
+    for (const file of info.targetFiles) add(file);
+  }
+  return files;
+}
+
 function failedDeliveryGates(gates) {
   return Object.keys(gates || {}).filter(g => !gates[g] || (gates[g].status !== 'passed' && gates[g].status !== 'skipped'));
 }
@@ -2406,6 +2435,13 @@ function cmdRun(options) {
   if (turboMode && startStep <= 3 && state.steps[3].status !== 'completed' && state.steps[3].status !== 'skipped') {
     const turboAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
     const turboTargetFiles = dagPlanner.resolveDeclaredTargetFiles(effectiveSpecContent, { slug: specSlug, blueprint, targetRoot });
+    const turboTestFiles = declaredRegressionTestFiles(effectiveSpecContent, {
+      targetRoot,
+      testPatterns: (config.implementation && config.implementation.testPatterns) || undefined
+    });
+    const turboTestException = turboTestFiles.length > 0
+      ? `\n\nScoped regression-test exception (turbo): the implementation non-goal "Does not edit tests" is waived only for these spec-declared regression test files, which this task must create or modify: ${turboTestFiles.join(', ')}. All other test files remain out of scope.`
+      : '';
     const turboLimits = turboRunGuardrailLimitsOf(config, targetRoot, options);
     const verdict = turboGuardrailVerdict(turboAcs.length, turboTargetFiles.length, turboLimits);
     if (!verdict.pass && !turboForced && turboAuto) {
@@ -2438,7 +2474,8 @@ function cmdRun(options) {
         parallelizable: false,
         turbo: true,
         targetFiles: turboTargetFiles,
-        contextPrompt: `You are implementing the feature "${specSlug}" in turbo mode. Satisfy every acceptance criterion:\n${turboAcs.map(ac => `- ${ac.id}: ${ac.text}`).join('\n')}`
+        ...(turboTestFiles.length > 0 ? { declaredTestFiles: turboTestFiles } : {}),
+        contextPrompt: `You are implementing the feature "${specSlug}" in turbo mode. Satisfy every acceptance criterion:\n${turboAcs.map(ac => `- ${ac.id}: ${ac.text}`).join('\n')}${turboTestException}`
       };
       dagPlan = {
         complexity: { level: 'turbo', score: 0, acCount: turboAcs.length },
@@ -2460,6 +2497,7 @@ function cmdRun(options) {
         targetFileLimit: verdict.targetFileLimit,
         targetFiles: turboTargetFiles,
         guardrail,
+        ...(turboTestFiles.length > 0 ? { declaredTestFiles: turboTestFiles } : {}),
         ...(guardrail === 'bypassed' ? { bypassedWarning: `forced turbo bypassed the size guardrail (ACs ${turboAcs.length}/${verdict.acLimit}, target files ${turboTargetFiles.length}/${verdict.targetFileLimit})` } : {}),
         tasks: dagPlan.tasks,
         totalTasks: 1
@@ -5273,6 +5311,12 @@ function cmdTaskFinish(options) {
     || (state.steps[4].tasks[taskId] && state.steps[4].tasks[taskId].role)
     || (taskId.endsWith('-impl') ? 'implementation' : (taskId.endsWith('-test') ? 'test_author' : undefined));
   const testPatterns = (config.implementation && config.implementation.testPatterns) || undefined;
+  // Spec 00183 AC2: gate turbo evidence on the specification's declared
+  // regression test files. A specification naming none passes an empty set,
+  // which leaves finish behavior byte-identical to today (AC3).
+  const declaredTestFiles = isTurboRun(state)
+    ? declaredRegressionTestFiles(specContent, { targetRoot, testPatterns })
+    : [];
 
   // Evidence fence (spec 00097 AC22): only the dispatched task's own
   // assigned criteria may be claimed; criteria of completed or pending
@@ -5310,6 +5354,7 @@ function cmdTaskFinish(options) {
     allowEmptyFilesChanged: Boolean(state.refineMode || evidenceNoChange),
     taskRole,
     testPatterns,
+    ...(declaredTestFiles.length > 0 ? { declaredTestFiles } : {}),
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
@@ -7189,5 +7234,6 @@ module.exports = {
   runModeOf,
   isTurboRun,
   turboGuardrailVerdict,
+  declaredRegressionTestFiles,
   TURBO_DISCLOSURE
 };
