@@ -182,7 +182,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00182 | 00182-us-282-fix-sdw-run-ordered-step-tasks-w | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation | completed | medium | github | 2026-12-17 | PASS | - |
 | 00183 | 00183-us-287-fix-sdw-run-turbo-runs-persist-r | fix(sdw-run): turbo runs persist required regression tests instead of discarding them | pending | medium | github | 2026-12-17 | PASS | - |
 | 00184 | 00184-us-288-fix-sdw-run-sdw-config-detect-ll | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch | pending | medium | github | 2026-12-17 | PASS | - |
-| 00185 | 00185-us-289-fix-sdw-spec-issue-create-derive | fix(sdw-spec): issue create derives the remote title from the body H1 | pending | medium | github | 2026-12-17 | PASS | - |
+| 00185 | 00185-us-289-fix-sdw-spec-issue-create-derive | fix(sdw-spec): issue create derives the remote title from the body H1 | completed | medium | github | 2026-12-17 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

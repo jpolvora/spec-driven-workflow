@@ -7,10 +7,9 @@ sourceIssue: 289
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/289
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-17
 ---
-
 # fix(sdw-spec): issue create derives the remote title from the body H1
 
 ### Goal
