@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-17 · Specs folded: 140 · Areas: 16
+- Updated: 2026-12-17 · Specs folded: 141 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 140 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 141 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 140 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 34 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 35 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 8 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -176,6 +176,7 @@ The product is currently delivered by 140 implemented specification(s) across 16
 | 138 | 00158 | 00158-us-228-docs-reposition-readme-website-a | docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing | general |
 | 139 | 00177 | 00177-us-272-perf-sdw-run-slim-judge-review-loop | perf(sdw-run): slim Step 5 judge (capped diff, no judge-internal full-suite rerun) and early-stop Step 7 review after clean round 1 | sdw-run |
 | 140 | 00178 | 00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record | sdw-run |
+| 141 | 00182 | 00182-us-282-fix-sdw-run-ordered-step-tasks-w | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation | sdw-run |
 
 ## Delivered features
 
@@ -321,4 +322,5 @@ The product is currently delivered by 140 implemented specification(s) across 16
 | 00158-us-228-docs-reposition-readme-website-a | 00158 | docs: reposition README/website around SDD + TDD with professional guardrails; drop workflow-skills remake framing |
 | 00177-us-272-perf-sdw-run-slim-judge-review-loop | 00177 | perf(sdw-run): slim Step 5 judge (capped diff, no judge-internal full-suite rerun) and early-stop Step 7 review after clean round 1 |
 | 00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates | 00178 | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record |
+| 00182-us-282-fix-sdw-run-ordered-step-tasks-w | 00182 | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation |
 <!-- /sdw-constitution:managed -->

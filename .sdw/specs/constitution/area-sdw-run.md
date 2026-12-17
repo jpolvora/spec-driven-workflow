@@ -601,4 +601,5 @@ review, and pull-request shipping.
 | 00176 | perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count |
 | 00177 | perf(sdw-run): slim Step 5 judge (capped diff, no judge-internal full-suite rerun) and early-stop Step 7 review after clean round 1 |
 | 00178 | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record |
+| 00182 | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation |
 <!-- /sdw-constitution:managed -->
