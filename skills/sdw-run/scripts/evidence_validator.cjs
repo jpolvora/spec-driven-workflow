@@ -124,6 +124,7 @@ function isGitTracked(root, rel) {
  *   - expectedTaskId {string}: Expected DAG task ID
  *   - specAcs {string[]|object[]}: Known AC IDs from specification
  *   - assignedAcIds {string[]}: AC IDs the evidence may claim (the dispatched task's assigned ACs, plus any the caller allows); evidence outside this set is rejected (spec 00097 AC22)
+ *   - orderedStepNumber {number}: set only for ordered-step task units; permits empty acIds (spec 00182 AC1)
  *   - projectRoot {string}: Root directory of project
  * @returns {{ valid: boolean, errors: string[] }}
  */
@@ -134,7 +135,7 @@ function validateEvidence(evidence, options = {}) {
     return { valid: false, errors: ['Evidence must be a JSON object.'] };
   }
 
-  const { expectedTaskId, specAcs, assignedAcIds, projectRoot, allowEmptyFilesChanged, taskRole, testPatterns, sandboxRoot, fenceRoot } = options;
+  const { expectedTaskId, specAcs, assignedAcIds, projectRoot, allowEmptyFilesChanged, taskRole, testPatterns, sandboxRoot, fenceRoot, orderedStepNumber } = options;
   const root = projectRoot ? path.resolve(projectRoot) : process.cwd();
   const fenceResolved = (fenceRoot || sandboxRoot) ? path.resolve(String(fenceRoot || sandboxRoot)) : null;
   const fenceReal = fenceResolved ? resolveThroughSymlinks(fenceResolved) : null;
@@ -163,8 +164,16 @@ function validateEvidence(evidence, options = {}) {
     ? new Set(assignedAcIds.map((a) => String(a).trim()))
     : null;
 
-  if (!Array.isArray(evidence.acIds) || evidence.acIds.length === 0) {
+  // An ordered-step unit has no assigned criteria by design. Its coverage key
+  // is orderedStepNumber, so empty acIds is fence-valid there (spec 00182 AC1).
+  // AC-assigned tasks keep the non-empty rule and fail closed (spec 00182 AC2).
+  const isOrderedStepUnit = orderedStepNumber !== undefined && orderedStepNumber !== null && orderedStepNumber !== '';
+  if (!Array.isArray(evidence.acIds)) {
     errors.push('"acIds" must be a non-empty array of acceptance criterion identifiers.');
+  } else if (evidence.acIds.length === 0) {
+    if (!isOrderedStepUnit) {
+      errors.push('"acIds" must be a non-empty array of acceptance criterion identifiers.');
+    }
   } else {
     for (const acId of evidence.acIds) {
       if (typeof acId !== 'string' || acId.trim().length === 0) {

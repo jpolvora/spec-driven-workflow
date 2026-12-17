@@ -5282,6 +5282,16 @@ function cmdTaskFinish(options) {
     : (((state.steps[4].tasks[taskId] || {}).coveredAcs) || []);
   const assignedAcIds = [...new Set([...baseAssignedAcIds])];
 
+  // Ordered-step units own no acceptance criteria: their orderedStepNumber is
+  // the coverage key, so empty acIds is valid for them. AC-assigned tasks have
+  // no orderedStepNumber and keep the fail-closed empty-acIds rule (spec 00182).
+  const recordedFinishTask = state.steps[4].tasks[taskId] || {};
+  const targetStepNumber = targetTask.orderedStepNumber;
+  const finishOrderedStepNumber = (targetStepNumber !== undefined && targetStepNumber !== null)
+    ? targetStepNumber
+    : recordedFinishTask.orderedStepNumber;
+  const isOrderedStepFinish = finishOrderedStepNumber !== undefined && finishOrderedStepNumber !== null && finishOrderedStepNumber !== '';
+
   // Validate evidence schema & content (AC8, AC28, AC29)
   // Spec 00123 (RETRO-105): an explicit noChange claim in the evidence also
   // allows empty filesChanged; the validator still requires its reason,
@@ -5295,6 +5305,7 @@ function cmdTaskFinish(options) {
     expectedTaskId: taskId,
     specAcs,
     assignedAcIds,
+    orderedStepNumber: isOrderedStepFinish ? finishOrderedStepNumber : undefined,
     projectRoot: targetRoot,
     allowEmptyFilesChanged: Boolean(state.refineMode || evidenceNoChange),
     taskRole,
@@ -5598,6 +5609,7 @@ function cmdTaskFinish(options) {
     checkpointTag,
     filesChanged: evidenceData.filesChanged,
     acIds: evidenceData.acIds,
+    ...(isOrderedStepFinish ? { orderedStepNumber: finishOrderedStepNumber } : {}),
     ...(isTurboRun(state) && evidenceData.acEvidence && typeof evidenceData.acEvidence === 'object' ? { acEvidence: evidenceData.acEvidence } : {}),
     summary: evidenceData.summary,
     evidenceStatus: 'success',
