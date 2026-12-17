@@ -13,6 +13,8 @@ const { execSync } = require('child_process');
 const Module = require('module');
 
 const selector = require('../skills/sdw-run/scripts/test_selection.cjs');
+const gateRecord = require('../skills/sdw-run/scripts/gate_record.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
 const sandbox = require('../skills/sdw-run/scripts/sandbox.cjs');
@@ -270,5 +272,84 @@ test('CR-004: sandbox promote honors the run-state fullTests override', () => {
   } finally {
     fs.rmSync(src, { recursive: true, force: true });
     fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+// Spec 00178 AC1/AC2/AC4/AC6: Step 4 writes a durable, tree-keyed gate record
+// and a later tree change invalidates reuse.
+test('00178 AC1/AC2/AC4: a passing Step 4 gate writes a tree-keyed gate record', () => {
+  const repoRoot = setupAffectedRepo();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-r1-gate-pass-'));
+  try {
+    stateManager.createRunState({ root: repoRoot, slug: 'probe-spec', runId: 'run-1-probe-spec' });
+    const marker = path.join(scratch, 'passed.marker');
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      requiredBuild: false,
+      verification: {
+        testCommand: `node -e "require('fs').writeFileSync('${marker}', 'ok')"`,
+        testScope: 'full'
+      }
+    };
+    const res = sdwRun.runVerificationGates(repoRoot, config, {
+      runAllTests: true,
+      runId: 'run-1-probe-spec',
+      slug: 'probe-spec'
+    });
+    assert.strictEqual(res.gates.test.status, 'passed');
+    assert.ok(fs.existsSync(marker));
+
+    const file = path.join(repoRoot, '.sdw', 'state', 'probe-spec.gate-record.json');
+    assert.ok(fs.existsSync(file), 'Step 4 must write the gate record');
+    const record = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.strictEqual(record.version, 1);
+    assert.strictEqual(record.gate, 'test');
+    assert.strictEqual(record.status, 'passed');
+    assert.strictEqual(record.runId, 'run-1-probe-spec');
+    assert.strictEqual(record.specSlug, 'probe-spec');
+    assert.match(record.treeHash, /^[0-9a-f]{64}$/);
+    assert.strictEqual(record.treeHash, gateRecord.computeTreeHash(repoRoot));
+    assert.strictEqual(record.head, gateRecord.readHead(repoRoot));
+    assert.strictEqual(res.gates.test.treeHash, record.treeHash);
+
+    const unchanged = gateRecord.shouldReuseTestGate(record, gateRecord.computeTreeHash(repoRoot), 'probe-spec');
+    assert.deepStrictEqual(unchanged, { reuse: true, reason: null });
+    fs.writeFileSync(path.join(repoRoot, 'tests', 'added.test.cjs'), 'void 0;\n', 'utf8');
+    const changed = gateRecord.shouldReuseTestGate(record, gateRecord.computeTreeHash(repoRoot), 'probe-spec');
+    assert.strictEqual(changed.reuse, false);
+    assert.strictEqual(changed.reason, 'tree-hash-mismatch');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('00178 AC1/AC6: a failed Step 4 gate records failed and never enables reuse', () => {
+  const repoRoot = setupAffectedRepo();
+  try {
+    stateManager.createRunState({ root: repoRoot, slug: 'probe-spec', runId: 'run-1-probe-spec' });
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      requiredBuild: false,
+      verification: { testCommand: 'node -e "process.exit(1)"', testScope: 'full' }
+    };
+    const res = sdwRun.runVerificationGates(repoRoot, config, {
+      runAllTests: true,
+      runId: 'run-1-probe-spec',
+      slug: 'probe-spec'
+    });
+    assert.strictEqual(res.gates.test.status, 'failed');
+    const record = JSON.parse(fs.readFileSync(
+      path.join(repoRoot, '.sdw', 'state', 'probe-spec.gate-record.json'), 'utf8'
+    ));
+    assert.strictEqual(record.status, 'failed');
+    assert.notStrictEqual(record.status, 'passed');
+    const decision = gateRecord.shouldReuseTestGate(record, gateRecord.computeTreeHash(repoRoot), 'probe-spec');
+    assert.strictEqual(decision.reuse, false);
+    assert.strictEqual(decision.reason, 'gate-not-passed');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
   }
 });
