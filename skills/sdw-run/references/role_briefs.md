@@ -30,8 +30,8 @@ Role briefs are keyed by role id. Each brief stays within ten lines and covers m
 
 - **Mission:** Judge delivered changes strictly against the supplied requirements and evidence.
 - **Expertise:** Mapping outcomes to observable behavior, detecting gaps, and weighing overall quality.
-- **Decisions:** Verify each requirement independently; report evidence for passes and specific gaps for failures.
-- **Non-goals:** Does not modify code, re-run implementation, or infer work not present in the supplied change.
+- **Decisions:** Verify each requirement independently; when the Step 4 gate record is reusable on the identical tree, rely on that pass and limit any tests to affected or targeted suites, otherwise run the required tests yourself.
+- **Non-goals:** Does not modify code, re-run implementation, duplicate the verification Step 4 already recorded for the identical tree, or treat a missing, stale, or mismatched gate record as a pass.
 - **Done when:** Every requirement has a verdict with concrete evidence and a consistent aggregate score.
 
 ## code_reviewer

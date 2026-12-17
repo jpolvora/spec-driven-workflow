@@ -84,7 +84,7 @@ test('AC3: supplementary judge prompt hash matches the pre-refactor golden', () 
     slug: '00127-golden', label: 'supp-a', acs: [ACS[0]], criticity: 'strict', skillsRoot: 'skills',
     diff: { text: 'diff --git a/lib/a.cjs b/lib/a.cjs\n+const x = 1;\n... [diff truncated at 120000 bytes]', bytes: 120000, truncated: true, files: ['lib/a.cjs'] }
   });
-  assert.equal(sha256(implementationRunner.normalizePromptPaths(result.prompt)), '52580e4de9f6a9442851edbb13ecf881f027903b838e2e8efbdc3e4b08594233');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(result.prompt)), 'e237f37890988af11daced08a7d2717b65dd42981dc28507ea321e1db85b0528');
 });
 
 test('AC3: reviewer prompt hash matches the pre-refactor golden', () => {
