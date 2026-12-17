@@ -141,13 +141,13 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00141 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | completed | medium | github | 2026-12-14 | FAIL | - |
 | 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained | completed | medium | local | 2026-12-14 | FAIL | - |
 | 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | completed | medium | github | 2026-12-15 | FAIL | - |
-| 00144 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | docs(website): YouTube tutorial screenplay + website How-to guide (implement later) | pending | low | github | 2026-12-15 | FAIL | - |
+| 00144 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | docs(website): YouTube tutorial screenplay + website How-to guide (implement later) | pending | medium | github | 2026-12-15 | FAIL | - |
 | 00145 | 00145-v01-us-215-feat-sdw-config-optional-harness | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) | pending | medium | github | 2026-12-15 | FAIL | - |
 | 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | completed | medium | github | 2026-12-15 | FAIL | - |
-| 00147 | 00147-v01-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | pending | low | github | 2026-12-15 | FAIL | - |
+| 00147 | 00147-v01-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | pending | medium | github | 2026-12-15 | FAIL | - |
 | 00148 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | completed | medium | github | 2026-12-15 | FAIL | - |
 | 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | completed | medium | github | 2026-12-15 | FAIL | - |
-| 00150 | 00150-v01-us-226-chore-scripts-spike-checkjs-typi | chore(scripts): spike checkJs typing and per-entry bundle to evaluate a TypeScript migration | pending | low | github | 2026-12-15 | FAIL | - |
+| 00150 | 00150-v01-us-226-chore-scripts-spike-checkjs-typi | chore(scripts): spike checkJs typing and per-entry bundle to evaluate a TypeScript migration | pending | medium | github | 2026-12-15 | FAIL | - |
 | 00151 | 00151-us-235-perf-sdw-run-sdw-ship-pr-affecte | perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship | pending | medium | github | 2026-12-15 | FAIL | - |
 | 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation config selector module and during-run gates (split 00151-a of issue 235) | completed | medium | local | 2026-12-15 | FAIL | - |
 | 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | completed | medium | local | 2026-12-15 | FAIL | - |
@@ -178,7 +178,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00178 | 00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record | completed | medium | github | 2026-12-16 | PASS | - |
 | 00179 | 00179-us-279-fix-sdw-ship-pr-stop-truncating | fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push | pending | medium | github | 2026-12-17 | PASS | - |
 | 00180 | 00180-us-280-fix-sdw-ship-pr-observe-existing | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly | pending | medium | github | 2026-12-17 | PASS | - |
-| 00181 | 00181-us-281-fix-sdw-spec-emit-the-invariants | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import | pending | medium | github | 2026-12-17 | PASS | - |
+| 00181 | 00181-us-281-fix-sdw-spec-emit-the-invariants | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import | completed | medium | github | 2026-12-17 | PASS | - |
 | 00182 | 00182-us-282-fix-sdw-run-ordered-step-tasks-w | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation | completed | medium | github | 2026-12-17 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
