@@ -187,7 +187,7 @@
       <article class="feature-card">
         <span class="feature-glyph" aria-hidden="true">FC</span>
         <h3>Fail-closed gates</h3>
-        <p>Build/test verification, a per-criterion conformance score, a secrets leak scan, and review-thread convergence must pass before delivery. During-run gates select the affected tests for the changed delta (workers run focused checks only, `--full-tests` forces the full suite), while the ship gate always runs the full suite. A missing or malformed verdict stops the pipeline instead of approving weak work.</p>
+        <p>Build/test verification, a per-criterion conformance score, a secrets leak scan, and review-thread convergence must pass before delivery. During-run gates select the affected tests for the changed delta (workers run focused checks only, `--full-tests` forces the full suite). Step 4 records its test-gate result in a tree-hash gate record, so the Step 8 local gate in <code>sdw-run</code> and <code>sdw-ship-pr</code> skips the rerun only on a passing record for the identical tree and reruns fail-closed on any change, missing, corrupt, or non-passing record; CI still runs the full suite as the independent final gate. A missing or malformed verdict stops the pipeline instead of approving weak work.</p>
       </article>
       <article class="feature-card">
         <span class="feature-glyph" aria-hidden="true">EV</span>

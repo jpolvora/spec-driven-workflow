@@ -6,6 +6,7 @@ const os = require('os');
 const { execSync, spawnSync } = require('child_process');
 
 const sdwShipPr = require('../skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs');
+const gateRecord = require('../skills/sdw-run/scripts/gate_record.cjs');
 const { createScmProvider } = require('../skills/sdw-spec/scripts/scm_provider_contract.cjs');
 
 function setupTestWorkspace() {
@@ -3218,4 +3219,137 @@ test('sdw-ship-pr - 00125 AC4: caller-supplied models still render verbatim thro
   assert.ok(result.comment.includes('LLM model: deepseek-chat'));
   assert.ok(!result.comment.includes('LLM model: sdw-ship-pr'));
 });
+
+// Spec 00178: standalone sdw-ship-pr (no --run-id) consumes the same Step 4
+// gate record that sdw-run wrote, and reruns the local suite on every mismatch.
+function setupGateRecordWorkspace() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-ship-gate-'));
+  execSync('git init', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Tester"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "tester@sdw.org"', { cwd: root, stdio: 'ignore' });
+  fs.mkdirSync(path.join(root, '.sdw', 'state'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'src.cjs'), 'module.exports = 1;\n', 'utf8');
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    scmProvider: 'none',
+    baseBranch: 'master',
+    pushDelivery: false,
+    scmCodeReviewEnabled: false,
+    requiredBuild: false,
+    runAllTests: true,
+    enableTestingFeatures: true,
+    securityChecksEnabled: false,
+    verification: { testCommand: 'npm test' }
+  }), 'utf8');
+  execSync('git add -A', { cwd: root, stdio: 'ignore' });
+  execSync('git commit -m baseline', { cwd: root, stdio: 'ignore' });
+  return root;
+}
+
+function writeGateRecordForShip(root, overrides = {}) {
+  return gateRecord.writeGateRecord(root, 'probe-spec', {
+    version: 1,
+    gate: 'test',
+    status: 'passed',
+    runId: 'run-1-probe-spec',
+    specSlug: 'probe-spec',
+    treeHash: gateRecord.computeTreeHash(root),
+    head: gateRecord.readHead(root),
+    generatedAt: new Date().toISOString(),
+    ...overrides
+  });
+}
+
+async function shipWithGateRecord(root) {
+  const calls = [];
+  const config = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+  const report = await sdwShipPr.runShipPr({
+    projectRoot: root,
+    config,
+    head: 'HEAD',
+    base: 'master',
+    spec: 'probe-spec'
+  }, (cmd) => { calls.push(cmd); return ''; });
+  return { report, calls };
+}
+
+function testsRow(report) {
+  return report.prePrBoard.find(row => row.check === 'tests');
+}
+
+test('sdw-ship-pr - 00178 AC3/AC8: standalone ship reuses a passing Step 4 record on an unchanged tree', async () => {
+  const root = setupGateRecordWorkspace();
+  try {
+    writeGateRecordForShip(root);
+    const { report, calls } = await shipWithGateRecord(root);
+    assert.strictEqual(report.testGateReuse.reuse, true);
+    assert.strictEqual(testsRow(report).status, 'skipped');
+    assert.match(testsRow(report).evidence, /identical tree hash/);
+    assert.strictEqual(calls.includes('npm test'), false, 'unchanged tree must not rerun the test command');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - 00178 AC4: a changed tracked file reruns the test command', async () => {
+  const root = setupGateRecordWorkspace();
+  try {
+    writeGateRecordForShip(root);
+    fs.writeFileSync(path.join(root, 'src.cjs'), 'module.exports = 2;\n', 'utf8');
+    const { report, calls } = await shipWithGateRecord(root);
+    assert.strictEqual(report.testGateReuse.reason, 'tree-hash-mismatch');
+    assert.strictEqual(calls.includes('npm test'), true, 'changed tracked file must rerun the test command');
+    assert.strictEqual(testsRow(report).status, 'pass');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - 00178 AC2/AC4: an added untracked test file reruns the test command', async () => {
+  const root = setupGateRecordWorkspace();
+  try {
+    writeGateRecordForShip(root);
+    fs.writeFileSync(path.join(root, 'tests-added.test.cjs'), 'void 0;\n', 'utf8');
+    const { report, calls } = await shipWithGateRecord(root);
+    assert.strictEqual(report.testGateReuse.reason, 'tree-hash-mismatch');
+    assert.strictEqual(calls.includes('npm test'), true, 'added untracked test file must rerun the test command');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - 00178 AC5: a missing record reruns the test command', async () => {
+  const root = setupGateRecordWorkspace();
+  try {
+    const { report, calls } = await shipWithGateRecord(root);
+    assert.strictEqual(report.testGateReuse.reason, 'missing-record');
+    assert.strictEqual(calls.includes('npm test'), true, 'missing record must rerun the test command');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - 00178 AC5: a corrupt record reruns the test command', async () => {
+  const root = setupGateRecordWorkspace();
+  try {
+    fs.writeFileSync(path.join(root, '.sdw', 'state', 'probe-spec.gate-record.json'), '{not json', 'utf8');
+    const { report, calls } = await shipWithGateRecord(root);
+    assert.strictEqual(report.testGateReuse.reason, 'unreadable-record');
+    assert.strictEqual(calls.includes('npm test'), true, 'corrupt record must rerun the test command');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('sdw-ship-pr - 00178 AC6: a failed Step 4 gate never skips the test command', async () => {
+  const root = setupGateRecordWorkspace();
+  try {
+    writeGateRecordForShip(root, { status: 'failed' });
+    const { report, calls } = await shipWithGateRecord(root);
+    assert.strictEqual(report.testGateReuse.reason, 'gate-not-passed');
+    assert.strictEqual(calls.includes('npm test'), true, 'failed Step 4 gate must rerun the test command');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 

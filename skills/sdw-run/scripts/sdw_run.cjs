@@ -16,6 +16,7 @@ const implementationRunner = require('./implementation_runner.cjs');
 const evidenceValidator = require('./evidence_validator.cjs');
 const sandbox = require('./sandbox.cjs');
 const testSelection = require('./test_selection.cjs');
+const gateRecord = require('./gate_record.cjs');
 const reviewEvaluator = require('./review_evaluator.cjs');
 const harnessAdapters = require('./harness_adapters.cjs');
 const { assertNodeVersion } = require('./node_version_check.cjs');
@@ -1262,6 +1263,42 @@ function runVerificationGates(targetRoot, config, options = {}) {
           stageAndCommitOnly(targetRoot, testFixDelta, `fix(${specSlug}): resolve test failure (attempt ${testAttempts})`);
         }
       }
+    }
+  }
+
+  // Spec 00178 AC1/AC2: persist the final Step 4 test-gate outcome keyed by
+  // the tree it finished on (after any fix attempts). `.sdw/state` is excluded
+  // from the hash, so writing the record cannot invalidate itself.
+  if (gates.test && gates.test.status && runId && specSlug) {
+    try {
+      const treeHash = gateRecord.computeTreeHash(targetRoot);
+      const head = gateRecord.readHead(targetRoot);
+      const recordedAt = new Date().toISOString();
+      const recordFile = gateRecord.gateRecordPath(targetRoot, specSlug);
+      gates.test.treeHash = treeHash || null;
+      gates.test.head = head;
+      gates.test.recordedAt = recordedAt;
+      gates.test.gateRecordFile = path.relative(targetRoot, recordFile).split(path.sep).join('/');
+      gateRecord.writeGateRecord(targetRoot, specSlug, {
+        gate: 'test',
+        status: gates.test.status,
+        runId,
+        specSlug,
+        treeHash,
+        head,
+        generatedAt: recordedAt,
+        evidence: {
+          scope: gates.test.scope === undefined ? null : gates.test.scope,
+          fallbackReason: gates.test.fallbackReason === undefined ? null : gates.test.fallbackReason,
+          selected: gates.test.selected,
+          total: gates.test.total === undefined ? null : gates.test.total,
+          durationMs: gates.test.durationMs === undefined ? null : gates.test.durationMs,
+          selectorMs: gates.test.selectorMs === undefined ? null : gates.test.selectorMs
+        }
+      });
+      console.log(`[Step 4: Verification Gate] Recorded test gate "${gates.test.status}" in ${gates.test.gateRecordFile} (tree hash ${treeHash || 'unavailable'}).`);
+    } catch (e) {
+      console.warn(`[Step 4: Verification Gate] Could not record test gate (${e.message}); later gates fail closed and rerun.`);
     }
   }
 
@@ -3957,54 +3994,73 @@ function cmdRun(options) {
         // Test Verification (AC6, AC8, AC9, AC10)
         if (runAllTests) {
           const testCmd = (config.verification && config.verification.testCommand) || 'npm test';
-          console.log(`[Step 8: Pre-PR Verification] Running test suite: ${testCmd}`);
-          let testPassed = false;
-          let testAttempts = 0;
-          const maxFixAttempts = 3;
+          // Spec 00178 AC3/AC4/AC5/AC6: reuse the Step 4 record only on an
+          // identical tree; any uncertainty falls through to the real test run.
+          let currentHash = null;
+          let testGateReuse = { reuse: false, reason: 'not-evaluated' };
+          try {
+            currentHash = gateRecord.computeTreeHash(targetRoot);
+            const recorded = gateRecord.readGateRecord(targetRoot, specSlug);
+            testGateReuse = recorded.ok
+              ? gateRecord.shouldReuseTestGate(recorded.record, currentHash, specSlug)
+              : { reuse: false, reason: recorded.reason };
+          } catch (e) {
+            testGateReuse = { reuse: false, reason: `gate-record-error: ${e.message}` };
+          }
+          if (testGateReuse.reuse) {
+            console.log(`[Step 8: Pre-PR Verification] Local test suite skipped: already passed in Step 4 on identical tree hash ${currentHash}.`);
+            state.step8TestGateReuse = { reused: true, reason: null, treeHash: currentHash };
+            stateManager.saveRunState(targetRoot, state);
+          } else {
+            console.log(`[Step 8: Pre-PR Verification] Running test suite: ${testCmd} (gate record: ${testGateReuse.reason})`);
+            let testPassed = false;
+            let testAttempts = 0;
+            const maxFixAttempts = 3;
 
-          while (!testPassed && testAttempts <= maxFixAttempts) {
-            try {
-              execSync(testCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
-              testPassed = true;
-            } catch (testErr) {
-              testAttempts++;
-              if (testAttempts > maxFixAttempts) {
-                console.error(`[Step 8: Pre-PR Verification] Test verification failed after ${maxFixAttempts} attempt(s). Halting.`);
-                state = stateManager.recordError(targetRoot, state.runId, 8, `Test verification failed after ${maxFixAttempts} attempt(s): ${testErr.message}`);
-                // Spec 00071 AC4: fail closed — record the blocking gate, never ship or merge.
-                recordBlockedGate(targetRoot, state, 'tests', { step: 8, detail: `Test verification failed after ${maxFixAttempts} attempt(s)` });
-                return 1;
-              }
-              console.log(`[Step 8: Pre-PR Verification] Tests failed. Attempting automated surgical fix (attempt ${testAttempts}/${maxFixAttempts})...`);
-              const testFixBefore = snapshotStats(targetRoot);
-              if (typeof options.testFixer === 'function') {
-                options.testFixer(targetRoot, testAttempts);
-              }
-              const testFixDelta = diffSinceSnapshot(targetRoot, testFixBefore);
-              if (testFixDelta.length > 0) {
-                if (Boolean(config.securityChecksEnabled) && !options.skipSecurity) {
-                  const sec = runSecurityGate(targetRoot, { staged: false });
-                  if (sec.exitCode !== 0) {
-                    console.error(`[Step 8: Pre-PR Verification] Fix commit rejected: secret leak detected.`);
-                    state = stateManager.recordError(targetRoot, state.runId, 8, 'Fix commit rejected: secret leak detected');
-                    // Spec 00071 AC4: fail closed — record the blocking gate, never ship or merge.
-                    recordBlockedGate(targetRoot, state, 'security', { step: 8, detail: 'Fix commit rejected: secret leak detected' });
-                    return 1;
-                  }
+            while (!testPassed && testAttempts <= maxFixAttempts) {
+              try {
+                execSync(testCmd, { cwd: targetRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: gateTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
+                testPassed = true;
+              } catch (testErr) {
+                testAttempts++;
+                if (testAttempts > maxFixAttempts) {
+                  console.error(`[Step 8: Pre-PR Verification] Test verification failed after ${maxFixAttempts} attempt(s). Halting.`);
+                  state = stateManager.recordError(targetRoot, state.runId, 8, `Test verification failed after ${maxFixAttempts} attempt(s): ${testErr.message}`);
+                  // Spec 00071 AC4: fail closed — record the blocking gate, never ship or merge.
+                  recordBlockedGate(targetRoot, state, 'tests', { step: 8, detail: `Test verification failed after ${maxFixAttempts} attempt(s)` });
+                  return 1;
                 }
-                stageAndCommitOnly(targetRoot, testFixDelta, `fix(${specSlug}): resolve test failure (attempt ${testAttempts})`);
-                state.deliveryCommit = getBaseCommit(targetRoot);
-                stateManager.saveRunState(targetRoot, state);
-              } else {
-                console.error(`[Step 8: Pre-PR Verification] No automated fixes could be generated for test failure.`);
-                state = stateManager.recordError(targetRoot, state.runId, 8, `Test verification failed: ${testErr.message}`);
-                // Spec 00071 AC4: fail closed — record the blocking gate, never ship or merge.
-                recordBlockedGate(targetRoot, state, 'tests', { step: 8, detail: 'No automated fixes could be generated for test failure' });
-                return 1;
+                console.log(`[Step 8: Pre-PR Verification] Tests failed. Attempting automated surgical fix (attempt ${testAttempts}/${maxFixAttempts})...`);
+                const testFixBefore = snapshotStats(targetRoot);
+                if (typeof options.testFixer === 'function') {
+                  options.testFixer(targetRoot, testAttempts);
+                }
+                const testFixDelta = diffSinceSnapshot(targetRoot, testFixBefore);
+                if (testFixDelta.length > 0) {
+                  if (Boolean(config.securityChecksEnabled) && !options.skipSecurity) {
+                    const sec = runSecurityGate(targetRoot, { staged: false });
+                    if (sec.exitCode !== 0) {
+                      console.error(`[Step 8: Pre-PR Verification] Fix commit rejected: secret leak detected.`);
+                      state = stateManager.recordError(targetRoot, state.runId, 8, 'Fix commit rejected: secret leak detected');
+                      // Spec 00071 AC4: fail closed — record the blocking gate, never ship or merge.
+                      recordBlockedGate(targetRoot, state, 'security', { step: 8, detail: 'Fix commit rejected: secret leak detected' });
+                      return 1;
+                    }
+                  }
+                  stageAndCommitOnly(targetRoot, testFixDelta, `fix(${specSlug}): resolve test failure (attempt ${testAttempts})`);
+                  state.deliveryCommit = getBaseCommit(targetRoot);
+                  stateManager.saveRunState(targetRoot, state);
+                } else {
+                  console.error(`[Step 8: Pre-PR Verification] No automated fixes could be generated for test failure.`);
+                  state = stateManager.recordError(targetRoot, state.runId, 8, `Test verification failed: ${testErr.message}`);
+                  // Spec 00071 AC4: fail closed — record the blocking gate, never ship or merge.
+                  recordBlockedGate(targetRoot, state, 'tests', { step: 8, detail: 'No automated fixes could be generated for test failure' });
+                  return 1;
+                }
               }
             }
+            step8InternalTestGateRan = true;
           }
-          step8InternalTestGateRan = true;
         }
       }
     }

@@ -30,6 +30,10 @@ When `--run-id` is supplied, `sdw-ship-pr` loads `.sdw/state/{runId}.state.json`
 
 A missing, unreadable, or malformed run state fails closed with exit code `1` before any push or pull request call. Without `--run-id`, the gate is not applicable and the board records `runState: skipped`; standalone shipping stays allowed.
 
+### 1.1.1 Step 4 Test-Gate Record (spec 00178)
+
+When `--spec <slug>` is supplied and the test gate is otherwise due, `sdw-ship-pr` reads `.sdw/state/{specSlug}.gate-record.json` (honoring the configured `stateDir`) and compares its recorded `treeHash` with a fresh hash of HEAD plus tracked, staged, and untracked non-ignored files (excluding `.sdw/state`, worktrees, sandbox, and `.git`). With `status: "passed"`, a matching version, gate, slug, and hash, the local test command is skipped, the `tests` board row records `skipped` with evidence naming the identical tree hash, and the decision is reported as `testGateReuse` in JSON output. This applies both to delegated runs (`--run-id`, where `--skip-tests` retains its existing meaning) and standalone runs without `--run-id`. A missing, unreadable, malformed, wrong-version, wrong-slug, non-passing, or hash-mismatched record reruns `verification.testCommand` fail-closed. CI workflows and checks are untouched and remain the independent final gate.
+
 ### 1.2 Prepare-Obligation Discovery and `--ack-prepare`
 
 `prePrDiscovery` selects what happens when the discovery scan finds prepare obligations:

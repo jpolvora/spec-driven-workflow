@@ -24,6 +24,19 @@ try {
   sdwConfig = null;
 }
 
+// Spec 00178: shared Step 4 test-gate record evaluator. Follows the existing
+// sibling-skill require pattern used for sdw-run's test_selection module.
+let gateRecord;
+try {
+  gateRecord = require('../../sdw-run/scripts/gate_record.cjs');
+} catch (e) {
+  try {
+    gateRecord = require(path.join(__dirname, '../../sdw-run/scripts/gate_record.cjs'));
+  } catch (err) {
+    gateRecord = null;
+  }
+}
+
 // Constitution path resolution from sdw-project (spec 00089): one shared
 // token-expansion implementation, so ship-pr resolves constitution.file /
 // constitution.areasDir exactly as the writer does. Null only when the
@@ -1505,6 +1518,7 @@ async function runShipPr(options = {}, customExecutor = null) {
     pushed: false,
     prePrPassed: false,
     prePrBoard: [],
+    testGateReuse: null,
     prepareDiscovery: null,
     prepareObligations: [],
     prepareAck: null,
@@ -1637,13 +1651,40 @@ async function runShipPr(options = {}, customExecutor = null) {
       log('[sdw-ship-pr] (dry-run) runAllTests not executed.');
       boardRow('tests', 'skipped', 'dry-run: tests were not executed');
     } else {
-      const testCmd = (config.verification && config.verification.testCommand) || 'npm test';
-      log(`[sdw-ship-pr] Running runAllTests test gate (${testCmd}); expected duration up to ${verificationTimeoutMs}ms (timeout budget).`);
-      try {
-        executor(testCmd, { timeout: verificationTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
-        boardRow('tests', 'pass', `${testCmd} exited 0`);
-      } catch (testErr) {
-        failGate('tests', `runAllTests failed: ${testErr.message}`);
+      // Spec 00178 AC3/AC4/AC5/AC6/AC8: evaluate the Step 4 gate record for
+      // this spec (delegated with --run-id or standalone with --spec). Any
+      // missing/corrupt/stale/non-passing record reruns the local test suite.
+      let currentHash = null;
+      let reuse = { reuse: false, reason: 'not-evaluated' };
+      if (!specSlug) {
+        reuse = { reuse: false, reason: 'no-spec-slug' };
+      } else if (!gateRecord) {
+        reuse = { reuse: false, reason: 'gate-record-unavailable' };
+      } else {
+        try {
+          currentHash = gateRecord.computeTreeHash(projectRoot);
+          const recorded = gateRecord.readGateRecord(projectRoot, specSlug);
+          reuse = recorded.ok
+            ? gateRecord.shouldReuseTestGate(recorded.record, currentHash, specSlug)
+            : { reuse: false, reason: recorded.reason };
+        } catch (e) {
+          reuse = { reuse: false, reason: `gate-record-error: ${e.message}` };
+        }
+      }
+      report.testGateReuse = { ...reuse, treeHash: currentHash, specSlug: specSlug || null };
+      if (reuse.reuse) {
+        const evidence = `Step 4 test gate passed on identical tree hash ${currentHash}`;
+        log(`[sdw-ship-pr] ${evidence}; skipping local test-suite rerun.`);
+        boardRow('tests', 'skipped', evidence);
+      } else {
+        const testCmd = (config.verification && config.verification.testCommand) || 'npm test';
+        log(`[sdw-ship-pr] Running runAllTests test gate (${testCmd}); expected duration up to ${verificationTimeoutMs}ms (timeout budget); gate record: ${reuse.reason}.`);
+        try {
+          executor(testCmd, { timeout: verificationTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
+          boardRow('tests', 'pass', `${testCmd} exited 0`);
+        } catch (testErr) {
+          failGate('tests', `runAllTests failed: ${testErr.message}`);
+        }
       }
     }
 

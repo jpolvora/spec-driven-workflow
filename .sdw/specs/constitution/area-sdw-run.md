@@ -600,4 +600,5 @@ review, and pull-request shipping.
 | 00174 | feat(sdw-run): give every dispatched agent role a capability brief in its prompt |
 | 00176 | perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count |
 | 00177 | perf(sdw-run): slim Step 5 judge (capped diff, no judge-internal full-suite rerun) and early-stop Step 7 review after clean round 1 |
+| 00178 | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record |
 <!-- /sdw-constitution:managed -->
