@@ -7,7 +7,7 @@ sourceIssue: 273
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/273
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-16
 ---
 # perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record
