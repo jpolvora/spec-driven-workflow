@@ -135,6 +135,32 @@ test('AC2: reusable Step 4 gate summary is embedded and the judge is told to rel
   assert.ok(!REUSE_UNAVAILABLE.test(p), 'reusable prompt must not mark gate reuse unavailable');
 });
 
+// Step 8 ship fix (PR #277 review thread): Step 4 affected-test selection
+// records selected entries as {file, reason} objects. The judge prompt must
+// render the file path, not "[object Object]"; string entries stay unchanged.
+test('AC2: reusable gate renders object-form selected suites as file paths, never [object Object]', () => {
+  const objectSelected = {
+    reusable: true,
+    reason: null,
+    gate: {
+      ...REUSABLE_GATE.gate,
+      selected: [
+        { file: 'tests/sdw_00177_judge_review_slim.test.cjs', reason: 'affected' },
+        'tests/sdw_run_scoring.test.cjs'
+      ]
+    }
+  };
+  const frozen = JSON.stringify(objectSelected);
+  const p = buildPrompt({ gateReuse: objectSelected }).prompt;
+
+  assert.equal(JSON.stringify(objectSelected), frozen, 'gate-reuse descriptor is a read-only input');
+  assert.ok(p.includes('tests/sdw_00177_judge_review_slim.test.cjs'),
+    'prompt renders the file field of an object-form selected suite');
+  assert.ok(p.includes('tests/sdw_run_scoring.test.cjs'),
+    'prompt still renders string-form selected suites');
+  assert.ok(!p.includes('[object Object]'), 'prompt never leaks [object Object] from selected suites');
+});
+
 test('AC2: judge dispatch envelope forwards the gate-reuse descriptor to the fresh-context consumer', () => {
   const envelope = scoreEvaluator.buildJudgeEnvelope({
     slug: 'slim-judge-spec',

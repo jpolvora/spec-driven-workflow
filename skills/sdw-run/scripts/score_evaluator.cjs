@@ -490,7 +490,15 @@ function normalizeGateReuse(raw) {
   if (raw && typeof raw === 'object' && raw.reusable === true) {
     const gate = (raw.gate && typeof raw.gate === 'object' && !Array.isArray(raw.gate)) ? raw.gate : {};
     const selected = Array.isArray(gate.selected)
-      ? gate.selected.map(s => String(s)).join(', ')
+      ? gate.selected.map(s => {
+        // Step 4 affected-test selection records {file, reason} objects
+        // (test_selection.cjs). Render the file path, not "[object Object]".
+        if (s && typeof s === 'object' && !Array.isArray(s)) {
+          if (typeof s.file === 'string' && s.file.length > 0) return s.file;
+          if (typeof s.path === 'string' && s.path.length > 0) return s.path;
+        }
+        return String(s);
+      }).join(', ')
       : (gate.selected === undefined || gate.selected === null ? '' : String(gate.selected));
     return {
       reusable: true,
