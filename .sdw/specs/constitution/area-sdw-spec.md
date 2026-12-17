@@ -200,4 +200,5 @@ Frontmatter keys and EARS acceptance criteria remain stable across lifecycle ope
 | 00139 | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification |
 | 00141 | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec |
 | 00149 | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing |
+| 00181 | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import |
 <!-- /sdw-constitution:managed -->
