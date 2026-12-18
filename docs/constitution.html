@@ -992,7 +992,7 @@
 <li>status and the run/resume transition renders show wall-clock timing: a queue Started/Ended/Elapsed header and per-item Start/End/Elapsed columns (YYYY-MM-DD HH:MMZ, human durations such as 12m20s or 1h05m), with running for in-flight items and - for pending or legacy items; legacy manifests fall back to the recorded durationMs with no migration (00163).</li>
 <li>After an item completes, the retro follow-up stage reads its state.retro report under retro.followUp (default queue): critical and high candidates become draft specifications appended after the remaining items, record writes one follow-up report, and none reads no report.</li>
 <li>Follow-up items carry followUpDepth: 1, so their own candidates are summarized but never queued again; the stage never prompts, and a creation failure is recorded on the item without halting the queue.</li>
-<li>sdw-batch never implements, reviews, or commits code itself; implementation, scoring, delivery, review, and shipping stay entirely in sdw-run and its delegates.</li>
+<li>sdw-batch only coordinates the queue; implementation, scoring, delivery, review, and shipping stay entirely in sdw-run and its delegates.</li>
 <li>An item is settled only after its delegated run&#39;s pull-request convergence and merge complete; the next queued spec never starts on an unsettled delivery.</li>
 <li>resume reconciles a paused item&#39;s run before applying the already-implemented registry skip, so a paused run is never stranded behind a completed registry row.</li>
 <li>When a completed item changes harness files, the batch records a harness-change notice and reload record before delegating the next item, so the next run starts from the reloaded harness.</li>
