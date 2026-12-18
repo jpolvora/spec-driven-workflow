@@ -1671,3 +1671,72 @@ test('00192 AC4: repeated dispatch probes again and keeps warnings non-blocking 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// Review round 1 regression CR-001: a child terminated by a signal surfaces
+// with status null, a non-null signal, and no error. It must be classified as
+// a non-blocking 'probe-error' warning, not as a normal assertion 'failed'
+// entry with the misleading "exited with code null" message.
+test('00192 CR-001: a signal-terminated probe child is a probe-error warning, not a test failure', () => {
+  const root = ofWorkspace();
+  try {
+    const staleRel = ofWriteTest(root, 'tests/stale-signal.test.cjs', [
+      "'use strict';",
+      '// stale assertion referencing implementation_runner.cjs outside the dispatched fence',
+      "const REFERENCED = 'implementation_runner.cjs';",
+      // Killing the node --test runner (this file's parent) makes the probe's
+      // spawnSync return status null with a non-null signal and no error.
+      "process.kill(process.ppid, 'SIGKILL');",
+      ''
+    ].join('\n'));
+    const baseCommit = ofCommitAll(root, 'baseline with stale out-of-fence test');
+    fs.writeFileSync(path.join(root, 'src', 'implementation_runner.cjs'), 'module.exports = 1;\n', 'utf8');
+    ofCommitAll(root, 'checkpoint changing implementation_runner.cjs');
+
+    const result = ofDispatch(root, baseCommit, ['src/task-owned.cjs']);
+    assert.equal(result.ok, true, 'a signal-terminated probe is a warning, never a dispatch failure');
+    const refs = result.envelope && result.envelope.outOfFenceTestReferences;
+    assert.ok(Array.isArray(refs), 'the warning field is attached to the dispatch envelope');
+    const entry = refs.find((r) => r && String(r.file).endsWith(path.basename(staleRel)));
+    assert.ok(entry, 'the candidate whose probe was signal-terminated is named');
+    assert.equal(entry.status, 'probe-error', 'a signal termination is classified as probe-error');
+    assert.ok(JSON.stringify(entry.failures).includes('SIGKILL'),
+      'the warning carries the terminating signal name');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Review round 1 regression CR-002: Node indents nested (subtest) TAP
+// failures (e.g. "    not ok 1 - inner fail"). The failure-name extractor must
+// capture those indented names, not just column-zero top-level failures.
+test('00192 CR-002: indented nested TAP failure names are recorded in the warning', () => {
+  const root = ofWorkspace();
+  try {
+    ofWriteTest(root, 'tests/stale-nested-tap.test.cjs', [
+      "'use strict';",
+      "const test = require('node:test');",
+      "const assert = require('node:assert/strict');",
+      '// stale assertion referencing implementation_runner.cjs outside the dispatched fence',
+      "const REFERENCED = 'implementation_runner.cjs';",
+      "test('outer parent', (t) => {",
+      "  t.test('inner nested failure name', () => { assert.equal(REFERENCED, '__never__'); });",
+      '});',
+      ''
+    ].join('\n'));
+    const baseCommit = ofCommitAll(root, 'baseline with stale out-of-fence test');
+    fs.writeFileSync(path.join(root, 'src', 'implementation_runner.cjs'), 'module.exports = 1;\n', 'utf8');
+    ofCommitAll(root, 'checkpoint changing implementation_runner.cjs');
+
+    const result = ofDispatch(root, baseCommit, ['src/task-owned.cjs']);
+    assert.equal(result.ok, true, 'a stale nested test is a warning, never a dispatch failure');
+    const refs = result.envelope && result.envelope.outOfFenceTestReferences;
+    assert.ok(Array.isArray(refs), 'the warning field is attached to the dispatch envelope');
+    const entry = refs.find((r) => r && String(r.file).endsWith('stale-nested-tap.test.cjs'));
+    assert.ok(entry, 'the stale nested test file is named in the envelope');
+    assert.equal(entry.status, 'failed', 'the probe records a real assertion failure');
+    assert.ok(entry.failures.some((f) => String(f).includes('inner nested failure name')),
+      'the indented nested TAP failure name is captured in the failures list');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

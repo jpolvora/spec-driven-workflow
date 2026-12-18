@@ -4703,7 +4703,7 @@ function changedFilesSinceBase(root, baseCommit) {
 
 function failedTestNames(tapOutput) {
   const names = [];
-  const re = /^not ok \d+\s+-\s+(.+)$/gm;
+  const re = /^\s*not ok \d+\s+-\s+(.+)$/gm;
   let match;
   while ((match = re.exec(tapOutput)) !== null) {
     const name = match[1].trim();
@@ -4755,6 +4755,10 @@ function probeOutOfFenceTests(context) {
     }
     if (proc.error) {
       references.push({ file, status: 'probe-error', failures: [String(proc.error.message || proc.error)] });
+      continue;
+    }
+    if (proc.signal) {
+      references.push({ file, status: 'probe-error', failures: [`child terminated by signal ${proc.signal}`] });
       continue;
     }
     if (proc.status === 0) continue;
