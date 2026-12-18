@@ -1537,3 +1537,200 @@ test('00133 AC7: npm test runs every tests/*.test.cjs file, including this adapt
   assert.doesNotMatch(source, /\btest\.skip\s*\(/, 'The adapter suite must not skip a test');
   assert.doesNotMatch(source, /\bskip\s*:\s*true\b/, 'The adapter suite must not skip a test via options');
 });
+
+// Spec 00187: the harness actually running the session must outrank a
+// persistent install marker, and every subagent dispatch must inherit it.
+// All fixtures below are injected env/homedir objects. No host marker
+// (~/.dsh/profiles, ~/.config/muse, OPENCODE_SESSION_ID from the real shell)
+// is ever read, so detection stays a pure function of the fixture.
+const PROMPT_FILE_00187 = '.sdw/state/00187/task-task-1-test.prompt.md';
+
+function taskContext00187(overrides = {}) {
+  return {
+    taskId: 'task-1-test',
+    title: 'Harness detection test task',
+    role: 'test_author',
+    promptFile: PROMPT_FILE_00187,
+    ...overrides
+  };
+}
+
+// A homedir carrying only the persistent dsh install marker ~/.dsh/profiles.
+function homeWithDshMarker(prefix) {
+  const home = isolatedHome(prefix);
+  fs.mkdirSync(path.join(home, '.dsh', 'profiles'), { recursive: true });
+  return home;
+}
+
+// OPENCODE_SESSION_ID is the session-scoped marker named by spec 00187.
+// neutralEnv points HOME/XDG_CONFIG_HOME at the injected fixture so no host
+// filesystem marker can leak into the case.
+function opencodeSessionEnv(home) {
+  return { ...neutralEnv(home), OPENCODE_SESSION_ID: 'session-00187' };
+}
+
+function dispatch00187(adapterName, env, taskContext = taskContext00187()) {
+  const warnings = [];
+  const originalWarn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    const envelope = harnessAdapters.formatDispatch(adapterName, taskContext, { env });
+    return { envelope, warnings };
+  } finally {
+    console.warn = originalWarn;
+  }
+}
+
+test('00187 AC1: an OpenCode session marker outranks a dsh install marker in the homedir', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = homeWithDshMarker('sdw-00187-ac1-dsh-home-');
+  const env = opencodeSessionEnv(home);
+
+  assert.equal(harnessAdapters.detectHarness(env), 'opencode',
+    'OPENCODE_SESSION_ID session evidence must beat the ~/.dsh/profiles install marker');
+
+  const diagnostics = harnessAdapters.diagnoseHarness(env);
+  assert.equal(diagnostics.adapter, 'opencode',
+    `Diagnostics must resolve the session harness: ${JSON.stringify(diagnostics)}`);
+  assert.ok(/OPENCODE/.test(diagnostics.marker),
+    `The winning marker must come from OpenCode session evidence, not an install marker: ${JSON.stringify(diagnostics)}`);
+});
+
+test('00187 AC1: an OpenCode session marker outranks both dsh and stale muse install markers', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = homeWithDshMarker('sdw-00187-ac1-multi-home-');
+  fs.mkdirSync(path.join(home, '.config', 'muse'), { recursive: true });
+  const env = opencodeSessionEnv(home);
+
+  assert.equal(harnessAdapters.detectHarness(env), 'opencode',
+    'Session evidence must beat every filesystem install marker, including a stale ~/.config/muse');
+});
+
+test('00187 AC1: a lone dsh install marker with no session evidence still detects dsh', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = homeWithDshMarker('sdw-00187-ac1-dsh-only-home-');
+
+  assert.equal(harnessAdapters.detectHarness(neutralEnv(home)), 'dsh',
+    'With no session marker present, ~/.dsh/profiles must keep detecting dsh exactly as today');
+});
+
+test('00187 AC1: OpenCode env detection does not invent a new session-marker requirement', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const bareHome = isolatedHome('sdw-00187-ac1-apikey-home-');
+  const env = { ...neutralEnv(bareHome), OPENCODE_API_KEY: 'key-only' };
+
+  assert.equal(harnessAdapters.detectHarness(env), 'opencode',
+    'OPENCODE_API_KEY alone must still follow the documented opencode env-marker set');
+});
+
+test('00187 AC2: auto dispatch in an OpenCode session emits opencode identity and opencode run command', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = homeWithDshMarker('sdw-00187-ac2-home-');
+  const env = opencodeSessionEnv(home);
+
+  const { envelope } = dispatch00187('auto', env);
+  assert.equal(envelope.harness, 'opencode',
+    `The dispatch identity must name the running harness: ${JSON.stringify(envelope)}`);
+  assert.equal(envelope.mode, 'cli', 'opencode dispatches through its CLI emitter');
+  assert.ok(envelope.command.startsWith('opencode run'),
+    `Auto dispatch must emit an opencode run command: ${envelope.command}`);
+  assert.ok(!envelope.command.startsWith('dsh headless'),
+    `Auto dispatch must not launch the installed-but-not-running dsh CLI: ${envelope.command}`);
+});
+
+test('00187 AC2: sdw-run auto dispatch (consumer) inherits the OpenCode session harness', () => {
+  const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+  assert.equal(typeof sdwRun.dispatchNextTask, 'function');
+
+  const ws = setupWorkspace({ harness: { adapter: 'auto' } });
+  const state = {
+    runId: 'run-00187-inherit',
+    specSlug: 'test-spec',
+    specPath: path.join(ws.tmpDir, '.sdw', 'specs', '00001-test.md'),
+    steps: { 4: { status: 'pending', tasks: {} } }
+  };
+  const dagPlan = {
+    tasks: [{
+      id: 'task-1-test',
+      role: 'test_author',
+      title: 'Inherit harness test',
+      coveredAcs: ['AC2'],
+      dependencies: []
+    }]
+  };
+  const home = homeWithDshMarker('sdw-00187-ac2-dispatch-home-');
+
+  const result = sdwRun.dispatchNextTask({
+    targetRoot: ws.tmpDir,
+    state,
+    dagPlan,
+    specAcs: [{ id: 'AC2', text: 'Subagents inherit the session harness' }],
+    specSlug: 'test-spec',
+    specPath: state.specPath,
+    options: { env: opencodeSessionEnv(home) }
+  });
+
+  assert.ok(result.ok, 'Dispatch must succeed');
+  assert.equal(result.envelope.harness.harness, 'opencode',
+    `sdw-run auto dispatch must inherit the OpenCode session harness: ${JSON.stringify(result.envelope.harness)}`);
+});
+
+test('00187 AC1/AC2: a re-dispatch after abandonment inherits the same detected harness', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = homeWithDshMarker('sdw-00187-seq-home-');
+  const env = opencodeSessionEnv(home);
+  const envSnapshot = { ...env };
+
+  const first = dispatch00187('auto', env, taskContext00187({ taskId: 'task-1-impl' })).envelope;
+  // Abandonment: a fresh dispatch runs later in the same session environment.
+  const second = dispatch00187('auto', env, taskContext00187({ taskId: 'task-1-impl-retry' })).envelope;
+
+  assert.equal(first.harness, 'opencode', 'The original dispatch must inherit the session harness');
+  assert.equal(second.harness, 'opencode', 'The re-dispatch must inherit the same session harness');
+  assert.equal(first.harness, second.harness, 'A re-dispatch must not change the detected harness');
+  assert.equal(harnessAdapters.detectHarness(env), 'opencode',
+    'Repeated detection in one session environment must stay stable');
+  assert.deepEqual(env, envSnapshot, 'Detection and dispatch must not mutate the injected env');
+});
+
+test('00187 AC3: no session or install markers keeps the exact generic fallback', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = isolatedHome('sdw-00187-ac3-home-');
+  const env = neutralEnv(home);
+
+  assert.equal(harnessAdapters.detectHarness(env), 'generic',
+    'An environment with no session or install marker must resolve to generic');
+
+  const diagnostics = harnessAdapters.diagnoseHarness(env);
+  assert.equal(diagnostics.adapter, 'generic',
+    `Diagnostics must report the exact generic fallback: ${JSON.stringify(diagnostics)}`);
+  assert.equal(diagnostics.marker, null,
+    'An unmatched environment must report no winning marker');
+  assert.deepEqual(diagnostics.matches, [],
+    'No adapter may be reported as matching');
+
+  const { envelope } = dispatch00187('auto', env);
+  assert.equal(envelope.harness, 'generic', 'Auto dispatch with no marker must stay generic');
+  assert.equal(envelope.mode, 'instruction', 'The generic fallback is instruction-mode');
+  assert.equal(envelope.instruction,
+    `Read ${PROMPT_FILE_00187} and execute it exactly as written, then report back per its report contract.`,
+    `The generic fallback must carry the exact prompt instruction: ${JSON.stringify(envelope)}`);
+});
+
+test('00187 AC4: an explicit configured adapter overrides session-based detection', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = homeWithDshMarker('sdw-00187-ac4-home-');
+  const env = opencodeSessionEnv(home);
+
+  const explicitDsh = dispatch00187('dsh', env).envelope;
+  assert.equal(explicitDsh.harness, 'dsh',
+    'An explicit dsh adapter must win even in an OpenCode session');
+  assert.ok(explicitDsh.command.startsWith('dsh headless'),
+    `Explicit dsh must keep its CLI command: ${explicitDsh.command}`);
+
+  const explicitOpencode = dispatch00187('opencode', env).envelope;
+  assert.equal(explicitOpencode.harness, 'opencode',
+    'An explicit opencode adapter must keep resolving to opencode');
+  assert.ok(explicitOpencode.command.startsWith('opencode run'),
+    `Explicit opencode must keep its CLI command: ${explicitOpencode.command}`);
+});
