@@ -7,10 +7,9 @@ sourceIssue: 312
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/312
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-18
 ---
-
 # fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches
 
 ### Goal
