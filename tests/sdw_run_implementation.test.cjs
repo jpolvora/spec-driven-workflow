@@ -613,3 +613,214 @@ test('sdw-run rejects unchanged claimed files even when unrelated dirt exists', 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00189 AC2 + AC3: exactFileWaivers documented shape honored at task finish,
+// while an in-set Exact file left unaddressed is still rejected by name.
+// These exercise the named producer (implementation_runner.renderTaskPrompt)
+// and the named consumer (sdw_run.cmdTaskFinish) as a single fixture, so a
+// worker following only its prompt can finish without a host amendment.
+// ---------------------------------------------------------------------------
+const EXACT_FILE = 'src/required-exact.cjs';
+const IMPL_FILE = 'src/impl-00189.cjs';
+const EXACT_TASK_ID = 'task-1-impl';
+const EXACT_SLUG = '00189-exact-fixture';
+
+function exactFixtureRoot() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00189-exact-'));
+}
+
+function seedExactState(root, options = {}) {
+  const runId = options.runId || 'run-00189-exact';
+  const writeSet = options.writeSet || [IMPL_FILE, EXACT_FILE];
+  const exactFiles = options.exactFiles || [EXACT_FILE];
+  const specRel = `.sdw/specs/${EXACT_SLUG}.md`;
+  fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(root, specRel), [
+    '---',
+    `slug: ${EXACT_SLUG}`,
+    'title: "00189 Exact fixture"',
+    '---',
+    '# 00189 Exact fixture',
+    '',
+    '## Acceptance Criteria',
+    '- AC1: The system shall document exactFileWaivers in the evidence schema.',
+    '',
+    `Exact files and symbols: ${exactFiles.map((f) => `\`${f}\``).join(', ')}.`,
+    ''
+  ].join('\n'), 'utf8');
+
+  for (const rel of [IMPL_FILE, EXACT_FILE]) {
+    const abs = path.join(root, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    if (!fs.existsSync(abs)) fs.writeFileSync(abs, `fixture ${rel}\n`, 'utf8');
+  }
+
+  const task = { id: EXACT_TASK_ID, role: 'implementation', title: 'Implement', coveredAcs: ['AC1'], targetFiles: writeSet };
+  const later = { id: 'task-2-impl', role: 'implementation', title: 'Later', coveredAcs: [], targetFiles: [] };
+  const state = {
+    orchestrator: 'sdw-run',
+    runId,
+    specSlug: EXACT_SLUG,
+    specPath: specRel,
+    status: 'running',
+    currentStep: 4,
+    totalSteps: 8,
+    steps: {
+      3: { name: 'dag', status: 'completed', output: { tasks: [task, later] } },
+      4: {
+        name: 'implementation',
+        status: 'awaiting_implementation',
+        tasks: {
+          [EXACT_TASK_ID]: {
+            id: EXACT_TASK_ID,
+            role: 'implementation',
+            title: 'Implement',
+            status: 'dispatched',
+            coveredAcs: ['AC1'],
+            targetFiles: writeSet
+          }
+        },
+        gates: {},
+        dispatch: {
+          activeTaskId: EXACT_TASK_ID,
+          sequence: 1,
+          dispatchedAt: '2026-01-01T00:00:00.000Z',
+          abandonments: []
+        }
+      }
+    },
+    dagTasks: [task, later]
+  };
+  stateManager.saveRunState(root, state);
+  return runId;
+}
+
+function writeExactEvidence(root, filesChanged, extra = {}, rel = '.sdw/state/00189-evidence.json') {
+  const abs = path.join(root, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify({
+    taskId: EXACT_TASK_ID,
+    status: 'success',
+    acIds: ['AC1'],
+    filesChanged,
+    tests: [{ name: 'focused check', status: 'passed', command: 'node --check src/impl-00189.cjs', result: 'exit 0' }],
+    summary: '00189 exact-file fixture evidence',
+    ...extra
+  }, null, 2), 'utf8');
+  return rel;
+}
+
+function finishExact(root, runId, evidenceRel) {
+  const captured = [];
+  const originals = { error: console.error, log: console.log, warn: console.warn };
+  const capture = (...args) => { captured.push(args.map(String).join(' ')); };
+  console.error = capture;
+  console.log = capture;
+  console.warn = capture;
+  let code;
+  try {
+    code = sdwRun.cmdTaskFinish({
+      root,
+      runId,
+      taskId: EXACT_TASK_ID,
+      evidencePath: evidenceRel,
+      noWorktrees: true,
+      noTaskCheckpoint: true,
+      skipSecurity: true
+    });
+  } finally {
+    console.error = originals.error;
+    console.log = originals.log;
+    console.warn = originals.warn;
+  }
+  return { code, output: captured.join('\n') };
+}
+
+test('00189 AC2: a documented-shape waiver lets task finish accept an unchanged in-set Exact file without host amendment', () => {
+  const root = exactFixtureRoot();
+  try {
+    const runId = seedExactState(root);
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: root,
+      specSlug: EXACT_SLUG,
+      runId,
+      task: { id: EXACT_TASK_ID, role: 'implementation', title: 'Implement', coveredAcs: ['AC1'], targetFiles: [IMPL_FILE, EXACT_FILE] },
+      specAcs: [{ id: 'AC1', text: 'The system shall document exactFileWaivers in the evidence schema.' }],
+      enableTestingFeatures: true
+    });
+    const prompt = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    const start = prompt.indexOf('## Evidence Schema');
+    assert.notEqual(start, -1, 'the worker prompt has an Evidence Schema section');
+    const end = prompt.indexOf('## Report Contract', start);
+    const section = end === -1 ? prompt.slice(start) : prompt.slice(start, end);
+    const entry = section.match(/"exactFileWaivers"\s*:\s*\[\s*\{([\s\S]*?)\}\s*\]/);
+    assert.ok(entry, 'the worker prompt teaches the exactFileWaivers array entry shape it will accept');
+    for (const key of ['path', 'reason']) {
+      assert.match(entry[1], new RegExp(`"${key}"\\s*:`), `the documented waiver entry uses "${key}"`);
+    }
+
+    const evidenceRel = writeExactEvidence(root, [IMPL_FILE], {
+      exactFileWaivers: [{ path: EXACT_FILE, reason: 'Exact file intentionally unchanged; already satisfied by the baseline.' }]
+    });
+    const { code, output } = finishExact(root, runId, evidenceRel);
+    assert.equal(code, 0, `task finish accepts the prompt-documented waiver; output=${output}`);
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].tasks[EXACT_TASK_ID].status, 'completed', 'the task completes with no host amendment');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00189 AC3: an in-set Exact file neither changed nor waived is rejected by name and stays dispatched', () => {
+  const root = exactFixtureRoot();
+  try {
+    const runId = seedExactState(root);
+    const { code, output } = finishExact(root, runId, writeExactEvidence(root, [IMPL_FILE]));
+    assert.notEqual(code, 0, 'an unchanged, unwaived in-set Exact file must reject task finish');
+    assert.ok(output.includes(EXACT_FILE), `the rejection names the exact path; output=${output}`);
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].dispatch.activeTaskId, EXACT_TASK_ID, 'the rejected task stays dispatched');
+    const record = state.steps[4].tasks[EXACT_TASK_ID];
+    assert.ok(
+      Array.isArray(record.exactFileFlags) && record.exactFileFlags.some((flag) => flag.path === EXACT_FILE),
+      'the rejected attempt records the exact path in exactFileFlags'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00189 AC3: an empty-reason waiver is not a waiver, so rejection still names the path across repeated attempts', () => {
+  const root = exactFixtureRoot();
+  try {
+    const runId = seedExactState(root);
+
+    const first = finishExact(root, runId, writeExactEvidence(root, [IMPL_FILE], {
+      exactFileWaivers: [{ path: EXACT_FILE, reason: '   ' }]
+    }, '.sdw/state/00189-empty-reason.json'));
+    assert.notEqual(first.code, 0, 'a whitespace-only reason is ignored, not accepted as a waiver');
+    assert.ok(first.output.includes(EXACT_FILE), `the first rejection names the path; output=${first.output}`);
+    const afterFirst = stateManager.loadRunState(root, runId);
+    assert.equal(afterFirst.steps[4].dispatch.activeTaskId, EXACT_TASK_ID, 'the task stays dispatched after the first rejection');
+
+    const second = finishExact(root, runId, writeExactEvidence(root, [IMPL_FILE], {}, '.sdw/state/00189-no-waiver.json'));
+    assert.notEqual(second.code, 0, 'a second attempt with no waiver is still rejected');
+    assert.ok(second.output.includes(EXACT_FILE), `the second rejection names its own path; output=${second.output}`);
+
+    const third = finishExact(root, runId, writeExactEvidence(root, [IMPL_FILE], {
+      exactFileWaivers: [{ path: EXACT_FILE, reason: 'Exact file intentionally unchanged by this fixture task.' }]
+    }, '.sdw/state/00189-valid-waiver.json'));
+    assert.equal(third.code, 0, `the corrected waiver is accepted; output=${third.output}`);
+    const afterThird = stateManager.loadRunState(root, runId);
+    const completed = afterThird.steps[4].tasks[EXACT_TASK_ID];
+    assert.equal(completed.status, 'completed', 'the task completes on the corrected retry');
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(completed, 'exactFileFlags'),
+      false,
+      'the completed record carries no stale exactFileFlags'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -93,3 +93,76 @@ test('AC1: validator requires the documented shape (first-pass rejection cause)'
   assert.ok(undocumented.errors.some((e) => e.includes('"name"')), 'rejection names missing name');
   assert.ok(undocumented.errors.some((e) => e.includes('invalid status')), 'rejection names invalid status');
 });
+
+// ---------------------------------------------------------------------------
+// 00189 AC1: every generated task prompt documents the worker-actionable
+// exactFileWaivers field. A worker whose prompt omits this field is rejected at
+// task finish for an undisclosed field, so the schema block is the sole brief.
+// ---------------------------------------------------------------------------
+
+function evidenceSectionFor(task, options = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-evidence-waiver-'));
+  try {
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: dir,
+      specSlug: options.specSlug || '00189-us-300-fix-sdw-run-task-prompt-evidence',
+      runId: options.runId || 'run-00189-evidence',
+      task,
+      specAcs: options.specAcs || [{ id: 'AC1', text: 'The system shall document exactFileWaivers in the evidence schema.' }],
+      enableTestingFeatures: options.enableTestingFeatures
+    });
+    const prompt = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    const start = prompt.indexOf('## Evidence Schema');
+    assert.notEqual(start, -1, 'prompt contains an Evidence Schema section');
+    const end = prompt.indexOf('## Report Contract', start);
+    return end === -1 ? prompt.slice(start) : prompt.slice(start, end);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('00189 AC1: test-author Evidence Schema documents exactFileWaivers with the canonical {path, reason} array entry', () => {
+  const section = evidenceSectionFor({
+    id: 'task-1-test',
+    role: 'test_author',
+    title: 'Author Tests',
+    coveredAcs: ['AC1'],
+    targetFiles: ['tests/sdw_run_evidence_schema.test.cjs']
+  });
+  assert.match(section, /"exactFileWaivers"\s*:/, 'Evidence Schema lists the exactFileWaivers field');
+  const entry = section.match(/"exactFileWaivers"\s*:\s*\[\s*\{([\s\S]*?)\}\s*\]/);
+  assert.ok(entry, 'Evidence Schema shows exactFileWaivers as an array of entry objects, not only an empty []');
+  for (const key of ['path', 'reason']) {
+    assert.match(entry[1], new RegExp(`"${key}"\\s*:`), `exactFileWaivers entry documents "${key}"`);
+  }
+});
+
+test('00189 AC1: Evidence Schema guidance explains when to waive, requires a non-empty reason, and forbids token edits', () => {
+  const section = evidenceSectionFor({
+    id: 'task-1-test',
+    role: 'test_author',
+    title: 'Author Tests',
+    coveredAcs: ['AC1'],
+    targetFiles: ['tests/sdw_run_evidence_schema.test.cjs']
+  });
+  assert.match(section, /exact[- ]?file/i, 'guidance names the exact-file path');
+  assert.match(section, /unchanged/i, 'guidance covers an exact-file path intentionally left unchanged');
+  assert.match(section, /non-empty/i, 'guidance requires a non-empty reason');
+  assert.match(section, /token edit/i, 'guidance forbids a token edit made only to satisfy the gate');
+});
+
+test('00189 AC1: implementation prompt Evidence Schema documents exactFileWaivers too (every generated task prompt)', () => {
+  const section = evidenceSectionFor({
+    id: 'task-2-impl',
+    role: 'implementation',
+    title: 'Implement',
+    coveredAcs: ['AC1'],
+    targetFiles: ['src/required-exact.cjs']
+  }, { enableTestingFeatures: true });
+  assert.match(section, /"exactFileWaivers"\s*:/, 'the implementation task prompt also lists exactFileWaivers');
+  const entry = section.match(/"exactFileWaivers"\s*:\s*\[\s*\{([\s\S]*?)\}\s*\]/);
+  assert.ok(entry, 'the implementation task prompt shows the same canonical array entry shape');
+  for (const key of ['path', 'reason']) {
+    assert.match(entry[1], new RegExp(`"${key}"\\s*:`), `implementation waiver entry documents "${key}"`);
+  }
+});
