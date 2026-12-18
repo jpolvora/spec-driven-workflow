@@ -35,8 +35,8 @@ outcomes.
 - Follow-up items carry `followUpDepth: 1`, so their own candidates are summarized but
   never queued again; the stage never prompts, and a creation failure is recorded on the
   item without halting the queue.
-- `sdw-batch` never implements, reviews, or commits code itself; implementation,
-  scoring, delivery, review, and shipping stay entirely in `sdw-run` and its delegates.
+- `sdw-batch` only coordinates the queue; implementation, scoring, delivery,
+  review, and shipping stay entirely in `sdw-run` and its delegates.
 - An item is settled only after its delegated run's pull-request convergence and merge
   complete; the next queued spec never starts on an unsettled delivery.
 - `resume` reconciles a paused item's run before applying the already-implemented
