@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-18 · Specs folded: 149 · Areas: 16
+- Updated: 2026-12-18 · Specs folded: 150 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 149 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 150 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -29,7 +29,7 @@ The product is currently delivered by 149 implemented specification(s) across 16
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 8 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 13 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
-| sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 3 | [area-sdw-project.md](constitution/area-sdw-project.md) |
+| sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 2 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
 ## Implemented specs
@@ -185,6 +185,7 @@ The product is currently delivered by 149 implemented specification(s) across 16
 | 147 | 00185 | 00185-us-289-fix-sdw-spec-issue-create-derive | fix(sdw-spec): issue create derives the remote title from the body H1 | sdw-spec |
 | 148 | 00186 | 00186-us-293-fix-sdw-run-turbo-target-file-re | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files | sdw-run |
 | 149 | 00187 | 00187-us-294-fix-sdw-run-harness-detection-pr | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness | sdw-run |
+| 150 | 00188 | 00188-us-299-fix-sdw-project-reverse-specs-ge | fix(sdw-project): reverse-specs generation fails authoring validation on prohibition-bearing areas | sdw-project |
 
 ## Delivered features
 
@@ -339,4 +340,5 @@ The product is currently delivered by 149 implemented specification(s) across 16
 | 00185-us-289-fix-sdw-spec-issue-create-derive | 00185 | fix(sdw-spec): issue create derives the remote title from the body H1 |
 | 00186-us-293-fix-sdw-run-turbo-target-file-re | 00186 | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files |
 | 00187-us-294-fix-sdw-run-harness-detection-pr | 00187 | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness |
+| 00188-us-299-fix-sdw-project-reverse-specs-ge | 00188 | fix(sdw-project): reverse-specs generation fails authoring validation on prohibition-bearing areas |
 <!-- /sdw-constitution:managed -->
