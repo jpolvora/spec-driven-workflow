@@ -1,7 +1,7 @@
 # Area — sdw-batch
 <!-- sdw-constitution:managed area:sdw-batch -->
 <!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 124 -->
+<!-- synthesized-through: 125 -->
 ## Current state
 
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run`
@@ -23,6 +23,11 @@ outcomes.
   resume`, and a run that already completed is reconciled without re-execution.
 - A failed item halts the queue unless `--continue-on-error` is supplied; `status`
   prints queue progress and per-item status from the manifest.
+- `status` and the run/resume transition renders show wall-clock timing: a queue
+  Started/Ended/Elapsed header and per-item Start/End/Elapsed columns
+  (`YYYY-MM-DD HH:MMZ`, human durations such as `12m20s` or `1h05m`), with `running`
+  for in-flight items and `-` for pending or legacy items; legacy manifests fall back
+  to the recorded `durationMs` with no migration (00163).
 - After an item completes, the retro follow-up stage reads its `state.retro` report
   under `retro.followUp` (default `queue`): `critical` and `high` candidates become
   draft specifications appended after the remaining items, `record` writes one follow-up

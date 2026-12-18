@@ -1,7 +1,7 @@
 # Area — sdw-spec
 <!-- sdw-constitution:managed area:sdw-spec -->
 <!-- sdw-constitution:agent-state area:sdw-spec -->
-<!-- synthesized-through: 116 -->
+<!-- synthesized-through: 147 -->
 ## Current state
 
 `sdw-spec` owns the specification lifecycle: authoring, validation, registry
@@ -33,6 +33,13 @@ synchronization, status transitions, import, archival, and drift repair.
 - Tracker import is preparation-only (fetch, template, verbatim checklist in the
   Acceptance sketch, index); the configured `refine` model authors acceptance
   criteria under skill instructions, never deterministic script synthesis (00131).
+- Import and scaffolding emit exactly one `## Invariants & Edge Cases` section, so
+  generated specifications pass authoring validation without a duplicate-heading
+  cleanup (00181).
+- `issue create --body-file` derives the remote issue title from the body H1 when no
+  explicit title is given (explicit title, then body H1, then the `SCM issue`
+  fallback), so tracker titles and later import slugs carry the real subject with no
+  manual repair (00185).
 
 ## Requirements
 

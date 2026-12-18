@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 134 -->
+<!-- synthesized-through: 149 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed
@@ -56,6 +56,52 @@ review, and pull-request shipping.
   orchestrator protocol, loaded only for truncated judge diffs.
 - Prompt hash pins use portable, checkout-independent identity (never absolute
   checkout paths), so byte-identical rendering verifies across machines (00130).
+- Every dispatched prompt opens with a role capability brief from one catalog
+  (`skills/sdw-run/references/role_briefs.md`, keyed by role id, capped at about
+  10 lines): mission, expected expertise, explicit non-goals, and the resolved
+  provider, model, effective effort, and harness for that dispatch, stating any
+  harness effort deviation; an unknown role degrades to a named unresolved-role
+  marker and dispatch continues (00174).
+- Step 3 assigns ordered-step deliverables naming concrete target files to a DAG
+  task unit even when no acceptance criterion covers them, records ordered-step
+  coverage per step, and stops before dispatch with an `unmapped-ordered-step`
+  notice when one cannot be assigned; ordered-step units with no ACs finish
+  evidence validation by recording the ordered step satisfied instead of a forced
+  AC claim (00176, 00182).
+- Turbo eligibility (batch `auto` and Step 3) counts only declared target files:
+  the specification's Exact files declarations through the shared
+  `resolveDeclaredTargetFiles` resolver, excluding validation-command arguments,
+  regeneration script paths, and the specification file itself; that same declared
+  set becomes the turbo task write set, so workers can edit every declared file
+  without tripping the write-set gate (00176, 00186).
+- Turbo deliveries persist spec-required regression test files in the same PR as
+  the production change: the turbo write set covers them and `task finish` fails
+  closed when a declared test file is unchanged, instead of discarding tests
+  authored in throwaway scripts (00183).
+- The Step 5 judge prompt embeds only the capped diff (`DIFF_BYTE_LIMIT`); the
+  uncapped diff stays on disk unembedded. When Step 4 recorded a passing test
+  gate on the identical tree fingerprint, the judge prompt carries that gate
+  summary and directs the judge to rely on it instead of rerunning the full suite;
+  missing, stale, or mismatched evidence marks reuse unavailable and the judge
+  runs tests (fail-closed) (00177).
+- `gate_record.cjs` records the Step 4 test-gate outcome keyed by a content tree
+  hash (HEAD plus working tree, including untracked test files); Step 8 local
+  test gates in `sdw-run` and `sdw-ship-pr` skip the rerun only on a passed record
+  with a matching hash, any mismatch or missing/corrupt record reruns
+  fail-closed, and CI always runs the suite (00178).
+- Step 7 completes after review round 1 when the report has no must-fix findings
+  (`critical` or `warning`); `info`/`suggestion` findings are advisory and trigger
+  no fixer dispatch or round 2, while any must-fix finding continues to the fixer
+  and round-2 review (00177).
+- `llmConfig` is re-resolved from `.sdw/config.json` at every dispatch start
+  (long loops re-resolve per round; batch delegation re-reads between items), so
+  mid-session model/effort edits apply from the next dispatch of that role with no
+  restart or refusal, and each envelope names what was resolved; the batch
+  turbo-guardrail `policy` snapshot remains the deliberate exception (00184).
+- `harness.adapter: auto` prefers running-session environment evidence over
+  persistent install markers, so subagents inherit the session harness identity
+  and command (for example `opencode` in an OpenCode session); explicit
+  `harness.adapter` configuration still wins over detection (00187).
 
 ## Requirements
 

@@ -136,7 +136,9 @@
 <li>llmConfig efforts accept low, medium, high, xhigh, max, and default across schemas, the validator, and dispatch envelopes.</li>
 <li>Ship convergence tolerates older gh versions without pr checks --json support through fallback polling.</li>
 <li>Task dispatch prompts carry spec-prefixed task ids (00126), so a rendered prompt file stays self-describing outside its run context.</li>
-<li>Harness auto-detection resolves canonical ids (antigravity, claude-code, opencode, cursor, dsh, generic, plus muse and cursor-sdk) through aliases, by precedence antigravity &gt; dsh &gt; claude-code &gt; cursor-sdk &gt; cursor &gt; opencode &gt; muse &gt; generic (00133).</li>
+<li>Harness auto-detection resolves canonical ids (antigravity, claude-code, opencode, cursor, dsh, generic, plus muse and cursor-sdk) through aliases, with running-session environment evidence outranking persistent install markers and registry precedence, and explicit harness.adapter configuration winning over detection (00133, 00187).</li>
+<li>Turbo size guardrails are configurable: turboGuardrailMaxAcs (default 15) and turboGuardrailMaxTargetFiles (default 6) in .sdw/config.json, resolved through one shared path by batch auto selection and single-run --turbo, and validated by sdw-config check, which rejects negative, non-integer, or wrong-typed values naming the key; absent keys keep the 15/6 behaviour exactly (00170).</li>
+<li>A batch snapshots the resolved guardrail limits into its manifest policy at creation, so mid-batch config edits cannot change an in-flight batch and legacy manifests resume on 15/6; each item&#39;s modeDecision and the Step 3 run state record the applied limits for pass, auto-fallback, refusal, and forced-bypass outcomes (00171).</li>
 </ul>
 <h2>Requirements</h2>
 <ul>
@@ -812,6 +814,8 @@
 <li>The delivering pull request carries the provider closing reference exactly once, as Closes #&lt;id&gt; for same-repository items and Closes &lt;owner&gt;/&lt;repo&gt;#&lt;id&gt; for cross-repository items, so merging closes the originating tracker item.</li>
 <li>A declared tracker source that resolves no closing reference fails the shipping gate unless --allow-missing-closing-reference downgrades it to a recorded warning.</li>
 <li>Pull-request checks and review threads are read through the selected provider, so delivery convergence works identically in shape across GitHub and Azure DevOps workspaces.</li>
+<li>SCM issues are created in the same two-layer format as local specifications (## Part 1 — For humans, ## Part 2 — For the implementing agent): ScmProvider.createWorkItem serves GitHub and Azure DevOps, unsupported providers are refused by name, and a malformed two-layer body is refused before any remote call; importing such an issue round-trips the narrative and criteria (00172).</li>
+<li>While an sdw-run or sdw-batch is active and SCM is configured and authenticated, spec/issue authoring creates only the remote issue and leaves git status and the branch byte-identical; when SCM is unavailable it falls back to a local specification with a one-line notice naming the reason and starts no interactive login, and with no active run routing is unchanged (00172, 00173).</li>
 <li>The static presentation site lives under docs/ and is published through GitHub Pages: scripts/build-site.cjs stamps the packaging version from package.json into the footer, regenerates the skills-data island (never hand-edited), and renders the dedicated constitution page from the .sdw/specs/constitution sources.</li>
 </ul>
 <h2>Requirements</h2>
@@ -985,6 +989,7 @@
 <li>Exit 0 completes the item and advances the queue; exit 4 (dispatch) or 5 (judgment) pauses the queue with the item runId recorded for the host agent to drive.</li>
 <li>resume continues a paused queue from its first non-completed item through `sdw-run resume`, and a run that already completed is reconciled without re-execution.</li>
 <li>A failed item halts the queue unless --continue-on-error is supplied; status prints queue progress and per-item status from the manifest.</li>
+<li>status and the run/resume transition renders show wall-clock timing: a queue Started/Ended/Elapsed header and per-item Start/End/Elapsed columns (YYYY-MM-DD HH:MMZ, human durations such as 12m20s or 1h05m), with running for in-flight items and - for pending or legacy items; legacy manifests fall back to the recorded durationMs with no migration (00163).</li>
 <li>After an item completes, the retro follow-up stage reads its state.retro report under retro.followUp (default queue): critical and high candidates become draft specifications appended after the remaining items, record writes one follow-up report, and none reads no report.</li>
 <li>Follow-up items carry followUpDepth: 1, so their own candidates are summarized but never queued again; the stage never prompts, and a creation failure is recorded on the item without halting the queue.</li>
 <li>sdw-batch never implements, reviews, or commits code itself; implementation, scoring, delivery, review, and shipping stay entirely in sdw-run and its delegates.</li>
@@ -1193,6 +1198,9 @@
 <h1>Area — sdw-config</h1>
 <h2>Current state</h2>
 <p>Publish retro.candidateMode, retro.candidateModel, and retro.candidateEffort in both shipped config.schema.json copies exactly as the embedded DEFAULT_SCHEMA already declares them, so a workspace can materialize them through sdw-config init/sync and schema-aware validators stop rejecting a key that sdw-retro already reads.</p>
+<ul>
+<li>sdw-config check warns when the retro candidate keys are absent from a workspace config until sync materializes them; a config that already sets them keeps its values and exits cleanly.</li>
+</ul>
 <h2>Architecture &amp; stack</h2>
 <ul>
 <li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
@@ -1634,6 +1642,15 @@
 <li>Plain resume of a review_pending run re-drives ship convergence and merge once checks settle, instead of stranding the delivery in pending review.</li>
 <li>Dispatch prompt texts live as section fragments under templates/*.md, loaded at render time fail-closed with byte-identical rendering (00127); the split-judge completion protocol is an on-demand reference linked from the orchestrator protocol, loaded only for truncated judge diffs.</li>
 <li>Prompt hash pins use portable, checkout-independent identity (never absolute checkout paths), so byte-identical rendering verifies across machines (00130).</li>
+<li>Every dispatched prompt opens with a role capability brief from one catalog (skills/sdw-run/references/role_briefs.md, keyed by role id, capped at about 10 lines): mission, expected expertise, explicit non-goals, and the resolved provider, model, effective effort, and harness for that dispatch, stating any harness effort deviation; an unknown role degrades to a named unresolved-role marker and dispatch continues (00174).</li>
+<li>Step 3 assigns ordered-step deliverables naming concrete target files to a DAG task unit even when no acceptance criterion covers them, records ordered-step coverage per step, and stops before dispatch with an unmapped-ordered-step notice when one cannot be assigned; ordered-step units with no ACs finish evidence validation by recording the ordered step satisfied instead of a forced AC claim (00176, 00182).</li>
+<li>Turbo eligibility (batch auto and Step 3) counts only declared target files: the specification&#39;s Exact files declarations through the shared resolveDeclaredTargetFiles resolver, excluding validation-command arguments, regeneration script paths, and the specification file itself; that same declared set becomes the turbo task write set, so workers can edit every declared file without tripping the write-set gate (00176, 00186).</li>
+<li>Turbo deliveries persist spec-required regression test files in the same PR as the production change: the turbo write set covers them and task finish fails closed when a declared test file is unchanged, instead of discarding tests authored in throwaway scripts (00183).</li>
+<li>The Step 5 judge prompt embeds only the capped diff (DIFF_BYTE_LIMIT); the uncapped diff stays on disk unembedded. When Step 4 recorded a passing test gate on the identical tree fingerprint, the judge prompt carries that gate summary and directs the judge to rely on it instead of rerunning the full suite; missing, stale, or mismatched evidence marks reuse unavailable and the judge runs tests (fail-closed) (00177).</li>
+<li>gate_record.cjs records the Step 4 test-gate outcome keyed by a content tree hash (HEAD plus working tree, including untracked test files); Step 8 local test gates in sdw-run and sdw-ship-pr skip the rerun only on a passed record with a matching hash, any mismatch or missing/corrupt record reruns fail-closed, and CI always runs the suite (00178).</li>
+<li>Step 7 completes after review round 1 when the report has no must-fix findings (critical or warning); info/suggestion findings are advisory and trigger no fixer dispatch or round 2, while any must-fix finding continues to the fixer and round-2 review (00177).</li>
+<li>llmConfig is re-resolved from .sdw/config.json at every dispatch start (long loops re-resolve per round; batch delegation re-reads between items), so mid-session model/effort edits apply from the next dispatch of that role with no restart or refusal, and each envelope names what was resolved; the batch turbo-guardrail policy snapshot remains the deliberate exception (00184).</li>
+<li>harness.adapter: auto prefers running-session environment evidence over persistent install markers, so subagents inherit the session harness identity and command (for example opencode in an OpenCode session); explicit harness.adapter configuration still wins over detection (00187).</li>
 </ul>
 <h2>Requirements</h2>
 <ul>
@@ -2221,6 +2238,9 @@
 <li>The GitHub native check watch derives Actions runs from the check rollup and bounds every watch with a timeout, falling back to bounded polling when no run watches successfully (00128); Azure DevOps always uses the bounded poll fallback, and Gitea is not a supported provider.</li>
 <li>Convergence waits emit segmented progress logging in both native-watch and poll modes, so healthy long waits never look like hangs (00132).</li>
 <li>PR-check waits map the gh pr checks --json buckets (pass, fail, pending, skipping, cancel) explicitly, and an empty or malformed (bucket-missing) rollup fails loudly after bounded retries with the raw output and stderr attached, in native-watch, bounded-poll, and merge-settle modes, instead of looping as pending (00137).</li>
+<li>Generated PR bodies carry a spec delivery summary before the commit list: the delivered goal and user-visible behaviour from the specification, the covered acceptance-criteria count (compact list or range), and parent/range provenance for split children, rendered deterministically from spec text (00175).</li>
+<li>The delivery summary is never truncated mid-sentence, and re-running ship on an existing PR regenerates or amends the body to reflect the final pushed head instead of freezing creation-time commits (00179).</li>
+<li>Re-running sdw-ship-pr first observes existing PR state in all states; when the PR is already merged it reports the merged PR and exits cleanly without redundant gates or a createPullRequest attempt, so resume after merge needs no reconciliation workaround (00180).</li>
 </ul>
 <h2>Requirements</h2>
 <ul>
@@ -2386,6 +2406,8 @@
 <li>Registry rows round-trip titles containing | intact: the writer escapes pipes and the reader honors escaped pipes, so the nine-column row survives repeated sync and status rewrites.</li>
 <li>Completed runs are marked completed and active runs pending in the registry, keeping the index, specification headers, and run state in one consistent status picture.</li>
 <li>Tracker import is preparation-only (fetch, template, verbatim checklist in the Acceptance sketch, index); the configured refine model authors acceptance criteria under skill instructions, never deterministic script synthesis (00131).</li>
+<li>Import and scaffolding emit exactly one ## Invariants &amp; Edge Cases section, so generated specifications pass authoring validation without a duplicate-heading cleanup (00181).</li>
+<li>issue create --body-file derives the remote issue title from the body H1 when no explicit title is given (explicit title, then body H1, then the SCM issue fallback), so tracker titles and later import slugs carry the real subject with no manual repair (00185).</li>
 </ul>
 <h2>Requirements</h2>
 <ul>

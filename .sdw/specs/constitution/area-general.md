@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 131 -->
+<!-- synthesized-through: 133 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
@@ -77,8 +77,19 @@ dispatch, and model configuration.
   prompt file stays self-describing outside its run context.
 - Harness auto-detection resolves canonical ids (`antigravity`, `claude-code`,
   `opencode`, `cursor`, `dsh`, `generic`, plus `muse` and `cursor-sdk`) through
-  aliases, by precedence antigravity > dsh > claude-code > cursor-sdk > cursor >
-  opencode > muse > generic (00133).
+  aliases, with running-session environment evidence outranking persistent install
+  markers and registry precedence, and explicit `harness.adapter` configuration
+  winning over detection (00133, 00187).
+- Turbo size guardrails are configurable: `turboGuardrailMaxAcs` (default 15) and
+  `turboGuardrailMaxTargetFiles` (default 6) in `.sdw/config.json`, resolved through
+  one shared path by batch `auto` selection and single-run `--turbo`, and validated
+  by `sdw-config check`, which rejects negative, non-integer, or wrong-typed values
+  naming the key; absent keys keep the 15/6 behaviour exactly (00170).
+- A batch snapshots the resolved guardrail limits into its manifest `policy` at
+  creation, so mid-batch config edits cannot change an in-flight batch and legacy
+  manifests resume on 15/6; each item's `modeDecision` and the Step 3 run state
+  record the applied limits for pass, auto-fallback, refusal, and forced-bypass
+  outcomes (00171).
 
 ## Requirements
 

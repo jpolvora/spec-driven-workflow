@@ -1,10 +1,12 @@
 # Area — sdw-config
 <!-- sdw-constitution:managed area:sdw-config -->
 <!-- sdw-constitution:agent-state area:sdw-config -->
-<!-- synthesized-through: 126 -->
+<!-- synthesized-through: 127 -->
 ## Current state
 
 Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.
+
+- `sdw-config check` warns when the retro candidate keys are absent from a workspace config until `sync` materializes them; a config that already sets them keeps its values and exits cleanly.
 
 ## Architecture & stack
 
