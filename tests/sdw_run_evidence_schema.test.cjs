@@ -285,3 +285,60 @@ test('00189 AC6: schema-completeness guard fails when a worker-actionable finish
   assert.deepEqual(missing, [],
     `worker-actionable fields accepted by task finish but missing from the generated prompt schema: ${missing.join(', ')}`);
 });
+
+// ---------------------------------------------------------------------------
+// 00190 AC5: prompt rendering stays deterministic per dispatch mode, and the
+// intentional ownership wording is confined to the report-contract/submission
+// tail. The no-mode (golden) render is covered by the hash pins in
+// tests/sdw_run_prompt_templates.test.cjs and is intentionally left unchanged.
+// ---------------------------------------------------------------------------
+test('00190 AC5: prompt rendering is byte-identical within each dispatch mode and differs only in the submission tail', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00190-mode-'));
+  try {
+    const renderFor = (dispatchMode) => {
+      const options = {
+        targetRoot: dir,
+        stateDir: path.join(dir, '.sdw', 'state'),
+        specSlug: '00190-mode',
+        runId: 'run-00190-mode',
+        specPath: '.sdw/specs/00190-mode.md',
+        enableTestingFeatures: true,
+        task: {
+          id: 'task-1-impl',
+          role: 'implementation',
+          title: 'Implement',
+          coveredAcs: ['AC1'],
+          targetFiles: ['lib/a.cjs']
+        },
+        specAcs: [{ id: 'AC1', text: 'The system shall render prompts deterministically per mode.' }],
+        taskStates: {}
+      };
+      if (dispatchMode) options.dispatchMode = dispatchMode;
+      return fs.readFileSync(implementationRunner.renderTaskPrompt(options).promptFileAbs, 'utf8');
+    };
+
+    const subagentFirst = renderFor('subagent');
+    const subagentSecond = renderFor('subagent');
+    const commandFirst = renderFor('command');
+    const commandSecond = renderFor('command');
+    assert.equal(subagentFirst, subagentSecond, 'two subagent renders of identical inputs are byte-identical');
+    assert.equal(commandFirst, commandSecond, 'two command renders of identical inputs are byte-identical');
+    assert.notEqual(subagentFirst, commandFirst, 'the two modes differ by ownership wording');
+
+    const sharedBrief = (text) => text.slice(0, text.indexOf('## Report Contract'));
+    assert.equal(sharedBrief(subagentFirst), sharedBrief(commandFirst),
+      'only the report-contract/submission tail differs; the shared brief is stable across modes');
+
+    assert.ok(!/task finish\s+--run-id/i.test(subagentFirst), 'subagent render has no runnable finish command');
+    assert.match(subagentFirst, /parent submits `task finish`/, 'subagent render names the parent as submitter');
+    assert.match(commandFirst, /CLI accepts the evidence file/, 'command render names the CLI as submitter');
+
+    // The legacy no-mode render keeps the golden command-shaped section, so the
+    // existing hash pins need no reconciliation after the mode-aware change.
+    const legacy = renderFor(null);
+    assert.match(legacy, /Run this once the evidence file exists/, 'no-mode render keeps the legacy submission section');
+    assert.match(legacy, /task finish --run-id/, 'no-mode render keeps the runnable finish command its pins hash');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -152,7 +152,13 @@ test('Spec 028 AC1, AC2, AC4, AC5, AC14, AC15, AC29: subagent mode dispatches ex
     assert.ok(!promptContent.includes('"status": "passed"'), 'The evidence template never pre-fills a passing test (AC22)');
     assert.ok(promptContent.includes('"status": ""'), 'The evidence status is not pre-filled (AC22, AC25)');
     assert.ok(promptContent.includes('`partial`') && promptContent.includes('`blocked`'), 'Allowed status values are documented (AC25)');
-    assert.ok(promptContent.includes('task finish --run-id'), 'The finish command is included (AC23)');
+    // 00190: this is a subagent-mode dispatch, so the terminal section is
+    // host-addressed. The worker must not receive a runnable finish command;
+    // the parent submits `task finish` after the worker reports.
+    assert.ok(!promptContent.includes('task finish --run-id'),
+      'a subagent prompt carries no runnable task finish command; the host owns submission (00190 AC1)');
+    assert.ok(promptContent.includes('parent submits `task finish`'),
+      'a subagent prompt names the parent as the submitting owner (00190 AC1)');
     assert.ok(promptContent.includes('sdw-rules'), 'The prompt requires the shared sdw-rules skill');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -1023,6 +1029,85 @@ test('00190 AC3: command-mode Report Contract and terminal section name the same
       `both sections name the same submitter; report=[${ownerNames(report)}], terminal=[${ownerNames(terminal)}]`);
     assert.match(report, /task finish|submit/i, 'Report Contract names the submission next action');
     assert.match(terminal, /task finish|submit/i, 'terminal section names the same submission next action');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00190 AC4: mode-aware prompt text must not change the host submission flow.
+// A subagent worker writes evidence and reports; the host submits `task finish`
+// once, which accepts and checkpoints exactly once. A second host submission is
+// rejected and cannot create a second checkpoint. The worker brief carries no
+// runnable finish command, so this host path is the only submission path.
+// ---------------------------------------------------------------------------
+test('00190 AC4: host-submitted task finish accepts and checkpoints exactly once for a subagent-dispatched task', () => {
+  const root = setupTestRepo();
+  try {
+    createTestSpec(root, '00190-t6-ac4', 1);
+    const pauseCode = sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/00190-t6-ac4.md',
+      skipReview: true,
+      skipPr: true
+    });
+    assert.equal(pauseCode, 4, 'subagent mode pauses at the dispatch handoff');
+
+    const prompt = promptForDispatchedTask(root);
+    assert.ok(!/task finish\s+--run-id/i.test(prompt),
+      'the worker brief carries no runnable finish command; only the host may submit');
+
+    const state = stateManager.findLatestRunState(root);
+    const taskId = state.steps[4].dispatch.activeTaskId;
+    assert.ok(taskId, 'a task is dispatched for the host to submit');
+
+    fs.writeFileSync(path.join(root, 'impl-00190.cjs'), 'module.exports = 1;\n', 'utf8');
+    const evidenceRel = '.sdw/state/00190-t6-ac4.evidence.json';
+    fs.writeFileSync(path.join(root, evidenceRel), JSON.stringify({
+      taskId,
+      status: 'success',
+      acIds: ['AC1'],
+      filesChanged: ['impl-00190.cjs'],
+      tests: [{ name: 'focused check', status: 'passed', command: 'node --check impl-00190.cjs', result: 'exit 0' }],
+      summary: '00190 AC4 host-submission fixture'
+    }, null, 2), 'utf8');
+
+    const captureFinish = () => {
+      const captured = [];
+      const originals = { error: console.error, log: console.log, warn: console.warn };
+      const capture = (...args) => { captured.push(args.map(String).join(' ')); };
+      console.error = capture;
+      console.log = capture;
+      console.warn = capture;
+      let code;
+      try {
+        code = sdwRun.cmdTaskFinish({ root, runId: state.runId, taskId, evidencePath: evidenceRel, noWorktrees: true });
+      } finally {
+        console.error = originals.error;
+        console.log = originals.log;
+        console.warn = originals.warn;
+      }
+      return { code, output: captured.join('\n') };
+    };
+
+    const first = captureFinish();
+    assert.equal(first.code, 0, `the host submission is accepted; output=${first.output}`);
+    const afterFirst = stateManager.loadRunState(root, state.runId);
+    const record = afterFirst.steps[4].tasks[taskId];
+    assert.equal(record.status, 'completed', 'the host submission completes the task');
+    assert.ok(record.checkpointTag, 'the host submission creates one checkpoint tag');
+    assert.equal(afterFirst.steps[4].dispatch.activeTaskId, null, 'no task stays dispatched after acceptance');
+    const firstCheckpoint = record.checkpointTag;
+    const firstCompletedAt = record.completedAt;
+
+    const second = captureFinish();
+    assert.notEqual(second.code, 0, 'a second host submission is rejected, not a second acceptance');
+    const afterSecond = stateManager.loadRunState(root, state.runId);
+    const secondRecord = afterSecond.steps[4].tasks[taskId];
+    assert.equal(secondRecord.checkpointTag, firstCheckpoint, 'the single checkpoint tag is unchanged by the rejected retry');
+    assert.equal(secondRecord.completedAt, firstCompletedAt, 'the accepted completion timestamp is unchanged');
+    const completed = Object.values(afterSecond.steps[4].tasks).filter(t => t.status === 'completed');
+    assert.equal(completed.length, 1, 'exactly one task is completed; no double checkpoint');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
