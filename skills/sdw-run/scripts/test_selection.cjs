@@ -238,10 +238,203 @@ function stemOf(file) {
     .replace(/\.[^.]+$/, '');
 }
 
+const REGEX_ALLOWED_KEYWORDS = new Set([
+  'return', 'typeof', 'instanceof', 'in', 'of', 'case', 'delete', 'void', 'new', 'yield', 'await', 'do', 'else'
+]);
+
+function stripStringsAndComments(content) {
+  const src = String(content);
+  let out = '';
+  let i = 0;
+  const stack = [{ template: false, interpolation: false, depth: 0, start: 0, outStart: 0 }];
+  const blank = (ch) => (ch === '\n' || ch === '\r' ? ch : ' ');
+  // Prev-token tracking decides regex literal vs division at a code '/'.
+  let lastSig = '';
+  let lastWord = '';
+  const noteSig = (ch) => {
+    if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') return;
+    if (/[A-Za-z0-9_$]/.test(ch)) {
+      lastWord += ch;
+      lastSig = ch;
+    } else {
+      lastWord = '';
+      lastSig = ch;
+    }
+  };
+  const regexAllowed = () => {
+    if (!lastSig) return true;
+    if (/[A-Za-z0-9_$]/.test(lastSig)) return REGEX_ALLOWED_KEYWORDS.has(lastWord);
+    return '(,=:[!&|?{;+-*%^~<>/'.includes(lastSig);
+  };
+  const bailFrom = (startIdx, outStart) => out.slice(0, outStart) + src.slice(startIdx);
+
+  while (i < src.length) {
+    const frame = stack[stack.length - 1];
+    if (frame.template) {
+      const ch = src[i];
+      if (ch === '\\') {
+        if (i + 1 >= src.length) return bailFrom(frame.start, frame.outStart);
+        out += ` ${blank(src[i + 1])}`;
+        i += 2;
+      } else if (ch === '`') {
+        stack.pop();
+        out += '`';
+        i += 1;
+        noteSig('`');
+      } else if (ch === '$' && src[i + 1] === '{') {
+        out += '${';
+        i += 2;
+        stack.push({ template: false, interpolation: true, depth: 1, start: i, outStart: out.length });
+        lastSig = '{';
+        lastWord = '';
+      } else {
+        out += blank(ch);
+        i += 1;
+      }
+      continue;
+    }
+
+    const ch = src[i];
+    const next = src[i + 1];
+    if (ch === '/' && next === '/') {
+      out += '  ';
+      i += 2;
+      while (i < src.length && src[i] !== '\n' && src[i] !== '\r') {
+        out += ' ';
+        i += 1;
+      }
+    } else if (ch === '/' && next === '*') {
+      const startIdx = i;
+      const outStart = out.length;
+      out += '  ';
+      i += 2;
+      let closed = false;
+      while (i < src.length) {
+        if (src[i] === '*' && src[i + 1] === '/') {
+          out += '  ';
+          i += 2;
+          closed = true;
+          break;
+        }
+        out += blank(src[i]);
+        i += 1;
+      }
+      if (!closed) return bailFrom(startIdx, outStart);
+    } else if (ch === '/' && regexAllowed()) {
+      const startIdx = i;
+      const outStart = out.length;
+      out += ' ';
+      i += 1;
+      let inClass = false;
+      let closed = false;
+      let aborted = false;
+      while (i < src.length) {
+        const c = src[i];
+        if (c === '\\') {
+          if (i + 1 >= src.length) return bailFrom(startIdx, outStart);
+          out += '  ';
+          i += 2;
+        } else if (c === '\n' || c === '\r') {
+          aborted = true;
+          break;
+        } else if (c === '[') {
+          inClass = true;
+          out += ' ';
+          i += 1;
+        } else if (c === ']') {
+          inClass = false;
+          out += ' ';
+          i += 1;
+        } else if (c === '/' && !inClass) {
+          out += ' ';
+          i += 1;
+          closed = true;
+          break;
+        } else {
+          out += ' ';
+          i += 1;
+        }
+      }
+      if (aborted) {
+        out = out.slice(0, outStart);
+        out += '/';
+        i = startIdx + 1;
+        noteSig('/');
+      } else if (!closed) {
+        return bailFrom(startIdx, outStart);
+      } else {
+        while (i < src.length && /[a-z]/i.test(src[i])) {
+          out += ' ';
+          i += 1;
+        }
+        lastSig = ')';
+        lastWord = '';
+      }
+    } else if (ch === "'" || ch === '"') {
+      const quote = ch;
+      const startIdx = i;
+      const outStart = out.length;
+      out += quote;
+      i += 1;
+      let closed = false;
+      while (i < src.length) {
+        const c = src[i];
+        if (c === '\\') {
+          if (i + 1 >= src.length) return bailFrom(startIdx, outStart);
+          if (src[i + 1] === '\r' && src[i + 2] === '\n') {
+            out += ' \n';
+            i += 3;
+          } else {
+            out += ` ${blank(src[i + 1])}`;
+            i += 2;
+          }
+        } else if (c === quote) {
+          out += quote;
+          i += 1;
+          closed = true;
+          break;
+        } else if (c === '\n' || c === '\r' || c === '\u2028' || c === '\u2029') {
+          return bailFrom(startIdx, outStart);
+        } else {
+          out += ' ';
+          i += 1;
+        }
+      }
+      if (!closed) return bailFrom(startIdx, outStart);
+      noteSig(quote);
+    } else if (ch === '`') {
+      stack.push({ template: true, interpolation: false, depth: 0, start: i, outStart: out.length });
+      out += '`';
+      i += 1;
+    } else if (frame.interpolation && ch === '{') {
+      frame.depth += 1;
+      out += ch;
+      i += 1;
+      noteSig(ch);
+    } else if (frame.interpolation && ch === '}') {
+      frame.depth -= 1;
+      out += ch;
+      i += 1;
+      noteSig(ch);
+      if (frame.depth === 0) stack.pop();
+    } else {
+      out += ch;
+      i += 1;
+      noteSig(ch);
+    }
+  }
+  if (stack.length !== 1) {
+    const open = [...stack].reverse().find((f) => f.template);
+    if (open) return bailFrom(open.start, open.outStart);
+    return src;
+  }
+  return out;
+}
+
 function hasDynamicSpecifier(root, rel) {
   if (!SOURCE_EXTENSIONS.has(path.posix.extname(rel))) return false;
   try {
-    return DYNAMIC_RE.test(fs.readFileSync(path.join(root, rel), 'utf8'));
+    return DYNAMIC_RE.test(stripStringsAndComments(fs.readFileSync(path.join(root, rel), 'utf8')));
   } catch (e) {
     return false;
   }

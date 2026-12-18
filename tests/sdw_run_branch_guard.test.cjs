@@ -21,8 +21,11 @@ const COMPLEX_SPEC = `---
 slug: dispatch-demo
 ---
 # Dispatch Demo
-## Description
+
 Exercises the CLI, run state, and git integration.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall record cli run state.
 - AC2: The system shall persist state on disk.
@@ -155,6 +158,9 @@ test('00063 AC1-AC3 & AC4: task finish refuses a checkpoint on another branch an
     execSync(`git switch -q ${featureBranch}`, { cwd: root, stdio: 'ignore' });
     assert.equal(sdwRun.cmdTaskFinish({ root, runId: state.runId, taskId, evidencePath }), 0,
       'retrying on the run feature branch accepts the task');
+    const accepted = stateManager.loadRunState(root, state.runId).steps[4].tasks[taskId];
+    assert.equal(accepted.status, 'completed');
+    assert.equal(accepted.branchGuard, undefined, 'the completed record clears the stale branch-guard refusal');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -187,6 +193,9 @@ test('00063 AC2-AC4: task finish refuses a checkpoint on a detached HEAD', () =>
     execSync(`git switch -q ${featureBranch}`, { cwd: root, stdio: 'ignore' });
     assert.equal(sdwRun.cmdTaskFinish({ root, runId: state.runId, taskId, evidencePath }), 0,
       'the task is accepted once the run branch is checked out');
+    const accepted = stateManager.loadRunState(root, state.runId).steps[4].tasks[taskId];
+    assert.equal(accepted.status, 'completed');
+    assert.equal(accepted.branchGuard, undefined, 'the completed record clears the stale branch-guard refusal');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

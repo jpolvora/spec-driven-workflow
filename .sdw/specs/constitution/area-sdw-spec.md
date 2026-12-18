@@ -1,9 +1,9 @@
 # Area — sdw-spec
 <!-- sdw-constitution:managed area:sdw-spec -->
+<!-- sdw-constitution:agent-state area:sdw-spec -->
+<!-- synthesized-through: 116 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:sdw-spec -->
-<!-- synthesized-through: 101 -->
 `sdw-spec` owns the specification lifecycle: authoring, validation, registry
 synchronization, status transitions, import, archival, and drift repair.
 
@@ -33,7 +33,6 @@ synchronization, status transitions, import, archival, and drift repair.
 - Tracker import is preparation-only (fetch, template, verbatim checklist in the
   Acceptance sketch, index); the configured `refine` model authors acceptance
   criteria under skill instructions, never deterministic script synthesis (00131).
-<!-- /sdw-constitution:agent-state -->
 
 ## Requirements
 
@@ -150,9 +149,44 @@ synchronization, status transitions, import, archival, and drift repair.
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
+## Business rules
+
+`validate_spec.cjs` is the single format authority: title-led H1, human prose, and exact `## Implementation Plan`; no legacy fallback.
+`index.specs.md` records lifecycle status and validation health; `sync` never rewrites spec headers or bodies.
+`new`/`import` prepare drafts at validation `FAIL`; only authoring validation earns `PASS`.
+Revision updates keep prior files on disk and point the registry at the latest revision.
+
+## Features / behavior
+
+Provides specification lifecycle commands for init, list, new, import, issue create, sync, validate, status, archive, and update.
+Renders and validates the canonical title-led specification format and SCM issue bodies.
+Tracks lifecycle status transitions and registry health without mutating archival history.
+
+## Data & state
+
+Reads and writes `.sdw/specs/NNNNN-*.md` and `index.specs.md`; revision files keep originals on disk; validation is read-only and sync updates only the registry.
+
 ## Configuration
 
 - Producers: deterministic preparation in `skills/sdw-spec/scripts/spec_creator.cjs` (fetch, template, frontmatter, index plumbing) and content authoring by the `llmConfig.refine` model dispatched under `sdw-spec` skill instructions. This spec changes the preparation output and the skill instructions; it adds no synthesis heuristics.
+
+## Interfaces
+
+`node skills/sdw-spec/scripts/sdw_spec.cjs <init|list|new|import|issue create|sync|validate|status|archive|update> ...`
+`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`
+
+## Constraints
+
+Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
+Frontmatter keys and EARS acceptance criteria remain stable across lifecycle operations.
+
+## Vocabulary
+
+- **Canonical specification**: title-led H1, human prose, and one `## Implementation Plan` area.
+- **Registry**: `index.specs.md` tracking specification lifecycle and validation health.
+- **Acceptance sketch**: verbatim source checklist prepared before refine authoring.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 
@@ -166,4 +200,6 @@ synchronization, status transitions, import, archival, and drift repair.
 | 00139 | fix(sdw-spec import): stop duplicating body AC section and fix closed-lexicon noun classification |
 | 00141 | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec |
 | 00149 | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing |
+| 00181 | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import |
+| 00185 | fix(sdw-spec): issue create derives the remote title from the body H1 |
 <!-- /sdw-constitution:managed -->

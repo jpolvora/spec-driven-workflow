@@ -1,9 +1,9 @@
 # Area — scm
 <!-- sdw-constitution:managed area:scm -->
+<!-- sdw-constitution:agent-state area:scm -->
+<!-- synthesized-through: 133 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:scm -->
-<!-- synthesized-through: 63 -->
 `scm` is the explicit source-control surface: one configured provider drives GitHub or
 Azure DevOps operations, repository automation runs through GitHub Actions, and imported
 tracker items close through the delivering pull request.
@@ -30,7 +30,6 @@ tracker items close through the delivering pull request.
   Pages: `scripts/build-site.cjs` stamps the packaging version from `package.json`
   into the footer, regenerates the skills-data island (never hand-edited), and renders
   the dedicated constitution page from the `.sdw/specs/constitution` sources.
-<!-- /sdw-constitution:agent-state -->
 
 ## Requirements
 
@@ -122,16 +121,73 @@ tracker items close through the delivering pull request.
 - AC13: The system shall include project-scope and global-scope `npx skills` install commands matching the Quickstart in README.md, each with a copy button.
 - AC14: When the first deploy succeeds, the system shall set the repository homepage to the Pages URL.
 - AC15: When the build script runs twice on unchanged inputs, the system shall produce byte-identical generated output.
+- AC1: The system shall render SCM issue bodies through the existing two-layer scaffold and validator used by local specs, with the pinned area headings and normative criteria in Part 2, and shall introduce no new issue/spec template.
+- AC2: If a would-be issue body carries malformed or partial two-layer area markers, then the system shall fail closed before creating the SCM issue and shall report the existing dual-layer near-miss validation error.
+- AC3: When an issue written through the new path is imported by `sdw-spec import`, the system shall produce a dual-layer specification that preserves the Part 1 narrative and the Part 2 acceptance-criteria count, order, and wording, and that passes authoring validation on the dual-layer path.
+- AC4: The `ScmProvider` contract shall include a create operation implemented for GitHub and Azure DevOps that returns the normalized item identifier and URL, and unsupported providers shall be refused with a named reason.
+- AC5: When a spec or issue authoring request arrives while a run or batch is active and SCM is configured and authenticated, the system shall create only the remote SCM issue, keep git status and the current branch byte-identical, and reply with the issue URL.
+- Producers: `ScmProvider.createWorkItem` (base, GitHub, Azure DevOps) produces the remote item; `synthesizeCanonicalSpec()` produces the dual-layer body; `isRunOrBatchActive(config)` produces the router signal; `checkScmCapability()` produces the authentication signal.
+- Consumers: `sdw-spec` create path consumes the provider and validator; `sdw-router` consumes the active-run and capability signals; `sdw-spec import` later consumes the authored issue body; `sdw-run` and `sdw-batch` state readers are the sources the helper reads, and no consumer writes to them.
+- Ordering keys: batch manifest discovery uses file mtime, newest first (`batch_queue.cjs` lines 260-265); open runs sort by `createdAt` (`findOpenRunsForSpec`). The fallback decision is re-read on every router turn, so a run completing between turns restores inactive routing on the next request.
+- Legacy data: run states and batch manifests without new fields read exactly as today; an absent `scmProvider` reads as `none`; a missing or unreadable state directory reads as inactive, so authoring outside any run keeps today's routing.
+- Multi-attempt and failure-after-success sequences: a stale non-terminal state file after a crashed process may read as active, which only routes authoring away from the tree, and the next router turn re-reads the file; a fallback local spec created during an unavailable-SCM window stays local, and a later authenticated request does not retroactively move it.
+- A near-miss marker such as `## Part 1:` or an Area 2 missing: expect creation refused with `area-malformed` or `area-missing` before `gh issue create` runs.
+- Provider create exits non-zero: expect a non-zero command exit naming the provider and stderr, with no local specification written.
+- The active run completes between detection and creation: expect the issue still created remotely with no local write, and the URL reported.
+- Multiple batch manifests exist: expect the newest by mtime to drive the active/inactive decision.
+- Unsupported provider (`none` passed to the create path): expect refusal with a named reason and no remote item created. The active-run fallback presentation of this case (local spec plus notice) is pinned by companion 00173-b.
+- AC1: While no run or batch is active, the system shall keep today's routing, sending issue wording to SCM in two-layer format and spec wording to a local specification.
+- AC2: If SCM is unconfigured or unauthenticated during an active run or batch, then the system shall fall back to a local specification with a notice naming the reason and shall start no interactive authentication flow.
+- AC3: The system shall provide router tests covering active with configured and authenticated SCM routing to an issue, active with unconfigured SCM routing to a local spec with a notice, and inactive routing unchanged.
+- AC4: The system shall update `skills/sdw-router/SKILL.md` and its routing table, `skills/sdw-spec/SKILL.md` and `scm_contract.md`, `FEATURES.md`, and `docs/index.html` in the same change, regenerating the skills-data island and running the site tests.
+- Producers: companion 00172-a produces the signals this split consumes (`isRunOrBatchActive(config)` produces the router signal; `checkScmCapability()` produces the authentication signal). This split produces no new signal; its producers are the regression tests and the documentation surfaces.
+- Consumers: `sdw-router` consumes the active-run and capability signals to choose between the SCM issue path and local `sdw-spec new`; readers of `skills/sdw-router/SKILL.md`, the routing table, `scm_contract.md`, `FEATURES.md`, and the site consume the documented contract.
+- `scmProvider: "none"` during an active run: expect a local specification and the notice `SCM provider is disabled (none)`, with no remote call.
+- `gh` missing or `gh auth status` failing during an active run: expect a local specification and a notice naming the CLI or authentication reason, and no login prompt.
+- No active run or batch with SCM configured and authenticated: expect today's routing unchanged (issue wording to SCM, spec wording local), with no active-run default applied.
+- A document that still describes only local authoring, or a hand-edited skills-data island: expect the site tests or the build-site consistency check to fail.
 
 ## Architecture & stack
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
+## Features / behavior
+
+- Pin and document the routing behaviour around the new SCM issue creation path: while no run or batch is active, routing stays exactly as today (issue wording to SCM in two-layer format, spec wording to a local specification); while a run or batch is active but SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and no interactive login; and the router, spec, contract, feature, and site documentation describe that contract. This split (00160-b) delivers parent 00160 AC6-AC9, renumbered locally AC1-AC4; companion 00172-a delivers parent AC1-AC5 (provider create, remote-only authoring, active-run detection, router wiring, import round-trip).
+- In scope, split from parent specification 00160 as its AC6-AC9 (renumbered AC1-AC4 in Part 2 with an explicit parent mapping): router regression tests in `tests/sdw_router_issue_default.test.cjs` for inactive routing unchanged and for the unconfigured/unauthenticated fallback with notice, consuming companion 00172-a's wiring; and the documentation sync from parent step 6 (`skills/sdw-router/SKILL.md`, `skills/sdw-router/references/routing_table.md`, `skills/sdw-spec/SKILL.md`, `skills/sdw-spec/references/scm_contract.md`, `FEATURES.md`, `docs/index.html`), including regenerating the skills-data island with `node scripts/build-site.cjs` and running the site tests.
+
 ## Configuration
 
 - AC9: If the specification file cannot be read or the provider is unsupported, then the system shall omit the closing keyword, record `issueLink.present` as `false`, and continue the ship without failing it.
 - `skills/sdw-spec/scripts/providers/github.cjs` already returns `url`; `providers/ado.cjs` returns `data.url` or `_links.html.href`, from which organization and project are derivable.
+- Producers: `ScmProvider.createWorkItem` (base, GitHub, Azure DevOps) produces the remote item; `synthesizeCanonicalSpec()` produces the dual-layer body; `isRunOrBatchActive(config)` produces the router signal; `checkScmCapability()` produces the authentication signal.
+
+## Business rules
+
+- `scmProvider: none` disables every SCM-dependent operation, reports the skip, and leaves local workflows running.
+- GitHub uses the `gh` CLI and Azure DevOps uses the `az` CLI exclusively; unsupported providers fail closed with a named reason.
+- Provider base branch comes from `branching.integrationBranch`; closing references derive only from stored specification coordinates.
+
+## Data & state
+
+- Reads `.sdw/config.json` SCM settings and spec frontmatter coordinates (`id`, `source`, `sourceIssue`, `sourceRepo`, `sourceOrg`, `sourceProject`, `sourceUrl`); remote issue dedupe records live under `.sdw/state/scm-created/`.
+
+## Interfaces
+
+- `node skills/sdw-spec/scripts/scm_provider_contract.cjs` provider contract; GitHub/Azure DevOps adapters under `skills/sdw-spec/scripts/providers/`.
+- Provider CLI calls: `gh issue ...` and `az boards work-item ...`; `sdw-spec import` and `sdw-spec issue create` consume the contract.
+
+## Constraints
+
+- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Zero runtime npm dependencies and portable paths inside the project root.
+
+## Vocabulary
+
+- **scm**: product area documented in the Product Constitution.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 
@@ -142,4 +198,6 @@ tracker items close through the delivering pull request.
 | 00051 | issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id |
 | 00080 | Always carry the SCM closing reference for specs imported from a provider (incl. cross-repo items) |
 | 00092 | SDW static presentation site (GitHub Pages) mirroring workflow-skills |
+| 00172 | SCM issue create, two-layer issue bodies, and active-run routing (split 00160-a of issue 233) |
+| 00173 | SCM routing fallback tests and documentation sync (split 00160-b of issue 233) |
 <!-- /sdw-constitution:managed -->

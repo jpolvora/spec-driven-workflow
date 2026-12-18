@@ -533,7 +533,11 @@ const DEFAULT_CONFIG = {
   autoResolveGaps: true,
   securityChecksEnabled: false,
   useWorktrees: false,
+  enableParallelDAG: false,
+  parallelDagMinAcs: 6,
   turboBatch: 'off',
+  turboGuardrailMaxAcs: 15,
+  turboGuardrailMaxTargetFiles: 6,
   useFeatureBranches: false,
   branching: {
     strategy: 'trunk',
@@ -560,6 +564,11 @@ const DEFAULT_CONFIG = {
     affectedTestCommand: null,
     timeoutMs: 600000
   },
+  dag: {
+    maxUnits: 5,
+    maxAcsPerUnit: 5,
+    maxFilesPerUnit: 3
+  },
   requiredBuild: false,
   runAllTests: false,
   prePrCommand: '',
@@ -583,7 +592,8 @@ const DEFAULT_CONFIG = {
     subagent: {
       defaultModel: 'flash',
       defaultEffort: 'low'
-    }
+    },
+    effortVariants: {}
   }
 };
 
@@ -796,11 +806,34 @@ const DEFAULT_SCHEMA = {
       "description": "Enable per-task isolated git worktrees under .sdw/worktrees/{runId}/ for implementation.mode: command.",
       "default": false
     },
+    "enableParallelDAG": {
+      "type": "boolean",
+      "description": "Enable parallel DAG dispatch of co-dispatchable tasks in a wave. When absent or false, Step 4 dispatches one task at a time with execMode sequential.",
+      "default": false
+    },
+    "parallelDagMinAcs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Minimum acceptance-criteria count for parallel DAG planning. Below this threshold the planner skips parallel calculation and plans sequentially with reason small-work. Absent resolves to 6.",
+      "default": 6
+    },
     "turboBatch": {
       "type": "string",
       "enum": ["auto", "on", "off"],
       "description": "sdw-batch turbo selection (spec 00142): auto runs small items on the sdw-run turbo short path, on forces turbo for every item, off (default when absent) keeps every item on the full path. A batch --turbo switch overrides this value for that batch.",
       "default": "off"
+    },
+    "turboGuardrailMaxAcs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Turbo size guardrail: maximum acceptance criteria for the sdw-run turbo short path, enforced by batch auto selection (sdw-batch) and the unforced single-run --turbo refusal (sdw-run). Absent or null resolves to 15; 0 is allowed and means no positive-AC specification fits.",
+      "default": 15
+    },
+    "turboGuardrailMaxTargetFiles": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Turbo size guardrail: maximum resolved target files for the sdw-run turbo short path, enforced by batch auto selection (sdw-batch) and the unforced single-run --turbo refusal (sdw-run). Absent or null resolves to 6; 0 is allowed and means no specification with a target file fits.",
+      "default": 6
     },
     "useFeatureBranches": {
       "type": "boolean",
@@ -925,6 +958,31 @@ const DEFAULT_SCHEMA = {
           "type": "integer",
           "default": 600000,
           "description": "Execution timeout in milliseconds."
+        }
+      },
+      "additionalProperties": false
+    },
+    "dag": {
+      "type": "object",
+      "description": "DAG decomposition thresholds for sdw-run Step 3 (spec 00162): maximum execution units for a complex specification and the maximum acceptance criteria and production files chunked into each unit. Absent keys resolve to the defaults (5 / 5 / 3).",
+      "properties": {
+        "maxUnits": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5,
+          "description": "Maximum number of execution units a complex specification may decompose into before sdw-run refuses with split-required (default 5, the historical cap)."
+        },
+        "maxAcsPerUnit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5,
+          "description": "Maximum acceptance criteria chunked into one complex execution unit (default 5)."
+        },
+        "maxFilesPerUnit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Maximum production files chunked into one complex execution unit (default 3)."
         }
       },
       "additionalProperties": false
@@ -1076,6 +1134,27 @@ const DEFAULT_SCHEMA = {
             }
           },
           "additionalProperties": false
+        },
+        "effortVariants": {
+          "type": "object",
+          "description": "Map of canonical model ID to the effort values the model or harness actually supports. When a requested effort other than the default sentinel is absent, dispatch clamps to the highest supported effort ranked below it (low < medium < high < xhigh < max), or the lowest supported effort when none is below; unknown models, absent maps, and empty lists leave the effort unchanged.",
+          "default": {},
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "default"
+              ]
+            }
+          }
         }
       },
       "additionalProperties": false
@@ -1267,6 +1346,29 @@ function constitutionPathEscapes(value) {
   return false;
 }
 
+// Spec 00170: the single resolution path for the turbo size guardrail limits.
+// Absent or null keys fall back to DEFAULT_CONFIG (15 ACs / 6 target files);
+// present values must be non-negative integers (0 is allowed and fits nothing
+// positive). Throws naming the offending key so batch start and sdw-run fail
+// closed instead of silently widening or narrowing the guardrail.
+function resolveTurboGuardrailLimits(config) {
+  const source = config && typeof config === 'object' && !Array.isArray(config) ? config : {};
+  const pick = (key) => {
+    if (!Object.prototype.hasOwnProperty.call(source, key) || source[key] === null || source[key] === undefined) {
+      return DEFAULT_CONFIG[key];
+    }
+    const value = source[key];
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+      throw new Error(`invalid ${key} ${JSON.stringify(value)} in .sdw/config.json: expected a non-negative integer`);
+    }
+    return value;
+  };
+  return {
+    acLimit: pick('turboGuardrailMaxAcs'),
+    targetFileLimit: pick('turboGuardrailMaxTargetFiles')
+  };
+}
+
 function validateConfigSchema(config, projectRoot) {
   const errors = [];
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
@@ -1381,6 +1483,32 @@ function validateConfigSchema(config, projectRoot) {
           }
         }
       }
+      if ('effortVariants' in config.harness) {
+        const variants = config.harness.effortVariants;
+        if (!variants || typeof variants !== 'object' || Array.isArray(variants)) {
+          errors.push('Property "harness.effortVariants" must be an object mapping model IDs to effort arrays.');
+        } else {
+          for (const [modelId, efforts] of Object.entries(variants)) {
+            if (!modelId.trim()) {
+              errors.push('Property "harness.effortVariants" keys must be non-empty model IDs.');
+              continue;
+            }
+            if (!Array.isArray(efforts) || efforts.length === 0) {
+              errors.push(`Property "harness.effortVariants.${modelId}" must be a non-empty array of efforts.`);
+              continue;
+            }
+            if (new Set(efforts).size !== efforts.length) {
+              errors.push(`Property "harness.effortVariants.${modelId}" must not contain duplicate efforts.`);
+            }
+            for (const effort of efforts) {
+              if (typeof effort !== 'string' || !VALID_LLM_EFFORTS.includes(effort)) {
+                errors.push(`Property "harness.effortVariants.${modelId}" entries must be one of: ${VALID_LLM_EFFORTS.join(', ')}.`);
+                break;
+              }
+            }
+          }
+        }
+      }
     }
   }
 
@@ -1426,10 +1554,36 @@ function validateConfigSchema(config, projectRoot) {
     }
   }
 
+  // enableParallelDAG
+  if ('enableParallelDAG' in config) {
+    if (typeof config.enableParallelDAG !== 'boolean') {
+      errors.push('Property "enableParallelDAG" must be a boolean.');
+    }
+  }
+
+  // parallelDagMinAcs (spec 00161): non-negative integer threshold.
+  if ('parallelDagMinAcs' in config) {
+    const value = config.parallelDagMinAcs;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+      errors.push(`Property "parallelDagMinAcs" must be a non-negative integer (got ${JSON.stringify(value)}).`);
+    }
+  }
+
   // turboBatch (spec 00142)
   if ('turboBatch' in config) {
     if (!['auto', 'on', 'off'].includes(config.turboBatch)) {
       errors.push(`Property "turboBatch" must be one of "auto", "on", "off" (got ${JSON.stringify(config.turboBatch)}).`);
+    }
+  }
+
+  // turboGuardrailMaxAcs / turboGuardrailMaxTargetFiles (spec 00170):
+  // non-negative integers; absent or null resolves through the shared resolver.
+  for (const key of ['turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
+    if (key in config && config[key] !== null && config[key] !== undefined) {
+      const value = config[key];
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+        errors.push(`Property "${key}" must be a non-negative integer (got ${JSON.stringify(value)}).`);
+      }
     }
   }
 
@@ -1553,6 +1707,19 @@ function validateConfigSchema(config, projectRoot) {
       if ('timeoutMs' in config.verification) {
         if (typeof config.verification.timeoutMs !== 'number' || config.verification.timeoutMs <= 0) {
           errors.push('Property "verification.timeoutMs" must be a positive integer.');
+        }
+      }
+    }
+  }
+
+  // dag (spec 00162 AC4)
+  if ('dag' in config) {
+    if (!config.dag || typeof config.dag !== 'object' || Array.isArray(config.dag)) {
+      errors.push('Property "dag" must be an object.');
+    } else {
+      for (const key of ['maxUnits', 'maxAcsPerUnit', 'maxFilesPerUnit']) {
+        if (key in config.dag && (!Number.isInteger(config.dag[key]) || config.dag[key] < 1)) {
+          errors.push(`Property "dag.${key}" must be a positive integer.`);
         }
       }
     }
@@ -1814,6 +1981,10 @@ function loadConfig(targetRoot, options = {}) {
       ...DEFAULT_CONFIG.verification,
       ...((rawConfig && rawConfig.verification) || {})
     },
+    dag: {
+      ...DEFAULT_CONFIG.dag,
+      ...((rawConfig && rawConfig.dag && typeof rawConfig.dag === 'object' && !Array.isArray(rawConfig.dag)) ? rawConfig.dag : {})
+    },
     harness: {
       ...DEFAULT_CONFIG.harness,
       ...((rawConfig && rawConfig.harness) || {}),
@@ -1827,6 +1998,11 @@ function loadConfig(targetRoot, options = {}) {
       ...((rawConfig && rawConfig.constitution && typeof rawConfig.constitution === 'object' && !Array.isArray(rawConfig.constitution)) ? rawConfig.constitution : {})
     }
   };
+  // Spec 00170: a null guardrail limit reads as absent (resolver semantics),
+  // so it must not override the DEFAULT_CONFIG values merged above.
+  for (const key of ['turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
+    if (merged[key] === null || merged[key] === undefined) merged[key] = DEFAULT_CONFIG[key];
+  }
   const resolved = {};
 
   for (const [key, value] of Object.entries(merged)) {
@@ -3042,6 +3218,7 @@ module.exports = {
   rankAutoloadCandidates,
   loadConfig,
   validateConfigSchema,
+  resolveTurboGuardrailLimits,
   resolveBranching,
   resolveSkillsRoot,
   resolveLlmConfig,

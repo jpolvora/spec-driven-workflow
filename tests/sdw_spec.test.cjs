@@ -12,6 +12,7 @@ const { validate, validateFile, parseSpecFilename, isSpecFilename } = require('.
 const { syncIndex } = require('../skills/sdw-spec/scripts/spec_sync.cjs');
 const { ScmProvider, createScmProvider } = require('../skills/sdw-spec/scripts/scm_provider_contract.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 
 // Spec 027: wire the deterministic judge stub for unattended runs past Step 4.
 require('./fixtures/judge_env.cjs').installJudgeEnv();
@@ -38,42 +39,15 @@ test('AC1, AC3 & AC4: Index Bootstrapping & Preservation Gate', () => {
   const { tmpDir, specsDir } = setupTestWorkspace();
   try {
     // Populate dummy spec 001
-    fs.writeFileSync(path.join(specsDir, '00001-feature-alpha.md'), `---
-id: null
-slug: 00001-feature-alpha
-title: "Feature Alpha"
-source: local
-
-status: draft
-specDate: 2026-10-19
----
-# Specification — Feature Alpha
-## Description
-Core feature alpha description.
-### Design Intent
-Architectural intent.
-## Acceptance Criteria
-- AC1: The system shall provide feature alpha.
-## Notes
-None.
-## Out of Scope
-| Feature | Reason |
-|---|---|
-| Extra | Out of scope |
-## Assumptions & Open Questions
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| Default | Value | Sound rationale | y |
-## Definition of Ready (DoR)
-| Readiness Item | Requirement | Verification Method |
-|---|---|---|
-| Ready | Valid | Check |
-## Validation & Observation Notes
-### Telemetry & Observable Signals
-- Signals
-### Negative & Failing Test Scenarios
-- Rejection of invalid input
-`, 'utf8');
+    fs.writeFileSync(path.join(specsDir, '00001-feature-alpha.md'), canonicalSpec({
+      id: null,
+      slug: '00001-feature-alpha',
+      title: 'Feature Alpha',
+      source: 'local',
+      status: 'draft',
+      specDate: '2026-10-19',
+      acs: ['The system shall provide feature alpha.'],
+    }), 'utf8');
 
     // AC3: initIndex bootstraps index.specs.md
     const entries = initIndex({ root: tmpDir });
@@ -178,46 +152,21 @@ test('AC7 & AC8: Specification Archiving & Uncompleted Rejection Gate', () => {
 
 test('AC9 & AC10: Authoring-Mode Validation & EARS Syntax Rejection', () => {
   // Valid spec with all 5 EARS patterns
-  const validSpec = `---
-id: null
-slug: 00001-ears-test
-title: "EARS Validation"
-source: local
-
-status: draft
-specDate: 2026-10-19
----
-# Specification — EARS Validation
-## Description
-Description text.
-### Design Intent
-Design intent text.
-## Acceptance Criteria
-- AC1: The system shall provide ubiquitous support.
-- AC2: When trigger occurs, the system shall respond cleanly.
-- AC3: While active, the system shall maintain state.
-- AC4: Where optional feature is configured, the system shall enable integration.
-- AC5: If invalid input is provided, then the system shall reject it.
-## Notes
-None.
-## Out of Scope
-| Feature | Reason |
-|---|---|
-| Unrelated | Out of scope |
-## Assumptions & Open Questions
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| Standard | Default | Explicit rationale | y |
-## Definition of Ready (DoR)
-| Readiness Item | Requirement | Verification Method |
-|---|---|---|
-| Config | Valid | Automated test |
-## Validation & Observation Notes
-### Telemetry & Observable Signals
-- Console output logs
-### Negative & Failing Test Scenarios
-- Rejection of malformed criteria
-`;
+  const validSpec = canonicalSpec({
+    id: null,
+    slug: '00001-ears-test',
+    title: 'EARS Validation',
+    source: 'local',
+    status: 'draft',
+    specDate: '2026-10-19',
+    acs: [
+      'The system shall provide ubiquitous support.',
+      'When trigger occurs, the system shall respond cleanly.',
+      'While active, the system shall maintain state.',
+      'Where optional feature is configured, the system shall enable integration.',
+      'If invalid input is provided, then the system shall reject it.',
+    ],
+  });
 
   const validRes = validate(validSpec, { mode: 'authoring' });
   assert.equal(validRes.ok, true, 'Valid EARS spec passes validation');
@@ -563,42 +512,15 @@ test('AC23, AC24 & AC25: Orchestrator Integration & Quality Gates', () => {
   const { tmpDir, specsDir } = setupTestWorkspace();
   try {
     const specPath = path.join(specsDir, '00001-archived-test.md');
-    fs.writeFileSync(specPath, `---
-id: null
-slug: 00001-archived-test
-title: "Archived Gate Test"
-source: local
-
-status: draft
-specDate: 2026-10-19
----
-# Specification — Archived Gate Test
-## Description
-Desc.
-### Design Intent
-Intent.
-## Acceptance Criteria
-- AC1: The system shall guard archived specs against orchestrator runs.
-## Notes
-None.
-## Out of Scope
-| Feature | Reason |
-|---|---|
-| Out | Scope |
-## Assumptions & Open Questions
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| A | B | C | y |
-## Definition of Ready (DoR)
-| Readiness Item | Requirement | Verification Method |
-|---|---|---|
-| R | V | M |
-## Validation & Observation Notes
-### Telemetry & Observable Signals
-- Signals
-### Negative & Failing Test Scenarios
-- Rejection of archived execution
-`, 'utf8');
+    fs.writeFileSync(specPath, canonicalSpec({
+      id: null,
+      slug: '00001-archived-test',
+      title: 'Archived Gate Test',
+      source: 'local',
+      status: 'draft',
+      specDate: '2026-10-19',
+      acs: ['The system shall guard archived specs against orchestrator runs.'],
+    }), 'utf8');
 
     initIndex({ root: tmpDir });
     // Transition to completed then archived
@@ -635,40 +557,15 @@ None.
 });
 
 test('Spec status: header key is required and enum-validated', () => {
-  const body = (statusLine) => `---
-id: null
-slug: 00001-status-test
-title: "Status Test"
-source: local
-${statusLine}specDate: 2026-10-21
----
-# Specification — Status Test
-## Description
-Desc.
-### Design Intent
-Intent.
-## Acceptance Criteria
-- AC1: The system shall demonstrate status validation.
-## Notes
-None.
-## Out of Scope
-| Feature | Reason |
-|---|---|
-| Out | Scope |
-## Assumptions & Open Questions
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| A | B | C | y |
-## Definition of Ready (DoR)
-| Readiness Item | Requirement | Verification Method |
-|---|---|---|
-| R | V | M |
-## Validation & Observation Notes
-### Telemetry & Observable Signals
-- Signals
-### Negative & Failing Test Scenarios
-- Rejection of invalid status
-`;
+  const body = (statusLine) => canonicalSpec({
+    id: null,
+    slug: '00001-status-test',
+    title: 'Status Test',
+    source: 'local',
+    status: 'draft',
+    specDate: '2026-10-21',
+    acs: ['The system shall demonstrate status validation.'],
+  }).replace(/^status: draft$/m, statusLine.trim());
 
   const missing = validate(body(''), { mode: 'authoring' });
   assert.equal(missing.ok, false);
@@ -865,36 +762,48 @@ source: github
 ${coordinates}status: draft
 specDate: 2026-11-26
 ---
-# Specification — Closing reference coordinates
-## Description
-Persist the provider coordinates at import time so the closing reference is a pure function of the spec frontmatter.
-### Design Intent
-The coordinates are the source of truth for the SCM closing reference.
+
+# Closing reference coordinates
+
+Goal: Persist the provider coordinates at import time.
+Why: The closing reference is a pure function of the spec frontmatter contract.
+User-visible change: The closing reference always resolves from stored coordinates.
+Scope: Coordinate shape validation in the specification frontmatter.
+Out of scope: Network resolution at closing time.
+Human-owned decisions: The coordinates are the source of truth for the SCM closing reference.
+
+## Implementation Plan
+
 ### Prior Work Sweep
+
 - Spec 00051 defined the issue linkage.
-## Acceptance Criteria
+
+### Steps
+
+1. Validate the coordinate shapes.
+   Done when: \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\` passes.
+
+### Acceptance Criteria
+
 - AC1: The system shall validate the coordinate shapes.
+
 ## Invariants & Edge Cases
+
 n/a because coordinate shapes are validated from frontmatter alone and touch no persisted state, shared files, or sibling writers.
-## Notes
-None.
-## Out of Scope
-| Feature | Reason |
-|---|---|
-| None | None |
-## Assumptions & Open Questions
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| None | None | None | y |
-## Definition of Ready (DoR)
-| Readiness Item | Requirement | Verification Method |
-|---|---|---|
-| None | None | None |
-## Validation & Observation Notes
-### Telemetry & Observable Signals
-None
-### Negative & Failing Test Scenarios
+
+### Negative scenarios
+
 - A non-numeric sourceIssue is rejected with an error naming the key.
+
+### Validation commands
+
+- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>\`
+
+## Memory Reconciliation
+
+- Consulted: n/a because this is a fixture.
+- Fixed by this spec: n/a because this is a fixture.
+- Not fixed: n/a because this is a fixture.
 `;
 }
 
@@ -1025,8 +934,16 @@ test('00141 AC1: sdw-spec import writes Memory Reconciliation as the final secti
 });
 
 test('00141 AC2: draft without Memory Reconciliation fails authoring; frozen implemented history still passes', () => {
-  const full = fs.readFileSync(SPEC_00141_PATH, 'utf8');
-  assert.equal(finalTopHeading(full), '## Memory Reconciliation', 'the 00141 fixture ends with the section');
+  const full = canonicalSpec({
+    id: '211',
+    slug: '00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory',
+    title: 'Memory reconciliation canonical fixture',
+    source: 'github',
+    status: 'draft',
+    specDate: '2026-12-15',
+    acs: ['The system shall reconcile memory.'],
+  });
+  assert.equal(finalTopHeading(full), '## Memory Reconciliation', 'the canonical tracker fixture ends with the section');
   const stripped = withSpecStatus(stripMemoryReconciliation(full), 'draft');
 
   // Read-only input: validation reports without mutating its input.
@@ -1050,14 +967,14 @@ test('00141 AC2: draft without Memory Reconciliation fails authoring; frozen imp
     'repeated attempts report identical error codes'
   );
 
-  // Legacy record predating the marker: the same body as implemented history
-  // stays valid and is not retroactively invalidated.
+  // Legacy record predating the marker: the same canonical body as implemented history
+  // stays valid and is not retroactively required to carry the draft-only section.
   const frozen = withSpecStatus(stripMemoryReconciliation(full), 'implemented');
   const frozenRes = validate(frozen, { mode: 'authoring' });
-  assert.equal(frozenRes.ok, true, `a pre-rule implemented spec without the section still passes: ${JSON.stringify(frozenRes.errors)}`);
+  assert.equal(frozenRes.ok, true, `a pre-rule implemented canonical spec without the section still passes: ${JSON.stringify(frozenRes.errors)}`);
 });
 
-test('00141 AC1/AC2 consumer: spec 00141 keeps its final section and passes authoring', () => {
+test('00141 AC1/AC2 consumer: spec 00141 keeps its final section and fails closed as pre-change format', () => {
   const content = fs.readFileSync(SPEC_00141_PATH, 'utf8');
   assert.equal(finalTopHeading(content), '## Memory Reconciliation', 'spec 00141 ends with the section');
   const body = memoryReconciliationBody(content);
@@ -1065,7 +982,11 @@ test('00141 AC1/AC2 consumer: spec 00141 keeps its final section and passes auth
     assert.match(body, new RegExp(part), `spec 00141 carries a "${part}" part`);
   }
   const res = validate(content, { mode: 'authoring' });
-  assert.equal(res.ok, true, `spec 00141 passes authoring validation: ${JSON.stringify(res.errors)}`);
+  assert.equal(res.ok, false, 'pre-change spec 00141 fails closed until explicitly rewritten');
+  assert.ok(
+    res.errors.some((e) => String(e.message).includes('rewrite the spec using the dual-layer spec format')),
+    `pre-change validation names the rewrite instruction: ${JSON.stringify(res.errors.map((e) => e.code))}`
+  );
 });
 
 // Spec 00141 AC5 (spec side): the Fixed-by-this-spec declaration is the
@@ -1171,44 +1092,16 @@ test('00082 AC1: index.specs.md round-trip preserves pipe-bearing titles across 
   const { tmpDir, specsDir } = setupTestWorkspace();
   try {
     const pipeTitle = 'Chatbot subcommands: /help and /memory add|edit|delete|show';
-    fs.writeFileSync(path.join(specsDir, '00001-pipe-title.md'), `---
-id: "100"
-slug: 00001-pipe-title
-title: "${pipeTitle}"
-source: github
-priority: high
-status: draft
-specDate: 2026-11-30
----
-# Specification — ${pipeTitle}
-## Description
-Pipe-bearing title round-trip regression test.
-### Design Intent
-Preserve escaped pipes in index.specs.md across read/write cycles.
-## Acceptance Criteria
-- AC1: The system shall preserve pipe-bearing spec titles across index.specs.md round-trips.
-## Notes
-None.
-### Prior Work Sweep
-No overlap found.
-## Out of Scope
-| Feature | Reason |
-|---|---|
-| Extra | Out of scope |
-## Assumptions & Open Questions
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| Default | Value | Sound rationale | y |
-## Definition of Ready (DoR)
-| Readiness Item | Requirement | Verification Method |
-|---|---|---|
-| Ready | Valid | Check |
-## Validation & Observation Notes
-### Telemetry & Observable Signals
-- Signals
-### Negative & Failing Test Scenarios
-- Rejection of invalid input
-`, 'utf8');
+    fs.writeFileSync(path.join(specsDir, '00001-pipe-title.md'), canonicalSpec({
+      id: '100',
+      slug: '00001-pipe-title',
+      title: pipeTitle,
+      source: 'github',
+      priority: 'high',
+      status: 'draft',
+      specDate: '2026-11-30',
+      acs: ['The system shall preserve pipe-bearing spec titles across index.specs.md round-trips.'],
+    }), 'utf8');
 
     const assertIntactEntry = (entry, expectedStatus) => {
       assert.equal(entry.prefix, '00001');

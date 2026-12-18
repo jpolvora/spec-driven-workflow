@@ -168,6 +168,16 @@ The router is designed to be completely unobtrusive:
 
 ---
 
+## 4a. Active-Work SCM Issue Default (spec 00172, docs sync 00173)
+
+- When a spec/issue authoring prompt routes to `sdw-spec` for a caller that pins the workspace (`root` and/or pre-scanned `skills`), the router reads `{stateDir}` state files read-only via `isRunOrBatchActive(config)`: a non-terminal `*.state.json` run (terminal: `completed`/`failed`) or an in-flight `batch-*.json` manifest/item (`in_progress`/`paused`/`halted`, or an item in `in_progress`/`awaiting_implementation`/`awaiting_judgment`/`failed`) counts as active. A missing state directory, an unreadable file, or terminal records read as inactive.
+- Active sdw-run or sdw-batch + `scmProvider` configured (`github`/`ado`) + provider CLI authenticated (no interactive login): route options carry `target: "scm"` / `subcommand: "issue"`, the shared `sdw-spec issue create` path renders and validates the two-layer issue body in the canonical format (full title as H1, human prose, `## Implementation Plan`), the remote issue is created, and the route reports its normalized `id` and `url` (`issueUrl`). No local spec, registry row, or run state is written; git status and the current branch stay byte-identical.
+- Active sdw-run or sdw-batch but SCM unconfigured/disabled (`none`), unsupported, CLI-missing, or unauthenticated: stay on the local sdw-spec specification path and carry a one-line `notice` naming the reason (for example `SCM provider is disabled (none); falling back to local sdw-spec.`, or the capability reason such as missing CLI or not authenticated), with no interactive login flow and no remote call.
+- A remote create failure while SCM is configured and authenticated surfaces the provider error (`hasError`/`error`/`notice`) and writes no local specification; local fallback applies only to the unconfigured, unsupported, CLI-missing, or unauthenticated cases above.
+- Inactive work (no active sdw-run or sdw-batch): routing is unchanged (local sdw-spec specification path, no canonical remote issue default, no fallback notice).
+
+---
+
 ## 5. Missing Skill Directory Handling
 
 If an intent matches a skill whose directory does not exist or is unreadable on disk:

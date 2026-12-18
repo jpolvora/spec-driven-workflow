@@ -40,10 +40,11 @@ function buildSpec(acCount, options = {}) {
     `slug: ${slug}`,
     `title: "${slug}"`,
     '---',
-    '# Specification',
+    `# ${slug}`,
     '',
-    '## Description',
     'Exercises downstream DAG workflows.',
+    '',
+    '## Implementation Plan',
     '',
     '## Target Files',
     ...fileLines,
@@ -245,8 +246,11 @@ const DISPATCH_SPEC = `---
 slug: workflows-demo
 ---
 # Workflows Demo
-## Description
+
 Exercises the CLI, run state, and git integration.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The system shall record cli run state.
 - AC2: The system shall persist state on disk.
@@ -254,6 +258,18 @@ Exercises the CLI, run state, and git integration.
 - AC4: The system shall report cli status.
 - AC5: The system shall resume from state.
 - AC6: The system shall finish the git workflow.
+- AC7: The system shall satisfy complex unit criterion 7.
+- AC8: The system shall satisfy complex unit criterion 8.
+- AC9: The system shall satisfy complex unit criterion 9.
+- AC10: The system shall satisfy complex unit criterion 10.
+- AC11: The system shall satisfy complex unit criterion 11.
+- AC12: The system shall satisfy complex unit criterion 12.
+- AC13: The system shall satisfy complex unit criterion 13.
+- AC14: The system shall satisfy complex unit criterion 14.
+- AC15: The system shall satisfy complex unit criterion 15.
+- AC16: The system shall satisfy complex unit criterion 16.
+- AC17: The system shall satisfy complex unit criterion 17.
+- AC18: The system shall satisfy complex unit criterion 18.
 `;
 
 function pauseAtDispatch(root) {

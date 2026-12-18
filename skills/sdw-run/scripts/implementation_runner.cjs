@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const { spawnSync, execSync } = require('child_process');
 const stateManager = require('./state_manager.cjs');
 const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
-const { renderTemplate } = require('./prompt_templates.cjs');
+const { renderTemplate, resolveDispatchIdentity, prependRoleBrief } = require('./prompt_templates.cjs');
 
 function normalizePath(p) {
   return p.replace(/\\/g, '/');
@@ -76,6 +76,19 @@ function normalizePromptPaths(text, checkoutRoot) {
     }
   }
   return normalizedText;
+}
+
+function resolveTaskBriefRole(task, refineMode) {
+  if (refineMode) return 'refiner';
+  const declared = task && (task.role || task.type);
+  if (typeof declared === 'string' && declared.trim()) return declared.trim();
+  // Turbo's synthetic task carries no planner-declared role; its catalog role
+  // is implementation so the brief and config-resolved identity render.
+  if (task && task.turbo === true) return 'implementation';
+  const taskId = task && typeof task.id === 'string' ? task.id : '';
+  if (taskId.endsWith('-test')) return 'test_author';
+  if (taskId.endsWith('-impl')) return 'implementation';
+  return null;
 }
 
 /**
@@ -197,6 +210,7 @@ function renderTaskPrompt(options) {
   prompt += `\n`;
 
   prompt += `## Scope Fence\n`;
+  prompt += `- **Write fence:** read any project file (the specification's Exact files first as primary context); write only files in the task write set below. Role segregation still governs which files each role may write.\n`;
   if (role === 'test_author') {
     prompt += `- **Permitted:** only test files matching configured test file patterns (${patternsDisplay}).\n`;
     prompt += `- **Forbidden:** modifying production code files. All non-test files are strictly prohibited.\n`;
@@ -328,6 +342,25 @@ function renderTaskPrompt(options) {
   prompt += `\`\`\`bash\n`;
   prompt += `node "${normalizePath(path.join(__dirname, 'sdw_run.cjs'))}" task finish --run-id ${runId} --task ${task.id} --evidence ${absolutePaths ? `"${evidenceDisplay}"` : evidenceFileRel}${absolutePaths ? ` --root "${normalizePath(root)}"` : ''}\n`;
   prompt += `\`\`\`\n`;
+
+  const briefRole = resolveTaskBriefRole(task, refineMode);
+  const taskModel = (task && task.model) || options.model;
+  const taskEffort = (task && task.effort) || options.effort;
+  const requestedEffort = options.requestedEffort !== undefined
+    ? options.requestedEffort
+    : ((task && task.effort) || undefined);
+  const identity = resolveDispatchIdentity(briefRole, {
+    config: options.config,
+    llmConfig: options.llmConfig,
+    model: taskModel,
+    effort: taskEffort,
+    requestedEffort,
+    effectiveEffort: options.effectiveEffort,
+    provider: options.provider,
+    harness: options.harness || options.harnessAdapter,
+    env: options.env
+  });
+  prompt = prependRoleBrief(prompt, identity);
 
   fs.writeFileSync(promptFileAbs, prompt, 'utf8');
 

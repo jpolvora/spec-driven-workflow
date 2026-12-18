@@ -1,9 +1,9 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
+<!-- sdw-constitution:agent-state area:sdw-run -->
+<!-- synthesized-through: 134 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 100 -->
 `sdw-run` executes exactly one specification through an eight-step, state-backed
 pipeline, from ingestion and refinement through implementation, scoring, delivery,
 review, and pull-request shipping.
@@ -56,7 +56,6 @@ review, and pull-request shipping.
   orchestrator protocol, loaded only for truncated judge diffs.
 - Prompt hash pins use portable, checkout-independent identity (never absolute
   checkout paths), so byte-identical rendering verifies across machines (00130).
-<!-- /sdw-constitution:agent-state -->
 
 ## Requirements
 
@@ -131,7 +130,7 @@ review, and pull-request shipping.
 - AC11: While `useWorktrees` is `false`, the system shall dispatch subagents against the primary working tree without creating git worktrees.
 - AC12: When `useWorktrees` is `true` and the plan contains multiple tasks, the system shall create one exclusive git worktree per dispatched task under `.sdw/worktrees/{runId}/`.
 - AC13: When the plan contains a single low-complexity task, the system shall skip worktree creation and record the skip reason in the run state.
-- AC14: The system shall record each worktree path, task branch, and resulting commit sha in the run state.
+- Consumers: `cmdRun` Step 4 consumes the plan and dispatch record; `task finish`/`task abandon` consume the active set; `resume` and `status` consume the recorded snapshot and active set; `dag preview` and dry-run consume the resolved config directly because they create no run state; `implementation_runner.integrateTaskWorktree` consumes the worktree path and branch created for each parallel task. `sdw-batch` and sandbox parallel sessions are not consumers of this feature and stay unchanged.
 - AC15: When a worktree task completes, the system shall commit its changes and integrate the commit into the primary working tree by cherry-pick.
 - AC16: If worktree integration produces conflicts, then the system shall halt with a non-zero exit code and preserve the conflicted worktree for inspection.
 - AC17: The system shall remove task worktrees with `git worktree remove` only after confirming the worktree is clean and its commit is integrated.
@@ -400,11 +399,122 @@ review, and pull-request shipping.
 - Ordering keys: step numbers are never renumbered; single-run mode is decided once at creation before Step 2 ends and resume inherits it; batch precedence is CLI switch over snapshotted config over absent-key `off`, evaluated per item at delegation; the guardrail evaluates after Step 2 target resolution and before dispatch; the evidence gate evaluates at task finish before the checkpoint commit.
 - Legacy data: run states written before this change carry no mode field and read as full; consumer configs without `turboBatch` read as `off` and batch manifests written before this change carry no mode decision and resume as full; their missing-score ship failures behave exactly as today.
 - Multi-attempt and failure-after-success sequences: batch resume uses the manifest snapshot (config edits mid-batch do not flip started or pending items); an `auto` batch item that exceeds limits after Step 2 falls back to full at Step 3 inside the same run; rejected turbo evidence leaves the task dispatched for correction and resubmission; a guardrail-refused run stays refused on resume (mode lock) until the maintainer starts a new full run; a resumed turbo run re-drives Step 8 convergence exactly like a full run (including review_pending redrive); a turbo run whose Step 8 loop exhausts fixer rounds pauses and resumes on the same retained loop, never by retroactively running Steps 3, 5, or 7.
+- AC1: When a changed test file contains `require(` only inside string literals (including escaped-quote forms such as `require(\'fs\')`), the system shall select that test file with `mode: "affected"`, `fallbackReason: null`, and the file present in `selected`.
+- AC2: When a fixture contains a genuine dynamic specifier in code (`require(variable)` or dynamic `import(variable)`), the system shall widen to the full suite with `fallbackReason: "shared-delta"`.
+- AC3: While the existing affected-selection fixtures (direct, transitive, shared-delta, empty-selection, selection-too-broad, selector-error) are exercised, the system shall keep their recorded `fallbackReason` values.
+- AC4: When the targeted 00152/00153 test files and the full `npm test` suite run on Node 22, the system shall report no test failures.
+- Producers: `hasDynamicSpecifier` in `skills/sdw-run/scripts/test_selection.cjs` is the single producer of the dynamic-specifier signal; `stripStringsAndComments` is a private helper with no other caller.
+- Consumers: `selectAffectedTests` is the only in-module consumer, and `runVerificationGates` (`skills/sdw-run/scripts/sdw_run.cjs`), `sdw-ship-pr` review-fix verification, and `sandbox.cjs` promote gates consume its `{ selected, total, mode, fallbackReason }` result. The result shape and reason values do not change.
+- Ordering keys: none. Selection is a pure function of the changed-path set, file contents, and config; the changed list is deduplicated and sorted, so no timestamp, mtime, or sequence ordering applies.
+- Legacy data: no on-disk format changes. Run-state manifests written before the fix with `fallbackReason: "shared-delta"` remain readable and are not rewritten.
+- Multi-attempt and failure-after-success sequences: the Step 4 fix-attempt loop re-runs selection after each fix; a file that gains a genuine dynamic specifier during an attempt still widens to full on that attempt. Unreadable files keep today's behavior (`hasDynamicSpecifier` returns false without throwing), which this spec does not change.
+- Escaped quotes and comments: `require(\'fs\')` inside a single-quoted string, `require(\"fs\")` inside a double-quoted string, `// require(x)`, and `/* import(x) */` are all non-dynamic. Unterminated strings or comments fail closed: leave the remaining content unstripped so the selector may widen to full rather than narrowing incorrectly.
+- Template literals: literal text is stripped, but `${... }` expressions remain code; if an implementation cannot separate them safely, it keeps the template content unstripped so the selector widens (fail-closed) instead of hiding a real dynamic specifier.
+- AC1: When a review-fix commit is submitted, the system shall reject evidence that is not bound to the current run and round, execute the configured verification itself before committing, and refuse to commit when it fails, naming the failing tests.
+- AC2: When the fix delta touches `skills/**`, templates, or island inputs, the system shall run the full test suite for review-fix verification instead of an affected selection (shared-delta widening applies).
+- AC3: The `sdw-rules doctor` command shall report one violation naming the skill file and line when any `skills/*/SKILL.md` contains a root harness document token (`AGENTS.md`, `README.md`, `GLOSSARY.md`, or `FEATURES.md`).
+- AC4: The fixer prompt shall state that product skills carry no root harness document tokens, that SKILL.md changes regenerate the docs island in the same commit, and that evidence includes the purity and site test results when skill or docs text changes.
+- AC5: When a clean fix delta is submitted, the system shall commit through fix-finish with the existing commit message format and advance the review round only after a commit that contains the listed modified files.
+- Producers: `cmdReviewFixFinish` (`sdw_run.cjs`) produces the fix commit and the round transition; `cmdDoctor` (`sdw_rules.cjs`) produces the purity violations; `buildFixerPrompt` (`review_evaluator.cjs`) produces the fixer brief text.
+- Consumers: fixers consume the brief and the doctor output; reviewers consume the advanced round state; the Step 8 pre-PR full-suite gate consumes the resulting commit as its unchanged backstop.
+- Ordering keys: evidence binding compares `state.runId` and `codeReviewState.round` (monotonic, incremented only after a successful commit); `commitSha` returned by `stageAndCommitOnly` identifies the recorded commit; file membership is checked against that commit, not the working tree.
+- Legacy data: evidence files written before this change lack `runId` and `iteration`; the binding gate refuses them and they must be regenerated for the current round. Run states without `codeReviewState.round` read as round 1 through the existing `|| 1` fallback.
+- Multi-attempt and failure-after-success: a failed verification leaves Step 7 in `awaiting_review_fix`, so the same round is retryable; a successful commit followed by a later round failure never rolls back the recorded commit; a refused commit leaves the working tree intact (no reset, no clean).
+- Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no "Recorded fix commit", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).
+- Fixer evidence claims green but the tree is red (stale or fabricated): the gate executes the suite itself and refuses, naming the failing test (for a SKILL.md purity regression, `Product skills do not reference repository-root harness documents`).
+- Doctor purity scan in a consumer workspace where `skills/` does not resolve: doctor keeps the existing unavailable-root behavior and does not crash.
+- Island regeneration produces diffs beyond the intended SKILL.md change: the site tests fail in the gate and the fixer regenerates in the same commit.
+- A fix delta touching only an unrelated file: affected selection runs the subset, not the full suite (no shared-delta widening).
+- AC1: While the `dag` object is absent from config, the system shall decompose exactly as today with a 5-unit cap, at most 5 acceptance criteria and 3 production files per complex unit.
+- AC2: When `dag.maxUnits` is configured above 5, the system shall decompose a specification needing that many units instead of refusing, with any remaining refusal naming the configured cap.
+- AC3: When `dag.maxAcsPerUnit` or `dag.maxFilesPerUnit` is configured, the system shall chunk complex execution units by the configured sizes.
+- Invalid values: non-integer, zero, negative, string, and null values fail `sdw-config check` naming the key before any run starts; the planner does not throw when `dag` is missing and falls back to the defaults.
+- AC5: The system shall snapshot the resolved `dag` thresholds into run state at creation, reuse that snapshot on resume, and read the defaults for legacy run states and configs without the `dag` object.
+- AC6: While a run executes in turbo mode, the system shall skip Step 3 and never consult the `dag` thresholds.
+- AC7: The system shall name the `dag` keys, their defaults, and the snapshot semantics in every document that describes the five-unit cap.
+- Producers: `sdw_run.cjs` run creation resolves config through `sdw-config` and snapshots the thresholds; `dag_planner.cjs` consumes only the resolved options.
+- Consumers: Step 3 decomposition, `--dry-run` plan output, and split-proposal generation.
+- Ordering keys: the thresholds lock at run creation like `state.mode`; batch runs snapshot per item run because each delegated run resolves at its own creation.
+- Legacy data: run states and consumer configs without `dag` read 5 / 5 / 3; over-cap refusal behavior at the defaults is unchanged.
+- Multi-attempt and failure-after-success sequences: a resume after a mid-run config edit keeps the creation snapshot; a refused Step 3 run state persists the split proposal, and re-running after raising the cap creates a new run with the new snapshot.
+- Absent-key defaults masking: a `dag` object with only `maxUnits` set still resolves `maxAcsPerUnit` to 5 and `maxFilesPerUnit` to 3; nested values merge per key, so a partial object never erases sibling defaults.
+- Degenerate inputs: an AC count or production-file count of zero still yields at least 3 complex units through the existing `max(3,...)` floor, and configured thresholds never produce fewer than 3.
+- `dag.maxAcsPerUnit: 2.5`: expect check failure naming `dag.maxAcsPerUnit` because only integers are accepted.
+- A spec needing 6 units with the cap raised to 8 after run creation: expect the resumed run to still refuse at the snapshotted cap 5, while a new run decomposes.
+- AC1: The system shall provide a single role brief catalog in `skills/sdw-run/references/role_briefs.md` keyed by role id, covering planner, test author, implementer, judge, reviewer, review fixer, ship, retro, refiner, and split judge.
+- AC2: When a dispatch prompt is rendered, the system shall place that role's brief at the top of the prompt, before the environment and scope sections.
+- AC3: The system shall render each brief's dispatch identity with the resolved provider, model, effective effort, and harness, and shall state the deviation when the effective effort differs from the requested effort.
+- AC4: If a role, model, effort, provider, or harness cannot be resolved, then the system shall render a named `unresolved` marker and continue the dispatch instead of failing the run.
+- AC5: The system shall keep the role brief catalog free of vendor names, model names, harness-specific tool or command names, and capability assumptions, except the rendered identity block.
+- AC6: The system shall not restate or override acceptance criteria, scope fence, or evidence contract text inside a role brief.
+- Producers: the role catalog produces brief text; the dispatch resolver produces provider/model/effort/harness; both feed the new renderer. No other skill produces these fields today.
+- Consumers: every prompt builder in `sdw-run` (task, judge, review, fix, ship, retro, refine, split judge) consumes the renderer output; `sdw_rules doctor` consumes the catalog for purity scanning.
+- Ordering keys: the brief precedes environment and scope sections by construction; the identity block follows the brief and precedes the task header. No timestamps or mtimes are involved.
+- Legacy data: prompts already written under `.sdw/state/**` are immutable artifacts and are not rewritten; only new renders carry briefs. A role absent from the catalog renders the unresolved marker.
+- Multi-attempt and failure-after-success sequences: re-review rounds and re-judge rounds re-render the brief with the current identity, so an effort change between rounds appears in the next prompt without mutating prior artifacts.
+- Catalog missing a dispatched role: expect the `unresolved role brief` marker and a successful dispatch, not a crash.
+- Harness without the requested variant (for example `xhigh` requested, `high` available): expect the identity block to state the effective effort and the deviation.
+- Brief duplicating acceptance criteria: expect the no-duplication test to fail.
+- AC1: The sdw-run task and fixer prompts shall state the write-fence rule (read any project file, write only files in the task write set) with role segregation preserved, and shall contain no language presenting the fence as a read or territory restriction.
+- AC2: When Step 3 DAG generation finishes for a specification whose Exact files include a sync-owed template or config path, the system shall assign that path to at least one task write set, record it waived with a reason, or refuse Step 3 or record a blocking advisory surfaced at task dispatch.
+- AC3: When an implementation task finishes, the system shall reject a filesChanged entry outside the task write set and shall flag each Exact-files path inside the write set that the evidence neither changed nor waived.
+- AC4: When a fixture specification mirroring 00162 is planned, the system shall produce DAG tasks whose write sets cover `.sdw/config.json` and shall keep the complete-coverage happy path passing.
+- AC5: The sdw-run system shall keep existing DAG and task-finish test expectations unchanged and pass the full npm test suite on Node 22.
+- Producers: `dagPlanner.generateDagPlan` produces each task write set (`targetFiles`); `sdw_run.cjs` Step 3 produces the coverage record in run state and the Step 3 artifact; `cmdTaskFinish` produces the write-set verdict; `buildFixerPrompt` renders the fixer fence.
+- Consumers: `implementation_runner.cjs` consumes write sets to build task prompts; `review_evaluator.validateFixScope` consumes the fixer envelope; `artifact_writer.writeStep3Artifact` renders the coverage table; `sdw-batch` consumes only the specification registry status; sandbox and ship gates consume task evidence and commits.
+- Ordering keys: coverage compares normalized project-relative paths (forward slashes, no leading `./`, case-sensitive) deduplicated in specification order; tasks order by `level` then id; advisory and waiver rows sort in specification order so the artifact is byte-stable across re-runs.
+- Legacy data: run states written before this change carry `dagTasks` without coverage metadata; resuming an already-completed Step 3 does not re-run coverage and trusts the recorded tasks, with `targetFiles` read as the write set. A specification with no `Exact files and symbols` line records `n/a: no Exact files declared` instead of failing. Legacy evidence without waivers validates as today unless a path falls outside the write set.
+- Multi-attempt and failure-after-success: a rejected task finish leaves the task dispatched, so a corrected retry is a new attempt against the same write set; a waiver recorded once in the Step 3 artifact applies to every later attempt and is never widened by a worker; a coverage failure is a failed Step 3, never a dispatched task, and resume re-evaluates coverage against the recorded plan rather than passing silently.
+- Sandbox: sandbox-mode prompts keep the clone-root write fence. The write-set rule nests inside it (clone root is the outer write boundary, the task write set the inner one), and sandbox evidence paths resolve relative to the clone root as today.
+- Parallel waves (issue #234): wave disjointness keys on write sets only. Two tasks that read the same file but write disjoint sets stay parallelizable, and a shared read never creates a dependency edge.
+- Role segregation: test-author tasks write tests only; implementation tasks write production only and test files are rejected; fixer tasks write finding files plus regression tests exactly as `validateFixScope` does today.
+- Read access: reads are not technically restricted. The prompt is the only read guidance, and the Exact files are passed first as primary context.
+- AC1: When a specification is recorded completed in index.specs.md, the sdw-run command shall refuse before blueprint generation with an error naming --second-pass and --force as remedies.
+- AC2: If the run detects prior delivery for the same slug or frontmatter id and source while index.specs.md still records the specification pending, then the sdw-run command shall exit with a structured already-implemented outcome naming the delivering specification and run instead of starting implementation.
+- AC3: Where --force or --second-pass is passed on a specification recorded completed, the sdw-run command shall proceed under that flag's existing contract (forced reason recorded in run state for --force), and shall keep archived specifications' current refusal and override behavior.
+- AC4: When a batch-delegated run exits with the already-implemented outcome, the sdw-batch command shall mark the queue item already_implemented with a skip reason naming the delivering specification and continue with the next item in the same invocation without pausing or halting, while registry-completed items stay skipped and genuine failures keep their pause/halt behavior.
+- AC5: While a constitution delivered-feature hint matches a pending specification at Step 2, the sdw-run command shall record an advisory naming each signal in console output, the Step 2 artifact, and run state.
+- AC6: While no already-satisfied signal fires at Step 2, the sdw-run command shall emit no advisory and keep dispatch prompts byte-identical to the hint-free shape.
+- Advisory false positive (constitution hint matches keywords but work is genuinely undone): expect the run to proceed normally with the advisory recorded; no pause, no exit-code change.
+- AC8: The sdw-run and sdw-batch registry, outcome, continuation, and skip regression tests and the full npm test suite shall pass on Node 22.
+- Producers: Step 6 delivery sync writes registry `completed` plus header `implemented` (`sdw_run.cjs` 2926-2960); batch `sync` reconciles the registry from run states. Consumers: this gate (single run), batch `implementedStatuses` and delegation mapping, and the `--second-pass` qualification.
+- Ordering keys: registry status and the prior-delivery scan are read at run startup before branch/run creation; the per-item batch re-check remains the cheaper first line inside a queue, and run-level detection is the backstop for registry drift and specs completed externally mid-batch. A spec completed mid-batch by an earlier item is skipped by batch re-check or by run detection, consistently marked `already_implemented`.
+- Legacy data: run states and registry rows written before this change carry no forced/advisory/outcome fields; they read as absent and resume normally. Specs completed before registry sync existed may show `pending` with a prior delivery commit; interactive runs refuse with remedies on that detection, batch runs skip-and-continue.
+- Multi-attempt and failure-after-success: an interactive refusal creates no run state and no branch side effects beyond today's archived-refusal shape; a batch already-implemented outcome advances the queue exactly once (re-resume reconciles the recorded item without re-delegation); a `--force` rerun that fails midway leaves the registry `completed` entry intact (Step 6 of the rerun rewrites it only on its own delivery).
+- Sandbox mode: the startup check runs against the sandbox clone config/index after clone creation, following the existing archived-check position; advisory signals read the clone's run history only.
+- Registry `completed`, no flags, interactive: expect refusal naming `--second-pass` and `--force`, no blueprint artifact, no new run state.
+- Registry `pending` with prior delivery, batch-delegated: expect the run's already-implemented outcome, batch item marked `already_implemented` by the delivering spec, next item delegated in the same invocation, queue neither paused nor halted.
+- Registry `completed` with `--second-pass` but no prior delivery commit and registry drift: expect today's existing `--second-pass` refusal (unchanged).
+- Batch item recorded `completed` with an open (paused/in-progress) run: expect existing delegation/reconciliation, never the new hard block or skip outcome.
+- AC1: When `enableParallelDAG` is absent or `false`, the system shall dispatch exactly one task at a time with `execMode: sequential`, byte-identical to today.
+- AC12: When `parallelDagMinAcs` holds a non-integer or negative value, the `sdw-config check` command shall fail naming the key; when the key is absent, the resolved threshold shall be 6.
+- AC3: When `enableParallelDAG` is `true` and a wave holds tasks with pairwise disjoint files, the `task next` command shall emit one envelope per task in the wave, each bound to its own worktree.
+- AC4: The system shall never co-dispatch tasks whose `targetFiles` overlap, whose dependencies relate them, or that form a test/impl pair.
+- AC5: When `task finish` runs for a wave task, the system shall accept any active wave task, reject non-active ids, and serialize cherry-pick integration plus checkpoint tagging in deterministic order; a conflict shall halt preserving the worktree.
+- AC6: When a turbo run records `enableParallelDAG: true`, the Step 4 dispatcher shall still execute the single synthetic task sequentially.
+- AC7: When a run resumes, the system shall preserve the recorded parallel setting and any in-flight wave, and `dag preview --json` shall report resolved `execMode`, waves, and per-task `parallelizable` flags.
+- AC8: When a run executes under `--sandbox` with `enableParallelDAG: true`, the Step 4 dispatcher shall dispatch sequentially (`execMode: sequential`, reason `sandbox`) exactly as when the key is `false`.
+- AC9: When `enableParallelDAG` is `true` and no scope forbids worktrees, the run shall record worktrees effective with source `parallel-dag` and dispatch each parallel task inside its own worktree; parallel dispatch shall never occur in the primary tree.
+- AC10: When `enableParallelDAG` is `true` but worktrees are not effective (explicit `--no-worktrees`, sandbox, turbo, non-git workspace) or worktree creation fails, the system shall fall back to sequential dispatch and name the fallback reason on the run/dry-run console, `dag preview` text and `--json`, the Step 3 artifact, `status`, and the next dispatch output.
+- AC11: When `enableParallelDAG` is `true` and the spec has fewer ACs than resolved `parallelDagMinAcs` (default 6), the planner shall skip parallel calculation, record `execMode: sequential` with reason `small-work`, mark every task `parallelizable: false`, and announce the fallback on the AC10 surfaces; at the threshold it shall evaluate normally, and a changed `parallelDagMinAcs` shall move the boundary without code change.
+- Producers: `generateDagPlan` (`dag_planner.cjs`) is the only producer of `execMode`, per-task `parallelizable`, and wave `levels`; `dispatchNextTask` (`sdw_run.cjs`) is the only producer of the active-task set, dispatch envelopes, and the sequence counter; `task finish` is the only producer of the integrated commit, the checkpoint commit, and the `sdw-checkpoint-{runId}-{taskId}` tag; `applySandboxIsolation` produces the sandbox worktree-off decision; `sdw_config.cjs` produces the defaults and validation of both keys.
+- Ordering keys: wave membership orders by ascending planner `level`; tasks inside a wave integrate in the planner's deterministic task order (the order recorded in `levels`), one cherry-pick at a time; the dispatch `sequence` counter increments per dispatch event, and the checkpoint tag is keyed by `{runId}` and `{taskId}`. Ties cannot occur because task ids are unique within a run; stale entries are resolved against the current plan's task ids, and an active id no longer present in the plan is treated as abandoned with a recorded reason.
+- Legacy data: run states written before this change carry a single string `dispatch.activeTaskId` and no parallel snapshot; on read they migrate to a one-element active set, and they read as `enableParallelDAG: false` (sequential) with the resolved config threshold, so resuming an old run never turns on parallel dispatch. Config files without the keys read `false` and `6`. Completed task records, evidence paths, checkpoint tags, and abandonment records keep their existing shape and meaning.
+- Multi-attempt and failure-after-success sequences: an abandoned task returns to `pending` and may be re-dispatched while the rest of its wave stays active; a rejected finish (bad evidence, wrong id, or a dirty tree) leaves the task active for a retry; when an integration succeeds for one task and a later cherry-pick conflicts, the completed tasks keep their checkpoints and tags, the run halts with exit 1, and the conflicted worktree is preserved without a checkpoint; `resume` re-emits only in-flight envelopes and never re-integrates a completed task. Reading a plan, `dag preview`, and `status` is read-only.
 
 ## Architecture & stack
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Features / behavior
+
+- The cap is hardcoded in `skills/sdw-run/scripts/dag_planner.cjs`: a complex spec decomposes into `max(3, ceil(ACs/5), ceil(prodFiles/3))` execution units, and needing more than 5 refuses the run with `split-required`. Two live examples halted a batch on 2026-12-15: spec 00145 (13 ACs, 23 blueprint files) needs 8 units, and spec 00151 (9 ACs, ~16 production files) needs 6 units. Both were forced into split-spec authoring even though each is one coherent feature. With segregated test tasks, 8 units is 16 sequential tasks: expensive, but a maintainer tradeoff to choose per project rather than a reason every project must split. The sibling thresholds are equally hardcoded: low is 4 or fewer ACs (1 unit), standard is 5 to 10 ACs (2 units), and complex chunking is at most 5 ACs and 3 production files per unit.
+- In scope: threshold plumbing in `dag_planner.cjs` (options from loaded config, no per-skill literals); the config surface (`DEFAULT_CONFIG`, `DEFAULT_SCHEMA`, and validation in `sdw_config.cjs`, both `config.schema.json` copies, `config_spec.md`, `.sdw/config.json` template values, the `loadProjectConfig` fallback in `sdw_run.cjs`, and a `sdw-project` scaffolding audit); run-state snapshot fields and resume behavior; validation that fails naming the key; and docs (`orchestrator_protocol.md` DAG section, `sdw-run` SKILL, `FEATURES.md`, site copy when claims change).
+- One role catalog in `skills/sdw-run/references/`, a renderer that injects it, wiring into every prompt builder, the identity block with deviation and unresolved markers, an agnosticism check over the catalog, and documentation of the contract in `skills/sdw-run/references/orchestrator_protocol.md` plus `FEATURES.md` and the site island.
+- Step 2 prints and records an advisory when prior-delivery or constitution delivered-feature signals match the spec, so the maintainer or host can stop or abandon before task dispatch. The advisory does not block by itself.
+- With the feature enabled, `task next` emits one dispatch envelope per co-dispatchable task in a wave; the host spawns one subagent per envelope, each working in its own git worktree, and the orchestrator integrates each accepted task by serialized cherry-pick before the next wave.
+- Cross-references in this repository: `skills/sdw-run/scripts/dag_planner.cjs` (complexity-gated DAG planning, spec 00097, including the recorded disjointness pairs), `skills/sdw-run/scripts/sdw_run.cjs` (subagent dispatch, spec 028; AC52 keeps subagent mode in the primary tree), `skills/sdw-run/scripts/implementation_runner.cjs` (command-mode worktree creation, cherry-pick integration, and conflict preservation, specs 00044/00063), and `skills/sdw-run/scripts/state_manager.cjs` (the Step 4 dispatch record). The sibling affected-test-selection work (spec 00152, issue #235) shares the delta and fallback plumbing but is an independent feature. No existing pull request implements parallel DAG dispatch; every mode is sequential today.
 
 ## Configuration
 
@@ -414,11 +524,44 @@ review, and pull-request shipping.
 - AC43: When the source repository has a local `user.name` and `user.email`, the system shall configure the sandbox clone with the same identity.
 - AC9: The system shall require `evidence.artifact`, an exact state path or artifact line range in `evidence.ref`, and `proposedChange.target` in every candidate.
 - Legacy data: n/a because the check reads only the running `process.version` and the declared pin; no persisted state is touched.
+- Ordering keys: evidence binding compares `state.runId` and `codeReviewState.round` (monotonic, incremented only after a successful commit); `commitSha` returned by `stageAndCommitOnly` identifies the recorded commit; file membership is checked against that commit, not the working tree.
+- Legacy data: evidence files written before this change lack `runId` and `iteration`; the binding gate refuses them and they must be regenerated for the current round. Run states without `codeReviewState.round` read as round 1 through the existing `|| 1` fallback.
+- `dag.maxUnits: "eight"` in config: expect `sdw-config check` to exit non-zero naming `dag.maxUnits`, and no run to start.
+- `dag.maxAcsPerUnit: 2.5`: expect check failure naming `dag.maxAcsPerUnit` because only integers are accepted.
+- Ordering keys: the thresholds lock at run creation like `state.mode`; batch runs snapshot per item run because each delegated run resolves at its own creation.
+- `dag.maxFilesPerUnit: 0` or `-1`: expect check failure naming `dag.maxFilesPerUnit`.
+- Producers: `dagPlanner.generateDagPlan` produces each task write set (`targetFiles`); `sdw_run.cjs` Step 3 produces the coverage record in run state and the Step 3 artifact; `cmdTaskFinish` produces the write-set verdict; `buildFixerPrompt` renders the fixer fence.
+- Consumers: `implementation_runner.cjs` consumes write sets to build task prompts; `review_evaluator.validateFixScope` consumes the fixer envelope; `artifact_writer.writeStep3Artifact` renders the coverage table; `sdw-batch` consumes only the specification registry status; sandbox and ship gates consume task evidence and commits.
+- Consumers: `cmdRun` Step 4 consumes the plan and dispatch record; `task finish`/`task abandon` consume the active set; `resume` and `status` consume the recorded snapshot and active set; `dag preview` and dry-run consume the resolved config directly because they create no run state; `implementation_runner.integrateTaskWorktree` consumes the worktree path and branch created for each parallel task. `sdw-batch` and sandbox parallel sessions are not consumers of this feature and stay unchanged.
+- Legacy data: run states written before this change carry a single string `dispatch.activeTaskId` and no parallel snapshot; on read they migrate to a one-element active set, and they read as `enableParallelDAG: false` (sequential) with the resolved config threshold, so resuming an old run never turns on parallel dispatch. Config files without the keys read `false` and `6`. Completed task records, evidence paths, checkpoint tags, and abandonment records keep their existing shape and meaning.
 
 ## Interfaces
 
 - AC1: The system shall provide a `sandbox promote --run-id <runId>` subcommand in the `sdw-run` CLI.
 - AC7: When `templates/` and `references/split_judge_protocol.md` are present, the system shall pass `node scripts/verify_skills.cjs verify` and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`, each with exit code 0.
+
+## Business rules
+
+- Exactly one specification runs per invocation; multi-spec input is rejected and routed to `sdw-batch`.
+- Every run persists state and artifact evidence at each transition; resume re-enters the recorded step without repeating completed work.
+- Task finish validates evidence schema, changed files, checkpoint branch, and acceptance-criteria ownership before accepting work.
+- Turbo mode is explicit only, skips Steps 3/5/7, and enforces configured AC/target-file guardrails.
+
+## Data & state
+
+- Persists `.sdw/state/run-<runId>.state.json`, step artifacts under `.sdw/state/run-<runId>/`, sandbox/worktree directories, and task checkpoint commits/tags.
+- Run state is file-based and resumable across processes; `.sdw/state` remains portable inside the project root.
+
+## Constraints
+
+- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Zero runtime npm dependencies and portable paths inside the project root.
+
+## Vocabulary
+
+- **sdw-run**: product area documented in the Product Constitution.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 
@@ -448,4 +591,19 @@ review, and pull-request shipping.
 | 00130 | sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines |
 | 00138 | fix: fail fast when test and sdw-run gates run under non-pinned Node (22.x required) |
 | 00142 | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained; sdw-batch turboBatch auto/on/off |
+| 00161 | feat(sdw-run): parallel DAG dispatch of independent tasks behind enableParallelDAG (default false) |
+| 00162 | feat(config,sdw-run): configurable DAG decomposition thresholds (dag.maxUnits, dag.maxAcsPerUnit, dag.maxFilesPerUnit) |
+| 00164 | fix(sdw-run): test_selection dynamic-specifier check false-positives on string-embedded require(), forcing full suite for test-only changes |
+| 00167 | fix(sdw-run,sdw-rules): gate review-fix commits on verification; doctor must scan product-skill purity |
+| 00168 | feat(sdw-run): pre-flight staleness gate (block normal runs on registry-completed; Step 2 already-satisfied advisory) |
+| 00169 | fix(sdw-run): DAG task fences can exclude spec-required files, caught only at Step 4 gate (config template sync) |
+| 00174 | feat(sdw-run): give every dispatched agent role a capability brief in its prompt |
+| 00176 | perf(sdw-run,sdw-batch): map ordered-step deliverables into DAG tasks and stop non-target paths from inflating the turbo file count |
+| 00177 | perf(sdw-run): slim Step 5 judge (capped diff, no judge-internal full-suite rerun) and early-stop Step 7 review after clean round 1 |
+| 00178 | perf(sdw-run,sdw-ship-pr): dedupe Step 4 and Step 8 test gates via tree-hash gate record |
+| 00182 | fix(sdw-run): ordered-step tasks with no ACs can finish evidence validation |
+| 00183 | fix(sdw-run): turbo runs persist required regression tests instead of discarding them |
+| 00184 | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch |
+| 00186 | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files |
+| 00187 | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness |
 <!-- /sdw-constitution:managed -->

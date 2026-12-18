@@ -18,9 +18,9 @@ const test = require('node:test');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const sandbox = require('../skills/sdw-run/scripts/sandbox.cjs');
 const testSelection = require('../skills/sdw-run/scripts/test_selection.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
-const REAL_SPEC = path.join(REPO_ROOT, '.sdw', 'specs', '00153-affected-file-test-selection-completion-.md');
 
 function captureConsole(fn) {
   const logs = [];
@@ -44,7 +44,7 @@ function initRepoWithConfig(configObj) {
   fs.mkdirSync(path.join(tmpDir, '.sdw', 'specs'), { recursive: true });
   fs.mkdirSync(path.join(tmpDir, '.sdw', 'state'), { recursive: true });
   fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify(configObj, null, 2), 'utf8');
-  fs.copyFileSync(REAL_SPEC, path.join(tmpDir, '.sdw', 'specs', 'probe.md'));
+  fs.writeFileSync(path.join(tmpDir, '.sdw', 'specs', 'probe.md'), canonicalSpec({ slug: 'probe', title: 'Probe fixture' }), 'utf8');
   execSync('git add -A', { cwd: tmpDir, stdio: 'ignore' });
   execSync('git commit -qm base', { cwd: tmpDir, stdio: 'ignore' });
   return tmpDir;

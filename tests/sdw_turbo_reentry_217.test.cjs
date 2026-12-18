@@ -22,7 +22,7 @@ const { installJudgeEnv } = require('./fixtures/judge_env.cjs');
 installJudgeEnv();
 
 function specContent(slug) {
-  return `---\nslug: ${slug}\n---\n# ${slug}\n\n## Description\n\nExercises turbo re-entry.\n\n## Acceptance Criteria\n\n- AC1: The system shall store a greeting in \`src/app.cjs\`.\n- AC2: The system shall read the greeting from \`src/app.cjs\`.\n- AC3: The system shall print the greeting from \`src/app.cjs\`.\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|----------------|-------------|---------------------|\n| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |\n`;
+  return `---\nslug: ${slug}\n---\n# ${slug}\n\nExercises turbo re-entry.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n- AC1: The system shall store a greeting in \`src/app.cjs\`.\n- AC2: The system shall read the greeting from \`src/app.cjs\`.\n- AC3: The system shall print the greeting from \`src/app.cjs\`.\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|----------------|-------------|---------------------|\n| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |\n`;
 }
 
 function setupRepo(withBatchConfig = false) {
@@ -226,7 +226,7 @@ test('AC4: a failed full-mode run keeps the existing re-delegation (fresh run, r
     const specsDir = path.join(root, '.sdw', 'specs');
     fs.mkdirSync(specsDir, { recursive: true });
     const specPath = path.join(specsDir, '00001-alpha.md');
-    fs.writeFileSync(specPath, '---\nslug: 00001-alpha\ntitle: "00001-alpha"\n---\n# 00001-alpha\n\n## Acceptance Criteria\n\n- AC1: The system shall exist.\n', 'utf8');
+    fs.writeFileSync(specPath, '---\nslug: 00001-alpha\ntitle: "00001-alpha"\n---\n# 00001-alpha\n\nFixture specification.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n- AC1: The system shall exist.\n', 'utf8');
     fs.writeFileSync(path.join(specsDir, 'index.specs.md'), [
       '# Specification Index', '',
       '| Prefix | Slug | Title | Status | Source | Spec Date | Validation | Archival Date |',

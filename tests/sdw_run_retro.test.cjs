@@ -46,11 +46,12 @@ specDate: 2026-10-21
 
 # Feature ${slug}
 
-## Description
 Retrospective hook fixture.
 
 ### Design Intent
 Verify the automatic retrospective and the start guard.
+
+## Implementation Plan
 
 ## Acceptance Criteria
 - AC1: The system shall satisfy acceptance condition 1 for ${slug}.

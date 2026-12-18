@@ -269,3 +269,148 @@ test('AC12: sync derives a default from the project schema that no code table co
   assert.equal(synced.spec00088Derived, 'derived-from-schema', 'sync materializes an unknown defaulted leaf from the schema');
   assert.equal(synced.spec00088Group.nested, 'nested-derived-from-schema', 'sync materializes unknown nested defaults from the schema');
 });
+
+// ---------------------------------------------------------------------------
+// 00165-us-243: sync must materialize the three retro candidate keys from the
+// SHIPPED schema copy, not only from the embedded DEFAULT_SCHEMA. A workspace
+// whose schema copy is refreshed from the published .sdw/config.schema.json is
+// the exact scenario the fix targets. TDD-red today: that published copy omits
+// the keys, so sync adds nothing; GREEN once both published copies declare them.
+// ---------------------------------------------------------------------------
+
+const REPO_SCHEMA_00165 = path.resolve(__dirname, '..', '.sdw', 'config.schema.json');
+
+function usePublishedSchema00165(root) {
+  fs.copyFileSync(REPO_SCHEMA_00165, schemaPath(root));
+}
+
+test('00165 AC3: sync materializes the three retro candidate keys from the published schema and preserves configured values', (t) => {
+  const root = makeProject(t);
+  usePublishedSchema00165(root);
+  const file = configPath(root);
+  const config = readJson(file);
+  config.retro = config.retro || {};
+  delete config.retro.candidateMode;
+  delete config.retro.candidateModel;
+  delete config.retro.candidateEffort;
+  // Operator values that sync must never overwrite.
+  config.retro.enabled = true;
+  config.retro.followUp = 'record';
+  config.scoreMin = 4;
+  writeJson(file, config);
+
+  const proc = run(root, 'sync', ['--json']);
+  assert.equal(proc.status, 0, `sync must succeed, got ${proc.status}: ${output(proc)}`);
+
+  const synced = readJson(file);
+  assert.equal(synced.retro.candidateMode, 'none',
+    'sync must add an absent candidateMode with the exact schema default "none"');
+  assert.equal(synced.retro.candidateModel, null,
+    'sync must add an absent candidateModel with the exact schema default null');
+  assert.equal(synced.retro.candidateEffort, null,
+    'sync must add an absent candidateEffort with the exact schema default null');
+  assert.equal(synced.retro.enabled, true, 'sync preserves the configured retro.enabled');
+  assert.equal(synced.retro.followUp, 'record', 'sync preserves the configured retro.followUp');
+  assert.equal(synced.scoreMin, 4, 'sync preserves the configured scoreMin');
+
+  const added = JSON.parse(proc.stdout).added || [];
+  for (const keyPath of ['retro.candidateMode', 'retro.candidateModel', 'retro.candidateEffort']) {
+    assert.ok(added.includes(keyPath), `sync must report adding ${keyPath}`);
+  }
+
+  // Idempotent: a second sync changes nothing.
+  const afterFirst = fs.readFileSync(file, 'utf8');
+  const second = run(root, 'sync');
+  assert.equal(second.status, 0, `second sync must succeed, got ${second.status}: ${output(second)}`);
+  assert.equal(fs.readFileSync(file, 'utf8'), afterFirst,
+    'a second sync must not rewrite a config that already has all defaults');
+});
+
+test('00165 AC3: sync preserves an already-configured retro.candidateMode "command" across repeated attempts (legacy config)', (t) => {
+  const root = makeProject(t);
+  usePublishedSchema00165(root);
+  const file = configPath(root);
+  const config = readJson(file);
+  config.retro = config.retro || {};
+  config.retro.candidateMode = 'command'; // explicit value from a config that predates the fix
+  delete config.retro.candidateModel;
+  delete config.retro.candidateEffort;
+  writeJson(file, config);
+
+  for (const attempt of ['first', 'second']) {
+    const proc = run(root, 'sync');
+    assert.equal(proc.status, 0, `${attempt} sync must succeed: ${output(proc)}`);
+    const synced = readJson(file);
+    assert.equal(synced.retro.candidateMode, 'command',
+      `${attempt} sync must keep the explicit candidateMode "command", never overwrite with "none"`);
+    assert.equal(synced.retro.candidateModel, null,
+      `${attempt} sync must add the absent candidateModel with default null`);
+    assert.equal(synced.retro.candidateEffort, null,
+      `${attempt} sync must add the absent candidateEffort with default null`);
+  }
+});
+
+test('00165 AC3 negative: sync fails closed on an invalid published schema without touching the config', (t) => {
+  const root = makeProject(t);
+  fs.writeFileSync(schemaPath(root), '{ not valid JSON', 'utf8');
+  const before = fs.readFileSync(configPath(root));
+  const proc = run(root, 'sync');
+  assert.equal(proc.status, 1, `sync must exit 1 on invalid schema: ${output(proc)}`);
+  assert.match(output(proc), /Invalid JSON/i, 'the failure names invalid JSON');
+  assert.equal(fs.readFileSync(configPath(root)).toString(), before.toString(),
+    'config.json stays byte-identical after a failed sync');
+});
+
+// ---------------------------------------------------------------------------
+// 00170-turbo-guardrail-resolution-split-00159-a: AC1 pins the new guardrail
+// defaults across the embedded schema and both published schema copies, plus
+// init/sync materialization. TDD-red until those schema entries land.
+// ---------------------------------------------------------------------------
+
+test('00170 AC1: embedded and both published schemas declare guardrail defaults 15/6 as non-negative integers', () => {
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  const repoRoot = path.resolve(__dirname, '..');
+  const copies = [
+    ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA],
+    ['.sdw/config.schema.json', readJson(path.join(repoRoot, '.sdw', 'config.schema.json'))],
+    ['skills/sdw-config/references/config.schema.json',
+      readJson(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'))]
+  ];
+  const expected = [
+    ['turboGuardrailMaxAcs', 15],
+    ['turboGuardrailMaxTargetFiles', 6]
+  ];
+  for (const [label, schema] of copies) {
+    for (const [key, defaultValue] of expected) {
+      const prop = schema.properties[key];
+      assert.ok(prop, `${label} declares ${key}`);
+      assert.equal(prop.type, 'integer', `${label} declares ${key} as integer`);
+      assert.equal(prop.minimum, 0, `${label} keeps ${key} non-negative`);
+      assert.equal(prop.default, defaultValue, `${label} defaults ${key} to exactly ${defaultValue}`);
+    }
+  }
+});
+
+test('00170 AC1: init materializes guardrail defaults 15/6 from the schema', (t) => {
+  const root = makeProject(t);
+  const config = readJson(configPath(root));
+  assert.equal(config.turboGuardrailMaxAcs, 15, 'init adds turboGuardrailMaxAcs as exactly 15');
+  assert.equal(config.turboGuardrailMaxTargetFiles, 6, 'init adds turboGuardrailMaxTargetFiles as exactly 6');
+});
+
+test('00170 AC1 sequence: sync adds an absent guardrail default and preserves a configured one across repeated attempts', (t) => {
+  const root = makeProject(t);
+  const file = configPath(root);
+  const config = readJson(file);
+  delete config.turboGuardrailMaxAcs;
+  config.turboGuardrailMaxTargetFiles = 4; // legacy configured value
+  writeJson(file, config);
+
+  for (const attempt of ['first', 'second']) {
+    const proc = run(root, 'sync');
+    assert.equal(proc.status, 0, `${attempt} sync must succeed: ${output(proc)}`);
+    const synced = readJson(file);
+    assert.equal(synced.turboGuardrailMaxAcs, 15, `${attempt} sync adds the absent AC limit as exactly 15`);
+    assert.equal(synced.turboGuardrailMaxTargetFiles, 4, `${attempt} sync never overwrites the configured file limit 4`);
+  }
+});

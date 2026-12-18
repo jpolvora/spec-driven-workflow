@@ -16,6 +16,7 @@ const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const sandbox = require('../skills/sdw-run/scripts/sandbox.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const testSelection = require('../skills/sdw-run/scripts/test_selection.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 
 function captureConsole(fn) {
   const logs = [];
@@ -77,13 +78,16 @@ test('CR-001: gate line announces affected resolution with the full override nam
 // CR-001: dry-run with absent testScope + --full-tests must announce the
 // absent-to-affected resolution alongside the override state (the banner
 // shares this producer, so the run banner carries the same announcement).
-test('CR-001: dry-run announces absent-to-affected resolution under --full-tests', () => {
+test('CR-001: dry-run announces absent-to-affected resolution under --full-tests', (t) => {
   const repoRoot = path.resolve(__dirname, '..');
   const stateDir = path.join(repoRoot, '.sdw', 'state');
   const beforeFiles = new Set(fs.readdirSync(stateDir));
+  const tmpSpec = path.join(os.tmpdir(), `sdw-153-r1-spec-${process.pid}-${Date.now()}.md`);
+  fs.writeFileSync(tmpSpec, canonicalSpec({ slug: '00153-affected-file-test-selection-completion-', title: 'Affected file test selection fixture' }), 'utf8');
+  t.after(() => fs.rmSync(tmpSpec, { force: true }));
   const context = {
     targetRoot: repoRoot,
-    resolvedSpec: path.join(repoRoot, '.sdw', 'specs', '00153-affected-file-test-selection-completion-.md'),
+    resolvedSpec: tmpSpec,
     specSlug: '00153-affected-file-test-selection-completion-',
     config: {
       scoreMin: 9,

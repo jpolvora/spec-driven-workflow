@@ -48,6 +48,43 @@ function isTestFile(filePath, patterns) {
   return pats.some(pat => globToRegex(pat).test(norm));
 }
 
+function normalizeWriteSetPath(filePath) {
+  return normalizePath(String(filePath || '').trim()).replace(/^\.\//, '');
+}
+
+/**
+ * Checks that every changed file belongs to the task write set (spec 00169
+ * AC3). Mirrors reviewEvaluator.validateFixScope: test-pattern files are
+ * allowed only for roles that may write tests, never for an implementation
+ * task.
+ */
+function validateWriteSet(filesChanged = [], writeSet = [], options = {}) {
+  const { taskRole, testPatterns } = options;
+  const allowed = new Set(
+    (Array.isArray(writeSet) ? writeSet : [])
+      .map(normalizeWriteSetPath)
+      .filter(Boolean)
+  );
+  const violations = [];
+  const files = Array.isArray(filesChanged) ? filesChanged : [];
+  for (const file of files) {
+    const normalized = normalizeWriteSetPath(file);
+    if (!normalized) continue;
+    const testFile = isTestFile(normalized, testPatterns);
+    if (taskRole === 'implementation' && testFile) {
+      violations.push(normalized);
+      continue;
+    }
+    if (allowed.has(normalized)) continue;
+    if (taskRole !== 'implementation' && testFile) continue;
+    violations.push(normalized);
+  }
+  return {
+    allowed: violations.length === 0,
+    violations
+  };
+}
+
 function resolveThroughSymlinks(absPath) {
   const resolved = path.resolve(absPath);
   let current = resolved;
@@ -87,6 +124,7 @@ function isGitTracked(root, rel) {
  *   - expectedTaskId {string}: Expected DAG task ID
  *   - specAcs {string[]|object[]}: Known AC IDs from specification
  *   - assignedAcIds {string[]}: AC IDs the evidence may claim (the dispatched task's assigned ACs, plus any the caller allows); evidence outside this set is rejected (spec 00097 AC22)
+ *   - orderedStepNumber {number}: set only for ordered-step task units; permits empty acIds (spec 00182 AC1)
  *   - projectRoot {string}: Root directory of project
  * @returns {{ valid: boolean, errors: string[] }}
  */
@@ -97,7 +135,7 @@ function validateEvidence(evidence, options = {}) {
     return { valid: false, errors: ['Evidence must be a JSON object.'] };
   }
 
-  const { expectedTaskId, specAcs, assignedAcIds, projectRoot, allowEmptyFilesChanged, taskRole, testPatterns, sandboxRoot, fenceRoot } = options;
+  const { expectedTaskId, specAcs, assignedAcIds, projectRoot, allowEmptyFilesChanged, taskRole, testPatterns, sandboxRoot, fenceRoot, orderedStepNumber, declaredTestFiles } = options;
   const root = projectRoot ? path.resolve(projectRoot) : process.cwd();
   const fenceResolved = (fenceRoot || sandboxRoot) ? path.resolve(String(fenceRoot || sandboxRoot)) : null;
   const fenceReal = fenceResolved ? resolveThroughSymlinks(fenceResolved) : null;
@@ -126,8 +164,16 @@ function validateEvidence(evidence, options = {}) {
     ? new Set(assignedAcIds.map((a) => String(a).trim()))
     : null;
 
-  if (!Array.isArray(evidence.acIds) || evidence.acIds.length === 0) {
+  // An ordered-step unit has no assigned criteria by design. Its coverage key
+  // is orderedStepNumber, so empty acIds is fence-valid there (spec 00182 AC1).
+  // AC-assigned tasks keep the non-empty rule and fail closed (spec 00182 AC2).
+  const isOrderedStepUnit = orderedStepNumber !== undefined && orderedStepNumber !== null && orderedStepNumber !== '';
+  if (!Array.isArray(evidence.acIds)) {
     errors.push('"acIds" must be a non-empty array of acceptance criterion identifiers.');
+  } else if (evidence.acIds.length === 0) {
+    if (!isOrderedStepUnit) {
+      errors.push('"acIds" must be a non-empty array of acceptance criterion identifiers.');
+    }
   } else {
     for (const acId of evidence.acIds) {
       if (typeof acId !== 'string' || acId.trim().length === 0) {
@@ -233,6 +279,23 @@ function validateEvidence(evidence, options = {}) {
       }
       if (taskRole === 'test_author' && !isTestFile(normalized, testPatterns)) {
         errors.push(`Rejecting task: test author worker modified production file ${normalized}`);
+      }
+    }
+
+    // Spec 00183 AC2: a turbo task whose specification declares a regression
+    // test file must change that file. Fail closed and name every declared
+    // test file the evidence leaves unchanged.
+    if (Array.isArray(declaredTestFiles) && declaredTestFiles.length > 0) {
+      const changedSet = new Set(
+        (Array.isArray(evidence.filesChanged) ? evidence.filesChanged : [])
+          .map(normalizeWriteSetPath)
+          .filter(Boolean)
+      );
+      for (const raw of declaredTestFiles) {
+        const declared = normalizeWriteSetPath(raw);
+        if (declared && !changedSet.has(declared)) {
+          errors.push(`Rejecting turbo evidence: spec-declared regression test file "${declared}" was not changed; add it to "filesChanged" and resubmit.`);
+        }
       }
     }
   }
@@ -382,6 +445,7 @@ module.exports = {
   DEFAULT_TEST_PATTERNS,
   globToRegex,
   isTestFile,
+  validateWriteSet,
   validateEvidence,
   validateEvidenceFile,
   turboPointerFile,

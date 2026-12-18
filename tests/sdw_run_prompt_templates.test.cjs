@@ -73,7 +73,7 @@ test('AC3: implementation prompt hash matches the pre-refactor golden', () => {
     // pin stays byte-exact everywhere else. The pin assertion inlines the
     // normalization call so the AC3 audit below can verify it syntactically.
     const raw = renderGoldenImplementationPrompt(base);
-    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), '5cd3cc41c0996501ac24358e5bb0956aa82e2487eef5d3330fdb38603f811c8e');
+    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), '1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098');
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -84,7 +84,7 @@ test('AC3: supplementary judge prompt hash matches the pre-refactor golden', () 
     slug: '00127-golden', label: 'supp-a', acs: [ACS[0]], criticity: 'strict', skillsRoot: 'skills',
     diff: { text: 'diff --git a/lib/a.cjs b/lib/a.cjs\n+const x = 1;\n... [diff truncated at 120000 bytes]', bytes: 120000, truncated: true, files: ['lib/a.cjs'] }
   });
-  assert.equal(sha256(implementationRunner.normalizePromptPaths(result.prompt)), '06ec81b79fb7245f4d05b3c997626abe3937b8ea72f05c277d613a713b8e7ec1');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(result.prompt)), 'e237f37890988af11daced08a7d2717b65dd42981dc28507ea321e1db85b0528');
 });
 
 test('AC3: reviewer prompt hash matches the pre-refactor golden', () => {
@@ -96,7 +96,7 @@ test('AC3: reviewer prompt hash matches the pre-refactor golden', () => {
     touchedFiles: ['lib/a.cjs'],
     acs: [{ id: 'AC1', text: 'The system shall do the first thing.' }]
   });
-  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), '0982acd354dd59ef9fe2079d79bca23e824ab0e5cecdd17dd2899538adc1c3ff');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), '81797be8a1092aacc7d09face3e534fc9c8b12e4d0673b8c261c5fed74d96722');
 });
 
 test('AC3: fixer prompt hash matches the pre-refactor golden', () => {
@@ -111,7 +111,7 @@ test('AC3: fixer prompt hash matches the pre-refactor golden', () => {
     }],
     targetFiles: ['lib/a.cjs', 'lib/b.cjs']
   });
-  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), 'f7a4b13f6c362909d59a75ed8043b1222e9043e11cf26a4d65ab66a4952a1649');
+  assert.equal(sha256(implementationRunner.normalizePromptPaths(prompt)), 'c32327a343ce3199a234d06752751fd3e69a54836be79914528c26601ae9f082');
 });
 
 test('AC1: template inventory present under skills/sdw-run/templates/', () => {
@@ -179,7 +179,7 @@ test('00130 AC1: the finish-command script path is normalized out of the prompt 
     );
     assert.equal(
       sha256(implementationRunner.normalizePromptPaths(raw)),
-      '5cd3cc41c0996501ac24358e5bb0956aa82e2487eef5d3330fdb38603f811c8e',
+      '1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098',
       'the golden pin is computed over the normalized prompt, not the raw checkout-bound bytes'
     );
   } finally {
@@ -646,4 +646,308 @@ test('00153 AC2: orchestrator_protocol.md describes gate-side selection without 
     'protocol must not state that during-run gates run the full suite'
   );
   assert.ok(protocol.includes('affected'), 'protocol must describe the affected selection vocabulary');
+});
+
+// ---------------------------------------------------------------------------
+// Spec 00174 AC2/AC3/AC4: every prompt builder prepends the role brief block
+// and dispatch identity before task headers, worker environment, and scope
+// sections. These invoke the real builders and assert rendered text, not just
+// documentation prose.
+// ---------------------------------------------------------------------------
+
+function makeRoleBriefConfig() {
+  return {
+    llmConfig: {
+      implement: { model: 'opencode-go/impl-model', effort: 'xhigh' },
+      test: { model: 'opencode-go/test-model', effort: 'high' },
+      judge: { model: 'opencode-go/judge-model', effort: 'low' },
+      reviewer: { model: 'opencode-go/reviewer-model', effort: 'medium' },
+      fixer: { model: 'opencode-go/fixer-model', effort: 'high' },
+      refine: { model: 'opencode-go/refine-model', effort: 'high' }
+    },
+    harness: { adapter: 'opencode' }
+  };
+}
+
+function assertRoleBriefAtTop(prompt, role) {
+  assert.equal(typeof prompt, 'string', 'rendered prompt must be a string');
+  assert.equal(prompt.split('\n')[0], `## Role Brief: ${role}`,
+    `prompt must open with the ${role} role brief heading`);
+  assert.equal((prompt.match(/^## Role Brief/gm) || []).length, 1,
+    'role brief must be prepended exactly once');
+  assert.equal((prompt.match(/^## Dispatch Identity$/gm) || []).length, 1,
+    'dispatch identity must be rendered exactly once');
+  const briefAt = prompt.indexOf(`## Role Brief: ${role}`);
+  const identityAt = prompt.indexOf('## Dispatch Identity');
+  assert.ok(briefAt >= 0 && briefAt < identityAt,
+    'dispatch identity must follow the role brief');
+}
+
+function assertIdentity(prompt, expected) {
+  for (const [label, value] of Object.entries(expected)) {
+    assert.ok(prompt.includes(`- ${label}: ${value}`),
+      `dispatch identity must name "- ${label}: ${value}"`);
+  }
+}
+
+function assertBefore(prompt, earlier, later) {
+  const earlierAt = prompt.indexOf(earlier);
+  const laterAt = prompt.indexOf(later);
+  assert.ok(earlierAt >= 0, `prompt must include ${JSON.stringify(earlier)}`);
+  assert.ok(laterAt >= 0, `prompt must include ${JSON.stringify(later)}`);
+  assert.ok(earlierAt < laterAt, `${JSON.stringify(earlier)} must precede ${JSON.stringify(later)}`);
+}
+
+function renderRoleTaskPromptForTest({ role, config, refineMode = false, extra = {} }) {
+  const effectiveConfig = config === undefined ? makeRoleBriefConfig() : config;
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-role-brief-task-'));
+  try {
+    fs.mkdirSync(path.join(base, 'lib'), { recursive: true });
+    fs.writeFileSync(path.join(base, 'lib', 'a.cjs'), "'use strict';\n");
+    const task = refineMode
+      ? {
+          id: 'task-refine',
+          title: 'Refine the delivered implementation',
+          description: 'Audit and refine the delivered implementation.',
+          coveredAcs: ['AC1'], dependencies: [], targetFiles: []
+        }
+      : {
+          id: role === 'test_author' ? 'task-1-test' : (role === 'implementation' ? 'task-1-impl' : 'task-custom'),
+          role,
+          title: 'Assigned work',
+          description: 'Do the assigned work.',
+          coveredAcs: ['AC1'], dependencies: [],
+          targetFiles: [role === 'test_author' ? 'tests/a.test.cjs' : 'lib/a.cjs']
+        };
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: base,
+      stateDir: path.join(base, '.sdw', 'state'),
+      specSlug: '00174-role-brief',
+      runId: 'run-role-brief',
+      specPath: '.sdw/specs/00174-role-brief.md',
+      task,
+      specAcs: ACS,
+      taskStates: {},
+      refineMode,
+      config: effectiveConfig,
+      ...extra
+    });
+    return fs.readFileSync(rendered.promptFileAbs, 'utf8');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+}
+
+test('00174 AC2/AC3: implementation and test-author task prompt builders open with their role brief and identity before headers, environment, and scope', () => {
+  const implementationPrompt = renderRoleTaskPromptForTest({ role: 'implementation' });
+  assertRoleBriefAtTop(implementationPrompt, 'implementation');
+  assertIdentity(implementationPrompt, {
+    Provider: 'opencode-go',
+    Model: 'opencode-go/impl-model',
+    'Effective effort': 'xhigh',
+    Harness: 'opencode'
+  });
+  assertBefore(implementationPrompt, '## Dispatch Identity', '# Implementation Task Prompt:');
+  assertBefore(implementationPrompt, '## Role Brief: implementation', '## Worker Environment Determinism');
+  assertBefore(implementationPrompt, '## Role Brief: implementation', '## Scope Fence');
+
+  const testAuthorPrompt = renderRoleTaskPromptForTest({ role: 'test_author' });
+  assertRoleBriefAtTop(testAuthorPrompt, 'test_author');
+  assertIdentity(testAuthorPrompt, {
+    Provider: 'opencode-go',
+    Model: 'opencode-go/test-model',
+    'Effective effort': 'high',
+    Harness: 'opencode'
+  });
+  assertBefore(testAuthorPrompt, '## Dispatch Identity', '# Implementation Task Prompt:');
+  assertBefore(testAuthorPrompt, '## Role Brief: test_author', '## Worker Environment Determinism');
+  assertBefore(testAuthorPrompt, '## Role Brief: test_author', '## Scope Fence');
+});
+
+test('00174 AC2/AC3: refine task prompts use the refiner role brief and resolved refine identity', () => {
+  const prompt = renderRoleTaskPromptForTest({ role: undefined, refineMode: true });
+  assertRoleBriefAtTop(prompt, 'refiner');
+  assertIdentity(prompt, {
+    Provider: 'opencode-go',
+    Model: 'opencode-go/refine-model',
+    'Effective effort': 'high',
+    Harness: 'opencode'
+  });
+  assertBefore(prompt, '## Role Brief: refiner', '## Worker Environment Determinism');
+  assertBefore(prompt, '## Role Brief: refiner', '## Scope Fence');
+});
+
+test('00174 AC2/AC3: judge and supplementary judge prompt builders open with the conformance_judge role brief and identity', () => {
+  const diff = {
+    text: 'diff --git a/lib/a.cjs b/lib/a.cjs\n+const x = 1;',
+    files: ['lib/a.cjs'], bytes: 42, truncated: false
+  };
+  const judgeBundle = scoreEvaluator.buildJudgePrompt({
+    slug: '00174-role-brief', acs: [ACS[0]], criticity: 'strict', diff,
+    config: makeRoleBriefConfig()
+  });
+  assertRoleBriefAtTop(judgeBundle.prompt, 'conformance_judge');
+  assertIdentity(judgeBundle.prompt, {
+    Provider: 'opencode-go',
+    Model: 'opencode-go/judge-model',
+    'Effective effort': 'low',
+    Harness: 'opencode'
+  });
+  assertBefore(judgeBundle.prompt, '## Dispatch Identity', '# Conformance judge');
+  assertBefore(judgeBundle.prompt, '## Role Brief: conformance_judge', '## Worker Environment Determinism');
+  assertBefore(judgeBundle.prompt, '## Role Brief: conformance_judge', '## Acceptance criteria');
+
+  const supplementary = scoreEvaluator.buildSupplementaryJudgePrompt({
+    slug: '00174-role-brief', label: 'supp-a', acs: [ACS[0]], criticity: 'strict',
+    skillsRoot: 'skills', diff,
+    config: makeRoleBriefConfig()
+  });
+  assertRoleBriefAtTop(supplementary.prompt, 'conformance_judge');
+  assertIdentity(supplementary.prompt, {
+    Provider: 'opencode-go',
+    Model: 'opencode-go/judge-model',
+    'Effective effort': 'low',
+    Harness: 'opencode'
+  });
+  assertBefore(supplementary.prompt, '## Dispatch Identity', '# Conformance judge (split-judge subset)');
+  assertBefore(supplementary.prompt, '## Role Brief: conformance_judge', '## Worker Environment Determinism');
+});
+
+test('00174 AC2/AC3: split-judge subset prompt builder uses the split_judge role brief and identity', () => {
+  const built = scoreEvaluator.buildSplitSubsetArtifacts({
+    slug: '00174-role-brief',
+    label: 'supp-a',
+    acs: ACS,
+    criterionIds: ['AC1'],
+    uncappedDiffText: 'diff --git a/lib/a.cjs b/lib/a.cjs\n+const x = 1;\n',
+    config: makeRoleBriefConfig()
+  });
+  assert.equal(built.valid, true, `split subset must be emitted: ${JSON.stringify(built.errors)}`);
+  assertRoleBriefAtTop(built.data.prompt, 'split_judge');
+  assertIdentity(built.data.prompt, {
+    Provider: 'opencode-go',
+    Model: 'opencode-go/judge-model',
+    'Effective effort': 'low',
+    Harness: 'opencode'
+  });
+  assertBefore(built.data.prompt, '## Role Brief: split_judge', '## Worker Environment Determinism');
+});
+
+test('00174 CR-001 regression: turbo synthetic task prompt renders the implementation role brief and config-resolved identity', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-role-brief-turbo-'));
+  try {
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: base,
+      stateDir: path.join(base, '.sdw', 'state'),
+      specSlug: '00174-turbo-brief',
+      runId: 'run-turbo-brief',
+      specPath: '.sdw/specs/00174-turbo-brief.md',
+      task: {
+        id: 'task-turbo',
+        title: 'Turbo: 00174-turbo-brief',
+        description: 'Implement the whole specification in one task.',
+        coveredAcs: ['AC1'],
+        dependencies: [],
+        targetFiles: ['lib/a.cjs'],
+        turbo: true
+      },
+      specAcs: ACS,
+      taskStates: {},
+      config: makeRoleBriefConfig()
+    });
+    const prompt = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    assertRoleBriefAtTop(prompt, 'implementation');
+    assertIdentity(prompt, {
+      Provider: 'opencode-go',
+      Model: 'opencode-go/impl-model',
+      'Effective effort': 'xhigh',
+      Harness: 'opencode'
+    });
+    assert.ok(!prompt.includes('- unresolved role brief:'),
+      'turbo task must render the implementation brief, not an unresolved role marker');
+    assertBefore(prompt, '## Role Brief: implementation', '## Worker Environment Determinism');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('00174 AC2/AC3: reviewer and fixer prompt builders open with their role briefs and identities before headers, environment, and scope', () => {
+  const reviewerPrompt = reviewEvaluator.buildReviewerPrompt({
+    slug: '00174-role-brief', runId: 'run-role-brief', iteration: 1, skillsRoot: 'skills',
+    instructions: '# Project Instructions\n- Enforce strict YAGNI\n',
+    traps: [],
+    diff: { text: '+ const x = 1;', files: ['lib/a.cjs'], bytes: 15 },
+    touchedFiles: ['lib/a.cjs'],
+    acs: [ACS[0]],
+    config: makeRoleBriefConfig()
+  });
+  assertRoleBriefAtTop(reviewerPrompt, 'code_reviewer');
+  assertIdentity(reviewerPrompt, {
+    Provider: 'opencode-go',
+    Model: 'opencode-go/reviewer-model',
+    'Effective effort': 'medium',
+    Harness: 'opencode'
+  });
+  assertBefore(reviewerPrompt, '## Dispatch Identity', '# Code Review Brief:');
+  assertBefore(reviewerPrompt, '## Role Brief: code_reviewer', '## Worker Environment Determinism');
+
+  const fixerPrompt = reviewEvaluator.buildFixerPrompt({
+    slug: '00174-role-brief', runId: 'run-role-brief', iteration: 1, skillsRoot: 'skills',
+    instructions: '# Project Instructions\n- Enforce strict YAGNI\n',
+    traps: [],
+    findings: [{
+      id: 'CR-001', defectClass: 'missing-check', file: 'lib/a.cjs', line: 10,
+      evidence: 'Guard missing on empty input.', suggestedFix: '- old\n+ new',
+      otherLocations: [], severity: 'warning'
+    }],
+    targetFiles: ['lib/a.cjs'],
+    config: makeRoleBriefConfig()
+  });
+  assertRoleBriefAtTop(fixerPrompt, 'review_fixer');
+  assertIdentity(fixerPrompt, {
+    Provider: 'opencode-go',
+    Model: 'opencode-go/fixer-model',
+    'Effective effort': 'high',
+    Harness: 'opencode'
+  });
+  assertBefore(fixerPrompt, '## Dispatch Identity', '# Code Review Remediation Brief:');
+  assertBefore(fixerPrompt, '## Role Brief: review_fixer', '## Worker Environment Determinism');
+  assertBefore(fixerPrompt, '## Role Brief: review_fixer', '## Scope Fence & Target Files');
+});
+
+test('00174 AC3: a dispatched prompt states the effort deviation when effective effort differs from requested effort', () => {
+  const prompt = renderRoleTaskPromptForTest({
+    role: 'implementation',
+    extra: { effectiveEffort: 'high' }
+  });
+  assertRoleBriefAtTop(prompt, 'implementation');
+  assert.ok(prompt.includes('- Effective effort: high'),
+    'identity must render the effective effort actually in effect');
+  assert.ok(prompt.includes('- Effort deviation: requested xhigh, effective high'),
+    'identity must state the requested-to-effective deviation instead of pretending xhigh was honored');
+});
+
+test('00174 AC4: a builder with no resolvable identity renders named unresolved markers and still emits the full prompt', () => {
+  const bundle = scoreEvaluator.buildJudgePrompt({
+    slug: '00174-unresolved',
+    acs: [ACS[0]],
+    criticity: 'strict',
+    diff: { text: 'diff --git a/lib/a.cjs b/lib/a.cjs\n+const x = 1;', files: ['lib/a.cjs'], bytes: 42, truncated: false }
+  });
+  assertRoleBriefAtTop(bundle.prompt, 'conformance_judge');
+  assertIdentity(bundle.prompt, {
+    Provider: 'unresolved',
+    Model: 'unresolved',
+    'Effective effort': 'unresolved',
+    Harness: 'unresolved'
+  });
+  assert.ok(bundle.prompt.includes('## Acceptance criteria'), 'the dispatch continues with the normal judge prompt body');
+
+  const unknownRolePrompt = renderRoleTaskPromptForTest({ role: 'ghost_role', config: null });
+  assert.equal(unknownRolePrompt.split('\n')[0], '## Role Brief',
+    'an unknown role renders the unresolved role brief heading');
+  assert.ok(unknownRolePrompt.includes('- unresolved role brief: role "ghost_role" is not present'),
+    'an unknown role renders the exact unresolved role brief marker instead of throwing');
+  assert.ok(unknownRolePrompt.includes('# Implementation Task Prompt:'),
+    'the task dispatch still continues after the unresolved role marker');
 });

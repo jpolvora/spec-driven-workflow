@@ -1167,3 +1167,478 @@ test('00155 AC6: committed skills-data island embeds the current sdw-config text
     'island sdw-config entry must be the verbatim skills/sdw-config/SKILL.md text: regenerate with node scripts/build-site.cjs after any description change'
   );
 });
+
+// ---------------------------------------------------------------------------
+// 00162-task-5-test (AC7): DAG-cap documentation contract. Every document
+// that describes the five-unit cap must name the `dag` keys, their defaults
+// (5 / 5 / 3), and the run-state snapshot semantics. TDD red: no document
+// carries the `dag` contract yet, so the sweep fails until the docs and the
+// regenerated site island are updated. Historical .sdw/specs/ records are
+// delivery records and stay out of the sweep.
+// ---------------------------------------------------------------------------
+
+const DAG_CAP_CANDIDATE_SURFACES = [
+  'README.md',
+  'FEATURES.md',
+  'docs/index.html',
+  'skills/sdw-run/SKILL.md',
+  'skills/sdw-run/references/orchestrator_protocol.md'
+];
+const DAG_CAP_BASELINE_SURFACES = [
+  'skills/sdw-run/references/orchestrator_protocol.md',
+  'skills/sdw-run/SKILL.md',
+  'docs/index.html'
+];
+const DAG_THRESHOLD_DEFAULTS = [
+  ['dag.maxUnits', 5],
+  ['dag.maxAcsPerUnit', 5],
+  ['dag.maxFilesPerUnit', 3]
+];
+
+function dagEscapeRegExp(value) {
+  return value.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+}
+
+function dagNamesThreshold(text, key, value) {
+  const leaf = key.slice(key.indexOf('.') + 1);
+  const dotted = new RegExp(`\\bdag\\s*\\.\\s*${dagEscapeRegExp(leaf)}\\b[^\\n]{0,160}\\b${value}\\b`, 'i');
+  const grouped = new RegExp(
+    `\\bdag\\b[\\s\\S]{0,400}?["'\`]?${dagEscapeRegExp(leaf)}["'\`]?\\s*:\\s*["'\`]?${value}\\b`, 'i'
+  );
+  return dotted.test(text) || grouped.test(text);
+}
+
+function describesFiveUnitCap(text) {
+  return (
+    /cap is 5 units|cap of 5 units|cap\s*=\s*5|five[-\s]unit cap/i.test(text) ||
+    /\bdag\.maxUnits\b[^\n]{0,160}\b5\b/i.test(text) ||
+    /\bmaxUnits\b[^\n]{0,120}\b5\b[^\n]{0,80}\bunits\b/i.test(text) ||
+    /\bcap\b[^\n]{0,60}\b5\b\s*(?:execution\s+)?units?/i.test(text)
+  );
+}
+
+function assertDagContractNaming(text, rel) {
+  for (const [key, value] of DAG_THRESHOLD_DEFAULTS) {
+    assert.ok(
+      dagNamesThreshold(text, key, value),
+      `${rel} must name ${key} with its default ${value} (the dag thresholds default to 5 / 5 / 3)`
+    );
+  }
+  assert.match(text, /\bdefaults?\b/i, `${rel} must label the 5 / 5 / 3 threshold values as defaults`);
+  assert.match(text, /snapshot/i, `${rel} must describe the run-state snapshot semantics`);
+  assert.match(
+    text,
+    /resume|next run/i,
+    `${rel} must state that resume reuses the snapshot and mid-run config edits apply to the next run`
+  );
+  assert.match(
+    text,
+    /legacy|states?\s+without|configs?\s+without/i,
+    `${rel} must state that legacy states and configs without dag read the defaults`
+  );
+}
+
+test('00162 AC7: every document describing the five-unit cap names the dag keys, their 5/5/3 defaults, and snapshot semantics', () => {
+  const describing = [];
+  for (const rel of DAG_CAP_CANDIDATE_SURFACES) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    if (describesFiveUnitCap(text)) {
+      describing.push(rel);
+      assertDagContractNaming(text, rel);
+    }
+  }
+  for (const rel of DAG_CAP_BASELINE_SURFACES) {
+    assert.ok(
+      describing.includes(rel),
+      `${rel} is a known five-unit-cap document and must stay in the AC7 sweep (describing: ${describing.join(', ') || 'none'})`
+    );
+  }
+});
+
+test('00162 AC7: committed site island embeds the sdw-run DAG cap contract with keys, defaults, and snapshot semantics', () => {
+  const islandMatch = readRequired(indexPath, 'docs/index.html (00162 AC7 island)')
+    .match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must contain the skills-data island (00162 AC7)');
+  const island = JSON.parse(islandMatch[1].trim());
+  assert.ok(island['sdw-run'], 'skills-data island must embed sdw-run (the DAG cap producer documentation)');
+  assertDagContractNaming(island['sdw-run'], 'docs/index.html skills-data island sdw-run entry');
+});
+
+// ---------------------------------------------------------------------------
+// 00171-task-1-test (AC3-AC4): turbo guardrail documentation contract. Every
+// document that describes the size guardrail must name both config keys, the
+// 15 / 6 defaults, the creation-time snapshot rule, and the bypassed-warning
+// behavior. TDD red: none of the documents names the configurable keys yet.
+// ---------------------------------------------------------------------------
+
+const TURBO_GUARDRAIL_SURFACES = [
+  'skills/sdw-batch/SKILL.md',
+  'skills/sdw-batch/references/batch_protocol.md',
+  'skills/sdw-run/SKILL.md',
+  'skills/sdw-run/references/orchestrator_protocol.md',
+  'FEATURES.md',
+  'docs/index.html'
+];
+
+function assertTurboGuardrailContractNaming(text, rel) {
+  assert.match(
+    text,
+    /turboGuardrailMaxAcs/,
+    `${rel} must name the turboGuardrailMaxAcs config key`
+  );
+  assert.match(
+    text,
+    /turboGuardrailMaxTargetFiles/,
+    `${rel} must name the turboGuardrailMaxTargetFiles config key`
+  );
+  assert.match(text, /\b15\b/, `${rel} must state the default AC limit 15`);
+  assert.match(text, /\b6\b/, `${rel} must state the default target-file limit 6`);
+  assert.match(text, /snapshot/i, `${rel} must describe the creation-time limit snapshot rule`);
+  assert.match(text, /bypassed|warning/i, `${rel} must describe the bypassed-warning behavior`);
+}
+
+test('00171 AC3: every turbo guardrail document names both config keys, the 15/6 defaults, snapshot, and bypassed warning', () => {
+  for (const rel of TURBO_GUARDRAIL_SURFACES) {
+    assertTurboGuardrailContractNaming(readRequired(path.join(repoRoot, rel), rel), rel);
+  }
+});
+
+test('00171 AC3: committed site island embeds the configurable guardrail keys for sdw-batch and sdw-run', () => {
+  const islandMatch = readRequired(indexPath, 'docs/index.html (00171 AC3 island)')
+    .match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must contain the skills-data island (00171 AC3)');
+  const island = JSON.parse(islandMatch[1].trim());
+  for (const skill of ['sdw-batch', 'sdw-run']) {
+    assert.ok(island[skill], `skills-data island must embed ${skill} (00171 AC3)`);
+    assert.match(island[skill], /turboGuardrailMaxAcs/, `island ${skill} entry must carry the regenerated AC-limit key`);
+    assert.match(island[skill], /turboGuardrailMaxTargetFiles/, `island ${skill} entry must carry the regenerated target-file-limit key`);
+  }
+});
+
+test('00171 AC4: the turbo panel and --turbo flag copy describe configurable limits, not fixed constants', () => {
+  const html = readRequired(indexPath, 'docs/index.html (00171 turbo copy)');
+  const panel = sliceRegion(html, /id=["']how-panel-turbo["']/, [/<\/div>\s*<\/div>/, /data-tab-panel=/i], 'turbo panel');
+  assert.match(panel, /turboGuardrailMaxAcs/, 'the turbo panel must name the configurable AC limit');
+  assert.match(panel, /turboGuardrailMaxTargetFiles/, 'the turbo panel must name the configurable target-file limit');
+  assert.match(panel, /snapshot/i, 'the turbo panel must state the batch snapshot rule');
+});
+
+// ---------------------------------------------------------------------------
+// 00173 / split 00160-b AC4: the router, spec, contract, feature, and site
+// docs must describe the same SCM routing contract as the implementation:
+// active-run default to a two-layer remote issue, unchanged inactive routing,
+// and a local-spec fallback with a named notice when SCM is unavailable.
+// These are TDD red until the docs land in the same change.
+// ---------------------------------------------------------------------------
+
+function assertRouterRoutingContract(text, label) {
+  assert.match(text, /active\s+(?:sdw-)?(?:run|batch)|active work|while an?\s+(?:sdw-)?run/i, `${label} must describe the active-run branch`);
+  assert.match(text, /scm/i, `${label} must name SCM`);
+  assert.match(text, /issue/i, `${label} must describe the SCM issue destination`);
+  assert.match(text, /two[-\s]?layer/i, `${label} must describe the two-layer issue body format`);
+  assert.match(text, /local\s+(?:sdw-)?spec/i, `${label} must describe the local specification path`);
+  assert.match(text, /fall\s?back/i, `${label} must describe the fallback`);
+  assert.match(text, /notice/i, `${label} must describe the one-line fallback notice`);
+  assert.match(text, /unconfigured|unauthenticated|not authenticated|disabled/i, `${label} must name the unavailable-SCM reason`);
+}
+
+test('00173 AC4: router SKILL.md and routing table document the active default, inactive routing, two-layer body, and fallback notice', () => {
+  assertRouterRoutingContract(
+    readRequired(path.join(repoRoot, 'skills', 'sdw-router', 'SKILL.md'), 'skills/sdw-router/SKILL.md (00173 AC4)'),
+    'skills/sdw-router/SKILL.md'
+  );
+  assertRouterRoutingContract(
+    readRequired(path.join(repoRoot, 'skills', 'sdw-router', 'references', 'routing_table.md'), 'skills/sdw-router/references/routing_table.md (00173 AC4)'),
+    'skills/sdw-router/references/routing_table.md'
+  );
+});
+
+test('00173 AC4: sdw-spec SKILL.md and scm_contract.md document the create operation, two-layer body, and NormalizedWorkItem', () => {
+  const specSkill = readRequired(path.join(repoRoot, 'skills', 'sdw-spec', 'SKILL.md'), 'skills/sdw-spec/SKILL.md (00173 AC4)');
+  assert.match(specSkill, /issue create|create[^\n]{0,40}issue|create[^\n]{0,40}spec/i, 'sdw-spec/SKILL.md must describe the SCM issue create operation');
+  assert.match(specSkill, /two[-\s]?layer/i, 'sdw-spec/SKILL.md must describe the two-layer issue body');
+  assert.match(specSkill, /active\s+(?:sdw-)?(?:run|batch)|fall\s?back/i, 'sdw-spec/SKILL.md must describe the active-run default or its fallback');
+
+  const contract = readRequired(
+    path.join(repoRoot, 'skills', 'sdw-spec', 'references', 'scm_contract.md'),
+    'skills/sdw-spec/references/scm_contract.md (00173 AC4)'
+  );
+  assert.match(contract, /NormalizedWorkItem/i, 'scm_contract.md must document the NormalizedWorkItem result');
+  assert.match(contract, /createWorkItem|create operation|create[^\n]{0,40}issue/i, 'scm_contract.md must document the create operation');
+  assert.match(contract, /two[-\s]?layer/i, 'scm_contract.md must describe the two-layer issue body');
+});
+
+test('00173 AC4: FEATURES.md and docs/index.html describe the active-run default, fallback, and tree-clean guarantee', () => {
+  const features = readRequired(featuresPath, 'FEATURES.md (00173 AC4)');
+  assert.match(features, /active\s+(?:sdw-)?(?:run|batch)|active work/i, 'FEATURES.md must describe the active-run SCM issue default');
+  assert.match(features, /two[-\s]?layer/i, 'FEATURES.md must describe the two-layer issue body');
+  assert.match(features, /fall\s?back/i, 'FEATURES.md must describe the unavailable-SCM fallback');
+  assert.match(
+    features,
+    /byte-identical|tree[\s-]?clean|working tree[^\n]{0,40}(?:unchanged|clean|identical)|no local (?:spec|file)/i,
+    'FEATURES.md must describe the tree-clean guarantee'
+  );
+
+  const html = readRequired(indexPath, 'docs/index.html (00173 AC4)');
+  assert.match(html, /active\s+(?:sdw-)?(?:run|batch)|active work/i, 'docs/index.html must describe the active-run SCM issue default');
+  assert.match(html, /two[-\s]?layer/i, 'docs/index.html must describe the two-layer issue body');
+  assert.match(html, /fall\s?back/i, 'docs/index.html must describe the unavailable-SCM fallback');
+  assert.match(html, /unconfigured|unauthenticated|not authenticated|disabled/i, 'docs/index.html must name the unavailable-SCM reason');
+});
+
+// ---------------------------------------------------------------------------
+// 00174-task-1-test (AC1-AC3): every dispatched role gets a short capability
+// brief from one catalog keyed by role id, placed at the top of the prompt
+// before the environment and scope sections, with a rendered dispatch identity
+// (provider, model, effective effort, harness) that states the effort deviation.
+// TDD red: no role brief catalog or contract documentation exists yet. The
+// implementation creates skills/sdw-run/references/role_briefs.md, documents
+// the contract in orchestrator_protocol.md / SKILL.md / FEATURES.md / site
+// copy, and regenerates the skills-data island via scripts/build-site.cjs.
+// ---------------------------------------------------------------------------
+
+const ROLE_BRIEF_IDS = [
+  'planner', 'test_author', 'implementation', 'conformance_judge',
+  'code_reviewer', 'review_fixer', 'ship', 'retro', 'refiner', 'split_judge'
+];
+
+const ROLE_BRIEF_DOC_SURFACES = [
+  'skills/sdw-run/references/orchestrator_protocol.md',
+  'skills/sdw-run/SKILL.md',
+  'FEATURES.md',
+  'docs/index.html'
+];
+
+function assertRoleCatalogCoversAllIds(text, label) {
+  for (const id of ROLE_BRIEF_IDS) {
+    assert.ok(new RegExp(`\\b${id}\\b`).test(text), `${label} must key a brief by role id "${id}"`);
+  }
+  const keyLines = text.split(/\r?\n/).filter((line) =>
+    ROLE_BRIEF_IDS.some((id) => new RegExp(`\\b${id}\\b`).test(line))
+  );
+  assert.ok(
+    keyLines.length >= ROLE_BRIEF_IDS.length,
+    `${label} must hold at least one line per role id (found ${keyLines.length})`
+  );
+}
+
+test('00174 AC1: a single role brief catalog exists at the documented path and is keyed by all ten dispatch role ids', () => {
+  const catalogPath = path.join(repoRoot, 'skills', 'sdw-run', 'references', 'role_briefs.md');
+  assert.ok(fs.existsSync(catalogPath), 'skills/sdw-run/references/role_briefs.md must exist (single role brief catalog)');
+  assertRoleCatalogCoversAllIds(fs.readFileSync(catalogPath, 'utf8'), 'skills/sdw-run/references/role_briefs.md');
+
+  const protocol = readRequired(
+    path.join(repoRoot, 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md'),
+    'skills/sdw-run/references/orchestrator_protocol.md (00174 AC1)'
+  );
+  assert.ok(/role_briefs\.md/.test(protocol), 'orchestrator_protocol.md must point at the single role brief catalog role_briefs.md');
+});
+
+function assertBriefPlacementContract(text, label) {
+  assert.ok(/role[\s-]?brief|brief/i.test(text), `${label} must describe the role brief`);
+  assert.ok(
+    /(?:opens|opening|top|front|start|beginning|first|prepend|precede)[^\n]{0,140}(?:brief|prompt)|(?:brief|prompt)[^\n]{0,140}(?:opens|top|front|start|first|prepend)/i.test(text),
+    `${label} must state the brief is placed at the top of the prompt`
+  );
+  assert.ok(
+    /(?:before|precedes|ahead of|prior to)[^\n]{0,140}(?:environment|scope)|(?:environment|scope)[^\n]{0,140}(?:after|follow)/i.test(text),
+    `${label} must state the brief precedes the environment and scope sections`
+  );
+}
+
+function assertDispatchIdentityContract(text, label) {
+  for (const [re, requirement] of [
+    [/provider/i, 'the resolved provider'],
+    [/model/i, 'the resolved model'],
+    [/effort/i, 'the resolved effort'],
+    [/harness/i, 'the harness'],
+    [/effective/i, 'the effective effort'],
+    [/requested/i, 'the requested effort'],
+    [/deviat|differ/i, 'the deviation when effective effort differs from requested effort']
+  ]) {
+    assert.ok(re.test(text), `${label} must name ${requirement}`);
+  }
+}
+
+test('00174 AC2: the brief-placement contract is documented across sdw-run protocol, skill, FEATURES, and site copy', () => {
+  for (const rel of ROLE_BRIEF_DOC_SURFACES) {
+    assertBriefPlacementContract(readRequired(path.join(repoRoot, rel), rel), rel);
+  }
+});
+
+test('00174 AC3: the dispatch-identity contract is documented across sdw-run protocol, skill, FEATURES, and site copy', () => {
+  for (const rel of ROLE_BRIEF_DOC_SURFACES) {
+    assertDispatchIdentityContract(readRequired(path.join(repoRoot, rel), rel), rel);
+  }
+});
+
+test('00174 AC2/AC3: the committed skills-data island embeds the brief-placement and dispatch-identity contract for sdw-run', () => {
+  const islandMatch = readRequired(indexPath, 'docs/index.html (00174 AC2/AC3 island)')
+    .match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must contain the skills-data island (00174 AC2/AC3)');
+  const island = JSON.parse(islandMatch[1].trim());
+  assert.ok(island['sdw-run'], 'skills-data island must embed sdw-run (the brief contract producer)');
+  assertBriefPlacementContract(island['sdw-run'], 'docs/index.html skills-data island sdw-run entry');
+  assertDispatchIdentityContract(island['sdw-run'], 'docs/index.html skills-data island sdw-run entry');
+});
+
+// ---------------------------------------------------------------------------
+// 00174-task-2-test (AC4-AC6): resilience and content discipline of the role
+// brief. AC4 pins the exact named `unresolved` fallbacks for every identity
+// field and for a role absent from the catalog, plus that dispatch continues
+// (no throw, original body preserved). AC5 lints the catalog bodies through
+// the renderer's own producer/consumer (loadRoleBriefs) for vendor, model,
+// harness/command, and capability-assumption tokens; a resolved vendor/model
+// may appear only in the rendered identity block. AC6 lints the same bodies
+// against acceptance-criteria, scope-fence, and evidence-contract text.
+// ---------------------------------------------------------------------------
+
+const promptTemplates = require('../skills/sdw-run/scripts/prompt_templates.cjs');
+
+function tokenRegex(token) {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i');
+}
+
+test('00174 AC4: fully unresolved dispatch identity renders the exact named markers and never throws', () => {
+  const identity = promptTemplates.renderDispatchIdentity();
+  assert.equal(
+    identity,
+    [
+      '## Dispatch Identity',
+      '- Provider: unresolved',
+      '- Model: unresolved',
+      '- Effective effort: unresolved',
+      '- Harness: unresolved'
+    ].join('\n'),
+    'a dispatch with no resolvable identity must render the exact four named unresolved markers, not throw'
+  );
+});
+
+test('00174 AC4: each unresolved input shape degrades to the exact per-field fallback', () => {
+  // Adversarial: every shape the resolver can produce for a missing value.
+  const cases = [
+    [{ provider: null }, '- Provider: unresolved'],
+    [{ model: undefined }, '- Model: unresolved'],
+    [{ effort: '' }, '- Effective effort: unresolved'],
+    [{ harness: '   ' }, '- Harness: unresolved'],
+    [{ provider: 'unresolved' }, '- Provider: unresolved'],
+    [{ model: 'UNRESOLVED' }, '- Model: unresolved'],
+    [{ effectiveEffort: ' unresolved ' }, '- Effective effort: unresolved'],
+    [{ harness: 'UnResolved' }, '- Harness: unresolved']
+  ];
+  for (const [opts, expectedLine] of cases) {
+    const identity = promptTemplates.renderDispatchIdentity(opts);
+    const lines = identity.split('\n');
+    assert.ok(lines.includes(expectedLine), `expected exact fallback ${JSON.stringify(expectedLine)} for ${JSON.stringify(opts)}; got: ${identity}`);
+  }
+});
+
+test('00174 AC4: a partially resolved identity keeps resolved values and still pins unresolved markers', () => {
+  const identity = promptTemplates.renderDispatchIdentity({
+    provider: 'opencode-go',
+    model: null,
+    effort: 'high',
+    harness: ''
+  });
+  assert.ok(identity.includes('- Provider: opencode-go'), 'a resolved value must be kept verbatim');
+  assert.ok(identity.includes('- Model: unresolved'), 'an unresolved model must render the exact marker even when other fields resolve');
+  assert.ok(identity.includes('- Effective effort: high'), 'a resolved effort must be kept verbatim');
+  assert.ok(identity.includes('- Harness: unresolved'), 'an unresolved harness must render the exact marker');
+});
+
+test('00174 AC4: a missing or unknown role renders the exact unresolved role brief marker without throwing', () => {
+  const unknown = promptTemplates.renderRoleBriefBlock({ role: 'legacy_role_999' });
+  assert.ok(
+    unknown.includes('- unresolved role brief: role "legacy_role_999" is not present in skills/sdw-run/references/role_briefs.md'),
+    'an unknown dispatched role must render the exact named unresolved role brief marker, not throw'
+  );
+  assert.ok(!unknown.includes('## Role Brief: legacy_role_999'), 'an unknown role must not be presented as if it had a real brief');
+
+  const absent = promptTemplates.renderRoleBriefBlock();
+  assert.ok(
+    absent.includes('- unresolved role brief: no role id supplied is not present in skills/sdw-run/references/role_briefs.md'),
+    'a dispatch without a role id must render the exact "no role id supplied" unresolved marker'
+  );
+});
+
+test('00174 AC4: prependRoleBrief continues the dispatch on an unresolved role (marker plus preserved body)', () => {
+  const sentinel = 'ORIGINAL-DISPATCH-BODY-00174';
+  const rendered = promptTemplates.prependRoleBrief(sentinel, { role: 'ghost_role' });
+  assert.ok(typeof rendered === 'string', 'prepending on an unresolved role must return a prompt, not throw');
+  assert.ok(rendered.includes('- unresolved role brief: role "ghost_role"'), 'the unresolved marker must be present');
+  assert.ok(rendered.includes(sentinel), 'the original dispatch body must be preserved, so the dispatch continues');
+  assert.ok(
+    rendered.indexOf('- unresolved role brief:') < rendered.indexOf(sentinel),
+    'the unresolved brief must be prepended before the original body'
+  );
+});
+
+// Catalog agnosticism (AC5) and no-restatement (AC6) lint the renderer's
+// parsed brief bodies, so the rendered identity block is excluded by
+// construction (it is produced by renderDispatchIdentity, not the catalog).
+const AGNOSTICISM_TOKENS = {
+  'vendor or model name': [
+    'openai', 'anthropic', 'google', 'deepmind', 'microsoft', 'amazon', 'aws', 'cohere', 'mistral',
+    'nvidia', 'perplexity', 'xai', 'gpt', 'chatgpt', 'claude', 'gemini', 'sonnet', 'opus', 'haiku',
+    'llama', 'deepseek', 'qwen', 'kimi', 'glm', 'grok', 'opencode', 'opencode2', 'cursor', 'copilot',
+    'windsurf', 'aider', 'cline', 'devin', 'codex', 'beam-contributor', 'savant', 'subq-savant', 'current'
+  ],
+  'harness-specific tool or command name': [
+    'npx', 'npm', 'pnpm', 'yarn', 'sudo', 'pkexec', 'docker', 'kubectl', 'gh', 'az', 'bash',
+    'powershell', 'memo', 'node', 'git', 'shell'
+  ],
+  'capability assumption': [
+    'context window', 'token budget', 'tokens', 'multimodal', 'vision', 'reasoning model',
+    'long context', 'can run commands', 'has access to', 'supports tools'
+  ]
+};
+
+function lintBriefBodies(groups, assertion) {
+  const briefs = promptTemplates.loadRoleBriefs();
+  assert.equal(
+    Object.keys(briefs).length,
+    10,
+    'the catalog must expose exactly ten parsed brief bodies, so the lint cannot pass on an empty set'
+  );
+  for (const [role, body] of Object.entries(briefs)) {
+    assert.ok(typeof body === 'string' && body.trim().length > 0, `role "${role}" must have a non-empty brief body`);
+    for (const [groupName, tokens] of Object.entries(groups)) {
+      for (const token of tokens) {
+        assertion(!tokenRegex(token).test(body), `${groupName} "${token}" must not appear in the "${role}" brief body; got: ${body}`);
+      }
+    }
+  }
+}
+
+test('00174 AC5: role brief bodies are free of vendor, model, harness/command, and capability-assumption tokens', () => {
+  lintBriefBodies(AGNOSTICISM_TOKENS, (ok, message) => assert.ok(ok, message));
+});
+
+test('00174 AC5: a resolved vendor/model appears only in the rendered identity block, never in the brief body', () => {
+  const rendered = promptTemplates.renderRoleBriefBlock({
+    role: 'planner', provider: 'opencode-go', model: 'gpt-4o'
+  });
+  const splitAt = rendered.indexOf('## Dispatch Identity');
+  assert.ok(splitAt !== -1, 'the rendered block must carry the dispatch identity section');
+  const briefSection = rendered.slice(0, splitAt);
+  const identitySection = rendered.slice(splitAt);
+  assert.ok(!/opencode-go|gpt-4o/i.test(briefSection), 'the brief body must not name a vendor or model even when identity resolves to one');
+  assert.ok(identitySection.includes('- Provider: opencode-go'), 'the vendor belongs in the identity block');
+  assert.ok(identitySection.includes('- Model: gpt-4o'), 'the model belongs in the identity block');
+});
+
+test('00174 AC6: role brief bodies do not restate acceptance criteria, scope fence, or evidence-contract text', () => {
+  const restatementTokens = [
+    'acceptance criteria', 'scope fence', 'evidence contract', 'evidence file', 'report contract',
+    'fileschanged', 'acids', 'coveredacs', 'targetfiles', 'status: success',
+    'do not modify production code', 'the system shall'
+  ];
+  lintBriefBodies({ 'criteria/scope/evidence restatement': restatementTokens }, (ok, message) => assert.ok(ok, message));
+
+  const briefs = promptTemplates.loadRoleBriefs();
+  for (const [role, body] of Object.entries(briefs)) {
+    assert.ok(!/\bac\s*\d+\b/i.test(body), `the "${role}" brief must not restate AC ids; got: ${body}`);
+    assert.ok(!/\bshall\b/i.test(body), `the "${role}" brief must not restate EARS "shall" criteria text; got: ${body}`);
+  }
+});

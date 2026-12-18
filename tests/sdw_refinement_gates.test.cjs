@@ -59,14 +59,17 @@ status: draft
 specDate: 2026-10-19
 ---
 
-# Specification — Test Feature ${slug}
+# Test Feature ${slug}
 
-## Description
+Goal: Architectural intent for test feature ${slug}.
+
 This is a test feature specification for verification testing.
 Affects file: skills/${slug}/scripts/worker.cjs
 
 ### Design Intent
 Architectural intent for test feature ${slug}.
+
+## Implementation Plan
 
 ## Acceptance Criteria
 - AC1: The system shall execute primary verification logic.
@@ -820,6 +823,191 @@ test('00152-AC2: selector never throws and returns exact fallbackReason selector
     assert.ok(typeof r.total === 'number');
   } finally {
     fs.rmSync(plainDir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00164: dynamic-specifier signal must ignore require()/import() embedded in
+// string literals, template-literal text, and comments (issue #242). Genuine
+// dynamic specifiers in code still widen to full with shared-delta. The signal
+// is module-internal, so every assertion observes it through
+// selectAffectedTests; one test additionally pins the runVerificationGates
+// consumer named by the spec's invariant sweep.
+// ---------------------------------------------------------------------------
+
+function writeAffectedFixture(repoRoot, rel, body) {
+  const abs = path.join(repoRoot, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, body, 'utf8');
+}
+
+test('00164-AC1: changed test file with string-embedded require() selects itself (affected, null)', () => {
+  const selector = require('../skills/sdw-run/scripts/test_selection.cjs');
+  const repoRoot = setupAffectedRepo();
+  try {
+    // Only require( occurrences live inside a single-quoted string (escaped
+    // quotes) and comments. No genuine dynamic specifier exists in code.
+    const body = [
+      "'use strict';",
+      String.raw`const escaped = 'node -e "const fs = require(\'fs\'); console.log(fs)"';`,
+      "// require(someVariable) in a line comment is not a dynamic specifier",
+      "/* import(otherVariable) in a block comment is not a dynamic specifier */",
+      "module.exports = { escaped };",
+      ""
+    ].join("\n");
+    writeAffectedFixture(repoRoot, 'tests/embedded_require.test.cjs', body);
+
+    const r = selector.selectAffectedTests({ root: repoRoot, changed: ['tests/embedded_require.test.cjs'] });
+    assert.strictEqual(r.mode, 'affected', 'string-embedded require must not widen to full');
+    assert.strictEqual(r.fallbackReason, null, 'string-embedded require must have no fallback');
+    assert.ok(
+      r.selected.some(s => s.file === 'tests/embedded_require.test.cjs'),
+      'the changed test file must appear in selected'
+    );
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+test('00164-AC1: runVerificationGates runs the affected command for a string-embedded require() test delta', () => {
+  const repoRoot = setupAffectedRepo();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00164-gate-'));
+  try {
+    const fullMarker = path.join(scratch, 'full.marker');
+    const affectedMarker = path.join(scratch, 'affected.marker');
+    const recorder = writeAffectedRecorder(repoRoot, affectedMarker);
+    writeAffectedFixture(repoRoot, 'tests/gamma.test.cjs', [
+      "'use strict';",
+      String.raw`const escaped = 'node -e "const fs = require(\'fs\'); console.log(fs)"';`,
+      "module.exports = { escaped };",
+      ""
+    ].join("\n"));
+
+    const config = {
+      enableTestingFeatures: true,
+      runAllTests: true,
+      verification: {
+        testCommand: fullMarkerCommand(fullMarker),
+        testScope: 'affected',
+        affectedTestCommand: `node ${JSON.stringify(recorder)} {files}`
+      }
+    };
+    const res = sdwRun.runVerificationGates(repoRoot, config, { runAllTests: true });
+
+    assert.strictEqual(res.passed, true);
+    assert.strictEqual(res.gates.test.status, 'passed');
+    assert.strictEqual(res.gates.test.scope, 'affected');
+    assert.strictEqual(res.gates.test.fallbackReason, null, 'string-embedded require must not force a full-suite fallback');
+    assert.ok(fs.existsSync(affectedMarker), 'affected command must run');
+    assert.ok(fs.readFileSync(affectedMarker, 'utf8').includes('gamma.test.cjs'), 'changed test file must be selected');
+    assert.ok(!fs.existsSync(fullMarker), 'full suite must not run for a string-embedded require delta');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('00164-AC2: genuine require(variable) widens to full with exact fallbackReason shared-delta', () => {
+  const selector = require('../skills/sdw-run/scripts/test_selection.cjs');
+  const repoRoot = setupAffectedRepo();
+  try {
+    writeAffectedFixture(repoRoot, 'src/dynamic_require.cjs',
+      "const dep = process.env.DEP;\nmodule.exports = require(dep);\n");
+    const r = selector.selectAffectedTests({ root: repoRoot, changed: ['src/dynamic_require.cjs'] });
+    assert.strictEqual(r.mode, 'full');
+    assert.strictEqual(r.fallbackReason, 'shared-delta');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+test('00164-AC2: dynamic import(variable) widens to full with exact fallbackReason shared-delta', () => {
+  const selector = require('../skills/sdw-run/scripts/test_selection.cjs');
+  const repoRoot = setupAffectedRepo();
+  try {
+    writeAffectedFixture(repoRoot, 'src/dynamic_import.cjs',
+      "const spec = './gamma.cjs';\nPromise.resolve(import(spec));\n");
+    const r = selector.selectAffectedTests({ root: repoRoot, changed: ['src/dynamic_import.cjs'] });
+    assert.strictEqual(r.mode, 'full');
+    assert.strictEqual(r.fallbackReason, 'shared-delta');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+test('00164-AC2: string-embedded require plus a genuine dynamic require stays shared-delta', () => {
+  const selector = require('../skills/sdw-run/scripts/test_selection.cjs');
+  const repoRoot = setupAffectedRepo();
+  try {
+    const body = [
+      String.raw`const embedded = 'node -e "const fs = require(\'fs\')"';`,
+      "const realDep = process.env.DEP;",
+      "module.exports = { embedded, loaded: require(realDep) };",
+      ""
+    ].join("\n");
+    writeAffectedFixture(repoRoot, 'src/mixed_dynamic.cjs', body);
+    const r = selector.selectAffectedTests({ root: repoRoot, changed: ['src/mixed_dynamic.cjs'] });
+    assert.strictEqual(r.mode, 'full', 'the genuine dynamic specifier must win');
+    assert.strictEqual(r.fallbackReason, 'shared-delta');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+test('00164-AC2: template-literal interpolation keeps a genuine dynamic require detected', () => {
+  const selector = require('../skills/sdw-run/scripts/test_selection.cjs');
+  const repoRoot = setupAffectedRepo();
+  try {
+    // Literal text contains require(\'fs\'); the ${...} expression contains a
+    // real require(dep) that must survive stripping as code.
+    writeAffectedFixture(repoRoot, 'src/template_dynamic.cjs',
+      "const t = `literal require(\\'fs\\') ${require(dep)}`;\nmodule.exports = t;\n");
+    const r = selector.selectAffectedTests({ root: repoRoot, changed: ['src/template_dynamic.cjs'] });
+    assert.strictEqual(r.mode, 'full');
+    assert.strictEqual(r.fallbackReason, 'shared-delta');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+test('00164-AC2: unterminated string around require() stays fail-closed (shared-delta)', () => {
+  const selector = require('../skills/sdw-run/scripts/test_selection.cjs');
+  const repoRoot = setupAffectedRepo();
+  try {
+    writeAffectedFixture(repoRoot, 'src/unterminated.cjs',
+      "const s = 'unterminated require(\\'fs\\') here\nconst dep = process.env.DEP;\nmodule.exports = require(dep);\n");
+    const r = selector.selectAffectedTests({ root: repoRoot, changed: ['src/unterminated.cjs'] });
+    assert.strictEqual(r.mode, 'full', 'fail closed rather than narrowing incorrectly');
+    assert.strictEqual(r.fallbackReason, 'shared-delta');
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+test('00164-AC3: existing affected-selection fixtures keep their exact fallbackReason values', () => {
+  const selector = require('../skills/sdw-run/scripts/test_selection.cjs');
+  const repoRoot = setupAffectedRepo();
+  try {
+    const direct = selector.selectAffectedTests({ root: repoRoot, changed: ['src/alpha.cjs'] });
+    assert.strictEqual(direct.mode, 'affected');
+    assert.strictEqual(direct.fallbackReason, null);
+    assert.ok(direct.selected.some(s => s.file.includes('beta.test.cjs')), 'transitive closure still present');
+
+    assert.strictEqual(selector.selectAffectedTests({ root: repoRoot, changed: ['package.json'] }).fallbackReason, 'shared-delta');
+    assert.strictEqual(selector.selectAffectedTests({ root: repoRoot, changed: ['src/lonely.cjs'] }).fallbackReason, 'empty-selection');
+    assert.strictEqual(
+      selector.selectAffectedTests({ root: repoRoot, changed: ['src/alpha.cjs', 'src/beta.cjs', 'src/gamma.cjs'] }).fallbackReason,
+      'selection-too-broad'
+    );
+
+    const plainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00164-nogit-'));
+    try {
+      assert.strictEqual(selector.selectAffectedTests({ root: plainDir, changed: null }).fallbackReason, 'selector-error');
+    } finally {
+      fs.rmSync(plainDir, { recursive: true, force: true });
+    }
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
   }
 });
 

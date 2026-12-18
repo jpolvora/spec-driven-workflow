@@ -1,68 +1,74 @@
 'use strict';
 
-// 00149 AC1-AC4 (Test Authoring: Core Logic & Foundation).
-// Dual-layer spec: Area 1 human prose on top, Area 2 executor brief below.
-// TDD RED: validate_spec.cjs / spec_creator.cjs have no area awareness yet,
-// so area-specific assertions below fail until the feature lands.
-//
-// Proposed pinned headings (from 00149 Assumptions & Open Questions) are used
-// as fixtures. If the implementation pins different exact strings, update
-// AREA1/AREA2 here to the pinned values; the structural assertions stay.
+// 00166 canonical format: title-led H1, human prose, and one Implementation
+// Plan area. The retired Part 1 / Part 2 dual-layer headings and single-layer
+// fallback are gone; these area tests pin the canonical area contract.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 const validateSpec = require('../skills/sdw-spec/scripts/validate_spec.cjs');
-const { validate } = validateSpec;
+const { validate, dualLayerFindings } = validateSpec;
 const creator = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 
-const AREA1 = '## Part 1 — For humans';
-const AREA2 = '## Part 2 — For the implementing agent';
+const PLAN = '## Implementation Plan';
+const REWRITE = 'rewrite the spec using the dual-layer spec format';
+const RETIRED = ['## Part 1 — For humans', '## Part 2 — For the implementing agent'];
 
-function frontmatter(slug) {
-  return `---\nid: "225"\nslug: ${slug}\ntitle: "Dual layer fixture"\nsource: local\nstatus: draft\nspecDate: 2026-12-15\n---`;
+function loadCreateRemoteIssue() {
+  const fn = creator.createRemoteIssue || creator.createScmIssue || creator.authorRemoteIssue;
+  if (typeof fn !== 'function') {
+    throw new Error('00172 AC1/AC2: spec_creator.cjs must export the remote-only create surface (createRemoteIssue(options)).');
+  }
+  return fn;
 }
 
-function area1Prose() {
+function frontmatter(slug, title = 'Canonical area fixture') {
+  return `---\nid: "225"\nslug: ${slug}\ntitle: ${JSON.stringify(title)}\nsource: local\nstatus: draft\nspecDate: 2026-12-15\n---`;
+}
+
+function humanProse() {
   return [
-    'Goal: ship dual-layer specs so reviewers decide in minutes.',
-    'Why: one hierarchy serves two opposite readers today and taxes both.',
-    'User-visible change: reviewers read plain prose; executors read Area 2.',
+    'Goal: ship canonical specs so reviewers decide in minutes.',
+    'Why: one title-led format serves both human and implementing readers.',
+    'User-visible change: reviewers read plain prose; executors read the Implementation Plan.',
     'Scope: new and rewritten specs on explicit request.',
     'Out of scope: forced migration of existing specs.',
-    'Human-owned decisions: exact area headings and Area 2 granularity floor.',
+    'Human-owned decisions: the plan heading and Implementation Plan granularity floor.',
   ].join('\n\n');
 }
 
-function area2Brief() {
+function planBrief() {
   return [
     '### Steps',
     '',
-    '1. Pin area headings in spec_standard.md.',
+    '1. Emit the title-led canonical specification shape.',
     '   Done when: authoring validation locates both areas deterministically.',
     '2. Enforce per-area required content in validate_spec.cjs.',
-    '   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` fails closed on missing, out-of-order, or empty areas.',
+    '   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` fails closed on missing or empty areas.',
     '',
     'Exact files and symbols: skills/sdw-spec/scripts/validate_spec.cjs `validate()`, skills/sdw-spec/references/spec_standard.md section 3.',
     '',
     '### Acceptance Criteria',
     '',
-    '- AC1: When a specification is newly drafted in dual-layer format, the system shall place Area 1 at the top and Area 2 below it under pinned area headings in one file.',
-    '- AC2: While a dual-layer specification is authored, the system shall keep Area 1 free of a duplicated normative EARS list.',
+    '- AC1: When a specification is newly drafted in canonical format, the system shall place the human area after the H1 and the agent area under ## Implementation Plan in one file.',
+    '- AC2: While a canonical specification is authored, the system shall keep the human area free of a duplicated normative EARS list.',
     '',
     '### Invariants & Edge Cases',
     '',
-    '- Producers: sdw-spec refine authoring; consumers: human reviewer (Area 1), executor implementer (Area 2), validate_spec.cjs format detection.',
-    '- Ordering keys: area order in the file (Area 1 before Area 2) is the format-detection key.',
-    '- Legacy data: pre-change single-layer specs without area markers validate exactly as today.',
-    '- Multi-attempt and failure-after-success sequences: repeated authoring validations report distinct area errors per attempt; a failed rewrite never destroys the prior format.',
+    '- Producers: sdw-spec refine authoring; consumers: human reviewer (human area), implementer (Implementation Plan), validate_spec.cjs format detection.',
+    '- Ordering keys: the H1 title precedes the Implementation Plan heading in the file.',
+    '- Legacy data: pre-change specs fail closed until explicitly rewritten.',
+    '- Multi-attempt and failure-after-success sequences: repeated authoring validations report distinct area errors per attempt; a failed rewrite never destroys the prior file.',
     '',
     '### Negative scenarios',
     '',
-    '- Dual-layer spec with Area 2 missing is rejected with an area-missing error.',
-    '- Areas out of order are rejected with an area-order error.',
+    '- A canonical spec with an empty Implementation Plan is rejected with an area2-empty error.',
+    '- A retired heading is rejected with an area-legacy-heading error.',
     '',
     '### Validation commands',
     '',
@@ -70,148 +76,274 @@ function area2Brief() {
   ].join('\n');
 }
 
-function dualLayerWellFormed() {
-  return `${frontmatter('00149-dual-layer')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n\n${AREA2}\n\n${area2Brief()}\n`;
+function canonicalWellFormed() {
+  return `${frontmatter('00166-canonical-area')}\n\n# Canonical area fixture\n\n${humanProse()}\n\n${PLAN}\n\n${planBrief()}\n`;
 }
 
-function areaBody(content, heading) {
-  const start = content.indexOf(heading);
-  if (start < 0) return null;
-  const after = content.slice(start + heading.length);
-  const nextArea = after.search(/^##\s/m);
-  return nextArea < 0 ? after : after.slice(0, nextArea);
+function planBody(content) {
+  const start = content.indexOf(PLAN);
+  assert.ok(start >= 0, `heading present: ${PLAN}`);
+  return content.slice(start + PLAN.length);
 }
 
-test('00149 AC1: well-formed dual-layer spec validates in authoring mode with format dual-layer', () => {
-  const res = validate(dualLayerWellFormed(), { mode: 'authoring' });
-  assert.equal(res.ok, true, `well-formed dual-layer spec must pass authoring validation: ${JSON.stringify(res.errors)}`);
-  assert.equal(res.format, 'dual-layer', 'validator must report the exact format fallback "dual-layer"');
+function authoredIssueBody() {
+  return canonicalSpec({
+    id: '72',
+    slug: '00172-scm-area-fixture',
+    title: 'SCM issue area fixture',
+    source: 'github',
+    status: 'draft',
+    acs: [
+      'The system shall render SCM issue bodies through the canonical scaffold.',
+      'The system shall keep normative EARS criteria only in the Implementation Plan.',
+    ],
+  });
+}
+
+function capturingProvider(calls) {
+  return {
+    async createWorkItem(options) {
+      calls.push(options);
+      return { id: '42', title: options.title || '', url: 'https://github.com/org/repo/issues/42', state: 'open' };
+    },
+  };
+}
+
+test('canonical format: well-formed spec validates in authoring mode with format canonical', () => {
+  const res = validate(canonicalWellFormed(), { mode: 'authoring' });
+  assert.equal(res.ok, true, `well-formed canonical spec must pass authoring validation: ${JSON.stringify(res.errors)}`);
+  assert.equal(res.format, 'canonical', 'validator must report the exact format "canonical"');
 });
 
-test('00149 AC1: areas out of order fail closed with an area-order error', () => {
-  const swapped = dualLayerWellFormed().replace(AREA1, '__A1__').replace(AREA2, AREA1).replace('__A1__', AREA2);
-  assert.ok(swapped.indexOf(AREA2) < swapped.indexOf(AREA1), 'fixture has Area 2 before Area 1');
-  const res = validate(swapped, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'out-of-order areas must fail closed (exact fallback false)');
-  assert.ok(
-    res.errors.some((e) => /area.order|out.of.order/i.test(`${e.code || ''} ${e.message || ''}`)),
-    `expected an area-order error, got: ${JSON.stringify(res.errors)}`
-  );
+test('canonical format: H1 mismatch fails closed with title-mismatch', () => {
+  const body = canonicalWellFormed().replace('# Canonical area fixture', '# A different title');
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, false, 'a title mismatch must fail closed');
+  assert.ok(res.errors.some((e) => e.code === 'title-mismatch'), `expected title-mismatch, got: ${JSON.stringify(res.errors)}`);
 });
 
-test('00149 AC1: dual-layer spec missing Area 2 fails closed with an area-missing error', () => {
-  const missing = `${frontmatter('00149-missing-a2')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n`;
-  const res = validate(missing, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'missing Area 2 must fail closed (exact fallback false)');
-  assert.ok(
-    res.errors.some((e) => /area.missing|missing.*area|Area 2/i.test(`${e.code || ''} ${e.message || ''}`)),
-    `expected an area-missing error, got: ${JSON.stringify(res.errors)}`
-  );
+test('canonical format: missing Implementation Plan fails closed with plan-missing', () => {
+  const body = canonicalWellFormed().replace(`${PLAN}\n\n`, '');
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, false, 'a spec missing the plan heading must fail closed');
+  assert.ok(res.errors.some((e) => e.code === 'plan-missing'), `expected plan-missing, got: ${JSON.stringify(res.errors)}`);
 });
 
-test('00149 AC1 multi-attempt: missing-area and out-of-order report distinct error codes', () => {
-  const missing = `${frontmatter('00149-missing-a2')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n${area1Prose()}\n`;
-  const swapped = dualLayerWellFormed().replace(AREA1, '__A1__').replace(AREA2, AREA1).replace('__A1__', AREA2);
-  const codeOf = (res, re) => (res.errors.find((e) => re.test(`${e.code || ''} ${e.message || ''}`)) || {}).code;
-  const missingCode = codeOf(validate(missing, { mode: 'authoring' }), /area.missing|missing.*area|Area 2/i);
-  const orderCode = codeOf(validate(swapped, { mode: 'authoring' }), /area.order|out.of.order/i);
-  assert.equal(missingCode, 'area-missing', 'missing-area attempt must pin the exact code "area-missing"');
-  assert.equal(orderCode, 'area-order', 'out-of-order attempt must pin the exact code "area-order"');
-});
-
-test('00149 AC2: Area 1 with a duplicated normative EARS list fails as a single-source defect', () => {
-  const dup = dualLayerWellFormed().replace(
-    'Human-owned decisions: exact area headings and Area 2 granularity floor.',
-    'Human-owned decisions: exact area headings and Area 2 granularity floor.\n\n- AC1: The system shall duplicate the normative list in Area 1.'
+test('canonical format: human area with a duplicated normative EARS list fails as a single-source defect', () => {
+  const dup = canonicalWellFormed().replace(
+    'Human-owned decisions: the plan heading and Implementation Plan granularity floor.',
+    'Human-owned decisions: the plan heading and Implementation Plan granularity floor.\n\n- AC1: The system shall duplicate the normative list in the human area.'
   );
   const res = validate(dup, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'duplicated EARS list in Area 1 must fail (exact fallback false)');
+  assert.equal(res.ok, false, 'duplicated EARS list in the human area must fail (exact fallback false)');
   assert.ok(
-    res.errors.some((e) => /single.source|duplicat/i.test(`${e.code || ''} ${e.message || ''}`)),
+    res.errors.some((e) => e.code === 'single-source' || /single.source|duplicat/i.test(`${e.code || ''} ${e.message || ''}`)),
     `expected a single-source/duplication error, got: ${JSON.stringify(res.errors)}`
   );
 });
 
-test('00149 AC2: Area 1 empty of required content fails closed', () => {
-  const empty = `${frontmatter('00149-empty-a1')}\n# Specification — Dual layer fixture\n\n${AREA1}\n\n\n\n${AREA2}\n\n${area2Brief()}\n`;
+test('canonical format: empty human area fails closed with area1-empty', () => {
+  const empty = `${frontmatter('00166-empty-human')}\n\n# Canonical area fixture\n\n${PLAN}\n\n${planBrief()}\n`;
   const res = validate(empty, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'empty Area 1 must fail closed (exact fallback false)');
+  assert.equal(res.ok, false, 'empty human area must fail closed');
   assert.ok(
-    res.errors.some((e) => /Area 1/i.test(`${e.code || ''} ${e.message || ''}`)),
-    `expected an error naming Area 1, got: ${JSON.stringify(res.errors)}`
+    res.errors.some((e) => e.code === 'area1-empty' || /human prose area/i.test(`${e.code || ''} ${e.message || ''}`)),
+    `expected an error naming the empty human area, got: ${JSON.stringify(res.errors)}`
   );
 });
 
-test('00149 AC3: Area 2 carries ordered steps with Done-when gates, files, EARS, invariants, negatives, and validation commands', () => {
-  const body = areaBody(dualLayerWellFormed(), AREA2);
-  assert.ok(body, 'Area 2 body is locatable');
-  assert.match(body, /Done when:/, 'Area 2 has Done-when gates');
-  assert.match(body, /skills\/sdw-spec\/scripts\/validate_spec\.cjs/, 'Area 2 names exact files/symbols');
-  assert.match(body, /^- AC\d+: .*shall .*$/m, 'Area 2 carries EARS acceptance criteria');
-  assert.match(body, /invariants/i, 'Area 2 covers invariants and edge cases');
-  assert.match(body, /negative/i, 'Area 2 covers negative scenarios');
-  assert.match(body, /validate_spec\.cjs --mode=authoring/, 'Area 2 carries exact validation commands');
-  const res = validate(dualLayerWellFormed(), { mode: 'authoring' });
-  assert.equal(res.ok, true, `Area 2-complete spec must pass: ${JSON.stringify(res.errors)}`);
+test('canonical format: Implementation Plan carries ordered steps with Done-when gates, files, EARS, invariants, negatives, and validation commands', () => {
+  const body = planBody(canonicalWellFormed());
+  assert.match(body, /Done when:/, 'Implementation Plan has Done-when gates');
+  assert.match(body, /skills\/sdw-spec\/scripts\/validate_spec\.cjs/, 'Implementation Plan names exact files/symbols');
+  assert.match(body, /^- AC\d+: .*shall .*$/m, 'Implementation Plan carries EARS acceptance criteria');
+  assert.match(body, /invariants/i, 'Implementation Plan covers invariants and edge cases');
+  assert.match(body, /negative/i, 'Implementation Plan covers negative scenarios');
+  assert.match(body, /validate_spec\.cjs --mode=authoring/, 'Implementation Plan carries exact validation commands');
+  const res = validate(canonicalWellFormed(), { mode: 'authoring' });
+  assert.equal(res.ok, true, `Implementation Plan-complete spec must pass: ${JSON.stringify(res.errors)}`);
 });
 
-test('00149 AC3: Area 2 without Done-when gates fails closed', () => {
-  const noDone = dualLayerWellFormed().split('Done when:').join('Finished at some point:');
+test('canonical format: Implementation Plan without Done-when gates fails closed', () => {
+  const noDone = canonicalWellFormed().split('Done when:').join('Finished at some point:');
   const res = validate(noDone, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'Area 2 without Done-when gates must fail (exact fallback false)');
+  assert.equal(res.ok, false, 'Implementation Plan without Done-when gates must fail (exact fallback false)');
   assert.ok(
     res.errors.some((e) => /Done when/i.test(`${e.code || ''} ${e.message || ''}`)),
     `expected a Done-when error, got: ${JSON.stringify(res.errors)}`
   );
 });
 
-test('00149 AC4: Area 1/Area 2 conflict surfaces as a specification defect with Area 2 normative', () => {
-  const conflict = dualLayerWellFormed()
+test('canonical format: human prohibition contradicted by a plan step surfaces as a specification defect', () => {
+  const conflict = canonicalWellFormed()
     .replace('Out of scope: forced migration of existing specs.', 'Out of scope: batch rewrite of all existing specs is forbidden.')
-    .replace('2. Enforce per-area required content in validate_spec.cjs.', '2. Batch-rewrite every existing spec to dual-layer in place.');
+    .replace('2. Enforce per-area required content in validate_spec.cjs.', '2. Batch-rewrite every existing spec to canonical in place.');
   const res = validate(conflict, { mode: 'authoring' });
-  assert.equal(res.ok, false, 'an Area 1/Area 2 conflict must fail validation (exact fallback false)');
+  assert.equal(res.ok, false, 'a human/plan conflict must fail validation (exact fallback false)');
   assert.ok(
     res.errors.some((e) => /conflict/i.test(`${e.code || ''} ${e.message || ''}`)),
     `expected a conflict defect error, got: ${JSON.stringify(res.errors)}`
   );
 });
 
-test('00149 AC1+AC4 consumer (sdw-spec producer): new-spec scaffolding creates both areas under pinned headings', () => {
+test('canonical scaffold producer: new-spec scaffolding emits the full title H1, human prose, and one Implementation Plan area', () => {
+  const title = 'Canonical area scaffold';
   const content = creator.synthesizeCanonicalSpec({
-    slug: '00099-dual-areas',
-    title: 'Dual area scaffold',
+    slug: '00099-canonical-areas',
+    title,
     description: 'Scaffold ready for refine authoring.',
     acceptanceCriteria: ['Scaffold item one'],
     isTracker: false,
   });
-  assert.ok(content.includes(AREA1), `scaffold must include Area 1 heading ${AREA1}`);
-  assert.ok(content.includes(AREA2), `scaffold must include Area 2 heading ${AREA2}`);
-  assert.ok(content.indexOf(AREA1) < content.indexOf(AREA2), 'Area 1 must precede Area 2 in the scaffold');
+  assert.ok(content.includes(`# ${title}`), 'scaffold opens with the full title as H1');
+  assert.ok(content.includes(PLAN), `scaffold must include ${PLAN}`);
+  assert.ok(content.indexOf(`# ${title}`) < content.indexOf(PLAN), 'H1 must precede the plan heading');
+  for (const heading of RETIRED) {
+    assert.ok(!content.includes(heading), `scaffold must not carry retired heading ${heading}`);
+  }
+  const afterH1 = content.slice(content.indexOf(`# ${title}`) + `# ${title}`.length).trimStart();
+  assert.ok(!afterH1.startsWith('#'), 'human prose sits directly under the H1');
 });
 
-test('00149 AC1 foundation (spec_standard): standard pins both area headings in order', () => {
+test('canonical standard: spec_standard.md documents the title-led format and Implementation Plan heading', () => {
   const standard = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-spec', 'references', 'spec_standard.md'), 'utf8');
-  assert.ok(standard.includes(AREA1), `spec_standard.md must pin Area 1 heading ${AREA1}`);
-  assert.ok(standard.includes(AREA2), `spec_standard.md must pin Area 2 heading ${AREA2}`);
-  assert.ok(standard.indexOf(AREA1) < standard.indexOf(AREA2), 'Area 1 must be pinned before Area 2');
+  assert.ok(standard.includes(PLAN), `spec_standard.md must document ${PLAN}`);
+  assert.match(standard, /first non-empty line after the frontmatter as `# <title>`/, 'standard documents the title-led H1');
+  for (const heading of RETIRED) {
+    assert.ok(!standard.includes(heading), `standard must not pin retired heading ${heading}`);
+  }
 });
 
-test('00149 legacy + read-only: single-layer spec without markers validates as today and validation is read-only', (t) => {
-  const legacy = `${frontmatter('00149-legacy')}\n# Specification — Legacy\n\n## Description\n\nLegacy prose.\n\n### Design Intent\n\nKeep working.\n\n## Acceptance Criteria\n\n- AC1: The system shall keep legacy specs valid.\n\n## Notes\n\nNone.\n\n## Out of Scope\n\n| Feature | Reason |\n|---|---|---|\n| Extra | Out of scope |\n\n## Assumptions & Open Questions\n\n| Assumption | Chosen default | Rationale | Confirmed |\n|---|---|---|---|\n| Default | Value | Sound rationale | y |\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|---|---|---|\n| Ready | Valid | Check |\n\n## Validation & Observation Notes\n\n### Telemetry & Observable Signals\n\n- Signals\n\n### Negative & Failing Test Scenarios\n\n- Rejection of invalid input\n`;
+test('canonical format read-only: a pre-change single-layer spec fails closed and validation mutates nothing', (t) => {
+  const legacy = `${frontmatter('00166-legacy')}\n# Specification — Legacy\n\n## Description\n\nLegacy prose.\n\n## Acceptance Criteria\n\n- AC1: The system shall keep legacy specs valid.\n`;
   const res = validate(legacy, { mode: 'authoring' });
-  assert.equal(res.ok, true, `legacy single-layer spec must keep validating: ${JSON.stringify(res.errors)}`);
-  assert.equal(res.format || 'single-layer', 'single-layer', 'legacy format fallback must read exactly "single-layer"');
+  assert.equal(res.ok, false, 'pre-change single-layer spec must fail closed');
+  assert.ok(
+    res.errors.some((e) => e.code === 'title-mismatch' || e.code === 'plan-missing' || e.code === 'title-missing'),
+    `expected canonical-format findings, got: ${JSON.stringify(res.errors)}`
+  );
 
-  const tmp = path.join(__dirname, `tmp-00149-legacy-${process.pid}.md`);
+  const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), '00166-areas-ro-')), 'legacy.md');
   fs.writeFileSync(tmp, legacy, 'utf8');
-  t.after(() => fs.rmSync(tmp, { force: true }));
+  t.after(() => fs.rmSync(path.dirname(tmp), { recursive: true, force: true }));
   const before = fs.readFileSync(tmp, 'utf8');
   const fileRes = validateSpec.validateFile(tmp, { mode: 'authoring' });
-  assert.equal(fileRes.ok, true, 'legacy file validates');
+  assert.equal(fileRes.ok, false, 'pre-change file fails validation');
   assert.equal(fs.readFileSync(tmp, 'utf8'), before, 'validation must not mutate its read-only input');
 
-  const partial = `${legacy}\n${AREA1}\n\nPartial marker with legacy body.\n`;
-  const partialRes = validate(partial, { mode: 'authoring' });
-  assert.equal(partialRes.ok, false, 'partial area markers must fail closed instead of a silent legacy read (exact fallback false)');
+  const retired = canonicalWellFormed().replace(PLAN, RETIRED[1]);
+  const retiredRes = validate(retired, { mode: 'compat' });
+  assert.equal(retiredRes.ok, false, 'retired headings fail closed in compat mode too');
+  assert.ok(
+    retiredRes.errors.some((e) => e.code === 'area-legacy-heading' && e.message.includes(REWRITE)),
+    `retired heading pins area-legacy-heading and the rewrite instruction: ${JSON.stringify(retiredRes.errors)}`
+  );
+});
+
+// --- 00172-a AC1: SCM issues use the existing canonical format ------------
+
+test('00172 AC1: SCM issue creation sends the canonical body with normative criteria in the Implementation Plan', async (t) => {
+  const createRemoteIssue = loadCreateRemoteIssue();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-areas-create-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const calls = [];
+  const body = authoredIssueBody();
+
+  await createRemoteIssue({
+    root,
+    title: 'SCM issue area fixture',
+    body,
+    scmProvider: capturingProvider(calls),
+    provider: capturingProvider(calls),
+  });
+
+  assert.equal(calls.length, 1, 'exactly one remote create call is made for a valid body');
+  assert.equal(typeof calls[0].body, 'string', 'createWorkItem receives the rendered body as a string');
+  assert.ok(calls[0].body.includes('# SCM issue area fixture'), 'issue body opens with the H1 title');
+  assert.ok(calls[0].body.includes(PLAN), `issue body must carry the canonical plan heading ${PLAN}`);
+  for (const heading of RETIRED) {
+    assert.ok(!calls[0].body.includes(heading), `issue body must not carry retired heading ${heading}`);
+  }
+  assert.equal(calls[0].body, body, 'the issue body must be the authored canonical body, not a re-templated variant');
+
+  const plan = planBody(calls[0].body);
+  const acLines = plan.match(/^- AC\d+:[^\r\n]*$/gm) || [];
+  assert.ok(acLines.length >= 2, 'the Implementation Plan must carry normative EARS criteria');
+  for (const line of acLines) {
+    assert.match(line, /^-\s+AC\d+:\s+.*\bshall\b/i, `plan criterion must be EARS wording: ${line}`);
+  }
+
+  const dual = dualLayerFindings(calls[0].body, 'authoring');
+  assert.equal(dual.format, 'canonical', 'the existing validator must read the issue body exactly "canonical"');
+  assert.deepEqual(dual.errors, [], 'the issue body must have no structural canonical findings');
+});
+
+test('00172 AC1 remediation: complete structured input renders an authoring-valid scaffold and reaches the provider', async (t) => {
+  const createRemoteIssue = loadCreateRemoteIssue();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), '00172-areas-structured-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const calls = [];
+  const created = await createRemoteIssue({
+    root,
+    title: 'Structured scaffold fixture',
+    provider: 'github',
+    description: 'A structured SCM issue rendered by the shared scaffold.',
+    goal: 'Deliver the structured scaffold fixture issue.',
+    why: 'A complete structured input must not hit an always-failing scaffold default.',
+    userVisibleChange: 'Authors see a valid canonical issue body.',
+    scope: 'The structured remote create path and its validator gate.',
+    outOfScope: 'A second issue template or a parallel validator.',
+    humanOwnedDecisions: 'The Implementation Plan stays the only home for normative criteria.',
+    steps: [
+      { text: 'Render the structured issue body through the shared scaffold.', doneWhen: 'authoring validation passes on the rendered body.' },
+      'Validate the rendered body before any remote create call.',
+    ],
+    acceptanceCriteria: [
+      'The system shall render SCM issue bodies from complete structured input through the existing canonical scaffold.',
+      'When structured input is incomplete, the system shall refuse creation before the provider call.',
+    ],
+    invariants: [
+      'Producers: the structured remote create surface.',
+      'Consumers: the SCM provider and sdw-spec import.',
+      'Ordering keys: Implementation Plan checklist order is normative.',
+      'Legacy data: pre-change issues keep their import behavior.',
+      'Multi-attempt and failure-after-success sequences: a refused create leaves no remote item.',
+    ],
+    negativeScenarios: ['A body without EARS criteria is refused before createWorkItem runs.'],
+    validationCommands: ['`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`'],
+    files: ['skills/sdw-spec/scripts/spec_creator.cjs `createRemoteIssue()`'],
+    scmProvider: capturingProvider(calls),
+  });
+
+  assert.equal(calls.length, 1, 'complete structured input must reach the provider exactly once');
+  assert.equal(created.url, 'https://github.com/org/repo/issues/42');
+  const body = calls[0].body;
+  assert.equal(typeof body, 'string', 'provider receives the rendered body as a string');
+  assert.ok(body.includes(PLAN), 'structured body carries the canonical plan heading');
+  for (const heading of RETIRED) {
+    assert.ok(!body.includes(heading), `structured body must not carry retired heading ${heading}`);
+  }
+  assert.ok(body.includes('Goal: Deliver the structured scaffold fixture issue.'), 'structured human-area goal is preserved verbatim');
+  assert.ok(body.includes('Why: A complete structured input'), 'structured human-area why is preserved verbatim');
+  const res = validateSpec.validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, true, `structured scaffold must pass authoring validation: ${JSON.stringify(res.errors)}`);
+  assert.equal(res.format, 'canonical');
+  const direct = creator.synthesizeCanonicalSpec({
+    title: 'Structured scaffold fixture',
+    provider: 'github',
+    steps: [{ text: 'Render the structured body.', doneWhen: 'authoring validation passes.' }],
+    acceptanceCriteria: ['The system shall render structured bodies.'],
+  });
+  assert.equal(validateSpec.validate(direct, { mode: 'authoring' }).ok, true, 'synthesizeCanonicalSpec structured output must pass authoring validation');
+});
+
+test('00172 AC1: no new issue/spec template is introduced for SCM issues', () => {
+  const refsDir = path.join(__dirname, '..', 'skills', 'sdw-spec', 'references');
+  const files = fs.readdirSync(refsDir);
+  const issueTemplates = files.filter((f) => /issue.*standard|standard.*issue/i.test(f));
+  assert.deepEqual(issueTemplates, [], 'no issue_standard template may be added; SCM issues reuse the spec format');
+
+  const standard = fs.readFileSync(path.join(refsDir, 'spec_standard.md'), 'utf8');
+  assert.ok(standard.includes(PLAN), 'the reused spec standard pins the Implementation Plan heading');
+  assert.ok(standard.includes('# <title>') || standard.includes('H1'), 'the reused spec standard pins the title-led format');
 });

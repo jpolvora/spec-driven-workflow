@@ -114,7 +114,7 @@ test('run: delegates every item to one single-spec run and completes the queue',
     assert.equal(manifest.queue[1].deliveryCommit, 'commit-2');
 
     const output = logs.join('\n');
-    assert.match(output, /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Duration/, 'unified closing table is printed');
+    assert.match(output, /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Step\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Elapsed/, 'unified closing table is printed');
     assert.ok(output.includes('00001-alpha') && output.includes('00002-beta'), 'summary names both items');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -666,7 +666,7 @@ test('00146 AC1: status without an id auto-selects the newest paused batch and p
     // Newest-by-mtime auto-selection: the fresh batch id must be shown.
     assert.ok(out.includes(fresh.manifest.batchId), `expected newest batch id in output, got:\n${out}`);
     // Aligned table column vocabulary from the spec.
-    for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Duration']) {
+    for (const col of ['#', 'Spec', 'Status', 'Step', 'Mode', 'PR', 'Elapsed']) {
       assert.ok(out.includes(col), `expected column ${col} in output, got:\n${out}`);
     }
     // Paused header names the item position and the exact resume command.
@@ -777,7 +777,7 @@ test('00146 AC5: status while a batch/run is in flight writes neither the manife
 // call outside `status`), printSummary uses its own legacy format, and
 // transition renders have no best-effort guard by design.
 
-const NEW_QUEUE_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Duration/;
+const NEW_QUEUE_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Step\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Elapsed/;
 
 function rowFor(output, slug, fragment) {
   const line = output.split('\n').find(entry => entry.includes(slug) && (!fragment || entry.includes(fragment)));
@@ -1271,8 +1271,8 @@ test('00146 AC12: the human table derives aligned columns from existing item fie
     assert.deepEqual(pipePositions(row), expected, `columns must align:\n${lines[headerIdx]}\n${row}`);
   }
   const cells = row => row.split('|').map(cell => cell.trim());
-  assert.deepEqual(cells(rowLines[0]).slice(0, 6), ['1', '00001-alpha', 'completed', 'turbo:config-auto', '#12 OPEN', '2.5s']);
-  assert.deepEqual(cells(rowLines[1]).slice(0, 6), ['2', '00002-beta', 'pending', '-', '-', '-']);
+  assert.deepEqual(cells(rowLines[0]).slice(0, 7), ['1', '00001-alpha', 'completed', '-', 'turbo:config-auto', '#12 OPEN', '2s']);
+  assert.deepEqual(cells(rowLines[1]).slice(0, 7), ['2', '00002-beta', 'pending', '-', '-', '-', '-']);
 });
 
 test('00146 AC13: a slug past the bounded Spec width truncates with an ellipsis while --json keeps exact data (consumer: --json machine reader)', () => {
@@ -1281,7 +1281,7 @@ test('00146 AC13: a slug past the bounded Spec width truncates with an ellipsis 
     const full = `00001-${'a'.repeat(60)}`;
     assert.ok(full.length > 40, 'fixture slug must exceed the bounded Spec width');
     const { manifest } = makePausedManifest(root, 'batch-long', [full, '00002-beta']);
-    const truncated = `${full.slice(0, 39)}…`;
+    const truncated = `${full.slice(0, 35)}…`;
     const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
     assert.equal(code, 0);
     const row = rowFor(out, truncated.slice(0, 20));
@@ -1297,7 +1297,7 @@ test('00146 AC13: a slug past the bounded Spec width truncates with an ellipsis 
   }
 });
 
-test('00146 AC14: missing PR text or durationMs renders exactly "-" in the PR and Duration cells', () => {
+test('00146 AC14: missing PR text or durationMs renders exactly "-" in the PR and Elapsed cells', () => {
   const manifest = {
     batchId: 'batch-ac14',
     status: 'in_progress',
@@ -1312,13 +1312,13 @@ test('00146 AC14: missing PR text or durationMs renders exactly "-" in the PR an
   const output = queue.formatStatus(manifest);
   const cells = slug => rowFor(output, slug).split('|').map(cell => cell.trim());
   // Exact fallback pins: the cell is "-", not merely the absence of data.
-  assert.equal(cells('00001-alpha')[4], '-', 'missing PR text renders exactly "-"');
-  assert.equal(cells('00001-alpha')[5], '-', 'missing durationMs renders exactly "-"');
-  assert.equal(cells('00001-alpha')[3], '-', 'missing modeDecision renders exactly "-"');
-  assert.equal(cells('00002-beta')[4], '-', 'missing PR text renders exactly "-"');
-  assert.equal(cells('00002-beta')[5], '-', 'null durationMs renders exactly "-"');
-  assert.equal(cells('00003-gamma')[4], '#7', 'a PR number without state renders the bare number');
-  assert.equal(cells('00003-gamma')[5], '1.5s', 'a recorded durationMs renders humanized');
+  assert.equal(cells('00001-alpha')[5], '-', 'missing PR text renders exactly "-"');
+  assert.equal(cells('00001-alpha')[6], '-', 'missing durationMs renders exactly "-" in Elapsed');
+  assert.equal(cells('00001-alpha')[4], '-', 'missing modeDecision renders exactly "-"');
+  assert.equal(cells('00002-beta')[5], '-', 'missing PR text renders exactly "-"');
+  assert.equal(cells('00002-beta')[6], '-', 'null durationMs renders exactly "-" in Elapsed');
+  assert.equal(cells('00003-gamma')[5], '#7', 'a PR number without state renders the bare number');
+  assert.equal(cells('00003-gamma')[6], '1s', 'a recorded durationMs renders humanized in Elapsed');
 });
 
 test('00146 AC15: the header state sentence derives paused, in-progress, halted, completed, and completed-with-errors wording from status and the first non-completed item', () => {
@@ -1461,15 +1461,17 @@ test('00146 AC16: formatStatus renders the default table for an awaiting_merge i
   }
   // Missing modeDecision/durationMs pin the exact "-" fallback cell.
   const pendingRow = rowFor(queue.formatStatus(cases[0].manifest), '00002-beta').split('|').map(cell => cell.trim());
-  assert.equal(pendingRow[3], '-', 'missing modeDecision renders exactly "-"');
-  assert.equal(pendingRow[5], '-', 'missing durationMs renders exactly "-"');
+  assert.equal(pendingRow[4], '-', 'missing modeDecision renders exactly "-"');
+  assert.equal(pendingRow[6], '-', 'missing durationMs renders exactly "-" in Elapsed');
 });
 
 test('00146 AC17: sdw-batch SKILL.md documents the queue table, the no-batch exit-0 behavior, and --json as the machine path', () => {
   const doc = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-batch', 'SKILL.md'), 'utf8');
-  for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Duration']) {
+  for (const col of ['#', 'Spec', 'Status', 'Step', 'Mode', 'PR', 'Elapsed']) {
     assert.ok(doc.includes(col), `expected SKILL.md to name the queue table column ${col}`);
   }
+  assert.ok(!doc.includes('| Duration'), 'expected SKILL.md to stop documenting the retired Duration column');
+  assert.ok(doc.includes('startedAt') && doc.includes('endedAt'), 'expected SKILL.md to document the timing stamp fields');
   assert.ok(doc.includes('No batch running'), 'expected SKILL.md to document the no-batch guidance');
   assert.ok(doc.includes('sdw-batch run <specPath...>'), 'expected SKILL.md to document how to start a batch');
   assert.match(doc, /exit 0/, 'expected SKILL.md to document the no-batch exit-0 behavior');
@@ -1479,11 +1481,1038 @@ test('00146 AC17: sdw-batch SKILL.md documents the queue table, the no-batch exi
 
 test('00146 AC17: batch_protocol.md documents the queue table, the no-batch exit-0 behavior, and --json as the machine path', () => {
   const doc = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-batch', 'references', 'batch_protocol.md'), 'utf8');
-  for (const col of ['#', 'Spec', 'Status', 'Mode', 'PR', 'Duration']) {
+  for (const col of ['#', 'Spec', 'Status', 'Step', 'Mode', 'PR', 'Elapsed']) {
     assert.ok(doc.includes(col), `expected batch_protocol.md to name the queue table column ${col}`);
   }
+  assert.ok(!doc.includes('| Duration'), 'expected batch_protocol.md to stop documenting the retired Duration column');
+  assert.ok(doc.includes('startedAt') && doc.includes('endedAt'), 'expected batch_protocol.md to document the timing stamp fields');
   assert.ok(doc.includes('No batch running'), 'expected batch_protocol.md to document the no-batch guidance');
   assert.match(doc, /exit 0/, 'expected batch_protocol.md to document the no-batch exit-0 behavior');
   assert.ok(doc.includes('--json'), 'expected batch_protocol.md to document --json as the machine path');
   assert.match(doc, /machine/, 'expected batch_protocol.md to name --json as the machine path');
+});
+
+// 00163 (issue #241) Task 1 (AC1-AC2): per-item Start / End / Elapsed timing in
+// `sdw-batch status`. TDD-red by design: the current renderer still emits one
+// Duration column from durationMs and ignores the injected `now`, so every test
+// below fails until the timestamp fields and timing renderer land. AC3-AC7
+// (queue header, human-duration unit coverage, legacy fallback, stamping
+// purity, --json) are owned by other tasks and are deliberately not asserted.
+
+const TIMING_HEADER_RE = /#\s*\|\s*Spec\s*\|\s*Status\s*\|\s*Step\s*\|\s*Mode\s*\|\s*PR\s*\|\s*Elapsed/;
+
+function minuteStamp(ms) {
+  const d = new Date(ms);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}Z`;
+}
+
+function timingCells(output, slug) {
+  const lines = output.split('\n');
+  const headerIndex = lines.findIndex(line => TIMING_HEADER_RE.test(line));
+  assert.ok(headerIndex >= 0, `expected an Elapsed table header, got:\n${output}`);
+  const headers = lines[headerIndex].split('|').map(cell => cell.trim());
+  const indexOf = name => {
+    const index = headers.indexOf(name);
+    assert.ok(index >= 0, `expected a ${name} column, got:\n${lines[headerIndex]}`);
+    return index;
+  };
+  const elapsedIndex = indexOf('Elapsed');
+  const row = lines.find(line => line.split('|').some(cell => cell.includes(slug)));
+  assert.ok(row, `expected a row for ${slug}, got:\n${output}`);
+  const cells = row.split('|').map(cell => cell.trim());
+  return { elapsed: cells[elapsedIndex] };
+}
+
+function timingItem(index, slug, status, extra = {}) {
+  return { index, slug, spec: `${slug}.md`, status, runId: `run-${index + 1}`, ...extra };
+}
+
+test('00163 AC1: an executing item shows its start stamp and running elapsed computed from the injected now', () => {
+  const startedAt = '2026-12-15T08:46:00.000Z';
+  const manifest = {
+    batchId: 'batch-ac1-exec', status: 'in_progress', total: 1, currentIndex: 0,
+    queue: [timingItem(0, '00001-alpha', 'awaiting_implementation', { startedAt, endedAt: null })]
+  };
+  const at = offsetMs => queue.formatStatus(manifest, { now: Date.parse(startedAt) + offsetMs });
+
+  assert.deepEqual(timingCells(at(42_000), '00001-alpha'),
+    { elapsed: '42s' });
+  assert.deepEqual(timingCells(at(12 * 60_000 + 20_000), '00001-alpha'),
+    { elapsed: '12m20s' });
+  assert.deepEqual(timingCells(at(7 * 60 * 60_000 + 58 * 60_000), '00001-alpha'),
+    { elapsed: '7h58m' });
+});
+
+test('00163 AC1 adversarial: a paused-for-hours item keeps running elapsed and a later render grows it', () => {
+  const startedAt = '2026-12-15T08:46:00.000Z';
+  const manifest = {
+    batchId: 'batch-ac1-paused', status: 'paused', total: 2, currentIndex: 0,
+    queue: [
+      timingItem(0, '00001-alpha', 'awaiting_implementation', { startedAt, endedAt: null }),
+      timingItem(1, '00002-beta', 'pending')
+    ]
+  };
+  const first = timingCells(
+    queue.formatStatus(manifest, { now: Date.parse(startedAt) + 7 * 60 * 60_000 + 58 * 60_000 }),
+    '00001-alpha'
+  );
+  assert.deepEqual(first, { elapsed: '7h58m' });
+
+  const second = timingCells(
+    queue.formatStatus(manifest, { now: Date.parse(startedAt) + 8 * 60 * 60_000 + 5 * 60_000 }),
+    '00001-alpha'
+  );
+  assert.equal(second.elapsed, '8h05m', 'elapsed is recomputed at render time and the pause does not reset it');
+});
+
+test('00163 AC1 consumer: sdw-batch status prints Elapsed for an item started by createManifest', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-cli-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-163-cli' }, config });
+    const anchor = Date.now();
+    manifest.status = 'in_progress';
+    manifest.queue[0].status = 'awaiting_implementation';
+    manifest.queue[0].startedAt = new Date(anchor - 90_000).toISOString();
+    manifest.queue[0].endedAt = null;
+    queue.saveManifest(config, manifest);
+
+    const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
+    assert.equal(code, 0, `expected status to exit 0, got ${code}: ${out}`);
+    const cells = timingCells(out, '00001-alpha');
+    assert.match(cells.elapsed, /^1m3[01]s$/, 'elapsed is the wall-clock time since the start stamp');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC2: completed and failed items show total elapsed; a pending item shows "-" in Elapsed', () => {
+  const manifest = {
+    batchId: 'batch-ac2', status: 'completed_with_errors', total: 3, currentIndex: 2,
+    queue: [
+      timingItem(0, '00001-alpha', 'completed', { startedAt: '2026-12-15T08:46:00.000Z', endedAt: '2026-12-15T08:58:20.000Z' }),
+      timingItem(1, '00002-beta', 'failed', { startedAt: '2026-12-15T09:00:00.000Z', endedAt: '2026-12-15T10:05:00.000Z', error: 'boom' }),
+      timingItem(2, '00003-gamma', 'pending')
+    ]
+  };
+  const before = JSON.parse(JSON.stringify(manifest));
+  const output = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T12:00:00.000Z') });
+  assert.deepEqual(manifest, before, 'rendering does not write timing fields back to the manifest');
+
+  // A far-later injected now must not change a terminal item's elapsed: it is
+  // the total between its start and end, not now minus start.
+  assert.deepEqual(timingCells(output, '00001-alpha'),
+    { elapsed: '12m20s' });
+  assert.deepEqual(timingCells(output, '00002-beta'),
+    { elapsed: '1h05m' });
+  assert.deepEqual(timingCells(output, '00003-gamma'),
+    { elapsed: '-' }, 'a pending item pins the exact "-" fallback in Elapsed');
+});
+
+test('00163 AC2 adversarial: a retried failure shows running instead of a stale end, and a failure after completion keeps its total', () => {
+  const startedAt = '2026-12-15T08:46:00.000Z';
+  const retried = {
+    batchId: 'batch-ac2-retry', status: 'in_progress', total: 1, currentIndex: 0,
+    queue: [timingItem(0, '00001-alpha', 'in_progress', { startedAt, endedAt: null, error: 'previous failure' })]
+  };
+  assert.deepEqual(
+    timingCells(queue.formatStatus(retried, { now: Date.parse(startedAt) + 5 * 60_000 + 5_000 }), '00001-alpha'),
+    { elapsed: '5m05s' },
+    'a failed item re-delegated on resume keeps its start and shows running until the next terminal stamp'
+  );
+
+  const failedAfterSuccess = {
+    batchId: 'batch-ac2-late-failure', status: 'halted', total: 1, currentIndex: 0,
+    queue: [timingItem(0, '00001-beta', 'failed', {
+      startedAt: '2026-12-15T08:46:00.000Z', endedAt: '2026-12-15T08:58:20.000Z', error: 'post-completion failure'
+    })]
+  };
+  assert.deepEqual(
+    timingCells(queue.formatStatus(failedAfterSuccess, { now: Date.parse('2026-12-15T18:00:00.000Z') }), '00001-beta'),
+    { elapsed: '12m20s' },
+    'a failure recorded after completion keeps the original start-to-end total'
+  );
+});
+
+// 00163 (issue #241) Task 2 (AC3-AC4): the queue header timing lines and the
+// human-readable duration formatter. TDD-red by design: the renderer emits no
+// Started/Ended/Elapsed queue header today, so every assertion that reads the
+// header fails until the queue timing lines land. AC3 pins the header contract;
+// AC4 pins its Ns/NmNNs/NhNNm values and the exact 0s/- fallbacks. AC1-AC2 and
+// AC5-AC7 remain owned by other tasks and are not claimed here.
+
+function queueTimingLine(output) {
+  const lines = output.split('\n');
+  const statusIndex = lines.findIndex(line => /^Status:\s/.test(line));
+  assert.ok(statusIndex >= 0, `expected a Status: line, got:\n${output}`);
+  const line = lines.slice(statusIndex + 1).find(entry => /^Started:\s/.test(entry));
+  assert.ok(line, `expected a queue Started: timing line after Status:, got:\n${output}`);
+  return line;
+}
+
+// Tolerant of field spacing, strict about each field's value: a timestamp may
+// carry one inner space (YYYY-MM-DD HH:MMZ), so splitting on runs of whitespace
+// alone is not enough.
+function parseQueueTiming(line) {
+  const fields = {};
+  const re = /(Started|Ended|Elapsed):\s*(.*?)(?=\s+(?:Started|Ended|Elapsed):|\s*\(queue\s|\s*$)/g;
+  let match;
+  while ((match = re.exec(line)) !== null) fields[match[1]] = match[2].trim();
+  const label = line.match(/\((queue [^)]*)\)/);
+  fields.label = label ? `(${label[1]})` : null;
+  return fields;
+}
+
+test('00163 AC3: an in-progress queue header shows the batch start and a live elapsed with the running label', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const stamp = new Date(startedMs).toISOString();
+  const manifest = {
+    batchId: 'batch-ac3-running', status: 'in_progress', total: 1, currentIndex: 0,
+    startedAt: stamp, endedAt: null,
+    queue: [timingItem(0, '00001-alpha', 'in_progress', { startedAt: stamp, endedAt: null })]
+  };
+  const at = offsetMs => parseQueueTiming(queueTimingLine(
+    queue.formatStatus(manifest, { now: startedMs + offsetMs })
+  ));
+
+  const first = at(7 * 60 * 60_000 + 58 * 60_000);
+  assert.equal(first.Started, '2026-12-15 08:46Z', 'the queue start renders as a UTC minute stamp');
+  assert.equal(first.Elapsed, '7h58m', 'a non-terminal queue elapsed is counted from the batch start');
+  assert.equal(first.label, '(queue running)', 'an in-progress queue names its running state');
+  assert.equal(first.Ended, undefined, 'a non-terminal queue header carries no Ended field');
+
+  const later = at(8 * 60 * 60_000 + 5 * 60_000);
+  assert.equal(later.Started, first.Started, 'the batch start does not restamp between renders');
+  assert.equal(later.Elapsed, '8h05m', 'a non-terminal queue elapsed grows with the injected now');
+});
+
+test('00163 AC3: paused and halted queue headers keep counting from the batch start with their own label', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const stamp = new Date(startedMs).toISOString();
+  for (const [status, label] of [['paused', '(queue paused)'], ['halted', '(queue halted)']]) {
+    const manifest = {
+      batchId: `batch-ac3-${status}`, status, total: 2, currentIndex: 0,
+      startedAt: stamp, endedAt: null,
+      queue: [
+        timingItem(0, '00001-alpha', status === 'halted' ? 'failed' : 'awaiting_implementation', { startedAt: stamp, endedAt: null }),
+        timingItem(1, '00002-beta', 'pending')
+      ]
+    };
+    const timing = parseQueueTiming(queueTimingLine(queue.formatStatus(manifest, {
+      now: startedMs + 7 * 60 * 60_000 + 58 * 60_000
+    })));
+    assert.equal(timing.Started, '2026-12-15 08:46Z');
+    assert.equal(timing.Elapsed, '7h58m', `${status} keeps elapsed from the batch start across the pause`);
+    assert.equal(timing.label, label, `${status} names its own state in the header`);
+  }
+});
+
+test('00163 AC3: a terminal queue header shows the batch end and a fixed elapsed that ignores a later now', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const endedMs = Date.parse('2026-12-15T16:44:00.000Z');
+  for (const [status, itemStatus] of [['completed', 'completed'], ['completed_with_errors', 'failed']]) {
+    const manifest = {
+      batchId: `batch-ac3-${status}`, status, total: 1, currentIndex: 0,
+      startedAt: new Date(startedMs).toISOString(), endedAt: new Date(endedMs).toISOString(),
+      queue: [timingItem(0, '00001-alpha', itemStatus, {
+        startedAt: new Date(startedMs).toISOString(), endedAt: new Date(endedMs).toISOString()
+      })]
+    };
+    const at = now => parseQueueTiming(queueTimingLine(queue.formatStatus(manifest, { now })));
+    const first = at(endedMs);
+    assert.equal(first.Started, '2026-12-15 08:46Z');
+    assert.equal(first.Ended, '2026-12-15 16:44Z', `${status} shows the batch end stamp`);
+    assert.equal(first.Elapsed, '7h58m', `${status} elapsed is start-to-end`);
+    assert.equal(first.label, null, `${status} has no running/paused/halted label`);
+
+    const muchLater = at(endedMs + 5 * 60 * 60_000);
+    assert.equal(muchLater.Elapsed, '7h58m', 'a terminal queue elapsed never grows with a later now');
+  }
+});
+
+test('00163 AC3 adversarial: a legacy terminal queue without timing fields renders exact "-" fallbacks', () => {
+  const createdAt = '2026-12-15T08:46:00.000Z';
+  const manifest = {
+    batchId: 'batch-ac3-legacy', status: 'completed', total: 2, currentIndex: 1,
+    createdAt,
+    queue: [
+      timingItem(0, '00001-alpha', 'completed', { durationMs: 12_340 }),
+      timingItem(1, '00002-beta', 'completed', { durationMs: 1_500 })
+    ]
+  };
+  const before = JSON.parse(JSON.stringify(manifest));
+  const timing = parseQueueTiming(queueTimingLine(queue.formatStatus(manifest, {
+    now: Date.parse(createdAt) + 9 * 60 * 60_000
+  })));
+  assert.deepEqual(manifest, before, 'rendering a legacy manifest adds no timing fields');
+  assert.equal(timing.Started, minuteStamp(Date.parse(createdAt)), 'legacy queue start falls back to createdAt');
+  assert.equal(timing.Ended, '-', 'a legacy terminal queue pins the exact "-" end fallback');
+  assert.equal(timing.Elapsed, '-', 'legacy terminal elapsed pins "-" instead of now - createdAt');
+});
+
+test('00163 AC3 consumer: sdw-batch status prints the queue timing header after Status (consumer: status case in sdw_batch.cjs)', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac3-cli-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-163-ac3' }, config });
+    const startedMs = Date.now() - (7 * 60 * 60_000 + 58 * 60_000);
+    const stamp = new Date(startedMs).toISOString();
+    manifest.status = 'in_progress';
+    manifest.startedAt = stamp;
+    manifest.endedAt = null;
+    manifest.queue[0].status = 'awaiting_implementation';
+    manifest.queue[0].startedAt = stamp;
+    manifest.queue[0].endedAt = null;
+    queue.saveManifest(config, manifest);
+
+    const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
+    assert.equal(code, 0, `expected status to exit 0, got ${code}: ${out}`);
+    const timing = parseQueueTiming(queueTimingLine(out));
+    assert.equal(timing.Started, minuteStamp(startedMs), 'the CLI shows the persisted UTC queue start');
+    assert.equal(timing.label, '(queue running)');
+    assert.match(timing.Elapsed, /^7h5[89]m$/, 'the CLI queue elapsed spans the wall-clock time since the batch start');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC3/AC4: a batch paused for hours shows a multi-hour elapsed on both the item and the queue header without resetting', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const stamp = new Date(startedMs).toISOString();
+  const manifest = {
+    batchId: 'batch-ac3-ac4-pause', status: 'paused', total: 2, currentIndex: 0,
+    startedAt: stamp, endedAt: null,
+    queue: [
+      timingItem(0, '00001-alpha', 'awaiting_implementation', { startedAt: stamp, endedAt: null }),
+      timingItem(1, '00002-beta', 'pending')
+    ]
+  };
+  const render = offsetMs => {
+    const output = queue.formatStatus(manifest, { now: startedMs + offsetMs });
+    return { timing: parseQueueTiming(queueTimingLine(output)), item: timingCells(output, '00001-alpha') };
+  };
+  const first = render(7 * 60 * 60_000 + 58 * 60_000);
+  assert.deepEqual(first.item, { elapsed: '7h58m' });
+  assert.equal(first.timing.Elapsed, first.item.elapsed, 'the queue header elapsed matches the unresolved item elapsed');
+
+  const second = render(8 * 60 * 60_000 + 5 * 60_000);
+  assert.equal(second.timing.Started, first.timing.Started, 'the pause does not restamp the queue start');
+  assert.equal(second.item.start, first.item.start, 'the pause does not restamp the item start');
+  assert.equal(second.timing.Elapsed, '8h05m', 'the queue elapsed keeps counting across the pause');
+  assert.equal(second.item.elapsed, '8h05m', 'the item elapsed keeps counting across the pause');
+});
+
+test('00163 AC4: the queue header renders elapsed as Ns, NmNNs, and NhNNm instead of raw seconds', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const stamp = new Date(startedMs).toISOString();
+  const cases = [
+    [42_000, '42s'],
+    [60_000, '1m00s'],
+    [12 * 60_000 + 20_000, '12m20s'],
+    [3_600_000, '1h00m'],
+    [7 * 60 * 60_000 + 58 * 60_000, '7h58m']
+  ];
+  for (const [elapsedMs, expected] of cases) {
+    const manifest = {
+      batchId: 'batch-ac4-header', status: 'in_progress', total: 1, currentIndex: 0,
+      startedAt: stamp, endedAt: null,
+      queue: [timingItem(0, '00001-alpha', 'in_progress', { startedAt: stamp, endedAt: null })]
+    };
+    const output = queue.formatStatus(manifest, { now: startedMs + elapsedMs });
+    const timing = parseQueueTiming(queueTimingLine(output));
+    assert.equal(timing.Elapsed, expected, `queue elapsed ${elapsedMs}ms must render ${expected}, not raw seconds`);
+    assert.ok(!timing.Elapsed.includes('.'), `${elapsedMs}ms rendered with a decimal (raw seconds): ${timing.Elapsed}`);
+    assert.equal(timingCells(output, '00001-alpha').elapsed, expected, 'the item and queue share the same human duration formatter');
+  }
+});
+
+test('00163 AC4 adversarial: a clock-skewed now renders the exact "0s" fallback at the queue header and the item', () => {
+  const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+  const stamp = new Date(startedMs).toISOString();
+  const manifest = {
+    batchId: 'batch-ac4-skew', status: 'in_progress', total: 1, currentIndex: 0,
+    startedAt: stamp, endedAt: null,
+    queue: [timingItem(0, '00001-alpha', 'in_progress', { startedAt: stamp, endedAt: null })]
+  };
+  const output = queue.formatStatus(manifest, { now: startedMs - 5 * 60_000 });
+  const timing = parseQueueTiming(queueTimingLine(output));
+  assert.equal(timing.Elapsed, '0s', 'negative queue elapsed clamps to the exact "0s" fallback');
+  assert.equal(timingCells(output, '00001-alpha').elapsed, '0s', 'negative item elapsed clamps to "0s" too');
+});
+
+// 00163 (issue #241) Task 3 (AC5): a manifest with no timing fields renders item
+// elapsed from the recorded durationMs with "-" start/end stamps and needs no
+// migration. The legacy fallback already landed with the shared renderer in an
+// earlier task, so these are strict pins of the assigned criterion, not TDD-red.
+// AC1-AC4 and AC6-AC7 are owned by other tasks and are not claimed here.
+
+test('00163 AC5: legacy items with only durationMs render "-" stamps and humanized elapsed', () => {
+  const manifest = {
+    batchId: 'batch-ac5-legacy', status: 'completed', total: 3, currentIndex: 2,
+    createdAt: '2026-12-15T08:46:00.000Z',
+    queue: [
+      timingItem(0, '00001-alpha', 'completed', { durationMs: 42_000 }),
+      timingItem(1, '00002-beta', 'failed', { durationMs: 12 * 60_000 + 20_000, error: 'boom' }),
+      timingItem(2, '00003-gamma', 'awaiting_implementation', { durationMs: 2_893_497 })
+    ]
+  };
+  const output = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T09:00:00.000Z') });
+  assert.deepEqual(timingCells(output, '00001-alpha'),
+    { elapsed: '42s' }, 'a completed legacy item falls back to its durationMs with "-" stamps');
+  assert.deepEqual(timingCells(output, '00002-beta'),
+    { elapsed: '12m20s' }, 'a failed legacy item falls back to its own durationMs');
+  assert.deepEqual(timingCells(output, '00003-gamma'),
+    { elapsed: '48m13s' }, 'a still-unresolved legacy item shows "-" end, not a fabricated running stamp');
+});
+
+test('00163 AC5 adversarial: a legacy item without a durationMs pins the exact "-" elapsed fallback', () => {
+  const manifest = {
+    batchId: 'batch-ac5-noduration', status: 'paused', total: 3, currentIndex: 0,
+    createdAt: '2026-12-15T08:46:00.000Z',
+    queue: [
+      timingItem(0, '00001-alpha', 'awaiting_implementation'),
+      timingItem(1, '00002-beta', 'in_progress', { durationMs: null }),
+      timingItem(2, '00003-gamma', 'pending', { durationMs: undefined })
+    ]
+  };
+  const output = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T09:00:00.000Z') });
+  for (const slug of ['00001-alpha', '00002-beta', '00003-gamma']) {
+    assert.deepEqual(timingCells(output, slug),
+      { elapsed: '-' }, `${slug} pins exact "-" fallbacks in all three timing cells`);
+  }
+});
+
+test('00163 AC5 adversarial: repeated renders of a legacy manifest never migrate it and never grow elapsed', () => {
+  const manifest = {
+    batchId: 'batch-ac5-readonly', status: 'paused', total: 2, currentIndex: 0,
+    createdAt: '2026-12-15T08:46:00.000Z',
+    queue: [
+      timingItem(0, '00001-alpha', 'in_progress', { durationMs: 913 }),
+      timingItem(1, '00002-beta', 'pending', { durationMs: null })
+    ]
+  };
+  const before = JSON.parse(JSON.stringify(manifest));
+  const first = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T08:46:00.000Z') });
+  const later = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T18:00:00.000Z') });
+  assert.deepEqual(manifest, before, 'rendering a legacy manifest adds no timing fields (no migration)');
+  const earlyItem = timingCells(first, '00001-alpha');
+  const laterItem = timingCells(later, '00001-alpha');
+  assert.deepEqual(earlyItem, laterItem,
+    'legacy item elapsed is fixed from durationMs, so a later now cannot grow it');
+  assert.deepEqual(earlyItem,
+    { elapsed: '0s' }, 'durationMs 913 pins the exact "0s" fallback, not a live elapsed');
+});
+
+test('00163 AC5 adversarial: the durationMs fallback is per item and leaves stamped items untouched', () => {
+  const startedAt = '2026-12-15T08:46:00.000Z';
+  const manifest = {
+    batchId: 'batch-ac5-mixed', status: 'in_progress', total: 3, currentIndex: 1,
+    startedAt, endedAt: null,
+    queue: [
+      timingItem(0, '00001-alpha', 'completed', {
+        startedAt, endedAt: '2026-12-15T08:58:20.000Z', durationMs: 999
+      }),
+      timingItem(1, '00002-beta', 'awaiting_implementation', { durationMs: 5 * 60_000 + 5_000 }),
+      timingItem(2, '00003-gamma', 'pending', { startedAt: null, endedAt: null, durationMs: null })
+    ]
+  };
+  const output = queue.formatStatus(manifest, { now: Date.parse(startedAt) + 42_000 });
+  assert.deepEqual(timingCells(output, '00001-alpha'),
+    { elapsed: '12m20s' },
+    'a stamped item keeps its start-to-end total and does not fall back to durationMs');
+  assert.deepEqual(timingCells(output, '00002-beta'),
+    { elapsed: '5m05s' }, 'a legacy neighbour falls back to durationMs');
+  assert.deepEqual(timingCells(output, '00003-gamma'),
+    { elapsed: '-' }, 'a legacy pending item pins the exact "-" fallbacks');
+});
+
+test('00163 AC5 adversarial: a retried legacy failure and a late legacy failure keep durationMs elapsed with "-" stamps', () => {
+  const attempts = [
+    ['00001-alpha', 'in_progress', { durationMs: 2 * 60_000 + 3_000, error: 'first failure' }],
+    ['00002-beta', 'failed', { durationMs: 3 * 60_000 + 7_000, error: 'second, distinct failure' }],
+    ['00003-gamma', 'completed', { durationMs: 4 * 60_000 + 11_000, error: 'failure recorded after completion' }]
+  ];
+  const manifest = {
+    batchId: 'batch-ac5-retry', status: 'in_progress', total: attempts.length, currentIndex: 0,
+    createdAt: '2026-12-15T08:46:00.000Z',
+    queue: attempts.map(([slug, status, extra], index) => timingItem(index, slug, status, extra))
+  };
+  const output = queue.formatStatus(manifest, { now: Date.parse('2026-12-15T18:00:00.000Z') });
+  assert.deepEqual(timingCells(output, '00001-alpha'),
+    { elapsed: '2m03s' }, 'a re-delegated legacy failure shows no fabricated start or running end');
+  assert.deepEqual(timingCells(output, '00002-beta'),
+    { elapsed: '3m07s' }, 'a distinct legacy failure still falls back to its own durationMs');
+  assert.deepEqual(timingCells(output, '00003-gamma'),
+    { elapsed: '4m11s' }, 'a late failure after completion keeps the recorded durationMs with no invented stamp');
+});
+
+test('00163 AC5 consumer: sdw-batch status prints the legacy durationMs fallback without migrating the manifest (producer: createManifest, consumer: status case)', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac5-cli-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-163-ac5' }, config });
+    // Model a record written before the timing fields existed: strip every
+    // startedAt/endedAt and keep only the recorded durationMs.
+    delete manifest.startedAt;
+    delete manifest.endedAt;
+    for (const item of manifest.queue) {
+      delete item.startedAt;
+      delete item.endedAt;
+      item.durationMs = 2 * 60_000 + 3_000;
+    }
+    manifest.status = 'in_progress';
+    manifest.queue[0].status = 'awaiting_implementation';
+    queue.saveManifest(config, manifest);
+    const manifestFile = path.join(root, '.sdw', 'state', `${manifest.batchId}.json`);
+    const onDiskBefore = fs.readFileSync(manifestFile, 'utf8');
+
+    const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
+    assert.equal(code, 0, `expected status to exit 0, got ${code}: ${out}`);
+    assert.deepEqual(timingCells(out, '00001-alpha'),
+      { elapsed: '2m03s' }, 'the CLI renders the legacy fallback with "-" stamps');
+    assert.equal(fs.readFileSync(manifestFile, 'utf8'), onDiskBefore,
+      'status does not migrate the legacy manifest on disk');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// 00163 (issue #241) Task 4 (AC6): first delegation stamps the item start once,
+// the stamp survives pause and resume, and status rendering is read-only.
+// TDD-red by design for the stamping half: executeQueue still records only
+// durationMs and never writes item.startedAt / item.endedAt on delegation or
+// retry, so the stamp and clear assertions below fail until step 1 lands. The
+// rendering-purity test pins an already-pure surface and is expected green.
+// AC1-AC5 and AC7 are owned by other tasks and are not asserted here.
+
+test('00163 AC6: first delegation stamps startedAt once and resume preserves the original stamp', () => {
+  const { root, specs } = setup();
+  try {
+    // A paused run makes the batch pause immediately after delegating item 0.
+    const invoke = ({ runId }) => {
+      writeState(root, runId, 'paused');
+      return 4;
+    };
+    const before = Date.now();
+    assert.equal(queue.runBatch(specs, { root, noSync: true, _invoke: invoke }), 4,
+      'a paused run pauses the batch after the first delegation');
+    const after = Date.now();
+
+    const config = queue.loadConfig(root);
+    let manifest = queue.loadManifest(config);
+    assert.equal(manifest.status, 'paused');
+    const firstStamp = manifest.queue[0].startedAt;
+    assert.ok(firstStamp && Number.isFinite(Date.parse(firstStamp)),
+      'the first delegation persists an ISO startedAt on the item');
+    const stampMs = Date.parse(firstStamp);
+    assert.ok(stampMs >= before - 2000 && stampMs <= after + 2000,
+      'the start stamp is taken at delegation time, not reused from manifest creation');
+    assert.equal(manifest.queue[0].endedAt, null, 'a paused, unresolved item has no end stamp');
+
+    // Simulate hours passing, then resume while the run is still paused. The
+    // item is delegated again; its original start must survive untouched.
+    assert.equal(queue.resumeBatch(manifest.batchId, { root, noSync: true, _invoke: invoke }), 4,
+      'resume re-delegates the still-paused item and pauses again');
+
+    manifest = queue.loadManifest(config, manifest.batchId);
+    assert.equal(manifest.queue[0].startedAt, firstStamp,
+      'resume preserves the original start stamp and does not restamp the item');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC6 adversarial: a failed item re-delegated on resume keeps its start and clears its end', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac6-retry' }, config });
+    const startedAt = new Date(Date.now() - 60_000).toISOString();
+    const endedAt = new Date(Date.now() - 30_000).toISOString();
+    manifest.status = 'paused';
+    manifest.currentIndex = 0;
+    Object.assign(manifest.queue[0], {
+      status: 'failed', runId: 'run-ac6-failed', error: 'first failure', startedAt, endedAt
+    });
+    queue.saveManifest(config, manifest);
+
+    const invoke = ({ runId }) => {
+      writeState(root, runId, 'paused');
+      return 4;
+    };
+    assert.equal(queue.resumeBatch(manifest.batchId, { root, noSync: true, _invoke: invoke }), 4,
+      'resume re-delegates the failed item and pauses again');
+
+    const retried = queue.loadManifest(config, manifest.batchId);
+    assert.equal(retried.queue[0].startedAt, startedAt,
+      'the retried item keeps its original start across the new delegation');
+    assert.equal(retried.queue[0].endedAt, null,
+      're-delegation clears the prior end so a retry shows running, not a stale end');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC6 adversarial: a legacy item with no start stamp is stamped on its first delegation after resume', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac6-legacy' }, config });
+    // A record written before the timing fields existed: no stamps anywhere,
+    // an unresolved item with only durationMs and a runId of a paused run.
+    delete manifest.startedAt;
+    delete manifest.endedAt;
+    for (const item of manifest.queue) {
+      delete item.startedAt;
+      delete item.endedAt;
+      item.durationMs = 2 * 60_000 + 3_000;
+    }
+    manifest.status = 'paused';
+    manifest.queue[0].status = 'awaiting_implementation';
+    manifest.queue[0].runId = 'run-ac6-legacy';
+    writeState(root, 'run-ac6-legacy', 'paused');
+    queue.saveManifest(config, manifest);
+
+    const before = Date.now();
+    const invoke = ({ runId }) => {
+      writeState(root, runId, 'paused');
+      return 4;
+    };
+    assert.equal(queue.resumeBatch(manifest.batchId, { root, noSync: true, _invoke: invoke }), 4,
+      'resume re-delegates the legacy item and pauses again');
+    const after = Date.now();
+
+    const updated = queue.loadManifest(config, manifest.batchId);
+    const stamp = updated.queue[0].startedAt;
+    assert.ok(stamp && Number.isFinite(Date.parse(stamp)),
+      'the first delegation after upgrade stamps the legacy item start');
+    assert.ok(Date.parse(stamp) >= before - 2000 && Date.parse(stamp) <= after + 2000,
+      'the legacy start is stamped at delegation, not reconstructed from run state');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC6: a paused batch for hours keeps a growing item elapsed while status rendering never writes the manifest', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac6-purity-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac6-purity' }, config });
+    const startedMs = Date.parse('2026-12-15T08:46:00.000Z');
+    manifest.status = 'paused';
+    manifest.startedAt = new Date(startedMs).toISOString();
+    manifest.endedAt = null;
+    manifest.queue[0].status = 'awaiting_implementation';
+    manifest.queue[0].startedAt = new Date(startedMs).toISOString();
+    manifest.queue[0].endedAt = null;
+    queue.saveManifest(config, manifest);
+
+    const before = JSON.parse(JSON.stringify(manifest));
+    const manifestFile = queue.manifestFilePath(config, manifest.batchId);
+    const onDiskBefore = fs.readFileSync(manifestFile, 'utf8');
+
+    const first = queue.formatStatus(manifest, { now: startedMs + 7 * 60 * 60_000 + 58 * 60_000 });
+    const later = queue.formatStatus(manifest, { now: startedMs + 8 * 60 * 60_000 + 5 * 60_000 });
+    assert.deepEqual(timingCells(first, '00001-alpha'),
+      { elapsed: '7h58m' });
+    assert.equal(timingCells(later, '00001-alpha').elapsed, '8h05m',
+      'a paused unresolved item keeps growing wall-clock elapsed across renders');
+    assert.deepEqual(manifest, before, 'formatStatus does not mutate the in-memory manifest');
+    assert.equal(fs.readFileSync(manifestFile, 'utf8'), onDiskBefore,
+      'formatStatus does not write the manifest on disk');
+
+    // Named consumer: `sdw-batch status` renders through the same formatStatus.
+    const { code, out } = captureStatus(['status', '--root', root, '--batch-id', manifest.batchId]);
+    assert.equal(code, 0, `expected status to exit 0, got ${code}: ${out}`);
+    assert.notEqual(timingCells(out, '00001-alpha').elapsed, '-', 'the CLI shows growing elapsed for the unresolved item');
+    assert.equal(fs.readFileSync(manifestFile, 'utf8'), onDiskBefore,
+      'status rendering never writes the manifest through the CLI consumer either');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// 00163 (issue #241) Task 5 (AC7): `sdw-batch status --json` prints the raw
+// manifest unchanged, including the new queue- and item-level timestamp fields.
+// The machine path prints JSON.stringify(manifest) directly, so it must surface
+// persisted stamps verbatim and never leak the human timing table. AC1-AC6 are
+// owned by other tasks and are deliberately not claimed here.
+
+function jsonStatus(root, batchId) {
+  const argv = ['status', '--root', root];
+  if (batchId) argv.push('--batch-id', batchId);
+  argv.push('--json');
+  return captureStatus(argv);
+}
+
+test('00163 AC7: status --json prints the raw manifest byte-for-byte including queue and item timestamp fields', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac7-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha'), writeSpec(root, '00002-beta.md', '00002-beta')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac7-json' }, config });
+    const queueStarted = '2026-12-15T08:46:37.187Z';
+    const queueEnded = '2026-12-15T16:44:12.500Z';
+    Object.assign(manifest, { status: 'completed_with_errors', startedAt: queueStarted, endedAt: queueEnded });
+    Object.assign(manifest.queue[0], {
+      status: 'completed', startedAt: '2026-12-15T08:46:40.000Z', endedAt: '2026-12-15T08:58:20.000Z'
+    });
+    Object.assign(manifest.queue[1], {
+      status: 'failed', startedAt: '2026-12-15T09:00:00.000Z', endedAt: '2026-12-15T10:05:00.000Z', error: 'boom'
+    });
+    queue.saveManifest(config, manifest);
+
+    const raw = fs.readFileSync(queue.manifestFilePath(config, manifest.batchId), 'utf8');
+    const { code, out, err } = jsonStatus(root, manifest.batchId);
+    assert.equal(code, 0, `expected status --json to exit 0, got ${code}: ${out}\n${err}`);
+    assert.equal(`${out.trim()}\n`, raw, 'stdout must be byte-identical to the raw manifest file');
+    assert.deepEqual(JSON.parse(out), JSON.parse(raw));
+
+    const printed = JSON.parse(out);
+    assert.equal(printed.startedAt, queueStarted, 'the new queue startedAt field prints unchanged');
+    assert.equal(printed.endedAt, queueEnded, 'the new queue endedAt field prints unchanged');
+    assert.equal(printed.queue[0].startedAt, '2026-12-15T08:46:40.000Z', 'the first item startedAt prints unchanged');
+    assert.equal(printed.queue[0].endedAt, '2026-12-15T08:58:20.000Z', 'the first item endedAt prints unchanged');
+    assert.equal(printed.queue[1].startedAt, '2026-12-15T09:00:00.000Z', 'the failed item startedAt prints unchanged');
+    assert.equal(printed.queue[1].endedAt, '2026-12-15T10:05:00.000Z', 'the failed item endedAt prints unchanged');
+
+    // Machine path: no human timing table or header leaks into stdout/stderr.
+    for (const text of [out, err]) {
+      assert.ok(!/^Status:/m.test(text), `no human Status header in --json output: ${text}`);
+      assert.ok(!/^Started:/m.test(text), `no human Started timing line in --json output: ${text}`);
+      assert.ok(!text.includes('-+-'), 'no ASCII table rule in --json output');
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC7 adversarial: repeated --json status calls stay byte-identical and write nothing', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac7-readonly-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac7-readonly' }, config });
+    Object.assign(manifest, { status: 'paused' });
+    Object.assign(manifest.queue[0], {
+      status: 'awaiting_implementation', startedAt: '2026-12-15T08:46:40.000Z', endedAt: null
+    });
+    queue.saveManifest(config, manifest);
+    const file = queue.manifestFilePath(config, manifest.batchId);
+    const before = fs.readFileSync(file, 'utf8');
+    const beforeMtime = fs.statSync(file).mtimeMs;
+
+    const first = jsonStatus(root, manifest.batchId);
+    const second = jsonStatus(root, manifest.batchId);
+    const third = jsonStatus(root, manifest.batchId);
+    assert.equal(first.code, 0);
+    assert.equal(second.code, 0);
+    assert.equal(third.code, 0);
+    assert.equal(second.out, first.out, 'a repeated read emits identical JSON');
+    assert.equal(third.out, first.out, 'a third read emits identical JSON');
+    assert.equal(JSON.parse(first.out).queue[0].startedAt, '2026-12-15T08:46:40.000Z');
+    assert.equal(fs.readFileSync(file, 'utf8'), before, 'the raw manifest is unchanged on disk');
+    assert.equal(fs.statSync(file).mtimeMs, beforeMtime, 'status --json does not write or touch the manifest');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC7 adversarial: a legacy manifest without timing fields prints raw unchanged with no fabricated stamps', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac7-legacy-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac7-legacy' }, config });
+    delete manifest.startedAt;
+    delete manifest.endedAt;
+    for (const item of manifest.queue) {
+      delete item.startedAt;
+      delete item.endedAt;
+      item.durationMs = 2 * 60_000 + 3_000;
+    }
+    manifest.status = 'in_progress';
+    manifest.queue[0].status = 'awaiting_implementation';
+    queue.saveManifest(config, manifest);
+    const raw = fs.readFileSync(queue.manifestFilePath(config, manifest.batchId), 'utf8');
+
+    const { code, out } = jsonStatus(root, manifest.batchId);
+    assert.equal(code, 0);
+    assert.equal(`${out.trim()}\n`, raw, 'the legacy raw manifest prints byte-identically');
+    const printed = JSON.parse(out);
+    assert.equal(printed.startedAt, undefined, 'no fabricated queue startedAt');
+    assert.equal(printed.endedAt, undefined, 'no fabricated queue endedAt');
+    assert.equal(printed.queue[0].startedAt, undefined, 'no fabricated item startedAt');
+    assert.equal(printed.queue[0].endedAt, undefined, 'no fabricated item endedAt');
+    assert.equal(printed.queue[0].durationMs, 2 * 60_000 + 3_000, 'the recorded durationMs is preserved unchanged');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC7 adversarial: a failure recorded after completion keeps its exact timestamps and error in the raw --json output', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac7-late-failure-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-ac7-late' }, config });
+    Object.assign(manifest, { status: 'halted' });
+    Object.assign(manifest.queue[0], {
+      status: 'failed',
+      startedAt: '2026-12-15T08:46:00.000Z',
+      endedAt: '2026-12-15T08:58:20.000Z',
+      error: 'failure recorded after completion'
+    });
+    queue.saveManifest(config, manifest);
+    const raw = fs.readFileSync(queue.manifestFilePath(config, manifest.batchId), 'utf8');
+
+    const { code, out } = jsonStatus(root, manifest.batchId);
+    assert.equal(code, 0);
+    assert.equal(`${out.trim()}\n`, raw, 'the raw manifest with the late failure prints byte-identically');
+    const printed = JSON.parse(out);
+    assert.equal(printed.queue[0].startedAt, '2026-12-15T08:46:00.000Z');
+    assert.equal(printed.queue[0].endedAt, '2026-12-15T08:58:20.000Z');
+    assert.equal(printed.queue[0].error, 'failure recorded after completion', 'the late failure text is preserved verbatim');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC7 consumer: a stamp written by executeQueue delegation surfaces verbatim through status --json (producer: batch_queue.cjs)', () => {
+  const { root, specs } = setup();
+  try {
+    const invoke = ({ runId }) => { writeState(root, runId, 'paused'); return 4; };
+    assert.equal(queue.runBatch(specs, { root, noSync: true, _invoke: invoke }), 4);
+    const config = queue.loadConfig(root);
+    const manifest = queue.loadManifest(config);
+    const stamped = manifest.queue[0].startedAt;
+    assert.ok(stamped && Number.isFinite(Date.parse(stamped)), 'the producer stamped the item start on delegation');
+
+    const { code, out } = jsonStatus(root, manifest.batchId);
+    assert.equal(code, 0);
+    assert.equal(
+      `${out.trim()}\n`,
+      fs.readFileSync(queue.manifestFilePath(config, manifest.batchId), 'utf8'),
+      'the printed document equals the on-disk manifest'
+    );
+    assert.equal(JSON.parse(out).queue[0].startedAt, stamped, 'the producer stamp reaches the --json consumer unchanged');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// 00163 remediation (judge AC2/AC3): producer paths stamp item.endedAt at
+// terminal transitions and manifest.endedAt at the terminal queue transition.
+// These tests drive the real runBatch/executeQueue delegation paths with the
+// fake-runner fixtures above; no test injects an endedAt into a manifest.
+
+test('00163 AC2 producer: a completed item is stamped endedAt by executeQueue and renders a fixed Elapsed', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-ac2-done-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const before = Date.now();
+    const { result } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'done' }); return 0; }
+    }));
+    const after = Date.now();
+    assert.equal(result, 0);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    const item = manifest.queue[0];
+    assert.equal(item.status, 'completed');
+    assert.ok(item.startedAt && Number.isFinite(Date.parse(item.startedAt)),
+      'delegation stamped the item start');
+    assert.ok(item.endedAt && Number.isFinite(Date.parse(item.endedAt)),
+      'the completion transition stamped the item end');
+    assert.ok(Date.parse(item.endedAt) >= Date.parse(item.startedAt),
+      'the item end is not before its start');
+    assert.ok(Date.parse(item.endedAt) >= before - 2000 && Date.parse(item.endedAt) <= after + 2000,
+      'the item end is stamped at the completion transition time');
+
+    const later = queue.formatStatus(manifest, { now: Date.parse(item.endedAt) + 3600_000 });
+    const cells = timingCells(later, '00001-alpha');
+    assert.notEqual(cells.elapsed, '-', 'a real completed item renders its fixed total elapsed, not a running value');
+    const evenLater = timingCells(
+      queue.formatStatus(manifest, { now: Date.parse(item.endedAt) + 7200_000 }), '00001-alpha');
+    assert.equal(evenLater.elapsed, cells.elapsed, 'a terminal item elapsed does not grow with now');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC2 producer: finishFailure stamps endedAt on the failed item and leaves the halted queue unstamped', () => {
+  const { root, specs } = setup();
+  try {
+    const before = Date.now();
+    assert.equal(queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'failed'); return 1; }
+    }), 1);
+    const after = Date.now();
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.status, 'halted');
+    const item = manifest.queue[0];
+    assert.equal(item.status, 'failed');
+    assert.ok(item.endedAt && Number.isFinite(Date.parse(item.endedAt)),
+      'finishFailure stamped the failed item end');
+    assert.ok(Date.parse(item.endedAt) >= Date.parse(item.startedAt),
+      'the failed item end is not before its start');
+    assert.ok(Date.parse(item.endedAt) >= before - 2000 && Date.parse(item.endedAt) <= after + 2000,
+      'the failed item end is stamped at the failure transition time');
+    assert.equal(manifest.endedAt, null,
+      'a halted queue is resumable, not terminal, so the queue end stays unstamped');
+
+    const cells = timingCells(
+      queue.formatStatus(manifest, { now: Date.parse(item.endedAt) + 3600_000 }), '00001-alpha');
+    assert.notEqual(cells.elapsed, '-', 'a real failed item renders its fixed total elapsed, not a running value');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC2 producer: the already_implemented skip without a start stamp leaves endedAt null and rendering unchanged', () => {
+  const { root, specs } = setup();
+  try {
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+    const { result } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'completed', { deliveryCommit: 'beta-done' }); return 0; }
+    }));
+    assert.equal(result, 0);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    const skipped = manifest.queue[0];
+    assert.equal(skipped.status, 'already_implemented');
+    assert.equal(skipped.startedAt, null, 'the skip never delegates, so no start is stamped');
+    assert.equal(skipped.endedAt, null,
+      'an item without a start stamp is never given an end stamp');
+    assert.deepEqual(timingCells(queue.formatStatus(manifest), '00001-alpha'),
+      { elapsed: '-' },
+      'the skipped item keeps its legacy-style dash cells');
+    assert.equal(manifest.queue[1].status, 'completed');
+    assert.ok(manifest.queue[1].startedAt, 'the delegated item carries its start stamp');
+    assert.ok(manifest.queue[1].endedAt && Number.isFinite(Date.parse(manifest.queue[1].endedAt)),
+      'the delegated item after the skip still carries its end stamp');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC2 producer: a legacy awaiting_merge item reconciled MERGED without a start stamp leaves endedAt null', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-163-merged-legacy-'));
+  try {
+    const specs = [writeSpec(root, '00001-alpha.md', '00001-alpha')];
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-163-merged-legacy' }, config });
+    const item = manifest.queue[0];
+    item.status = 'awaiting_merge';
+    item.runId = 'run-legacy-merged';
+    item.startedAt = null;
+    item.endedAt = null;
+    item.pullRequest = { number: 122, state: 'OPEN', url: 'https://example.invalid/pull/122' };
+    manifest.status = 'paused';
+    queue.saveManifest(config, manifest);
+
+    const { result } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      observePullRequest: () => ({ number: 122, state: 'MERGED', merged: true }),
+      _invoke: () => { throw new Error('a reconciled MERGED item must not be re-delegated'); }
+    }));
+    assert.equal(result, 0);
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
+    assert.equal(after.queue[0].startedAt, null, 'legacy reconciled item still has no start stamp');
+    assert.equal(after.queue[0].endedAt, null,
+      'reconciling MERGED without a start stamp must not stamp endedAt');
+    assert.deepEqual(timingCells(queue.formatStatus(after), '00001-alpha'),
+      { elapsed: '-' },
+      'the legacy reconciled row renders unchanged dash cells');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC3 producer: a terminal queue stamps manifest.endedAt once and the header shows Ended plus total elapsed', () => {
+  const { root, specs } = setup();
+  try {
+    const before = Date.now();
+    const { result } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      continueOnError: true,
+      _invoke: ({ runId, specPath }) => {
+        if (specPath.includes('alpha')) { writeState(root, runId, 'failed'); return 1; }
+        writeState(root, runId, 'completed', { deliveryCommit: 'beta-done' });
+        return 0;
+      }
+    }));
+    const after = Date.now();
+    assert.equal(result, 1, 'a queue with a failed item finishes with errors');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.status, 'completed_with_errors');
+    assert.ok(manifest.endedAt && Number.isFinite(Date.parse(manifest.endedAt)),
+      'the terminal transition stamped the queue end');
+    assert.ok(Date.parse(manifest.endedAt) >= before - 2000 && Date.parse(manifest.endedAt) <= after + 2000,
+      'the queue end is stamped at the terminal transition time');
+    assert.ok(Date.parse(manifest.endedAt) >= Date.parse(manifest.startedAt),
+      'the queue end is not before the queue start');
+    for (const item of manifest.queue) {
+      assert.ok(Date.parse(manifest.endedAt) >= Date.parse(item.endedAt),
+        'the queue end is stamped after every item end');
+    }
+
+    const output = queue.formatStatus(manifest, { now: Date.parse(manifest.endedAt) + 7200_000 });
+    assert.match(output, new RegExp(`Ended: ${minuteStamp(Date.parse(manifest.endedAt))}`),
+      'the terminal header renders the producer-stamped queue end, not "-"');
+    const timingLine = output.split('\n').find(line => line.startsWith('Started:'));
+    assert.ok(timingLine, 'expected a Started timing line');
+    assert.match(timingLine, /Elapsed: (?!-)\d/, 'the terminal header renders a total elapsed, not "-"');
+    const laterLine = queue.formatStatus(manifest, { now: Date.parse(manifest.endedAt) + 14400_000 })
+      .split('\n').find(line => line.startsWith('Started:'));
+    assert.equal(laterLine, timingLine, 'a terminal queue header is fixed and ignores a later now');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00163 AC2 producer: an awaiting_merge item stays running and unstamped while the queue is paused', () => {
+  const { root, specs } = setup();
+  try {
+    const { result } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: ({ runId }) => {
+        fs.writeFileSync(
+          path.join(root, '.sdw', 'state', `${runId}.state.json`),
+          JSON.stringify({ runId, status: 'completed', specSlug: 'fixture', deliveryCommit: 'c1', branch: 'develop', pullRequest: { number: 7, state: 'OPEN' } }, null, 2),
+          'utf8'
+        );
+        return 0;
+      }
+    }));
+    assert.equal(result, 1, 'the queue pauses while the pull request is unmerged');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.queue[0].status, 'awaiting_merge');
+    assert.ok(manifest.queue[0].startedAt, 'the delegated item carries its start stamp');
+    assert.equal(manifest.queue[0].endedAt, null,
+      'awaiting_merge is non-terminal, so no item end is stamped');
+    assert.equal(manifest.endedAt, null, 'a paused queue has no queue end stamp');
+    const cells = timingCells(queue.formatStatus(manifest), '00001-alpha');
+    assert.notEqual(cells.elapsed, '-', 'an awaiting_merge item renders running elapsed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

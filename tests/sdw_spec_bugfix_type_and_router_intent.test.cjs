@@ -8,6 +8,7 @@ const os = require('os');
 const { execFileSync, spawnSync } = require('child_process');
 
 const validateSpec = require('../skills/sdw-spec/scripts/validate_spec.cjs');
+const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
 const sdwSpec = require('../skills/sdw-spec/scripts/sdw_spec.cjs');
 const sdwRouter = require('../skills/sdw-router/scripts/sdw_router.cjs');
 
@@ -26,6 +27,22 @@ function setupWorkspace() {
     stateDir: '{projectRoot}/.sdw/state'
   }, null, 2), 'utf8');
   return { tmpDir, specsDir, stateDir };
+}
+
+// The documented router CLI pins the workspace resolved from cwd (00172 AC5).
+// Classification assertions therefore need a workspace that owns a canonical
+// sdw-spec skill but no run/batch state, so a developer workspace with an
+// active run never creates a real remote issue as a side effect of classifying.
+function makePureRouterWorkspace() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-router-pure-'));
+  const skillDir = path.join(tmpDir, 'skills', 'sdw-spec');
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(skillDir, 'SKILL.md'),
+    '---\nname: sdw-spec\ndescription: pure fixture\n---\n# sdw-spec\n',
+    'utf8'
+  );
+  return tmpDir;
 }
 
 function parseFrontmatterBlock(content) {
@@ -80,9 +97,17 @@ test('AC1, AC2: sdw-spec new supports --type with bugfix, feature, and task, def
 });
 
 test('AC3: Frontmatter type can be omitted in legacy and default specifications without validation errors', () => {
-  const existingSpec = path.join(__dirname, '..', '.sdw', 'specs', '00075-fresh-context-subagent-judge.md');
-  const result = validateSpec.validateFile(existingSpec, { mode: 'authoring' });
-  assert.equal(result.ok, true, 'Existing specification omitting type field must pass validation');
+  const withoutType = canonicalSpec({
+    id: null,
+    slug: '00075-fresh-context-subagent-judge',
+    title: 'Fresh context subagent judge',
+    source: 'local',
+    status: 'draft',
+    acs: ['The system shall judge fresh context runs.'],
+  }).replace(/^type: feature\n/m, '');
+  assert.doesNotMatch(withoutType, /^type:/m, 'fixture omits the optional type key');
+  const result = validateSpec.validate(withoutType, { mode: 'authoring' });
+  assert.equal(result.ok, true, `Specification omitting type field must pass validation: ${JSON.stringify(result.errors)}`);
   assert.equal(result.errors.length, 0);
 });
 
@@ -98,31 +123,14 @@ test('AC4: Unrecognized type value is rejected with an actionable error', () => 
     `Stderr should mention allowed types: ${res.stderr}`);
 
   // 2. Validator rejection
-  const invalidSpec = `---
-id: null
-slug: 00099-invalid-type-spec
-title: "Invalid Type Spec"
-source: local
-type: enhancement
-status: draft
-specDate: 2026-11-21
----
-# Specification — Invalid Type Spec
-## Description
-Spec with invalid type.
-### Design Intent
-Verify validation rejection.
-## Acceptance Criteria
-- AC1: The system shall reject invalid type values.
-## Notes
-None.
-## Out of Scope
-None.
-## Assumptions & Open Questions
-None.
-## Definition of Ready (DoR)
-None.
-`;
+  const invalidSpec = canonicalSpec({
+    id: null,
+    slug: '00099-invalid-type-spec',
+    title: 'Invalid Type Spec',
+    source: 'local',
+    status: 'draft',
+    acs: ['The system shall reject invalid type values.'],
+  }).replace(/^type: feature$/m, 'type: enhancement');
   const valResult = validateSpec.validate(invalidSpec, { mode: 'authoring' });
   assert.equal(valResult.ok, false, 'Specification with invalid type must fail validation');
   assert.ok(valResult.errors.some(e => e.code === 'type' || /type/i.test(e.message)));
@@ -145,10 +153,15 @@ test('AC5: sdw-router classifies prompt to fix a bug as sdw-spec with type bugfi
       `Route should include options.type = 'bugfix' for prompt: "${prompt}". Got: ${JSON.stringify(route.options)}`);
   }
 
-  // CLI execution verification
+  // CLI execution verification. The CLI pins the workspace resolved from cwd
+  // (00172 AC5), so this classification assertion runs from an empty directory:
+  // a developer workspace with an active run would otherwise create a real
+  // remote issue as a side effect of classifying a prompt.
+  const pureCwd = makePureRouterWorkspace();
   const cliRes = spawnSync(process.execPath, [
     CLI_ROUTER, 'route', 'create a spec to fix the memory leak', '--json'
-  ], { encoding: 'utf8' });
+  ], { encoding: 'utf8', cwd: pureCwd });
+  fs.rmSync(pureCwd, { recursive: true, force: true });
   assert.equal(cliRes.status, 0);
   const parsed = JSON.parse(cliRes.stdout);
   assert.equal(parsed.targetSkill, 'sdw-spec');
@@ -170,10 +183,14 @@ test('AC6: sdw-router routes standard specification authoring prompts with defau
     assert.equal(resolvedType, 'feature', `Default type should be feature for prompt: "${prompt}"`);
   }
 
-  // CLI execution verification for default feature type
+  // CLI execution verification for default feature type. Same workspace
+  // isolation as AC5: the documented CLI pins cwd, so keep it outside any
+  // real project to assert pure classification.
+  const pureCwd = makePureRouterWorkspace();
   const cliRes = spawnSync(process.execPath, [
     CLI_ROUTER, 'route', 'create a spec for user notifications', '--json'
-  ], { encoding: 'utf8' });
+  ], { encoding: 'utf8', cwd: pureCwd });
+  fs.rmSync(pureCwd, { recursive: true, force: true });
   assert.equal(cliRes.status, 0);
   const parsed = JSON.parse(cliRes.stdout);
   assert.equal(parsed.targetSkill, 'sdw-spec');
@@ -264,43 +281,17 @@ test('AC9: automated unit tests verify type argument parsing, frontmatter output
   assert.equal(typeof validateSpec.validateFile, 'function');
 
   // Direct programmatic validation test
-  const validBugfixSpec = `---
-id: null
-slug: 00098-bugfix-sample
-title: "Bugfix Sample"
-source: local
-type: bugfix
-status: draft
-specDate: 2026-11-21
-priority: high
----
-# Specification — Bugfix Sample
-## Description
-Sample bugfix.
-### Design Intent
-Fix bug.
-## Acceptance Criteria
-- AC1: The system shall pass.
-## Notes
-None.
-## Out of Scope
-| Feature | Reason |
-|---|---|
-| None | N/A |
-## Assumptions & Open Questions
-| Assumption | Chosen default | Rationale | Confirmed |
-|---|---|---|---|
-| None | None | None | y |
-## Definition of Ready (DoR)
-| Readiness Item | Requirement | Verification Method |
-|---|---|---|
-| Valid | Pass | Unit test |
-## Validation & Observation Notes
-### Telemetry & Observable Signals
-- Signal 1
-### Negative & Failing Test Scenarios
-- Scenario 1
-`;
+  const validBugfixSpec = canonicalSpec({
+    id: null,
+    slug: '00098-bugfix-sample',
+    title: 'Bugfix Sample',
+    source: 'local',
+    type: 'bugfix',
+    status: 'draft',
+    priority: 'high',
+    acs: ['The system shall pass.'],
+    extraHuman: '### Design Intent\n\nVerify the bugfix validation path.',
+  });
   const res = validateSpec.validate(validBugfixSpec, { mode: 'authoring' });
   assert.equal(res.ok, true, `Bugfix spec should pass validation: ${JSON.stringify(res.errors)}`);
 });

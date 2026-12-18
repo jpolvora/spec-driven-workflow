@@ -1,9 +1,9 @@
 # Area — sdw-ship-pr
 <!-- sdw-constitution:managed area:sdw-ship-pr -->
+<!-- sdw-constitution:agent-state area:sdw-ship-pr -->
+<!-- synthesized-through: 135 -->
 ## Current state
 
-<!-- sdw-constitution:agent-state area:sdw-ship-pr -->
-<!-- synthesized-through: 102 -->
 `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing,
 pull-request creation or reuse, check polling, review-thread convergence, and merge
 handoff.
@@ -48,7 +48,6 @@ handoff.
   (bucket-missing) rollup fails loudly after bounded retries with the raw
   output and stderr attached, in native-watch, bounded-poll, and merge-settle
   modes, instead of looping as pending (00137).
-<!-- /sdw-constitution:agent-state -->
 
 ## Requirements
 
@@ -141,11 +140,30 @@ handoff.
 - Multi-attempt and failure-after-success sequences: repeated convergence rounds each log their own waits; failure-after-success handling (supersession, preemption windows) is untouched because logging is append-only observation.
 - Invariants touched (retro hint): Ship convergence settle bounds unchanged: max rounds, confirmation settle, and merge settle timeouts
 - Known consumers (retro hint): sdw_ship_pr.cjs convergence loop waitForNextRound logging
+- AC1: When generating a pull-request body without an explicit body, the system shall render a delivery summary derived from the specification before the commit list.
+- AC2: The delivery summary shall state the specification goal in one or two sentences, up to five user-visible change bullets, the acceptance-criteria count with a compact list or range, and the linked tracker item id when present.
+- AC3: Where the delivering specification is a split child, the system shall name the parent specification and the delivered parent acceptance-criteria range.
+- AC4: If a specification or one of its summary sections is absent or unreadable, then the system shall omit that part without leaving an empty heading and shall keep the remaining generated body unchanged.
+- AC5: The system shall bound the delivery summary to at most 12 lines or 800 characters.
+- AC6: When a caller supplies an explicit pull-request body, the system shall preserve it verbatim apart from the closing keyword and turbo disclosure.
+- Producers: the specification files under `{specsDir}` produce the summary source text; `sdw-run` Step 8 passes the spec slug into `sdw-ship-pr`; the existing closing-keyword resolver and turbo flag produce the appended contracts.
+- Consumers: GitHub and Azure DevOps pull-request creation/update paths in `sdw-ship-pr`, and `sdw-batch` deliveries that delegate to it, consume the rendered body.
+- Ordering keys: section order is fixed (summary, delivery summary, commits, groupings); no timestamps or mtimes participate in rendering.
+- Legacy data: specifications written before the dual-layer format may lack Part 1 sections; the reader omits what it cannot find instead of failing, and repositories without a readable spec keep today's body.
+- Multi-attempt and failure-after-success sequences: re-shipping an open pull request re-renders the body from the same inputs, so the section is stable across amendments; an explicit body supplied on a later attempt still wins.
+- Specification file missing for the delivered slug: expect today's body with no empty summary heading.
+- Specification present but Part 1 headings absent: expect the parts that exist to render and the missing parts to be omitted.
+- Specification with more than five user-visible bullets or an oversized goal: expect truncation at the documented bound, with the commit list still complete.
+- Explicit body supplied: expect byte-identical preservation plus the closing keyword and turbo disclosure.
 
 ## Architecture & stack
 
 - Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+
+## Features / behavior
+
+- A spec-body reader inside `sdw-ship-pr`, the rendered summary section in `buildPrBody`, provenance for split children, size bounds, degradation when the spec or a section is missing, exact-text tests, and documentation of the contract in `skills/sdw-ship-pr/references/ship_protocol.md` plus `FEATURES.md` and the site island.
 
 ## Configuration
 
@@ -157,6 +175,27 @@ handoff.
 
 - AC3: The system shall expose CLI subcommands for `sdw-ship-pr` (`ship`, `list-threads`, `resolve-thread`, `check-status`) accepting `--run-id`, `--spec`, `--head`, `--base`, `--title`, `--body`, `--push`, `--poll-pr`, `--dry-run`, and `--json`.
 - AC10: If the run state named by `--run-id` is missing or unreadable, then the system shall fail closed with exit code `1` before any push or pull request creation.
+
+## Business rules
+
+- Pre-PR gates run before publishing; a failing gate blocks delivery and names the remedy.
+- Pull requests are created or reused per head/base; review threads converge before merge.
+- Merging happens only when explicitly requested; post-merge sync fast-forwards the integration lane.
+
+## Data & state
+
+- Reads run state under `.sdw/state/`, gate reports, and specification coordinates; writes delivery/PR summary and invokes `sdw-spec sync`; the constitution hook updates `.sdw/specs/constitution*`.
+
+## Constraints
+
+- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Zero runtime npm dependencies and portable paths inside the project root.
+
+## Vocabulary
+
+- **sdw-ship-pr**: product area documented in the Product Constitution.
+
+<!-- /sdw-constitution:agent-state -->
 
 ## Delivered features
 
@@ -170,4 +209,7 @@ handoff.
 | 00125 | sdw-ship-pr resolution comments show 'LLM model: sdw-ship-pr' instead of acting agent canonical model |
 | 00128 | sdw-ship-pr native check watch never associates Actions runs on gh without pr checks --json and can block unbounded on a queued run |
 | 00132 | sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs |
+| 00175 | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies |
+| 00179 | fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push |
+| 00180 | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly |
 <!-- /sdw-constitution:managed -->

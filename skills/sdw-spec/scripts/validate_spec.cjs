@@ -18,36 +18,16 @@ const DEFAULT_PRIORITY = 'medium';
 const SPEC_TYPES = ['feature', 'bugfix', 'task'];
 const DEFAULT_TYPE = 'feature';
 
-// Spec 00149 dual-layer format: pinned area headings, Area 1 (human prose)
-// above Area 2 (executor brief) in one file. Detection is by exact heading
-// lines only, so a heading mentioned inside prose or a table never triggers
-// dual-layer mode; legacy single-layer specs carry neither marker.
-const AREA1_HEADING = '## Part 1 — For humans';
-const AREA2_HEADING = '## Part 2 — For the implementing agent';
-
-// Near-miss area markers (AC6): a heading line that attempts a pinned area
-// heading but deviates from it (ASCII hyphen or en dash for the em dash, a
-// colon, a missing separator, missing whitespace around the separator,
-// different case) reads as dual-layer and fails
-// closed instead of falling back to a silent legacy read. Requiring the
-// pinned trailing phrases keeps unrelated legacy headings such as
-// "## Part 1: <task>" single-layer.
-const AREA1_NEAR_MISS_RE = /^##\s+Part\s+1\s*(?:[-–—]{1,2}|:)?\s*For\s+humans\b.*$/i;
-const AREA2_NEAR_MISS_RE = /^##\s+Part\s+2\s*(?:[-–—]{1,2}|:)?\s*For\s+the\s+implementing\s+agent\b.*$/i;
-
-function nearMissAreaMarker(text) {
-  for (const line of String(text || '').split('\n')) {
-    const trimmed = line.trimEnd();
-    if (trimmed === AREA1_HEADING || trimmed === AREA2_HEADING) continue;
-    if (!/^##\s+/.test(line)) continue;
-    const area1 = AREA1_NEAR_MISS_RE.test(line);
-    const area2 = AREA2_NEAR_MISS_RE.test(line);
-    if (area1 || area2) {
-      return { area: area1 ? 1 : 2, heading: area1 ? AREA1_HEADING : AREA2_HEADING, line: trimmed };
-    }
-  }
-  return null;
-}
+// Spec 00166 canonical format: the full title is the first H1 after the
+// frontmatter, plain human prose follows it, and the agent area starts at the
+// exact heading `## Implementation Plan`. There is no single-layer fallback
+// and no compatibility parser for the retired Part 1 / Part 2 headings.
+const PLAN_HEADING = '## Implementation Plan';
+const REWRITE_INSTRUCTION = 'rewrite the spec using the dual-layer spec format';
+const LEGACY_AREA_HEADINGS = [
+  '## Part 1 — For humans',
+  '## Part 2 — For the implementing agent',
+];
 
 function normalizeType(value) {
   const normalized = String(value === undefined || value === null ? '' : value).trim();
@@ -125,6 +105,130 @@ function frontmatter(text) {
     if (item) values[item[1]] = item[2].trim().replace(/^['"]|['"]$/g, '');
   }
   return values;
+}
+
+function splitCanonical(text) {
+  const normalized = String(text || '').replace(/\r\n?/g, '\n');
+  const fmMatch = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
+  const fm = frontmatter(normalized);
+  const bodyStart = fmMatch ? fmMatch[0].length : 0;
+  const body = normalized.slice(bodyStart);
+  const lines = body.split('\n');
+  const fenced = [];
+  let fence = null;
+  for (const line of lines) {
+    const marker = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (marker) {
+      if (!fence) {
+        fence = { char: marker[1][0], length: marker[1].length };
+        fenced.push(true);
+        continue;
+      }
+      if (marker[1][0] === fence.char && marker[1].length >= fence.length) {
+        fence = null;
+        fenced.push(true);
+        continue;
+      }
+    }
+    fenced.push(Boolean(fence));
+  }
+
+  let firstNonEmptyIndex = -1;
+  let h1 = null;
+  let planOffset = -1;
+  let planCount = 0;
+  const legacyHeadings = [];
+  const malformedHeadings = [];
+  let offset = bodyStart;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const trimmed = line.trimEnd();
+    if (line.trim() !== '' && firstNonEmptyIndex < 0) firstNonEmptyIndex = i;
+    if (!fenced[i]) {
+      if (!h1) {
+        const match = line.match(/^#\s+(.+)$/);
+        if (match && !line.startsWith('##')) {
+          h1 = { text: match[1].trim(), line: trimmed, index: i, offset, endOffset: offset + line.length };
+        }
+      }
+      if (LEGACY_AREA_HEADINGS.includes(trimmed)) {
+        legacyHeadings.push(trimmed);
+      } else if (trimmed === PLAN_HEADING) {
+        planCount += 1;
+        if (planOffset < 0) planOffset = offset;
+      } else if (/^##\s+implementation/i.test(trimmed)) {
+        malformedHeadings.push(trimmed);
+      }
+    }
+    offset += line.length + 1;
+  }
+
+  const findings = [];
+  if (!h1) {
+    findings.push({
+      code: 'title-missing',
+      message: `title-missing: a canonical specification must open with an H1 title directly after the frontmatter (# <title>); rewrite the spec using the dual-layer spec format.`,
+    });
+  } else {
+    if (firstNonEmptyIndex !== h1.index) {
+      findings.push({
+        code: 'title-not-first',
+        message: `title-not-first: the H1 title must be the first non-empty line after the frontmatter; found "${h1.line}" after other content - rewrite the spec using the dual-layer spec format.`,
+      });
+    }
+    if (fm && fm.title !== undefined && h1.text !== fm.title) {
+      findings.push({
+        code: 'title-mismatch',
+        message: `title-mismatch: H1 title "${h1.text}" does not match the frontmatter title "${fm.title}" - rewrite the spec using the dual-layer spec format.`,
+      });
+    }
+  }
+
+  for (const heading of [...new Set(legacyHeadings)]) {
+    findings.push({
+      code: 'area-legacy-heading',
+      message: `area-legacy-heading: retired heading "${heading}" is no longer supported - rewrite the spec using the dual-layer spec format so human prose follows the H1 and the agent area uses "${PLAN_HEADING}".`,
+    });
+  }
+  if (planCount > 1) {
+    findings.push({
+      code: 'area-malformed',
+      message: `area-malformed: ${PLAN_HEADING} appears ${planCount} times; each specification must carry exactly one "${PLAN_HEADING}" heading - rewrite the spec using the dual-layer spec format.`,
+    });
+  }
+  for (const heading of malformedHeadings) {
+    findings.push({
+      code: 'area-malformed',
+      message: `area-malformed: malformed plan heading "${heading}" - the agent area must use the exact heading "${PLAN_HEADING}"; rewrite the spec using the dual-layer spec format.`,
+    });
+  }
+  if (planCount === 0 && legacyHeadings.length === 0 && malformedHeadings.length === 0) {
+    findings.push({
+      code: 'plan-missing',
+      message: `plan-missing: missing required heading "${PLAN_HEADING}" - the agent area must use exactly "${PLAN_HEADING}"; there is no single-layer fallback - rewrite the spec using the dual-layer spec format.`,
+    });
+  }
+
+  const hasH1 = Boolean(h1);
+  const humanBody = hasH1 && planOffset >= h1.endOffset ? normalized.slice(h1.endOffset, planOffset) : '';
+  const planBody = planOffset >= 0 ? normalized.slice(planOffset + PLAN_HEADING.length) : '';
+  const blocking = !hasH1 || planCount !== 1 || legacyHeadings.length > 0 || malformedHeadings.length > 0;
+
+  return {
+    normalized,
+    fm,
+    bodyStart,
+    h1,
+    firstNonEmptyIndex,
+    planOffset,
+    planCount,
+    legacyHeadings,
+    malformedHeadings,
+    humanBody,
+    planBody,
+    findings,
+    blocking,
+  };
 }
 
 function compositeReason(text) {
@@ -324,10 +428,10 @@ const INVARIANT_TOPICS = [
 // already approved or implemented when the gate landed are frozen authoring
 // history and are not retroactively invalidated (re-check them in compat
 // mode); local specs are outside the import gate entirely.
-function invariantsApplicable(text, fm) {
+function invariantsApplicable(text, fm, humanBody) {
   if (!fm || !['github', 'azure-devops'].includes(fm.source)) return false;
   if (!['draft', 'awaiting-approval'].includes(fm.status)) return false;
-  const description = normalizedDescription(text);
+  const description = typeof humanBody === 'string' && humanBody.trim() ? humanBody : normalizedDescription(text);
   const acText = [...text.matchAll(/^- AC\d+:.*$/gm)].map((row) => row[0]).join('\n');
   return /(?:persist|state|shared|contract|cross-skill|on-disk|database|multi-step|lifecycle)/i.test(`${description}\n${acText}`);
 }
@@ -464,12 +568,6 @@ function closureFindings(text) {
   return { errors, warnings };
 }
 
-function headingLineIndex(text, heading) {
-  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = text.match(new RegExp(`^${escaped}\\s*$`, 'm'));
-  return match ? match.index : -1;
-}
-
 function conflictTokens(text) {
   const stop = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'is', 'are', 'be', 'all', 'every', 'each', 'and', 'or', 'for', 'on', 'with', 'as', 'at', 'by', 'it', 'its', 'this', 'that']);
   const tokens = new Set();
@@ -510,48 +608,18 @@ function areaConflictFindings(body1, body2) {
   return errors;
 }
 
-function dualLayerFindings(text, mode) {
-  const idx1 = headingLineIndex(text, AREA1_HEADING);
-  const idx2 = headingLineIndex(text, AREA2_HEADING);
-  const has1 = idx1 >= 0;
-  const has2 = idx2 >= 0;
-  const malformed = nearMissAreaMarker(text);
-  if (malformed) {
-    return {
-      format: 'dual-layer',
-      errors: [{
-        code: 'area-malformed',
-        message: `area-malformed: malformed area marker "${malformed.line}" - Area ${malformed.area} must use the pinned heading "${malformed.heading}" exactly.`,
-      }],
-    };
-  }
-  if (!has1 && !has2) return { format: 'single-layer', errors: [] };
-  const errors = [];
-  if (has1 !== has2) {
-    const missing = has1 ? 'Area 2' : 'Area 1';
-    const missingHeading = has1 ? AREA2_HEADING : AREA1_HEADING;
-    errors.push({
-      code: 'area-missing',
-      message: `missing area: ${missing} (${missingHeading}) - a dual-layer specification must include both pinned area headings, Area 1 (${AREA1_HEADING}) before Area 2 (${AREA2_HEADING}).`,
-    });
-    return { format: 'dual-layer', errors };
-  }
-  if (idx2 < idx1) {
-    errors.push({
-      code: 'area-order',
-      message: `area-order: areas are out of order - Area 1 (${AREA1_HEADING}) must precede Area 2 (${AREA2_HEADING}).`,
-    });
-    return { format: 'dual-layer', errors };
-  }
-  if (mode !== 'authoring') return { format: 'dual-layer', errors };
+function canonicalFindingsFromSplit(split, mode) {
+  const errors = [...split.findings];
+  if (split.blocking) return errors;
+  if (mode !== 'authoring') return errors;
 
-  const body1 = text.slice(idx1 + AREA1_HEADING.length, idx2);
-  const body2 = text.slice(idx2 + AREA2_HEADING.length);
+  const body1 = split.humanBody;
+  const body2 = split.planBody;
 
   if (!body1.trim() || sectionIsPlaceholder(body1)) {
     errors.push({
       code: 'area1-empty',
-      message: 'Area 1 must not be empty of required content: plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions.',
+      message: 'The human prose area after the H1 must not be empty of required content: plain human prose covering goal, why, user-visible change, scope, out of scope, and human-owned decisions.',
     });
   } else {
     const topics = [
@@ -566,7 +634,7 @@ function dualLayerFindings(text, mode) {
     if (missingTopics.length) {
       errors.push({
         code: 'area1-content',
-        message: `Area 1 must cover goal, why, user-visible change, scope, out of scope, and human-owned decisions (missing: ${missingTopics.join(', ')}).`,
+        message: `The human prose area must cover goal, why, user-visible change, scope, out of scope, and human-owned decisions (missing: ${missingTopics.join(', ')}).`,
       });
     }
   }
@@ -574,41 +642,46 @@ function dualLayerFindings(text, mode) {
   if (/^- AC\d+:/m.test(body1)) {
     errors.push({
       code: 'single-source',
-      message: 'Area 1 duplicates normative acceptance criteria: the single-source rule keeps EARS acceptance criteria only in Area 2 (duplicated normative list in Area 1).',
+      message: 'The human prose area duplicates normative acceptance criteria: the single-source rule keeps EARS acceptance criteria only in the Implementation Plan area (duplicated normative list in the human area).',
     });
   }
 
   if (!body2.trim() || sectionIsPlaceholder(body2)) {
     errors.push({
       code: 'area2-empty',
-      message: 'Area 2 must not be empty of required content: ordered steps with Done when: gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.',
+      message: 'The Implementation Plan area must not be empty of required content: ordered steps with Done when: gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and exact validation commands.',
     });
   } else {
     if (!/^\s*\d+\.\s+\S/m.test(body2)) {
-      errors.push({ code: 'area2-steps', message: 'Area 2 must include ordered steps for the implementing agent.' });
+      errors.push({ code: 'area2-steps', message: 'The Implementation Plan must include ordered steps for the implementing agent.' });
     }
     if (!/Done when:/.test(body2)) {
-      errors.push({ code: 'area2-done-when', message: 'Area 2 must include ordered steps with Done when: gates.' });
+      errors.push({ code: 'area2-done-when', message: 'The Implementation Plan must include ordered steps with Done when: gates.' });
     }
     if (!/[\w./-]+\.(?:cjs|md|json)\b/.test(body2)) {
-      errors.push({ code: 'area2-files', message: 'Area 2 must name exact files and symbols.' });
+      errors.push({ code: 'area2-files', message: 'The Implementation Plan must name exact files and symbols.' });
     }
     if (!/^- AC\d+:\s+.*\bshall\b/im.test(body2)) {
-      errors.push({ code: 'area2-acceptance-criteria', message: 'Area 2 must carry the EARS acceptance criteria, single-sourced in Area 2.' });
+      errors.push({ code: 'area2-acceptance-criteria', message: 'The Implementation Plan must carry the EARS acceptance criteria, single-sourced in the plan area.' });
     }
     if (!/invariants/i.test(body2)) {
-      errors.push({ code: 'area2-invariants', message: 'Area 2 must cover invariants and edge cases.' });
+      errors.push({ code: 'area2-invariants', message: 'The Implementation Plan must cover invariants and edge cases.' });
     }
     if (!/negative/i.test(body2)) {
-      errors.push({ code: 'area2-negative', message: 'Area 2 must cover negative scenarios.' });
+      errors.push({ code: 'area2-negative', message: 'The Implementation Plan must cover negative scenarios.' });
     }
     if (!/(?:validate_spec\.cjs[^\n]*--mode=authoring|node\s+\S*validate_spec\.cjs|--mode=authoring)/.test(body2)) {
-      errors.push({ code: 'area2-validation', message: 'Area 2 must include exact validation commands (for example `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`).' });
+      errors.push({ code: 'area2-validation', message: 'The Implementation Plan must include exact validation commands (for example `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`).' });
     }
   }
 
   errors.push(...areaConflictFindings(body1, body2));
-  return { format: 'dual-layer', errors };
+  return errors;
+}
+
+function dualLayerFindings(text, mode) {
+  const split = splitCanonical(text);
+  return { format: 'canonical', errors: canonicalFindingsFromSplit(split, mode) };
 }
 
 function validate(text, options) {
@@ -616,8 +689,10 @@ function validate(text, options) {
   const errors = [];
   const warnings = [];
   const normalizedText = String(text || '').replace(/\r\n?/g, '\n');
+  const split = splitCanonical(normalizedText);
+  const planText = split.planBody;
 
-  const fm = frontmatter(normalizedText);
+  const fm = split.fm;
   if (!fm) {
     errors.push({ code: 'frontmatter-missing', message: 'Required YAML frontmatter is missing.' });
   } else {
@@ -632,15 +707,15 @@ function validate(text, options) {
     if (!['local', 'github', 'azure-devops'].includes(fm.source)) {
       errors.push({ code: 'source', message: 'source must be local, github, or azure-devops.' });
     }
-    if (['github', 'azure-devops'].includes(fm.source) && !/^### Prior Work Sweep\s*$/m.test(normalizedText)) {
-      errors.push({ code: 'prior-work', message: 'Tracker specifications require ### Prior Work Sweep.' });
+    if (['github', 'azure-devops'].includes(fm.source) && !/^### Prior Work Sweep\s*$/m.test(planText)) {
+      errors.push({ code: 'prior-work', message: 'Tracker specifications require ### Prior Work Sweep inside the Implementation Plan area.' });
     }
     // Spec 00105 AC1: applicable imported specs carry an Invariants & Edge
     // Cases section in authoring mode; compat mode, local specs, frozen
     // approved/implemented specs, and non-applicable specs stay outside.
-    if (mode === 'authoring' && invariantsApplicable(normalizedText, fm)) {
-      errors.push(...invariantsFindings(normalizedText));
-      warnings.push(...invariantsWarnings(normalizedText));
+    if (mode === 'authoring' && invariantsApplicable(normalizedText, fm, split.humanBody)) {
+      errors.push(...invariantsFindings(planText));
+      warnings.push(...invariantsWarnings(planText));
     }
     // Spec 00080 AC11: the optional tracker coordinates are validated only when
     // present; absent keys stay valid for same-repository and local specs.
@@ -660,27 +735,15 @@ function validate(text, options) {
     }
   }
 
-  // Spec 00149: format detection by pinned area headings. Any marker makes
-  // the file dual-layer (partial/out-of-order markers fail closed above);
-  // no marker is the legacy single-layer format and validates exactly as
-  // before. Dual-layer specs replace the legacy section requirements with
-  // the per-area checks in dualLayerFindings.
-  const dual = dualLayerFindings(normalizedText, mode);
-  const isDualLayer = dual.format === 'dual-layer';
-  errors.push(...dual.errors);
+  // Spec 00166: one canonical format only. Missing or retired markers fail
+  // closed in canonicalFindingsFromSplit; there is no single-layer fallback.
+  const canonicalErrors = canonicalFindingsFromSplit(split, mode);
+  errors.push(...canonicalErrors);
 
   // Spec 00141 AC2: authoring-mode Memory Reconciliation gate, scoped by
-  // memoryReconciliationApplicable (tracker, dual-layer, still authoring).
-  if (mode === 'authoring' && memoryReconciliationApplicable(fm, isDualLayer)) {
-    errors.push(...memoryReconciliationFindings(normalizedText));
-  }
-
-  if (!isDualLayer) {
-    for (const heading of ['## Description', '## Acceptance Criteria']) {
-      if (!normalizedText.includes(heading)) {
-        errors.push({ code: 'section', message: `Required section is missing: ${heading}` });
-      }
-    }
+  // memoryReconciliationApplicable (tracker, canonical, still authoring).
+  if (mode === 'authoring' && memoryReconciliationApplicable(fm, !split.blocking)) {
+    errors.push(...memoryReconciliationFindings(planText));
   }
 
   const rows = [...normalizedText.matchAll(/^- (AC([1-9][0-9]*)):\s*(.+)$/gm)];
@@ -705,27 +768,22 @@ function validate(text, options) {
     }
   });
 
-  const description = normalizedDescription(normalizedText);
+  const description = split.humanBody || normalizedDescription(normalizedText);
   const modification = (options && options.modification) || /\b(?:modify|modification|bug\s*fix|bugfix|existing\s+(?:feature|workflow|behavior)|refactor|upgrade)\b/i.test(description);
   if (modification && !/^### Design Intent\s*$/m.test(normalizedText)) {
     errors.push({ code: 'design-intent', message: 'Modification specifications require ### Design Intent.' });
   }
 
-  // Dual-layer specs carry the legacy closure/readiness sections inside
-  // Area 2 only when retained (scaffolds do); absent headings are governed
-  // by the per-area checks instead of the single-layer section list.
+  // Canonical specs carry the closure/readiness sections inside the
+  // Implementation Plan area only when retained (scaffolds do); absent
+  // headings are governed by the per-area checks instead.
   let closure = { errors: [], warnings: [] };
   let readiness = { errors: [], warnings: [] };
-  if (!isDualLayer) {
-    closure = closureFindings(normalizedText);
-    readiness = readinessFindings(normalizedText);
-  } else {
-    if (headingPresent(normalizedText, '## Out of Scope') || headingPresent(normalizedText, '## Assumptions & Open Questions')) {
-      closure = closureFindings(normalizedText);
-    }
-    if (headingPresent(normalizedText, '## Definition of Ready (DoR)') || headingPresent(normalizedText, '## Validation & Observation Notes')) {
-      readiness = readinessFindings(normalizedText);
-    }
+  if (headingPresent(planText, '## Out of Scope') || headingPresent(planText, '## Assumptions & Open Questions')) {
+    closure = closureFindings(planText);
+  }
+  if (headingPresent(planText, '## Definition of Ready (DoR)') || headingPresent(planText, '## Validation & Observation Notes')) {
+    readiness = readinessFindings(planText);
   }
 
   if (mode === 'authoring') {
@@ -739,7 +797,7 @@ function validate(text, options) {
   return {
     ok: errors.length === 0,
     mode,
-    format: dual.format,
+    format: 'canonical',
     errors,
     warnings,
     acceptanceCriteria: rows.map((row) => row[1])
@@ -792,9 +850,9 @@ if (require.main === module) {
 }
 
 module.exports = {
-  AREA1_HEADING,
-  AREA2_HEADING,
-  nearMissAreaMarker,
+  PLAN_HEADING,
+  REWRITE_INSTRUCTION,
+  splitCanonical,
   dualLayerFindings,
   EARS_PATTERNS,
   SPEC_STATUSES,

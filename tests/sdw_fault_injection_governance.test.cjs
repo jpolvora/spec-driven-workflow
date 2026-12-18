@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { assertConfigSchemaSync } = require('./fixtures/config_schema_sync.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const CLI = path.join(REPO_ROOT, 'skills', 'sdw-run', 'scripts', 'fault_injection.cjs');
@@ -80,24 +81,15 @@ test('00116 AC7: npm test wiring points at the full suite and doctor passes (no 
 });
 
 test('00116 AC8: every .sdw/config.json key is synced in both config schemas', () => {
-  const config = readJson(CONFIG_PATH);
-  const schemaText = fs.readFileSync(SCHEMA_PATH, 'utf8');
-  const refSchemaText = fs.readFileSync(REF_SCHEMA_PATH, 'utf8');
-  assert.equal(refSchemaText, schemaText,
-    'skills/sdw-config/references/config.schema.json must stay byte-identical to .sdw/config.schema.json');
-
-  const schemaOnly = [];
-  for (const [label, schema] of [['.sdw/config.schema.json', JSON.parse(schemaText)],
-    ['skills/sdw-config/references/config.schema.json', JSON.parse(refSchemaText)]]) {
-    assert.ok(schema.properties && typeof schema.properties === 'object',
-      `${label} must declare top-level properties`);
-    const missing = Object.keys(config).filter((key) => !(key in schema.properties));
-    assert.deepEqual(missing, [], `${label} must declare every config.json key; absent: ${missing.join(', ')}`);
-    schemaOnly.push(Object.keys(schema.properties).filter((key) => !(key in config)).sort());
-  }
-  // Exact pin: every schema property is present in config.json (availableModels is now populated there), nothing else drifts.
-  assert.deepEqual(schemaOnly[0], []);
-  assert.deepEqual(schemaOnly[1], []);
+  assertConfigSchemaSync({
+    configPath: CONFIG_PATH,
+    schemaPath: SCHEMA_PATH,
+    refSchemaPath: REF_SCHEMA_PATH,
+    labels: {
+      schema: '.sdw/config.schema.json',
+      ref: 'skills/sdw-config/references/config.schema.json'
+    }
+  });
 });
 
 test('00116 AC8: this spec adds no fault-injection config key, so no config sync is owed', () => {

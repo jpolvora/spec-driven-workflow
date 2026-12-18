@@ -54,14 +54,11 @@ per-agent targets, and subsets are covered in [§4](#4-installing-skills-with-np
 
 ## 1. Overview & Motivation
 
-**Spec-Driven Workflow (SDW)** is a modern reimagining and simplification of the `workflow-skills` framework.
+**Spec-Driven Workflow (SDW)** is spec-driven development (SDD) plus test-driven development (TDD) with professional guardrails that make AI-assisted development safe to release as production software. The written specification is the contract: requirements become EARS acceptance criteria in one versioned file, and implementation, scoring, and review all trace back to it. Implementation is fenced to the criteria and target files the spec names, and a worker proves the work with corroborated evidence rather than claims.
 
-### Why the Rework?
-- **Smarter Frontier Models:** Modern LLMs possess advanced reasoning, tool calling, and architecture comprehension out of the box. They no longer require excessive boilerplate instructions, micro-managed prompts, or multi-page rule books.
-- **Speed & Token Efficiency:** Eliminating prompt sediment drastically decreases token load per turn, lowers inference costs, minimizes API latency, and preserves precious context window space for actual project code.
-- **Repeatable Predictability:** Rather than relying on fragile prompt suggestions, SDW relies on deterministic Node.js tool anchors, structured state-machine transitions, and empirical verification gates.
+Those virtues come from named mechanisms. **Gates** (build, test, secret scan, evidence validation) must pass before a step advances. An LLM **judge** scores every acceptance criterion against the diff; below the configured minimum (default 9/10) the work **loops** back for rework. A fresh **review** worker inspects the diff and a separate **fixer** applies surgical remediation, so no worker approves its own change (separation of duties). Each gate **fails closed**: a missing or malformed verdict stops the pipeline instead of approving weak work. The result is an **auditable trail** from spec, through scored gates and resolved review threads, to a converged, merged pull request.
 
-SDW standardizes how developers specify, refine, implement, review, and ship features across both local workspaces and remote trackers (GitHub, Azure DevOps).
+The same guardrails cover the shipped surface: a generated, area-split constitution with an automatic delivery-time update hook, memory query-back, and fenced reverse-specs; one schema-validated `.sdw/config.json` for per-role models and efforts, judge thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles; an explicit turbo fast path with size limits, a retained evidence gate, and PR disclosure; memory backends, batch, sandbox, and second-pass modes; ship, converge, and retro with evidence-bound candidates; a front-door router with a clarification gate and pass-through; resumable run state with checkpoint commits and tags; DAG decomposition with test-before-implementation pairing and one checkpoint commit per accepted task; delegated review with a separate fixer; and configurable, context-fenced subagents. The platform is harness-agnostic and zero-dependency: Markdown skills plus Node.js 22 standard-library scripts, with a fault-injection-proven native test suite behind every gate.
 
 ### Highlights
 
@@ -79,7 +76,7 @@ SDW standardizes how developers specify, refine, implement, review, and ship fea
 | 1 | Ingestion | A human spec or tracker issue becomes an agent-ready specification (skipped when already formatted) |
 | 2 | Refinement | Decision gaps are grilled and resolved; a technical blueprint is persisted |
 | 3 | Planning | Scope and risk analysis decomposes the work into a DAG of atomic tasks |
-| 4 | Implementation | Tasks dispatch one at a time (subagent or CLI) with evidence gates and build/test verification |
+| 4 | Implementation | Tasks dispatch one at a time by default (subagent or CLI); opt-in `enableParallelDAG` co-dispatches independent wave tasks in per-task worktrees with evidence gates and build/test verification |
 | 5 | Scoring | An LLM judge scores each acceptance criterion against the diff; below the minimum, work loops back |
 | 6 | Delivery commit | A structured commit is created only when every gate passes, after a secrets scan |
 | 7 | Code review | `sdw-code-review` reviews the diff and applies surgical fixes in a loop |
@@ -90,6 +87,7 @@ SDW standardizes how developers specify, refine, implement, review, and ship fea
 The full contract for each stage is [§2](#2-the-core-workflow-orchestrator-sdw-run) below.
 
 > 📖 **Feature Showcase:** For an in-depth, presentation-style breakdown of all implemented capabilities, subsystems, and the product roadmap, see [FEATURES.md](FEATURES.md).
+> 🔀 **Parallel DAG opt-in:** `enableParallelDAG` (default `false`) lets Step 4 co-dispatch a wave of independent tasks in per-task worktrees; the 8-step table above shows the default sequential behavior.
 > 📚 **Vocabulary:** SDW is opinionated about words. Terms such as **spec**, **backlog**, **task**, **gate**, and **sandbox** are defined in [GLOSSARY.md](GLOSSARY.md) and take precedence over industry synonyms.
 > 🌐 **Presentation site:** the static GitHub Pages site lives in [`docs/`](docs/) and deploys from `master` via [`.github/workflows/deploy-site.yml`](.github/workflows/deploy-site.yml) ([spec 00092](.sdw/specs/00092-sdw-static-site-github-pages.md)); use the repository website link once the first deploy completes. Its main page links to a dedicated constitution page (`docs/constitution.html`, generated by `node scripts/build-site.cjs` from the constitution sources at build time; [spec 00114](.sdw/specs/00114-us-154-website-dedicated-page-rendering.md)).
 
@@ -133,12 +131,13 @@ flowchart TD
    - Assesses technical scope, dependencies, and risk factors, directly ingesting the Step 2 technical blueprint.
    - Generates a Directed Acyclic Graph (DAG) dividing the work into discrete, atomic execution units with context prompts.
    - Resolves target files only from what the specification names or declares new, or from a known real-file bucket that exists; it never invents a path from the slug.
-   - Persists the DAG plan artifact `{slug}-step-3.md`. Supports isolated git worktrees (`useWorktrees: true`) for multi-task plans.
+   - Persists the DAG plan artifact `{slug}-step-3.md`. Supports isolated git worktrees (`useWorktrees: true`) for multi-task plans. Every plan records resolved `execMode` (`sequential` or `parallel`), wave `levels`, and per-task `parallelizable` flags. `enableParallelDAG` (boolean, default `false`) opts into parallel Step 4 dispatch; absent or `false` preserves one-at-a-time sequential behavior byte-identically. `parallelDagMinAcs` (integer, default `6`) is the small-work threshold: below it the planner skips parallel calculation and records `execMode: sequential` with reason `small-work`. `sdw-config check` rejects a non-boolean `enableParallelDAG` and a non-integer or negative `parallelDagMinAcs`, naming the key. Co-dispatchable wave tasks must have pairwise disjoint `targetFiles` and `coveredAcs`, no dependency between them, no shared generated/index file (for example `.sdw/specs/index.specs.md`), and are never a test/implementation pair.
 
-4. **Sequential Subagent Dispatch & Evidence Gate**
-   - Dispatches exactly one DAG task at a time: `task next` emits a self-sufficient brief (verbatim criteria, scope fence, prohibitions, dependency context, honest evidence template, report contract) and the host agent runs one worker per envelope. `command` mode instead runs a configured subprocess per task with token substitution and environment sanitization.
-   - Enforces single-flight ordering — a second dispatch, or a `task finish` for any task but the dispatched one, is rejected — and releases a lost worker's task with `task abandon --reason`.
-   - Corroborates each task against a baseline captured at dispatch (dirty paths plus content hashes), so edits inherited from an earlier task never satisfy the evidence gate. `command` mode still isolates multi-task plans in sequential git worktrees branching from primary `HEAD`.
+4. **Subagent Dispatch & Evidence Gate**
+   - Dispatches exactly one DAG task at a time by default: `task next` emits a self-sufficient brief (verbatim criteria, scope fence, prohibitions, dependency context, honest evidence template, report contract) and the host agent runs one worker per envelope. With `enableParallelDAG: true` and worktrees effective, `task next` emits one envelope per co-dispatchable task in the ready wave, each working in its own worktree under `.sdw/worktrees/{runId}/{taskId}` on branch `task/{runId}/{taskId}`; the run state records the active-task set. `command` mode instead runs a configured subprocess per task with token substitution and environment sanitization.
+   - Enforces single-flight ordering: a second dispatch while a task or wave is in flight is rejected naming the active task(s), and only an active task may finish. `task abandon --reason` releases only the named task from the active set. Parallel wave integration is serialized as one cherry-pick per task in finish-invocation order (wave membership guarantees order independence); a conflict halts with exit 1, preserves the worktree, and writes no checkpoint. `resume` preserves the recorded parallel setting and re-emits every in-flight envelope, while `dag preview` (text and `--json`) and `status` report the resolved `execMode`, waves, and active task set.
+   - Parallel dispatch falls back to sequential with a named reason (`small-work`, `sandbox`, `turbo`, `no-worktrees`, `no-git`, or dispatch-time `worktree-creation-failed`) surfaced on the run/dry-run console, `dag preview`, the Step 3 artifact, `status`, and the next dispatch output; partial worktree-creation failure cleans up worktrees and branches created earlier in the wave, and because preview/dry-run/Step 3 precede worktree creation, `worktree-creation-failed` is known at dispatch/status only. Sandbox and turbo runs always dispatch sequentially even with `enableParallelDAG: true`.
+   - Corroborates each task against a baseline captured at dispatch (dirty paths plus content hashes), so edits inherited from an earlier task never satisfy the evidence gate. `command` mode isolates multi-task plans in sequential git worktrees branching from primary `HEAD`; parallel-DAG subagent mode isolates each wave task in its own worktree and never dispatches parallel tasks in the primary tree, while sequential subagent dispatch uses the primary tree.
    - Requires task completion via `sdw-run task finish` with schema-validated evidence, including a required `status` where only `success` is accepted.
    - Executes build and test verification gates (`verification.buildCommand`, `verification.testCommand`) once all tasks are accepted. Workers run focused checks for the files they touched only; during-run test gates select the affected tests for the changed delta under the resolved `verification.testScope` (absent `testScope` resolves to `affected` with an announcement), `sdw-run --full-tests` forces the full suite at Step 4 and locks into run state, and the Step 8 ship gate always runs the full suite.
 
@@ -258,7 +257,7 @@ Expected: `16` discoverable skills — the 15 `sdw-*` skills plus `ws-memo`:
 | `sdw-memory` | Central knowledge wrapper: query, record, consolidate, classify traps, gaps, patterns, errors |
 | `sdw-ship-pr` | Pre-PR checks, branch push, PR creation, review convergence |
 | `sdw-changelog` | Appends prompt/work/result delivery entries to the project changelog |
-| `sdw-project` | Maintains the optional Product Constitution: a current-state rollup derived only from implemented specifications (`bootstrap`, `update`, `check`) |
+| `sdw-project` | Maintains the optional Product Constitution: an agent-authored current-state rollup built only from implemented specifications, with script-owned ledger, layout, and agent-state block preservation (`bootstrap`, `update`, `check`) |
 
 ### Copy-paste: install all SDW skills (recommended)
 
@@ -611,15 +610,15 @@ The helper uses the `OPENCODE_API_KEY` from the OS environment through the `open
 
 ## 6. Versioning & Releases
 
-- The packaging version is **0.14.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
+- The packaging version is **0.15.0**, declared once in [`package.json`](package.json) and mirrored in [`package-lock.json`](package-lock.json).
 - Delivery history is append-only in [CHANGELOG.md](CHANGELOG.md), written through `sdw-changelog`.
 - Release tags follow `vMAJOR.MINOR.PATCH`. Pushing a `v*.*.*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which re-validates every specification, runs `npm test`, verifies packaging, and then publishes the GitHub Release with generated notes. No build artifacts are produced; skills are consumed from the repository sources.
 - Branches flow `feature/*` → `develop` → `master`. `master` accepts promotions from `develop` plus the explicit `release/*` and `hotfix/*` exceptions; branch protection is declared in [`.github/rulesets/`](.github/rulesets/).
 
 ```bash
 npm test                                   # verification before tagging
-git tag v0.14.0                            # tag the promoted master commit
-git push origin v0.14.0                    # triggers release.yml and publishes the release
+git tag v0.15.0                            # tag the promoted master commit
+git push origin v0.15.0                    # triggers release.yml and publishes the release
 ```
 
 ## 7. License & Contribution

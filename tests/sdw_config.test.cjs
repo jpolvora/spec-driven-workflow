@@ -210,6 +210,11 @@ test('sdw-run reads custom config values from .sdw/config.json', () => {
 slug: feature
 ---
 # Feature
+
+Fixture specification for custom config.
+
+## Implementation Plan
+
 ## Acceptance Criteria
 - AC1: The orchestrator shall test custom score.
 `);
@@ -2303,6 +2308,224 @@ test('00155 AC5: zero runtime dependencies on Node 22 standard library only', ()
     if (required.startsWith('.') || required.startsWith('/')) continue;
     assert.ok(builtins.has(required.replace(/^node:/, '')),
       `sdw_config.cjs uses Node standard library only; found non-stdlib require: ${required}`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00165-us-243: publish retro.candidateMode / candidateModel / candidateEffort
+// in both shipped config.schema.json copies. The embedded DEFAULT_SCHEMA.retro
+// already declares them; both published copies omit them while declaring
+// additionalProperties:false. These tests discriminate that publishing defect
+// (absent keys in either copy) and a one-copy-only publish (byte drift).
+// ---------------------------------------------------------------------------
+
+const RETRO_CANDIDATE_SHAPES_00165 = {
+  candidateMode: { type: 'string', enum: ['subagent', 'command', 'none'], default: 'none' },
+  candidateModel: { type: ['string', 'null'], default: null },
+  candidateEffort: { type: ['string', 'null'], enum: ['low', 'medium', 'high', null], default: null }
+};
+
+test('00165 AC1: both published config.schema.json copies declare retro candidate keys exactly as DEFAULT_SCHEMA and stay byte-identical', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const workspaceSchemaPath = path.join(repoRoot, '.sdw', 'config.schema.json');
+  const skillSchemaPath = path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json');
+  const workspaceBytes = fs.readFileSync(workspaceSchemaPath);
+  const skillBytes = fs.readFileSync(skillSchemaPath);
+
+  const schemaCopies = [
+    ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA],
+    ['.sdw/config.schema.json', JSON.parse(workspaceBytes.toString('utf8'))],
+    ['skills/sdw-config/references/config.schema.json', JSON.parse(skillBytes.toString('utf8'))]
+  ];
+  for (const [label, schema] of schemaCopies) {
+    const retro = schema && schema.properties && schema.properties.retro;
+    const props = retro && retro.properties;
+    assert.ok(props, `${label} must declare properties.retro.properties`);
+    for (const [key, shape] of Object.entries(RETRO_CANDIDATE_SHAPES_00165)) {
+      assert.ok(props[key], `${label} must declare retro.${key} (both published copies omit it today)`);
+      assert.deepEqual(props[key].type, shape.type,
+        `${label}: retro.${key}.type must be exactly ${JSON.stringify(shape.type)}`);
+      if (Object.prototype.hasOwnProperty.call(shape, 'enum')) {
+        assert.deepEqual(props[key].enum, shape.enum,
+          `${label}: retro.${key}.enum must be exactly ${JSON.stringify(shape.enum)}`);
+      }
+      assert.deepEqual(props[key].default, shape.default,
+        `${label}: retro.${key}.default must be exactly ${JSON.stringify(shape.default)}`);
+    }
+  }
+
+  // A one-copy publish is a failure state: the two shipped copies must match byte for byte.
+  assert.ok(skillBytes.equals(workspaceBytes),
+    'skills/sdw-config/references/config.schema.json must stay byte-identical to .sdw/config.schema.json');
+
+  // Named consumer outside this spec's files: sdw-retro reads candidateMode.
+  const retroSource = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-retro', 'scripts', 'retro.cjs'), 'utf8');
+  assert.match(retroSource, /candidateMode/,
+    'the published retro.candidateMode key must match its named consumer sdw-retro');
+});
+
+const { spawnSync: spawnSync00165 } = require('node:child_process');
+const CONFIG_CLI_00165 = path.resolve(__dirname, '..', 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+const SKILLS_00165 = path.resolve(__dirname, '..', 'skills');
+
+function checkJson00165(root) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const res = spawnSync00165(process.execPath,
+    [CONFIG_CLI_00165, 'check', '--root', root, '--skills-root', SKILLS_00165, '--json'],
+    { encoding: 'utf8', env });
+  assert.equal(res.error || null, null, `check subprocess spawned cleanly: ${res.error}`);
+  return { code: res.status, stdout: res.stdout || '', stderr: res.stderr || '' };
+}
+
+test('00165 AC2: sdw-config check accepts retro.candidateMode without any schema-validation error naming that key', (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00165-check-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const configPath = path.join(tmpDir, '.sdw', 'config.json');
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    config.retro = config.retro || {};
+    config.retro.candidateMode = 'command';
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+    const before = fs.readFileSync(configPath);
+
+    const result = checkJson00165(tmpDir);
+    assert.equal(result.code, 0,
+      `check must exit 0 for retro.candidateMode "command"; got ${result.code}: ${result.stdout}${result.stderr}`);
+    let data;
+    try {
+      data = JSON.parse(result.stdout);
+    } catch (err) {
+      assert.fail(`check --json must emit parseable JSON: ${result.stdout}${result.stderr}`);
+    }
+    const errors = JSON.stringify(data.errors || []);
+    assert.doesNotMatch(errors, /candidateMode/i,
+      `no schema-validation error may name retro.candidateMode; got ${errors}`);
+    assert.equal(fs.readFileSync(configPath).toString(), before.toString(),
+      'check is read-only: config.json stays byte-identical');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00170-turbo-guardrail-resolution-split-00159-a (split-a of parent 00159).
+// TDD-red: the two limit keys, the shared resolver, and their validation do
+// not exist yet, so every test below fails until the implementation lands.
+// Contract pinned for the implementer:
+//   resolveTurboGuardrailLimits(config) -> { acLimit, targetFileLimit }
+//   DEFAULT_CONFIG seeds turboGuardrailMaxAcs 15 / turboGuardrailMaxTargetFiles 6
+//   validateConfigSchema rejects -1, 1.5, "15" naming the offending key.
+// ---------------------------------------------------------------------------
+
+test('00170 AC1: resolveTurboGuardrailLimits falls back to exactly 15/6 for absent and null keys', () => {
+  assert.equal(typeof sdwConfig.resolveTurboGuardrailLimits, 'function',
+    'sdw-config exports one shared turbo guardrail resolver');
+  assert.deepEqual(sdwConfig.resolveTurboGuardrailLimits({}), { acLimit: 15, targetFileLimit: 6 });
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({ turboGuardrailMaxAcs: null, turboGuardrailMaxTargetFiles: null }),
+    { acLimit: 15, targetFileLimit: 6 },
+    'null keys fall back exactly like absent keys'
+  );
+});
+
+test('00170 AC1: resolver defaults equal DEFAULT_CONFIG values so the degraded-path mirror cannot drift', () => {
+  assert.equal(sdwConfig.DEFAULT_CONFIG.turboGuardrailMaxAcs, 15, 'DEFAULT_CONFIG seeds exactly 15');
+  assert.equal(sdwConfig.DEFAULT_CONFIG.turboGuardrailMaxTargetFiles, 6, 'DEFAULT_CONFIG seeds exactly 6');
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({}),
+    {
+      acLimit: sdwConfig.DEFAULT_CONFIG.turboGuardrailMaxAcs,
+      targetFileLimit: sdwConfig.DEFAULT_CONFIG.turboGuardrailMaxTargetFiles
+    },
+    'the resolver default is the DEFAULT_CONFIG authority, never a second literal'
+  );
+});
+
+test('00170 AC1: loadConfig resolves absent guardrail keys to exactly 15/6 (legacy config)', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00170-legacy-limits-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const cfgPath = path.join(tmpDir, '.sdw', 'config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    delete cfg.turboGuardrailMaxAcs;
+    delete cfg.turboGuardrailMaxTargetFiles;
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+
+    const loaded = sdwConfig.loadConfig(tmpDir);
+    assert.equal(loaded.turboGuardrailMaxAcs, 15, 'an absent turboGuardrailMaxAcs resolves to exactly 15');
+    assert.equal(loaded.turboGuardrailMaxTargetFiles, 6, 'an absent turboGuardrailMaxTargetFiles resolves to exactly 6');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00170 AC2: resolveTurboGuardrailLimits honors configured limits', () => {
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({ turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 }),
+    { acLimit: 20, targetFileLimit: 4 },
+    'configured values win over the defaults'
+  );
+});
+
+test('CR-002: resolveTurboGuardrailLimits reads only the canonical flat keys and ignores alias shapes', () => {
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({ acLimit: 1, targetFileLimit: 1 }),
+    { acLimit: 15, targetFileLimit: 6 },
+    'bare acLimit/targetFileLimit keys are not inputs'
+  );
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({ turboGuardrailLimits: { acLimit: 1, targetFileLimit: 1 } }),
+    { acLimit: 15, targetFileLimit: 6 },
+    'nested acLimit/targetFileLimit keys are not inputs'
+  );
+  assert.deepEqual(
+    sdwConfig.resolveTurboGuardrailLimits({ turboGuardrailLimits: { turboGuardrailMaxAcs: 1, turboGuardrailMaxTargetFiles: 1 } }),
+    { acLimit: 15, targetFileLimit: 6 },
+    'nested canonical keys are not inputs'
+  );
+});
+
+test('00170 AC4: validateConfigSchema rejects invalid guardrail limits naming the offending key', () => {
+  for (const key of ['turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
+    for (const value of [-1, 1.5, '15']) {
+      const result = sdwConfig.validateConfigSchema({ specsDir: '.sdw/specs', [key]: value });
+      assert.equal(result.valid, false, `${key}=${JSON.stringify(value)} is rejected`);
+      assert.ok(result.errors.some((e) => e.includes(key)), `rejection of ${key}=${JSON.stringify(value)} names the key`);
+    }
+    const valid = sdwConfig.validateConfigSchema({ specsDir: '.sdw/specs', [key]: 9 });
+    assert.equal(valid.valid, true, `a non-negative integer ${key} is valid`);
+  }
+});
+
+test('00170 AC4: the shared resolver throws naming the offending guardrail key', () => {
+  for (const key of ['turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
+    for (const value of [-1, 1.5, '15']) {
+      assert.throws(
+        () => sdwConfig.resolveTurboGuardrailLimits({ [key]: value }),
+        new RegExp(key),
+        `the resolver names ${key} for ${JSON.stringify(value)}`
+      );
+    }
+  }
+});
+
+test('00170 AC4: sdw-config check fails naming the offending key and leaves the config untouched', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00170-check-limits-'));
+  try {
+    assert.equal(sdwConfig.cmdInit({ root: tmpDir }), 0, 'cmdInit succeeds');
+    const cfgPath = path.join(tmpDir, '.sdw', 'config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    cfg.turboGuardrailMaxAcs = -1;
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+    const before = fs.readFileSync(cfgPath);
+
+    const result = checkJson00165(tmpDir);
+    assert.notEqual(result.code, 0, 'check exits non-zero on a negative guardrail limit');
+    assert.match(`${result.stdout}${result.stderr}`, /turboGuardrailMaxAcs/, 'the error names the offending key');
+    assert.equal(fs.readFileSync(cfgPath).toString(), before.toString(), 'check never rewrites the config');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 

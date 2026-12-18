@@ -24,6 +24,19 @@ try {
   sdwConfig = null;
 }
 
+// Spec 00178: shared Step 4 test-gate record evaluator. Follows the existing
+// sibling-skill require pattern used for sdw-run's test_selection module.
+let gateRecord;
+try {
+  gateRecord = require('../../sdw-run/scripts/gate_record.cjs');
+} catch (e) {
+  try {
+    gateRecord = require(path.join(__dirname, '../../sdw-run/scripts/gate_record.cjs'));
+  } catch (err) {
+    gateRecord = null;
+  }
+}
+
 // Constitution path resolution from sdw-project (spec 00089): one shared
 // token-expansion implementation, so ship-pr resolves constitution.file /
 // constitution.areasDir exactly as the writer does. Null only when the
@@ -100,6 +113,152 @@ function getSpecTitle(projectRoot, specSlug) {
     }
   } catch (e) {}
   return null;
+}
+
+// Spec 00175: read the delivery summary source text from a specification's
+// Part 1 prose and Part 2 acceptance criteria, plus split provenance when the
+// child names its parent. Returns null when no readable specification exists.
+function extractSpecSection(content, headingRegex) {
+  const lines = String(content || '').split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const heading = lines[i].match(/^(#{1,6})\s+(.+?)\s*$/);
+    if (!heading || !headingRegex.test(heading[2].trim())) continue;
+    const level = heading[1].length;
+    const body = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      const next = lines[j].match(/^(#{1,6})\s+/);
+      if (next && next[1].length <= level) break;
+      body.push(lines[j]);
+    }
+    return body.join('\n').trim();
+  }
+  return null;
+}
+
+function firstTwoSentences(text) {
+  const normalized = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!normalized) return null;
+  const sentences = normalized.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [normalized];
+  return sentences.slice(0, 2).map((s) => s.trim()).join(' ').trim() || null;
+}
+
+function readSpecDeliverySummary(projectRoot, specSlug) {
+  try {
+    if (!projectRoot || !specSlug) return null;
+    const dir = path.join(projectRoot, '.sdw', 'specs');
+    if (!fs.existsSync(dir)) return null;
+    const normSlug = String(specSlug).replace(/^\d+-/, '');
+    const files = fs.readdirSync(dir)
+      .filter((f) => f === `${specSlug}.md` || f.replace(/^\d+-/, '').replace(/\.md$/, '') === normSlug)
+      .sort();
+    for (const f of files) {
+      const content = fs.readFileSync(path.join(dir, f), 'utf8');
+      const goalSection = extractSpecSection(content, /^goal$/i);
+      const bulletsSection = extractSpecSection(content, /^user-visible changes?$/i);
+      const acSection = extractSpecSection(content, /^acceptance criteria$/i);
+      const acIds = acSection
+        ? [...new Set(acSection.split(/\r?\n/)
+          .map((line) => line.match(/^\s*[-*]\s+\*{0,2}AC\s*(\d+)\b/i))
+          .filter(Boolean)
+          .map((match) => Number(match[1])))]
+          .sort((a, b) => a - b)
+        : [];
+      const parentMatch = content.match(/parent(?:\s+specification)?\s+[`\[]?([0-9][a-z0-9-]*)[`\]]?(?:[^.\n]{0,120}?)\bAC\s*(\d+)\s*[-–—]\s*AC?\s*(\d+)/i);
+      return {
+        goal: goalSection ? firstTwoSentences(goalSection) : null,
+        bullets: bulletsSection
+          ? bulletsSection.split(/\r?\n/)
+            .map((line) => line.match(/^\s*[-*]\s+(.+?)\s*$/))
+            .filter(Boolean)
+            .map((match) => match[1].trim())
+            .slice(0, 5)
+          : [],
+        acceptanceCount: acIds.length,
+        acceptanceIds: acIds,
+        parent: parentMatch
+          ? { specification: parentMatch[1], range: `AC${parentMatch[2]}-AC${parentMatch[3]}` }
+          : null
+      };
+    }
+  } catch (e) {}
+  return null;
+}
+
+function formatAcceptanceCriteria(count, ids) {
+  if (!count || !ids || ids.length === 0) return null;
+  const contiguous = ids.length > 1 && ids.every((id, i) => i === 0 || id === ids[i - 1] + 1);
+  const compact = contiguous
+    ? `AC${ids[0]}-AC${ids[ids.length - 1]}`
+    : ids.map((id) => `AC${id}`).join(', ');
+  return `${count} (${compact})`;
+}
+
+// Spec 00175 AC5: keep the rendered delivery summary within 12 lines and
+// 800 characters so large specifications stay readable. Spec 00179 AC1:
+// bounding must never cut prose mid-sentence, so an oversized line is either
+// cut at its last complete sentence inside the budget or omitted entirely.
+const DELIVERY_SUMMARY_MAX_LINES = 12;
+const DELIVERY_SUMMARY_MAX_CHARS = 800;
+
+// Returns the prefix of `line` that ends at a complete sentence within
+// `maxChars`, or null when no sentence boundary fits. Null tells the caller to
+// drop the line instead of emitting a mid-sentence fragment.
+function truncateDeliveryLine(line, maxChars) {
+  if (line.length <= maxChars) return line;
+  if (maxChars <= 1) return null;
+  const slice = line.slice(0, maxChars);
+  let cut = -1;
+  const sentenceEnd = /[.!?]["')\]]*(?=\s|$)/g;
+  let match;
+  while ((match = sentenceEnd.exec(slice)) !== null) cut = match.index + match[0].length;
+  if (cut <= 0) return null;
+  return slice.slice(0, cut).trimEnd();
+}
+
+function dropBoundedLine(bounded, index) {
+  bounded.splice(index, 1);
+  while (bounded.length > 0 && bounded[bounded.length - 1] === '') bounded.pop();
+  while (bounded.length > 0 && bounded[0] === '') bounded.shift();
+}
+
+function boundDeliverySummaryLines(lines) {
+  const bounded = lines.slice(0, DELIVERY_SUMMARY_MAX_LINES);
+  while (bounded.length > 0 && bounded[bounded.length - 1] === '') bounded.pop();
+  const rendered = () => bounded.join('\n');
+  while (rendered().length > DELIVERY_SUMMARY_MAX_CHARS && bounded.length > 0) {
+    let longest = 0;
+    for (let i = 1; i < bounded.length; i++) {
+      if (bounded[i].length > bounded[longest].length) longest = i;
+    }
+    const overflow = rendered().length - DELIVERY_SUMMARY_MAX_CHARS;
+    const target = bounded[longest].length - overflow;
+    const shortened = truncateDeliveryLine(bounded[longest], Math.max(1, target));
+    // No sentence boundary fits the budget, or the cut made no progress: omit
+    // the whole line rather than leave a mid-sentence fragment behind.
+    if (shortened === null || shortened === bounded[longest]) {
+      dropBoundedLine(bounded, longest);
+      continue;
+    }
+    bounded[longest] = shortened;
+  }
+  return bounded;
+}
+
+function buildDeliverySummaryLines(summary, issueLink) {
+  if (!summary) return [];
+  const blocks = [];
+  if (summary.goal) blocks.push([summary.goal]);
+  if (summary.bullets && summary.bullets.length > 0) {
+    blocks.push(summary.bullets.map((bullet) => `- ${bullet}`));
+  }
+  const meta = [];
+  const acceptance = formatAcceptanceCriteria(summary.acceptanceCount, summary.acceptanceIds);
+  if (acceptance) meta.push(`- Acceptance criteria: ${acceptance}`);
+  if (summary.parent) meta.push(`- Parent: ${summary.parent.specification} (delivered parent ${summary.parent.range})`);
+  const trackerId = issueLink && issueLink.present ? (issueLink.sourceIssue || issueLink.id) : null;
+  if (trackerId) meta.push(`- Tracker item: ${trackerId}`);
+  if (meta.length > 0) blocks.push(meta);
+  return boundDeliverySummaryLines(blocks.flatMap((block, index) => (index === 0 ? block : ['', ...block])));
 }
 
 // Spec 00051: the provider-specific closing keyword is the only SCM syntax the
@@ -324,7 +483,7 @@ function readRunTurboFlag(projectRoot, runId, specSlug, config) {
   }
 }
 
-function buildPrBody({ explicit, specSlug, specTitle, head, base, commits, files, config, issueLink, turbo }) {
+function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, commits, files, config, issueLink, turbo }) {
   const closingKeyword = issueLink && issueLink.present ? issueLink.keyword : null;
   // Spec 00080 AC7: an explicit body keeps its content and gains the resolved
   // closing reference, appended once.
@@ -349,6 +508,13 @@ function buildPrBody({ explicit, specSlug, specTitle, head, base, commits, files
     lines.push(TURBO_DISCLOSURE);
   }
   if (closingKeyword) lines.push('', closingKeyword);
+  const deliveryLines = buildDeliverySummaryLines(readSpecDeliverySummary(projectRoot, specSlug), issueLink);
+  if (deliveryLines.length > 0) {
+    lines.push('');
+    lines.push('## Delivery summary');
+    lines.push('');
+    lines.push(...deliveryLines);
+  }
   lines.push('');
   if (commits.length > 0) {
     lines.push('## Commits');
@@ -1344,7 +1510,7 @@ async function runShipPr(options = {}, customExecutor = null) {
   const branchFiles = listBranchFiles(executor, base, head);
   const title = buildPrTitle({ explicit: options.title, specSlug, specTitle, head, base, commits: branchCommits });
   const body = buildPrBody({
-    explicit: options.body, specSlug, specTitle, head, base,
+    explicit: options.body, projectRoot, specSlug, specTitle, head, base,
     commits: branchCommits, files: branchFiles, config, issueLink,
     turbo: readRunTurboFlag(projectRoot, options.runId, specSlug, config)
   });
@@ -1365,6 +1531,7 @@ async function runShipPr(options = {}, customExecutor = null) {
     pushed: false,
     prePrPassed: false,
     prePrBoard: [],
+    testGateReuse: null,
     prepareDiscovery: null,
     prepareObligations: [],
     prepareAck: null,
@@ -1397,6 +1564,105 @@ async function runShipPr(options = {}, customExecutor = null) {
   const log = options.json ? console.error : console.log;
   const warn = options.json ? console.error : console.warn;
 
+  // Step 5 state persistence is shared by the normal delivery tail and the
+  // spec 00180 already-merged early exit, so both write the same Step 8 shape.
+  const persistShipState = () => {
+    if (options.runId && !dryRun) {
+      const stateFilePath = locateStateFile(projectRoot, options.runId, specSlug, config);
+      if (stateFilePath && fs.existsSync(stateFilePath)) {
+        try {
+          const stateData = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
+          if (!stateData.steps) stateData.steps = {};
+
+          const hasActivePr = Boolean(report.pullRequest && (report.pullRequest.url || report.pullRequest.number));
+          const isStepCompleted = report.success
+            || (hasActivePr && (report.shipStatus === 'review_pending' || report.shipStatus === 'awaiting_merge'));
+          const existingStep8 = stateData.steps[8] || {};
+          const nowIso = new Date().toISOString();
+          stateData.steps[8] = {
+            step: 8,
+            name: 'pr_preparation',
+            status: isStepCompleted ? 'completed' : 'failed',
+            timestamp: nowIso,
+            completedAt: isStepCompleted ? nowIso : (existingStep8.completedAt || null),
+            artifact: existingStep8.artifact !== undefined ? existingStep8.artifact : null,
+            output: {
+              ...(existingStep8.output || {}),
+              pullRequest: report.pullRequest,
+              shipStatus: report.shipStatus,
+              nonBlocking: Boolean(report.nonBlocking),
+              adaptedActivePr: Boolean(report.adaptedActivePr),
+              pushedBranch: report.pushed ? head : null,
+              merge: report.merge || null,
+              issueClosure: report.issueClosure || null,
+              branchingSync: report.branchingSync || null,
+              reviewConvergence: report.reviewConvergence
+            }
+          };
+
+          stateData.pullRequest = report.pullRequest;
+          stateData.shipStatus = report.shipStatus;
+          // Mirror steps[8].output.merge at top level (same `|| null` shape):
+          // sdw-batch reconciliation reads state.merge.ok, so a steps-only
+          // observed merge left the top level stale ok:false after a direct
+          // invocation. Unconditional assignment also clears a stale refusal
+          // when this invocation records no merge.
+          stateData.merge = report.merge || null;
+          if (report.branchingSync) stateData.branchingSync = report.branchingSync;
+          if (report.merge && report.merge.ok === true) {
+            stateData.status = 'completed';
+            // CR-001 (round 4): a successful ship/merge supersedes earlier
+            // Step 8 ship failures (tagged or pre-tag untagged), so status
+            // no longer advertises the stale gate error. Preserve warnings
+            // and the untagged 'git push failed:' advisory from sdw-run.
+            if (Array.isArray(stateData.errors)) {
+              stateData.errors = stateData.errors.filter((e) => {
+                if (!e) return false;
+                if (e.warning || Number(e.step) !== 8) return true;
+                return typeof e.error === 'string' && e.error.startsWith('git push failed:');
+              });
+            }
+            if (config && config.retro && config.retro.enabled) {
+              try {
+                let retroModule = null;
+                try {
+                  retroModule = require(path.join(projectRoot, 'skills', 'sdw-retro', 'scripts', 'retro.cjs'));
+                } catch {
+                  try {
+                    retroModule = require(path.join(projectRoot, '.agents', 'skills', 'sdw-retro', 'scripts', 'retro.cjs'));
+                  } catch {
+                    retroModule = require('../../sdw-retro/scripts/retro.cjs');
+                  }
+                }
+                if (retroModule && typeof retroModule.runRetro === 'function') {
+                  const retroRes = retroModule.runRetro({
+                    root: projectRoot,
+                    runId: options.runId,
+                    json: true
+                  });
+                  stateData.retro = {
+                    status: 'completed',
+                    reportJson: retroRes.outputs ? retroRes.outputs.json : null,
+                    reportMd: retroRes.outputs ? retroRes.outputs.markdown : null
+                  };
+                }
+              } catch (retroErr) {
+                stateData.retro = {
+                  status: 'failed',
+                  error: retroErr.message
+                };
+              }
+            }
+          }
+          fs.writeFileSync(stateFilePath, JSON.stringify(stateData, null, 2), 'utf8');
+          log(`[sdw-ship-pr] Updated run state at ${stateFilePath}`);
+        } catch (saveErr) {
+          warn(`[sdw-ship-pr] Warning: Could not update state file: ${saveErr.message}`);
+        }
+      }
+    }
+  };
+
   // AC7: dry-run prints the assembled body, closing keyword included, and the
   // simulated PR path issues no create or edit command.
   if (dryRun) {
@@ -1405,6 +1671,60 @@ async function runShipPr(options = {}, customExecutor = null) {
   }
 
   try {
+    // Spec 00180 AC1/AC3: observe existing PR state (all states) before the
+    // pre-PR gates. A MERGED PR for this head into base means delivery already
+    // landed: report it and exit 0 instead of failing in createPullRequest on
+    // a branch that has no new commits. OPEN/CLOSED-unmerged and no-PR paths
+    // keep the existing gates and create/reuse flow unchanged.
+    if (scmProviderName !== 'none' && scmContract) {
+      let mergedPr = null;
+      try {
+        const observationProvider = scmContract.createScmProvider(scmProviderName, { executor });
+        if (typeof observationProvider.findMergedPullRequest === 'function') {
+          mergedPr = await observationProvider.findMergedPullRequest({ head, base });
+        }
+      } catch (observationErr) {
+        // A failed read is not a false MERGED observation; the existing path runs.
+        mergedPr = null;
+      }
+
+      if (mergedPr) {
+        let canExitMerged = true;
+        if (options.runId && !dryRun) {
+          // A missing run state still fails closed through the existing gate.
+          try {
+            const statePath = locateStateFile(projectRoot, options.runId, specSlug, config);
+            canExitMerged = Boolean(statePath && fs.existsSync(statePath));
+          } catch (stateErr) {
+            canExitMerged = false;
+          }
+        }
+        if (canExitMerged) {
+          report.pullRequest = {
+            number: mergedPr.number,
+            url: mergedPr.url || null,
+            head: mergedPr.head || head,
+            base: mergedPr.base || base,
+            title: mergedPr.title || '',
+            reused: true,
+            dryRun: Boolean(dryRun),
+            merged: true,
+            state: 'MERGED',
+            mergedAt: mergedPr.mergedAt || null
+          };
+          report.mergedPrObserved = true;
+          report.shipStatus = 'delivered';
+          report.success = true;
+          report.nonBlocking = false;
+          report.adaptedActivePr = false;
+          log(`[sdw-ship-pr] Pull request #${mergedPr.number} is already MERGED (${mergedPr.url || 'no url'}); reporting it without pre-PR gates or createPullRequest.`);
+          persistShipState();
+          return report;
+        }
+        log(`[sdw-ship-pr] Pull request #${mergedPr.number} is MERGED, but run state for "${options.runId}" is missing; continuing with the fail-closed pre-PR gates.`);
+      }
+    }
+
     // Step 1: Pre-PR Verification Gates
     log('[sdw-ship-pr] Evaluating pre-PR requirements...');
 
@@ -1497,13 +1817,40 @@ async function runShipPr(options = {}, customExecutor = null) {
       log('[sdw-ship-pr] (dry-run) runAllTests not executed.');
       boardRow('tests', 'skipped', 'dry-run: tests were not executed');
     } else {
-      const testCmd = (config.verification && config.verification.testCommand) || 'npm test';
-      log(`[sdw-ship-pr] Running runAllTests test gate (${testCmd}); expected duration up to ${verificationTimeoutMs}ms (timeout budget).`);
-      try {
-        executor(testCmd, { timeout: verificationTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
-        boardRow('tests', 'pass', `${testCmd} exited 0`);
-      } catch (testErr) {
-        failGate('tests', `runAllTests failed: ${testErr.message}`);
+      // Spec 00178 AC3/AC4/AC5/AC6/AC8: evaluate the Step 4 gate record for
+      // this spec (delegated with --run-id or standalone with --spec). Any
+      // missing/corrupt/stale/non-passing record reruns the local test suite.
+      let currentHash = null;
+      let reuse = { reuse: false, reason: 'not-evaluated' };
+      if (!specSlug) {
+        reuse = { reuse: false, reason: 'no-spec-slug' };
+      } else if (!gateRecord) {
+        reuse = { reuse: false, reason: 'gate-record-unavailable' };
+      } else {
+        try {
+          currentHash = gateRecord.computeTreeHash(projectRoot);
+          const recorded = gateRecord.readGateRecord(projectRoot, specSlug);
+          reuse = recorded.ok
+            ? gateRecord.shouldReuseTestGate(recorded.record, currentHash, specSlug)
+            : { reuse: false, reason: recorded.reason };
+        } catch (e) {
+          reuse = { reuse: false, reason: `gate-record-error: ${e.message}` };
+        }
+      }
+      report.testGateReuse = { ...reuse, treeHash: currentHash, specSlug: specSlug || null };
+      if (reuse.reuse) {
+        const evidence = `Step 4 test gate passed on identical tree hash ${currentHash}`;
+        log(`[sdw-ship-pr] ${evidence}; skipping local test-suite rerun.`);
+        boardRow('tests', 'skipped', evidence);
+      } else {
+        const testCmd = (config.verification && config.verification.testCommand) || 'npm test';
+        log(`[sdw-ship-pr] Running runAllTests test gate (${testCmd}); expected duration up to ${verificationTimeoutMs}ms (timeout budget); gate record: ${reuse.reason}.`);
+        try {
+          executor(testCmd, { timeout: verificationTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
+          boardRow('tests', 'pass', `${testCmd} exited 0`);
+        } catch (testErr) {
+          failGate('tests', `runAllTests failed: ${testErr.message}`);
+        }
       }
     }
 
@@ -1843,7 +2190,10 @@ async function runShipPr(options = {}, customExecutor = null) {
 
       log(`[sdw-ship-pr] Pull request ${prResult.reused ? 'reused' : 'created'}: ${prResult.url || '(dry-run simulated)'}`);
 
-      // When an active PR is open/reused, complement the PR and update description if relevant
+      // When an active PR is reused, rebuild the body from the current head so
+      // later pushes are reflected instead of leaving the creation-time prose
+      // frozen. Spec 00179 AC2/AC3: keep ## Summary/## Delivery summary and the
+      // closing keyword while replacing the stale summary content.
       if (prResult.reused && prResult.number && typeof provider.updatePullRequest === 'function') {
         const headCommit = safeGit(executor, 'git rev-parse --short HEAD').trim() || 'HEAD';
         const latestList = branchCommits.slice(0, 5).map((c) => `- \`${c.short}\` ${c.subject}`).join('\n');
@@ -1851,32 +2201,45 @@ async function runShipPr(options = {}, customExecutor = null) {
           `### Amending Delivery${specSlug && specSlug !== 'unspecified' ? `: ${specSlug}` : ''}`,
           `- Commit: \`${headCommit}\``,
           `- HEAD: \`${headCommit}\``,
-          `- Timestamp: ${new Date().toISOString()}`,
           `- Commits in range \`${base}..${head}\`: ${branchCommits.length}`,
           `- Files changed: ${branchFiles.length}`,
           latestList ? `#### Latest commits\n${latestList}` : null
         ].filter(Boolean).join('\n');
-        const amendment = options.body || amendmentNote || body;
         const closingKeyword = issueLink.present ? issueLink.keyword : null;
-        let newBodyContent = amendment;
-        let appendBody = true;
-        if (closingKeyword) {
-          // AC6: the body carries the closing keyword exactly once. Read the
-          // reused body, drop any previous closing line, and rewrite in one write.
-          const existingBody = readPullRequestBody(scmProviderName, prResult.number, executor);
-          if (existingBody !== null) {
-            const combined = [existingBody, amendment].filter((part) => String(part || '').trim()).join('\n\n---\n\n');
-            newBodyContent = appendClosingKeyword(combined, closingKeyword);
-            appendBody = false;
-          } else {
-            // The existing body could not be read; append the amendment with the
-            // keyword rather than overwrite content this run did not see.
-            newBodyContent = appendClosingKeyword(amendment, closingKeyword);
-          }
+        const existingBody = readPullRequestBody(scmProviderName, prResult.number, executor);
+        // `body` was assembled from the current head commits at the start of
+        // this ship; strip its keyword so the combined body carries it once.
+        const currentBody = stripClosingKeywordLines(options.body || body);
+        const parts = [currentBody];
+        if (existingBody !== null) {
+          const strippedExisting = stripClosingKeywordLines(existingBody);
+          // Replace, never accumulate: drop segments that are previous
+          // ship-generated bodies (## Summary) or superseded amendment notes,
+          // and keep only foreign existing content (for example a body written
+          // outside ship-pr) plus the amendment describing the current head.
+          // Ship-generated bodies carry no internal separator, so the join
+          // separator delimits whole prior bodies.
+          const preservedSegments = String(strippedExisting || '')
+            .split('\n\n---\n\n')
+            .map((segment) => segment.trim())
+            .filter((segment) => segment
+              && segment !== currentBody.trim()
+              && !segment.startsWith('## Summary')
+              && !(segment.startsWith('### Amending Delivery') && !segment.includes(`- Commit: \`${headCommit}\``)));
+          if (preservedSegments.length > 0) parts.push(preservedSegments.join('\n\n---\n\n'));
         }
-        if (newBodyContent || (!options.title && title)) {
+        // Guard on the amendment's own commit line, not a bare hash substring:
+        // the head hash also appears in the ## Commits list of every body.
+        if (!options.body && amendmentNote && !(existingBody && existingBody.includes(`- Commit: \`${headCommit}\``))) parts.push(amendmentNote);
+        let newBodyContent = parts.filter((part) => String(part || '').trim()).join('\n\n---\n\n');
+        if (closingKeyword) newBodyContent = appendClosingKeyword(newBodyContent, closingKeyword);
+        // When the live body could not be read, let the provider append our
+        // regenerated content to it rather than overwrite unseen content.
+        const appendBody = existingBody === null;
+        const unchangedBody = existingBody !== null && newBodyContent === existingBody;
+        if ((newBodyContent && !unchangedBody) || (!options.title && title)) {
           try {
-            log(`[sdw-ship-pr] Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: complementing PR #${prResult.number} description with amending delivery...`);
+            log(`[sdw-ship-pr] Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: updating PR #${prResult.number} description with the current head summary...`);
             await provider.updatePullRequest({
               prNumber: prResult.number,
               title: options.title ? undefined : title,
@@ -2954,101 +3317,8 @@ async function runShipPr(options = {}, customExecutor = null) {
       });
     }
 
-    // Step 5: State Persistence (never in dry-run: AC13 forbids writing run state)
-    if (options.runId && !dryRun) {
-      const stateFilePath = locateStateFile(projectRoot, options.runId, specSlug, config);
-      if (stateFilePath && fs.existsSync(stateFilePath)) {
-        try {
-          const stateData = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
-          if (!stateData.steps) stateData.steps = {};
-          
-          const hasActivePr = Boolean(report.pullRequest && (report.pullRequest.url || report.pullRequest.number));
-          const isStepCompleted = report.success
-            || (hasActivePr && (report.shipStatus === 'review_pending' || report.shipStatus === 'awaiting_merge'));
-          const existingStep8 = stateData.steps[8] || {};
-          const nowIso = new Date().toISOString();
-          stateData.steps[8] = {
-            step: 8,
-            name: 'pr_preparation',
-            status: isStepCompleted ? 'completed' : 'failed',
-            timestamp: nowIso,
-            completedAt: isStepCompleted ? nowIso : (existingStep8.completedAt || null),
-            artifact: existingStep8.artifact !== undefined ? existingStep8.artifact : null,
-            output: {
-              ...(existingStep8.output || {}),
-              pullRequest: report.pullRequest,
-              shipStatus: report.shipStatus,
-              nonBlocking: Boolean(report.nonBlocking),
-              adaptedActivePr: Boolean(report.adaptedActivePr),
-              pushedBranch: report.pushed ? head : null,
-              merge: report.merge || null,
-              issueClosure: report.issueClosure || null,
-              branchingSync: report.branchingSync || null,
-              reviewConvergence: report.reviewConvergence
-            }
-          };
-
-          stateData.pullRequest = report.pullRequest;
-          stateData.shipStatus = report.shipStatus;
-          // Mirror steps[8].output.merge at top level (same `|| null` shape):
-          // sdw-batch reconciliation reads state.merge.ok, so a steps-only
-          // observed merge left the top level stale ok:false after a direct
-          // invocation. Unconditional assignment also clears a stale refusal
-          // when this invocation records no merge.
-          stateData.merge = report.merge || null;
-          if (report.branchingSync) stateData.branchingSync = report.branchingSync;
-          if (report.merge && report.merge.ok === true) {
-            stateData.status = 'completed';
-            // CR-001 (round 4): a successful ship/merge supersedes earlier
-            // Step 8 ship failures (tagged or pre-tag untagged), so status
-            // no longer advertises the stale gate error. Preserve warnings
-            // and the untagged 'git push failed:' advisory from sdw-run.
-            if (Array.isArray(stateData.errors)) {
-              stateData.errors = stateData.errors.filter((e) => {
-                if (!e) return false;
-                if (e.warning || Number(e.step) !== 8) return true;
-                return typeof e.error === 'string' && e.error.startsWith('git push failed:');
-              });
-            }
-            if (config && config.retro && config.retro.enabled) {
-              try {
-                let retroModule = null;
-                try {
-                  retroModule = require(path.join(projectRoot, 'skills', 'sdw-retro', 'scripts', 'retro.cjs'));
-                } catch {
-                  try {
-                    retroModule = require(path.join(projectRoot, '.agents', 'skills', 'sdw-retro', 'scripts', 'retro.cjs'));
-                  } catch {
-                    retroModule = require('../../sdw-retro/scripts/retro.cjs');
-                  }
-                }
-                if (retroModule && typeof retroModule.runRetro === 'function') {
-                  const retroRes = retroModule.runRetro({
-                    root: projectRoot,
-                    runId: options.runId,
-                    json: true
-                  });
-                  stateData.retro = {
-                    status: 'completed',
-                    reportJson: retroRes.outputs ? retroRes.outputs.json : null,
-                    reportMd: retroRes.outputs ? retroRes.outputs.markdown : null
-                  };
-                }
-              } catch (retroErr) {
-                stateData.retro = {
-                  status: 'failed',
-                  error: retroErr.message
-                };
-              }
-            }
-          }
-          fs.writeFileSync(stateFilePath, JSON.stringify(stateData, null, 2), 'utf8');
-          log(`[sdw-ship-pr] Updated run state at ${stateFilePath}`);
-        } catch (saveErr) {
-          warn(`[sdw-ship-pr] Warning: Could not update state file: ${saveErr.message}`);
-        }
-      }
-    }
+    // Step 5: State Persistence (never in dry-run: AC13 forbids writing run state).
+    persistShipState();
 
     return report;
   } catch (err) {
@@ -3337,6 +3607,7 @@ module.exports = {
   listBranchCommits,
   listBranchFiles,
   getSpecTitle,
+  readSpecDeliverySummary,
   resolveIssueLink,
   stripClosingKeywordLines,
   appendClosingKeyword,

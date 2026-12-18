@@ -464,3 +464,192 @@ test('00155 AC6: generator run on a tmp fixture embeds a mutated sdw-config desc
   const island = parseSkillsData(generated, 'fixture docs/index.html');
   assert.ok(island['sdw-config'].includes(token), 'fixture island must embed the mutated sdw-config token, proving build-time regeneration');
 });
+
+// ---------------------------------------------------------------------------
+// 00162-task-5-test (AC7): named producer/consumer outside the spec's own
+// files. scripts/build-site.cjs embeds skills/sdw-run/SKILL.md verbatim into
+// the skills-data island, so the DAG-cap contract must reach the site via
+// regeneration. TDD red: the committed island still carries the old fixed-5
+// prose; the fixture half proves the regeneration path stays intact.
+// ---------------------------------------------------------------------------
+
+function assertSiteDagContract(text, label) {
+  for (const [key, value] of [['dag.maxUnits', 5], ['dag.maxAcsPerUnit', 5], ['dag.maxFilesPerUnit', 3]]) {
+    assert.ok(
+      new RegExp(`\\bdag\\s*\\.\\s*${key.split('.')[1]}\\b[^\\n]{0,160}\\b${value}\\b`, 'i').test(text),
+      `${label} must name ${key} with its default ${value}`
+    );
+  }
+  assert.match(text, /\bdefaults?\b/i, `${label} must label 5 / 5 / 3 as defaults`);
+  assert.match(text, /snapshot/i, `${label} must describe run-state snapshot semantics`);
+  assert.match(text, /resume|next run/i, `${label} must state resume/next-run behavior`);
+  assert.match(text, /legacy|states?\s+without|configs?\s+without/i, `${label} must state the legacy fallback`);
+}
+
+test('00162 AC7: generator embeds the updated sdw-run DAG cap contract and the committed site copy carries it', (t) => {
+  const contract = [
+    'DAG decomposition caps:',
+    '- `dag.maxUnits` default 5',
+    '- `dag.maxAcsPerUnit` default 5',
+    '- `dag.maxFilesPerUnit` default 3',
+    'Thresholds are snapshotted into run state at creation; resume reuses the snapshot, config edits apply to the next run, and legacy states read the defaults.'
+  ].join('\n');
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-run', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      fs.writeFileSync(skillPath, `${original}\n${contract}\n`, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  assert.ok(
+    parseSkillsData(generated, 'fixture docs/index.html')['sdw-run'].includes(contract),
+    'generator must embed the updated sdw-run DAG contract verbatim in the site island (regeneration, not hand edit)'
+  );
+  assertSiteDagContract(
+    parseSkillsData(readRequired(indexPath, 'docs/index.html (00162 AC7 committed site copy)'), 'docs/index.html')['sdw-run'],
+    'committed docs/index.html sdw-run island'
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 00171 (AC3-AC4): the configurable guardrail contract must reach the site
+// through scripts/build-site.cjs regeneration, not a hand-edited island.
+// TDD red: the committed island does not yet carry either config key.
+// ---------------------------------------------------------------------------
+
+test('00171 AC3: committed skills-data island carries both guardrail keys for sdw-batch and sdw-run', () => {
+  const island = parseSkillsData(readRequired(indexPath, 'docs/index.html (00171 AC3 committed island)'), 'docs/index.html');
+  for (const skill of ['sdw-batch', 'sdw-run']) {
+    assert.ok(island[skill], `skills-data island must embed ${skill} (00171 AC3)`);
+    assert.match(island[skill], /turboGuardrailMaxAcs/, `${skill} island entry must name the AC-limit key`);
+    assert.match(island[skill], /turboGuardrailMaxTargetFiles/, `${skill} island entry must name the target-file-limit key`);
+  }
+});
+
+test('00171 AC3/AC4: generator embeds an updated sdw-batch guardrail contract verbatim (regeneration, not hand edit)', (t) => {
+  const contract = [
+    'Turbo guardrail limits:',
+    '- `turboGuardrailMaxAcs` default 15',
+    '- `turboGuardrailMaxTargetFiles` default 6',
+    'Limits are snapshotted into the manifest at creation; a resumed batch ignores mid-batch config edits and a forced item records a bypassed warning.'
+  ].join('\n');
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-batch', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      fs.writeFileSync(skillPath, `${original}\n${contract}\n`, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  assert.ok(
+    parseSkillsData(generated, 'fixture docs/index.html')['sdw-batch'].includes(contract),
+    'generator must embed the updated sdw-batch guardrail contract verbatim in the skills-data island'
+  );
+  const committed = parseSkillsData(readRequired(indexPath, 'docs/index.html (00171 AC3/AC4 committed site copy)'), 'docs/index.html');
+  assert.match(committed['sdw-batch'], /turboGuardrailMaxAcs/, 'committed island must carry the regenerated AC-limit key');
+  assert.match(committed['sdw-batch'], /turboGuardrailMaxTargetFiles/, 'committed island must carry the regenerated target-file-limit key');
+});
+
+test('00171 AC4: turbo tab copy describes configurable limits rather than fixed constants', () => {
+  const html = readRequired(indexPath, 'docs/index.html (00171 turbo tab copy)');
+  const turboAt = html.search(/id=["']how-panel-turbo["']/);
+  assert.ok(turboAt !== -1, 'docs/index.html must render a turbo tab panel');
+  const panel = html.slice(turboAt, turboAt + 3000);
+  assert.match(panel, /turboGuardrailMaxAcs/, 'turbo tab copy must name the configurable AC limit');
+  assert.match(panel, /turboGuardrailMaxTargetFiles/, 'turbo tab copy must name the configurable target-file limit');
+  assert.match(panel, /snapshot/i, 'turbo tab copy must state the batch snapshot rule');
+});
+
+// ---------------------------------------------------------------------------
+// 00173 / split 00160-b AC4: the SCM routing contract must reach the site via
+// scripts/build-site.cjs regeneration, never a hand-edited island. The first
+// test is TDD red until the router/spec SKILL.md docs land and the island is
+// regenerated; the second pins that the generator embeds updated router docs.
+// ---------------------------------------------------------------------------
+
+test('00173 AC4: committed skills-data island carries the SCM routing fallback contract for sdw-router and sdw-spec', () => {
+  const island = parseSkillsData(readRequired(indexPath, 'docs/index.html (00173 AC4 committed island)'), 'docs/index.html');
+  for (const skill of ['sdw-router', 'sdw-spec']) {
+    assert.ok(island[skill], `skills-data island must embed ${skill} (00173 AC4)`);
+  }
+  assert.match(island['sdw-router'], /active\s+(?:sdw-)?(?:run|batch)|active work/i, 'sdw-router island entry must carry the active-run default');
+  assert.match(island['sdw-router'], /two[-\s]?layer/i, 'sdw-router island entry must carry the two-layer issue body');
+  assert.match(island['sdw-router'], /fall\s?back/i, 'sdw-router island entry must carry the fallback');
+  assert.match(island['sdw-router'], /notice/i, 'sdw-router island entry must carry the fallback notice');
+  assert.match(island['sdw-spec'], /two[-\s]?layer/i, 'sdw-spec island entry must carry the two-layer issue body');
+  assert.match(island['sdw-spec'], /issue create|create[^\n]{0,40}issue/i, 'sdw-spec island entry must carry the SCM issue create operation');
+});
+
+test('00173 AC4: generator embeds an updated sdw-router routing contract verbatim in the island (regeneration, not hand edit)', (t) => {
+  const contract = [
+    'SCM routing contract (00173):',
+    '- While no sdw-run or sdw-batch is active, routing is unchanged.',
+    '- While active with SCM configured and authenticated, authoring defaults to a two-layer remote issue.',
+    '- While active with SCM unconfigured or unauthenticated, authoring falls back to a local spec with a notice naming the reason; no interactive login starts.'
+  ].join('\n');
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-router', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      fs.writeFileSync(skillPath, `${original}\n${contract}\n`, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  assert.ok(
+    parseSkillsData(generated, 'fixture docs/index.html')['sdw-router'].includes(contract),
+    'generator must embed the updated sdw-router routing contract verbatim in the skills-data island'
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 00174-task-1-test (AC1-AC3): the role brief contract must reach the site via
+// scripts/build-site.cjs regeneration, never a hand-edited island. The first
+// test is TDD red until the sdw-run SKILL.md / site contract lands and the
+// island is regenerated; the second pins the generator's regeneration path
+// (already green) so a doc edit without regeneration is caught.
+// ---------------------------------------------------------------------------
+
+test('00174 AC1/AC2/AC3: committed skills-data island carries the sdw-run role brief contract', () => {
+  const island = parseSkillsData(readRequired(indexPath, 'docs/index.html (00174 committed island)'), 'docs/index.html');
+  assert.ok(island['sdw-run'], 'skills-data island must embed sdw-run (00174 AC1/AC2/AC3)');
+  const entry = island['sdw-run'];
+  for (const [re, requirement] of [
+    [/role[\s-]?brief|role_briefs/i, 'the role brief contract'],
+    [/provider/i, 'the provider identity term'],
+    [/model/i, 'the model identity term'],
+    [/effort/i, 'the effort identity term'],
+    [/harness/i, 'the harness identity term'],
+    [/deviat|differ/i, 'the effort-deviation contract']
+  ]) {
+    assert.ok(re.test(entry), `sdw-run island entry must carry ${requirement}`);
+  }
+});
+
+test('00174 AC1/AC2/AC3: generator embeds an updated sdw-run role brief contract verbatim in the island (regeneration, not hand edit)', (t) => {
+  const contract = [
+    'Role brief contract (00174):',
+    '- Every dispatched prompt opens with the role brief from skills/sdw-run/references/role_briefs.md, before the worker environment and scope sections.',
+    '- The identity block renders provider, model, effective effort, and harness, and states the deviation when effective effort differs from the requested effort.'
+  ].join('\n');
+  const fixtureRoot = makeFixtureRoot(t, {
+    mutate(root) {
+      const skillPath = path.join(root, 'skills', 'sdw-run', 'SKILL.md');
+      const original = fs.readFileSync(skillPath, 'utf8');
+      fs.writeFileSync(skillPath, `${original}\n${contract}\n`, 'utf8');
+    }
+  });
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  assert.ok(
+    parseSkillsData(generated, 'fixture docs/index.html')['sdw-run'].includes(contract),
+    'generator must embed the updated sdw-run role brief contract verbatim in the skills-data island'
+  );
+});
