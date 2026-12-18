@@ -1112,3 +1112,156 @@ test('00190 AC4: host-submitted task finish accepts and checkpoints exactly once
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00191 AC1/AC2: the command-mode report-contract rewrite is fail-closed.
+//
+// The shared report-contract template ("skills/sdw-run/templates/report-contract.md")
+// carries two anchor substrings. A dedicated exported helper must apply both
+// replacements and throw an error naming any anchor that is absent, instead of
+// the old inline chained String.replace calls that silently no-op when the
+// template prose changes (which would emit a parent-worded command prompt).
+//
+// These tests call the producer named in the spec's Exact files and symbols
+// (implementation_runner.applyCommandModeReportContract) directly, plus the
+// black-box consumer path (renderTaskPrompt) for the byte-for-byte wording and
+// for the subagent/legacy regression guard. They deliberately pin the exact
+// current wording so a correct implementation must preserve it.
+// ---------------------------------------------------------------------------
+
+const COMMAND_CONTRACT_ANCHORS = [
+  { from: 'Reply to the parent agent', to: 'Reply to the CLI' },
+  { from: 'the parent will abandon', to: 'the CLI will abandon' }
+];
+
+function reportContractTemplate191() {
+  return fs.readFileSync(
+    path.join(__dirname, '..', 'skills', 'sdw-run', 'templates', 'report-contract.md'),
+    'utf8'
+  );
+}
+
+function expectedCommandContract191(text) {
+  let out = text;
+  for (const anchor of COMMAND_CONTRACT_ANCHORS) out = out.replace(anchor.from, anchor.to);
+  return out;
+}
+
+test('00191 AC2: applyCommandModeReportContract is exported and rewrites both present anchors byte-for-byte', () => {
+  const helper = implementationRunner.applyCommandModeReportContract;
+  assert.equal(typeof helper, 'function',
+    'implementation_runner must export applyCommandModeReportContract for direct unit tests');
+  const template = reportContractTemplate191();
+  for (const anchor of COMMAND_CONTRACT_ANCHORS) {
+    assert.ok(template.includes(anchor.from), `setup: template must still carry anchor "${anchor.from}"`);
+  }
+  const actual = helper(template);
+  assert.equal(actual, expectedCommandContract191(template),
+    'both anchors are rewritten to the exact current command-mode wording, byte-for-byte');
+  assert.ok(actual.includes('Reply to the CLI'), 'output uses the current "Reply to the CLI" wording');
+  assert.ok(actual.includes('the CLI will abandon'), 'output uses the current "the CLI will abandon" wording');
+  assert.ok(!actual.includes('Reply to the parent agent'), 'no parent-agent wording survives');
+  assert.ok(!actual.includes('the parent will abandon'), 'no parent-will-abandon wording survives');
+});
+
+test('00191 AC1: text missing the first anchor throws naming it, never a silently rewritten string', () => {
+  const helper = implementationRunner.applyCommandModeReportContract;
+  assert.equal(typeof helper, 'function',
+    'implementation_runner must export applyCommandModeReportContract for direct unit tests');
+  // Retains the second anchor but drops "Reply to the parent agent".
+  const input = 'Report to the operator in one line.\nthe parent will abandon and re-dispatch is still here.';
+  assert.throws(() => helper(input), (err) => {
+    assert.ok(err instanceof Error, 'a missing anchor throws an Error, not a returned string');
+    assert.match(err.message, /Reply to the parent agent/, 'the error names the missing first anchor');
+    return true;
+  }, 'the helper fails closed instead of returning parent-worded text');
+});
+
+test('00191 AC1: text missing the second anchor throws naming it, never a first-only partial rewrite', () => {
+  const helper = implementationRunner.applyCommandModeReportContract;
+  assert.equal(typeof helper, 'function',
+    'implementation_runner must export applyCommandModeReportContract for direct unit tests');
+  // Retains the first anchor but drops "the parent will abandon".
+  const input = 'Reply to the parent agent with a compact report.\nOnly the first anchor is present.';
+  assert.throws(() => helper(input), (err) => {
+    assert.ok(err instanceof Error, 'a missing anchor throws an Error, not a returned string');
+    assert.match(err.message, /the parent will abandon/, 'the error names the missing second anchor');
+    return true;
+  }, 'the helper fails closed instead of returning a partially rewritten string');
+});
+
+test('00191 AC1: text with neither anchor throws naming both, not returned unchanged', () => {
+  const helper = implementationRunner.applyCommandModeReportContract;
+  assert.equal(typeof helper, 'function',
+    'implementation_runner must export applyCommandModeReportContract for direct unit tests');
+  const input = 'A custom report contract with no mode anchors.\nNo ownership wording here.';
+  assert.throws(() => helper(input), (err) => {
+    assert.ok(err instanceof Error, 'a missing-anchors input throws an Error');
+    assert.match(err.message, /Reply to the parent agent/, 'the error names the first missing anchor');
+    assert.match(err.message, /the parent will abandon/, 'the error names the second missing anchor');
+    return true;
+  }, 'both missing anchors are named in a single error');
+});
+
+test('00191 AC1: a re-render after the template loses an anchor fails loudly instead of mixing wordings', () => {
+  const helper = implementationRunner.applyCommandModeReportContract;
+  assert.equal(typeof helper, 'function',
+    'implementation_runner must export applyCommandModeReportContract for direct unit tests');
+  const good = reportContractTemplate191();
+  const first = helper(good);
+  assert.equal(first, expectedCommandContract191(good), 'the first attempt rewrites a template with both anchors');
+
+  // Model a template prose edit between two dispatches that removes the first anchor.
+  const edited = good.replace('Reply to the parent agent with a compact report', 'Reply with a compact report');
+  assert.ok(!edited.includes('Reply to the parent agent'), 'setup: edited prose lost the first anchor');
+  assert.ok(edited.includes('the parent will abandon'), 'setup: the second anchor is still present');
+  assert.throws(() => helper(edited), (err) => {
+    assert.ok(err instanceof Error);
+    assert.match(err.message, /Reply to the parent agent/, 'the later render names the vanished anchor');
+    return true;
+  }, 'the later render fails loudly instead of emitting a parent-worded command prompt');
+});
+
+test('00191 AC2/AC3: renderTaskPrompt command mode emits CLI wording while subagent and legacy modes keep parent wording', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00191-mode-'));
+  try {
+    const baseOptions = {
+      targetRoot: dir,
+      stateDir: path.join(dir, '.sdw', 'state'),
+      specSlug: '00191-mode',
+      runId: 'run-00191-mode',
+      specPath: '.sdw/specs/00191-mode.md',
+      enableTestingFeatures: true,
+      task: {
+        id: 'task-1-impl', role: 'implementation', title: 'Implement',
+        coveredAcs: ['AC1'], targetFiles: ['lib/a.cjs']
+      },
+      specAcs: [{ id: 'AC1', text: 'The system shall fail closed on missing command-mode anchors.' }],
+      taskStates: {}
+    };
+    const render = (dispatchMode) => {
+      const options = dispatchMode ? { ...baseOptions, dispatchMode } : { ...baseOptions };
+      return fs.readFileSync(implementationRunner.renderTaskPrompt(options).promptFileAbs, 'utf8');
+    };
+    const reportSection = (text) => text.slice(
+      text.indexOf('## Report Contract'), text.indexOf('## Finish Command')
+    );
+
+    const command = render('command');
+    const commandReport = reportSection(command);
+    assert.ok(commandReport.includes('Reply to the CLI'), 'command mode report contract uses "Reply to the CLI"');
+    assert.ok(commandReport.includes('the CLI will abandon'), 'command mode report contract uses "the CLI will abandon"');
+    assert.ok(!commandReport.includes('Reply to the parent agent'), 'command mode has no parent-agent wording');
+    assert.ok(!commandReport.includes('the parent will abandon'), 'command mode has no parent-will-abandon wording');
+
+    // The two unchanged modes keep the template's parent wording byte-for-byte.
+    const subagentReport = reportSection(render('subagent'));
+    assert.ok(subagentReport.includes('Reply to the parent agent'), 'subagent mode keeps the original wording');
+    assert.ok(subagentReport.includes('the parent will abandon'), 'subagent mode keeps the original abandon wording');
+    const legacyReport = reportSection(render(null));
+    assert.ok(legacyReport.includes('Reply to the parent agent'), 'legacy no-mode keeps the original wording');
+    assert.ok(legacyReport.includes('the parent will abandon'), 'legacy no-mode keeps the original abandon wording');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

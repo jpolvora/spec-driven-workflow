@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 152 -->
+<!-- synthesized-through: 153 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed
@@ -54,6 +54,10 @@ review, and pull-request shipping.
   prompts name the parent/host as the `task finish` submitter and forbid worker
   submission, while command-mode prompts name the CLI as submitter after the
   subprocess exits; Report Contract and terminal section always agree (00190).
+- Command-mode prompt rendering now fails closed: the exported
+  `applyCommandModeReportContract` helper throws naming any missing
+  report-contract template anchor instead of silently leaving subagent wording
+  in a command-mode prompt (00191).
 - DAG target files include spec-named production and documentation files required by
   documentation acceptance criteria, alongside inferred and test paths.
 - Step 8 forwards `--ack-prepare`, so `prePrDiscovery: block` obligations are
@@ -664,4 +668,5 @@ review, and pull-request shipping.
 | 00187 | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness |
 | 00189 | fix(sdw-run): task prompt evidence schema omits exactFileWaivers and other task-finish fields workers need |
 | 00190 | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) |
+| 00191 | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes |
 <!-- /sdw-constitution:managed -->
