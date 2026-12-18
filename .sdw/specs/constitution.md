@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-18 · Specs folded: 153 · Areas: 16
+- Updated: 2026-12-18 · Specs folded: 154 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 153 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 154 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 153 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 42 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 43 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 10 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -189,6 +189,7 @@ The product is currently delivered by 153 implemented specification(s) across 16
 | 151 | 00189 | 00189-us-300-fix-sdw-run-task-prompt-evidence | fix(sdw-run): task prompt evidence schema omits exactFileWaivers and other task-finish fields workers need | sdw-run |
 | 152 | 00190 | 00190-us-301-fix-sdw-run-generated-task-promp | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) | sdw-run |
 | 153 | 00191 | 00191-us-307-fix-sdw-run-command-mode-prompt | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes | sdw-run |
+| 154 | 00192 | 00192-us-308-fix-sdw-run-stale-prompt-contrac | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite | sdw-run |
 
 ## Delivered features
 
@@ -347,4 +348,5 @@ The product is currently delivered by 153 implemented specification(s) across 16
 | 00189-us-300-fix-sdw-run-task-prompt-evidence | 00189 | fix(sdw-run): task prompt evidence schema omits exactFileWaivers and other task-finish fields workers need |
 | 00190-us-301-fix-sdw-run-generated-task-promp | 00190 | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) |
 | 00191-us-307-fix-sdw-run-command-mode-prompt | 00191 | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes |
+| 00192-us-308-fix-sdw-run-stale-prompt-contrac | 00192 | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite |
 <!-- /sdw-constitution:managed -->

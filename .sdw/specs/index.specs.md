@@ -189,7 +189,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00189 | 00189-us-300-fix-sdw-run-task-prompt-evidence | fix(sdw-run): task prompt evidence schema omits exactFileWaivers and other task-finish fields workers need | completed | medium | github | 2026-12-18 | PASS | - |
 | 00190 | 00190-us-301-fix-sdw-run-generated-task-promp | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) | completed | medium | github | 2026-12-18 | PASS | - |
 | 00191 | 00191-us-307-fix-sdw-run-command-mode-prompt | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes | completed | medium | github | 2026-12-18 | PASS | - |
-| 00192 | 00192-us-308-fix-sdw-run-stale-prompt-contrac | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite | pending | medium | github | 2026-12-18 | FAIL | - |
+| 00192 | 00192-us-308-fix-sdw-run-stale-prompt-contrac | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite | completed | medium | github | 2026-12-18 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 
