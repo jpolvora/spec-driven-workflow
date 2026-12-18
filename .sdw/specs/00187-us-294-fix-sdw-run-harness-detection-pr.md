@@ -7,10 +7,9 @@ sourceIssue: 294
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/294
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-18
 ---
-
 # fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness
 
 ### Goal
