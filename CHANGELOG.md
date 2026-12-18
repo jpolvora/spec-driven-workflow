@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-18 17:32] Agent: muse-ember-1.1
+- **Prompt**: release
+- **Done**: Released v0.16.4 with the spec 00193 GitHub adapter fix (issue #312, PR #313): sdw-ship-pr merged-PR observation now defers to an OPEN PR on the same head/base, requires headRefOid equality with current HEAD for the merged early exit, and the GitHub adapter selects the latest mergedAt merged row with headRefOid passthrough, so recurring develop-to-master release promotions run through the skill adapter instead of hand-rolled gh polling. Folded the stale area-sdw-ship-pr constitution prose (marker 142 to 155) in c40347e. Bumped package.json and package-lock.json from 0.16.3 to 0.16.4, refreshed README version and tagging example, regenerated docs site at 0.16.4.
+- **Result**: Spec 00193 judge 10/10, clean Step 7 round 1, PR #313 merged and issue #312 closed; sdw-project check exit 0 with empty drift after the ship-pr area fold; npm test 2460 tests, 2459 pass, 0 fail, 1 skipped on Node 22; v0.16.4 promoted develop to master via sdw-ship-pr, tagged, and GitHub release published via release.yml
+
 ### [2026-12-18 15:21] Agent: muse-ember-1.1
 - **Prompt**: update and commit reverse specs for later analysis. start release next v. sdw 0.16.3 next
 - **Done**: Regenerated constitution reverse-specs with the fixed generator (17 specs, authoring-valid) and committed them with the area-sdw-batch reword (8f3bf34), excluding generated output from the 00188 HEAD-bundle test enumeration (5effc59). Delivered retro follow-ups from the 00190 retrospective: filed issues #307/#308, imported specs 00191/00192, and implemented both via full-mode batch batch-1797614276053 (00191 PR #309: command-mode prompt template rewrite fails closed on missing anchors; 00192 PR #310: pre-dispatch out-of-fence stale test probe with reviewer fix round). Bumped package.json and package-lock.json from 0.16.2 to 0.16.3, refreshed README version and tagging example, regenerated docs site at 0.16.3.

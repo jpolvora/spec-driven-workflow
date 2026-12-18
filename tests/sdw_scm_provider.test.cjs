@@ -1351,3 +1351,90 @@ test('sdw-scm-provider - 00172 AC4: none and unsupported providers are refused w
   assert.ok(unknownError, '00172 AC4: createScmProvider must refuse an unsupported provider');
   assert.match(unknownError.message, /gitlab/, 'the refusal must name the unsupported provider');
 });
+
+// ---------------------------------------------------------------------------
+// 00193 AC4: findMergedPullRequest (GitHub adapter) must select the MERGED row
+// with the latest mergedAt among several rows for the same head/base pair and
+// carry that row's headRefOid back to the ship-pr observation block.
+// TDD RED against baseline: the adapter uses `existing.find(...)`, i.e. the
+// first matching row, so a newer merge deeper in the list is never selected.
+// ---------------------------------------------------------------------------
+
+function mergedPrRow(number, mergedAt, headRefOid, overrides = {}) {
+  return Object.assign({
+    number,
+    url: `https://github.com/fake-owner/fake-repo/pull/${number}`,
+    title: `chore(release): release ${number}`,
+    headRefName: 'develop',
+    baseRefName: 'master',
+    state: 'MERGED',
+    mergedAt,
+    headRefOid
+  }, overrides);
+}
+
+function githubMergedLookupProvider(rows) {
+  const commands = [];
+  const provider = createScmProvider('github', {
+    executor: (cmd) => {
+      commands.push(cmd);
+      if (cmd.includes('gh pr list') && cmd.includes('--state all')) return JSON.stringify(rows);
+      throw new Error(`Unexpected command: ${cmd}`);
+    }
+  });
+  return { provider, commands };
+}
+
+test('sdw-scm-provider - 00193 AC4: findMergedPullRequest returns the latest-merged row with its headRefOid', async () => {
+  const { provider, commands } = githubMergedLookupProvider([
+    mergedPrRow(298, '2026-10-01T00:00:00Z', 'a'.repeat(40)),
+    mergedPrRow(306, '2026-12-18T00:00:00Z', 'b'.repeat(40)),
+    mergedPrRow(303, '2026-11-01T00:00:00Z', 'c'.repeat(40))
+  ]);
+
+  const pr = await provider.findMergedPullRequest({ head: 'develop', base: 'master' });
+
+  assert.ok(pr, 'AC4: a matching MERGED row must be found');
+  assert.strictEqual(pr.number, '306', 'AC4: the latest mergedAt row wins, not the first array entry (#298)');
+  assert.strictEqual(pr.mergedAt, '2026-12-18T00:00:00Z', 'AC4: the selected row keeps its mergedAt');
+  assert.strictEqual(pr.headRefOid, 'b'.repeat(40), 'AC4: the selected row headRefOid is returned');
+  assert.ok(commands.some(c => c.includes('headRefOid')), 'AC4: the gh pr list request asks for headRefOid');
+});
+
+test('sdw-scm-provider - 00193 AC4: latest-merged selection ignores other bases and is not array-position dependent', async () => {
+  const { provider } = githubMergedLookupProvider([
+    mergedPrRow(400, '2026-12-31T00:00:00Z', 'd'.repeat(40), { baseRefName: 'release/1.0' }),
+    mergedPrRow(298, '2026-10-01T00:00:00Z', 'a'.repeat(40)),
+    mergedPrRow(306, '2026-12-18T00:00:00Z', 'b'.repeat(40))
+  ]);
+
+  const pr = await provider.findMergedPullRequest({ head: 'develop', base: 'master' });
+
+  assert.ok(pr);
+  assert.strictEqual(pr.number, '306',
+    'AC4: a newer MERGED row for another base must not win; the latest matching row wins even when it is last');
+  assert.strictEqual(pr.headRefOid, 'b'.repeat(40), 'AC4: the selected matching row headRefOid is returned');
+});
+
+test('sdw-scm-provider - 00193 AC4: a legacy merged row without headRefOid maps headRefOid to null', async () => {
+  const { provider } = githubMergedLookupProvider([
+    mergedPrRow(298, '2026-10-01T00:00:00Z', undefined)
+  ]);
+
+  const pr = await provider.findMergedPullRequest({ head: 'develop', base: 'master' });
+
+  assert.ok(pr);
+  assert.strictEqual(pr.number, '298');
+  assert.strictEqual(pr.headRefOid, null, 'AC4 fallback: a legacy row without headRefOid maps it to exactly null');
+});
+
+test('sdw-scm-provider - 00193 AC4: no matching MERGED row returns exactly null', async () => {
+  const { provider } = githubMergedLookupProvider([
+    mergedPrRow(298, '2026-10-01T00:00:00Z', 'a'.repeat(40), { baseRefName: 'release/1.0' }),
+    Object.assign(mergedPrRow(311, null, null), { state: 'OPEN', mergedAt: null })
+  ]);
+
+  const pr = await provider.findMergedPullRequest({ head: 'develop', base: 'master' });
+
+  assert.strictEqual(pr, null, 'AC4 fallback: no matching MERGED row yields exactly null');
+});

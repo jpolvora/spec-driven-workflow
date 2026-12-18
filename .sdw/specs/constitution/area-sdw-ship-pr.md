@@ -1,7 +1,7 @@
 # Area — sdw-ship-pr
 <!-- sdw-constitution:managed area:sdw-ship-pr -->
 <!-- sdw-constitution:agent-state area:sdw-ship-pr -->
-<!-- synthesized-through: 142 -->
+<!-- synthesized-through: 155 -->
 ## Current state
 
 `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing,
@@ -58,7 +58,10 @@ handoff.
 - Re-running `sdw-ship-pr` first observes existing PR state in all states; when the PR
   is already merged it reports the merged PR and exits cleanly without redundant
   gates or a `createPullRequest` attempt, so resume after merge needs no
-  reconciliation workaround (00180).
+  reconciliation workaround (00180). An OPEN pull request for the same head and
+  base takes precedence over a historical merged row, the merged early exit also
+  requires the merged `headRefOid` to equal current HEAD, and the GitHub adapter
+  selects the latest `mergedAt` merged row (00193).
 
 ## Requirements
 
@@ -223,4 +226,5 @@ handoff.
 | 00175 | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies |
 | 00179 | fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push |
 | 00180 | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly |
+| 00193 | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches |
 <!-- /sdw-constitution:managed -->

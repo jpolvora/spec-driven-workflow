@@ -3352,4 +3352,272 @@ test('sdw-ship-pr - 00178 AC6: a failed Step 4 gate never skips the test command
   }
 });
 
+// ---------------------------------------------------------------------------
+// 00193 (issue #312): the spec 00180 "already MERGED" observation block runs
+// before the pre-PR gates. On reused head branches (develop -> master releases)
+// a historical MERGED row for the same head/base pair shadows the current OPEN
+// PR, so the run reports delivered and exits 0 while the real PR stays open.
+// These tests pin active-over-merged precedence and the head-commit guard.
+// TDD RED against baseline: the observation block early-exits on any MERGED row
+// without reading the active PR or comparing headRefOid to current HEAD.
+// ---------------------------------------------------------------------------
+
+const OBS_PRE_PR_MARKER = 'echo 00193_PRE_PR_GATE_RAN';
+const OBS_OPEN_PR = {
+  number: 311,
+  url: 'https://github.com/fake-owner/fake-repo/pull/311',
+  title: 'chore(release): release v0.16.3',
+  headRefName: 'develop',
+  baseRefName: 'master',
+  state: 'OPEN'
+};
+
+function obsMergedPr(headRefOid) {
+  const row = {
+    number: 306,
+    url: 'https://github.com/fake-owner/fake-repo/pull/306',
+    title: 'chore(release): release v0.16.2',
+    headRefName: 'develop',
+    baseRefName: 'master',
+    state: 'MERGED',
+    mergedAt: '2026-12-01T00:00:00Z'
+  };
+  // A legacy row (ADO today, older mocks) predates headRefOid and keeps the
+  // spec 00180 early exit behind the active-precedence check.
+  if (headRefOid !== undefined) row.headRefOid = headRefOid;
+  return row;
+}
+
+function setupMergedObservationWorkspace({ openPr, mergedPr, headOid }) {
+  const { tmpDir, config } = setupTestWorkspace();
+  config.scmProvider = 'github';
+  config.baseBranch = 'master';
+  config.scmCodeReviewEnabled = false;
+  config.prePrCommand = OBS_PRE_PR_MARKER;
+  const calls = [];
+  const state = { headOid: headOid || 'c'.repeat(40) };
+  const executor = (cmd) => {
+    calls.push(cmd);
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('--state all')) return JSON.stringify(mergedPr ? [mergedPr] : []);
+    if (cmd.includes('--state open')) return JSON.stringify(openPr ? [openPr] : []);
+    if (/^git rev-parse HEAD$/.test(cmd.trim())) return state.headOid;
+    if (cmd.includes('gh pr create')) return 'https://github.com/fake-owner/fake-repo/pull/312\n';
+    if (cmd.includes('gh pr view') && cmd.includes('--json body')) return JSON.stringify({ body: 'Existing PR Body' });
+    if (cmd.includes('gh api') && cmd.includes('/pulls/') && cmd.includes('-X PATCH')) return '{}';
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    return '';
+  };
+  return { tmpDir, config, calls, executor, state };
+}
+
+test('00193 AC1: an OPEN PR shadows a historical MERGED PR on the same head/base and is converged', async () => {
+  const { tmpDir, config, calls, executor } = setupMergedObservationWorkspace({
+    openPr: OBS_OPEN_PR,
+    mergedPr: obsMergedPr('b'.repeat(40)),
+    headOid: 'c'.repeat(40)
+  });
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master'
+    }, executor);
+
+    assert.notStrictEqual(report.mergedPrObserved, true,
+      'AC1: an active PR must suppress the already-MERGED early exit');
+    assert.notStrictEqual(report.pullRequest && report.pullRequest.merged, true,
+      'AC1: the open PR must not be reported as an already-merged delivery');
+    assert.ok(calls.includes(OBS_PRE_PR_MARKER),
+      'AC1: the run proceeds through the pre-PR gates instead of early-exiting');
+    assert.strictEqual(report.pullRequest.number, '311',
+      'AC1: the OPEN PR (#311) is the one reused and converged, not the historical #306');
+    assert.strictEqual(report.pullRequest.reused, true,
+      'AC1: the open PR is reused, not recreated');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00193 AC2: merged-only with head commit equal to HEAD reports delivered without createPullRequest', async () => {
+  const headOid = 'a'.repeat(40);
+  const { tmpDir, config, calls, executor } = setupMergedObservationWorkspace({
+    openPr: null,
+    mergedPr: obsMergedPr(headOid),
+    headOid
+  });
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master'
+    }, executor);
+
+    assert.strictEqual(report.success, true, 'AC2: a genuine merged delivery succeeds');
+    assert.strictEqual(report.shipStatus, 'delivered', 'AC2: the merged delivery is reported');
+    assert.strictEqual(report.mergedPrObserved, true, 'AC2: the merged observation is reported');
+    assert.strictEqual(report.pullRequest.number, '306', 'AC2: the merged PR is the reported delivery');
+    assert.strictEqual(report.pullRequest.merged, true, 'AC2: the reported PR is marked merged');
+    assert.strictEqual(calls.includes(OBS_PRE_PR_MARKER), false,
+      'AC2: no pre-PR gate runs when the merged head equals current HEAD');
+    assert.strictEqual(calls.some(c => c.includes('gh pr create')), false,
+      'AC2: createPullRequest is never called');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00193 AC3: merged-only with an advanced HEAD proceeds through the gates and create/reuse flow', async () => {
+  const { tmpDir, config, calls, executor } = setupMergedObservationWorkspace({
+    openPr: null,
+    mergedPr: obsMergedPr('b'.repeat(40)),
+    headOid: 'c'.repeat(40)
+  });
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master'
+    }, executor);
+
+    assert.notStrictEqual(report.mergedPrObserved, true,
+      'AC3: a stale merged observation must not be reported as delivered');
+    assert.notStrictEqual(report.pullRequest && report.pullRequest.merged, true,
+      'AC3: the merged PR must not be reported once HEAD advanced beyond it');
+    assert.ok(calls.includes(OBS_PRE_PR_MARKER),
+      'AC3: the pre-PR gates run instead of the merged early exit');
+    assert.ok(calls.some(c => c.includes('gh pr create')),
+      'AC3: the create/reuse flow runs for the new head commit');
+    assert.strictEqual(report.success, true,
+      'AC3: the new delivery succeeds through the normal flow');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00193 legacy: a merged row without headRefOid keeps the spec 00180 early exit when no open PR exists', async () => {
+  const { tmpDir, config, calls, executor } = setupMergedObservationWorkspace({
+    openPr: null,
+    mergedPr: obsMergedPr(undefined),
+    headOid: 'c'.repeat(40)
+  });
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master'
+    }, executor);
+
+    assert.strictEqual(report.mergedPrObserved, true,
+      'a legacy merged row without headRefOid preserves the 00180 delivered report');
+    assert.strictEqual(report.shipStatus, 'delivered');
+    assert.strictEqual(calls.includes(OBS_PRE_PR_MARKER), false,
+      'a legacy merged row still skips the gates behind the active-precedence check');
+    assert.strictEqual(calls.some(c => c.includes('gh pr create')), false,
+      'a legacy merged row still never calls createPullRequest');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00193 sequence: a genuine merged delivery turns into a new ship once HEAD advances', async () => {
+  const { tmpDir, config, calls, executor, state } = setupMergedObservationWorkspace({
+    openPr: null,
+    mergedPr: obsMergedPr('a'.repeat(40)),
+    headOid: 'a'.repeat(40)
+  });
+  try {
+    calls.length = 0;
+    const first = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master'
+    }, executor);
+    assert.strictEqual(first.mergedPrObserved, true, 'first attempt on the merged head reports delivered');
+    assert.strictEqual(calls.includes(OBS_PRE_PR_MARKER), false, 'first attempt skips the gates');
+
+    // New commits land on develop; the same merged row no longer describes HEAD.
+    state.headOid = 'd'.repeat(40);
+    calls.length = 0;
+    const second = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master'
+    }, executor);
+    assert.notStrictEqual(second.mergedPrObserved, true,
+      'second attempt must not reuse the stale merged delivery');
+    assert.ok(calls.includes(OBS_PRE_PR_MARKER), 'second attempt runs the gates');
+    assert.ok(calls.some(c => c.includes('gh pr create')), 'second attempt ships the advanced HEAD');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// 00193 AC4 consumer: the ship-pr observation block is the named consumer of
+// findMergedPullRequest. With several MERGED rows for develop -> master it must
+// honor the adapter's latest-merged selection (headRefOid included). The older
+// row's head equals HEAD, so a first-match reader wrongly reports delivered;
+// only the latest row's newer head is allowed to trigger a delivered report.
+// TDD RED against baseline: the adapter returns the first (older) row.
+test('00193 AC4 consumer: observation honors the latest-merged row selected by the GitHub adapter', async () => {
+  const olderOid = 'a'.repeat(40);
+  const latestOid = 'b'.repeat(40);
+  const older = Object.assign(obsMergedPr(olderOid), {
+    number: 298,
+    url: 'https://github.com/fake-owner/fake-repo/pull/298',
+    mergedAt: '2026-10-01T00:00:00Z',
+    title: 'chore(release): older release'
+  });
+  const latest = Object.assign(obsMergedPr(latestOid), {
+    number: 306,
+    url: 'https://github.com/fake-owner/fake-repo/pull/306',
+    mergedAt: '2026-12-18T00:00:00Z',
+    title: 'chore(release): latest release'
+  });
+
+  const { tmpDir, config } = setupTestWorkspace();
+  config.scmProvider = 'github';
+  config.baseBranch = 'master';
+  config.scmCodeReviewEnabled = false;
+  config.prePrCommand = OBS_PRE_PR_MARKER;
+  const calls = [];
+  const executor = (cmd) => {
+    calls.push(cmd);
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('--state all')) return JSON.stringify([older, latest]);
+    if (cmd.includes('--state open')) return JSON.stringify([]);
+    // HEAD equals only the OLDER merge's head oid; the latest row is newer.
+    if (/^git rev-parse HEAD$/.test(cmd.trim())) return olderOid;
+    if (cmd.includes('gh pr create')) return 'https://github.com/fake-owner/fake-repo/pull/312\n';
+    if (cmd.includes('gh pr view') && cmd.includes('--json body')) return JSON.stringify({ body: 'Existing PR Body' });
+    if (cmd.includes('gh api') && cmd.includes('/pulls/') && cmd.includes('-X PATCH')) return '{}';
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    return '';
+  };
+
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master'
+    }, executor);
+
+    assert.notStrictEqual(report.mergedPrObserved, true,
+      'AC4 consumer: the older merge must not be reported as delivered just because it is first');
+    assert.ok(calls.includes(OBS_PRE_PR_MARKER),
+      'AC4 consumer: the latest row head mismatch sends the run through the pre-PR gates');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 

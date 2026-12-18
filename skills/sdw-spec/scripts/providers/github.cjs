@@ -208,7 +208,7 @@ class GitHubProvider extends ScmProvider {
     if (base) assertSafeRef(base, 'base');
 
     const baseFlag = base ? `--base "${base}"` : '';
-    const checkCmd = `gh pr list --head "${head}" ${baseFlag} --state all --json number,url,title,headRefName,baseRefName,state,mergedAt`;
+    const checkCmd = `gh pr list --head "${head}" ${baseFlag} --state all --json number,url,title,headRefName,baseRefName,state,mergedAt,headRefOid`;
     let existing;
     try {
       existing = JSON.parse(this.executor(checkCmd) || '[]');
@@ -216,14 +216,23 @@ class GitHubProvider extends ScmProvider {
       return null;
     }
     if (!Array.isArray(existing)) return null;
-    const pr = existing.find((row) => {
+    const matches = existing.filter((row) => {
       if (!row || typeof row !== 'object') return false;
       if (row.headRefName && row.headRefName !== head) return false;
       if (base && row.baseRefName && row.baseRefName !== base) return false;
       return String(row.state || '').toUpperCase() === 'MERGED'
         || Boolean(row.mergedAt) || row.merged === true || row.prMerged === true;
     });
-    if (!pr) return null;
+    if (matches.length === 0) return null;
+    // Spec 00193 AC4: reused head/base pairs carry several historical merges
+    // (e.g. every develop -> master release). Select the newest by mergedAt,
+    // not the first array entry, so the observation describes the latest merge.
+    const mergeTime = (value) => {
+      const ms = Date.parse(value || '');
+      return Number.isFinite(ms) ? ms : 0;
+    };
+    const pr = matches.reduce((latest, row) =>
+      mergeTime(row.mergedAt) > mergeTime(latest.mergedAt) ? row : latest);
     return {
       number: String(pr.number),
       url: pr.url || '',
@@ -231,7 +240,8 @@ class GitHubProvider extends ScmProvider {
       base: pr.baseRefName || (base || 'main'),
       title: pr.title || '',
       state: 'MERGED',
-      mergedAt: pr.mergedAt || null
+      mergedAt: pr.mergedAt || null,
+      headRefOid: pr.headRefOid || null
     };
   }
 
