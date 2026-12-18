@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 154 -->
+<!-- synthesized-through: 155 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed
@@ -58,6 +58,10 @@ review, and pull-request shipping.
   `applyCommandModeReportContract` helper throws naming any missing
   report-contract template anchor instead of silently leaving subagent wording
   in a command-mode prompt (00191).
+- `sdw-ship-pr` now observes active pull requests before honoring a merged
+  observation, and only reports delivered when the merged head commit still
+  equals current HEAD; the GitHub adapter passes `headRefOid` and selects the
+  latest `mergedAt` row (00193).
 - Dispatch envelopes now carry an `outOfFenceTestReferences` warning when
   test files outside the dispatched task fence already fail against earlier
   checkpoints: selection is a pure exported helper over committed changes

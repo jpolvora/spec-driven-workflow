@@ -223,4 +223,5 @@ handoff.
 | 00175 | feat(sdw-ship-pr): include a spec delivery summary in generated PR bodies |
 | 00179 | fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push |
 | 00180 | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly |
+| 00193 | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches |
 <!-- /sdw-constitution:managed -->
