@@ -41,6 +41,12 @@ jobs:
               .sdw/specs/index.specs.md|.sdw/specs/constitution.md) continue ;;
             esac
             if [ -f "$spec" ]; then
+              spec_status="$(sed -n 's/^status:[[:space:]]*//p' "$spec" | head -1 | tr -d '\r"' | xargs)"
+              case "$spec_status" in
+                implemented|abandoned|completed|archived)
+                  echo "Skipping delivered $spec (status: $spec_status); authoring gate covers authored drafts."
+                  continue ;;
+              esac
               echo "Validating $spec..."
               node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring --repo-root . "$spec"
               count=$((count + 1))
