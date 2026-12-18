@@ -1265,3 +1265,248 @@ test('00191 AC2/AC3: renderTaskPrompt command mode emits CLI wording while subag
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00192 US-308 AC1-AC3: pre-dispatch out-of-fence stale test probing.
+//
+// AC1 pins the pure selection helper contract exported from the producer named
+// in the spec (skills/sdw-run/scripts/sdw_run.cjs):
+//   selectOutOfFenceTestCandidates({ root, changedFiles, taskFence })
+//     -> repo-relative test paths, deduplicated and lexicographically sorted.
+// It scans test files under <root>/tests, keeps a test whose content contains
+// the basename of a changed NON-test file, and drops tests inside the task
+// fence or already changed since the base commit.
+//
+// AC2/AC3 exercise the real dispatch envelope (task-next site) with a git
+// fixture, so a correct implementation only needs to wire one shared probe
+// into dispatchNextTask; the resume site shares that producer by invariant.
+// ---------------------------------------------------------------------------
+
+function ofWriteTest(root, rel, content) {
+  const abs = path.join(root, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, content, 'utf8');
+  return rel;
+}
+
+function ofStaleTestContent({ basename, testName, marker }) {
+  const lines = [
+    "'use strict';",
+    "const test = require('node:test');",
+    "const assert = require('node:assert/strict');",
+    `// stale assertion referencing ${basename} outside the dispatched fence`
+  ];
+  if (marker) {
+    lines.push("const fs = require('fs');");
+    lines.push(`fs.writeFileSync(${JSON.stringify(marker)}, 'ran');`);
+  }
+  lines.push(`const REFERENCED = '${basename}';`);
+  lines.push(`test('${testName}', () => { assert.equal(REFERENCED, '__never__'); });`);
+  lines.push('');
+  return lines.join('\n');
+}
+
+function ofWorkspace() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-192-of-'));
+  fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.sdw', 'state'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'tests'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.gitignore'), '.sdw/state/*\n', 'utf8');
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state'
+  }, null, 2), 'utf8');
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
+  execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
+  return root;
+}
+
+function ofCommitAll(root, message) {
+  execSync('git add -A', { cwd: root, stdio: 'ignore' });
+  execSync(`git commit -qm "${message}"`, { cwd: root, stdio: 'ignore' });
+  return execSync('git rev-parse HEAD', { cwd: root, encoding: 'utf8' }).trim();
+}
+
+function ofDispatch(root, baseCommit, taskFence) {
+  const state = {
+    runId: 'run-00192-of',
+    specSlug: '00192-of-fixture',
+    specPath: '.sdw/specs/00192-of-fixture.md',
+    baseCommit,
+    steps: { 4: { status: 'pending', tasks: {} } }
+  };
+  const dagPlan = {
+    tasks: [{
+      id: 'task-1-impl',
+      role: 'implementation',
+      title: 'Impl',
+      coveredAcs: ['AC1'],
+      dependencies: [],
+      targetFiles: taskFence
+    }]
+  };
+  return sdwRun.dispatchNextTask({
+    targetRoot: root,
+    state,
+    dagPlan,
+    specAcs: [{ id: 'AC1', text: 'fixture' }],
+    specSlug: '00192-of-fixture',
+    specPath: state.specPath,
+    options: {}
+  });
+}
+
+test('00192 AC1: selectOutOfFenceTestCandidates is exported and selects a test referencing a changed non-test basename', () => {
+  const helper = sdwRun.selectOutOfFenceTestCandidates;
+  assert.equal(typeof helper, 'function',
+    'sdw_run must export the pure selection helper selectOutOfFenceTestCandidates');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-192-select-'));
+  try {
+    ofWriteTest(root, 'tests/a-stale.test.cjs', '// references implementation_runner.cjs\nmodule.exports = 1;\n');
+    ofWriteTest(root, 'tests/b-unrelated.test.cjs', 'module.exports = 2;\n');
+    const actual = helper({
+      root,
+      changedFiles: ['skills/sdw-run/scripts/implementation_runner.cjs'],
+      taskFence: ['src/other.cjs']
+    });
+    assert.deepEqual(actual, ['tests/a-stale.test.cjs'],
+      'only the test whose content carries the changed basename is selected');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00192 AC1: a test file inside the dispatched task fence is excluded from candidates', () => {
+  const helper = sdwRun.selectOutOfFenceTestCandidates;
+  assert.equal(typeof helper, 'function', 'selector helper must be exported');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-192-fence-'));
+  try {
+    ofWriteTest(root, 'tests/in-fence.test.cjs', '// impl.cjs\n');
+    ofWriteTest(root, 'tests/out-of-fence.test.cjs', '// impl.cjs\n');
+    const actual = helper({
+      root,
+      changedFiles: ['src/impl.cjs'],
+      taskFence: ['tests/in-fence.test.cjs']
+    });
+    assert.deepEqual(actual, ['tests/out-of-fence.test.cjs'],
+      'the fenced test is excluded even though it references the changed basename');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00192 AC1: a test file already changed since the base commit is excluded from candidates', () => {
+  const helper = sdwRun.selectOutOfFenceTestCandidates;
+  assert.equal(typeof helper, 'function', 'selector helper must be exported');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-192-changed-'));
+  try {
+    ofWriteTest(root, 'tests/changed.test.cjs', '// impl.cjs\n');
+    ofWriteTest(root, 'tests/clean.test.cjs', '// impl.cjs\n');
+    const actual = helper({
+      root,
+      changedFiles: ['src/impl.cjs', 'tests/changed.test.cjs'],
+      taskFence: []
+    });
+    assert.deepEqual(actual, ['tests/clean.test.cjs'],
+      'a test already changed since base is not probed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00192 AC1: changed test files do not supply basenames; only changed non-test files do', () => {
+  const helper = sdwRun.selectOutOfFenceTestCandidates;
+  assert.equal(typeof helper, 'function', 'selector helper must be exported');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-192-nontest-'));
+  try {
+    ofWriteTest(root, 'tests/ref.test.cjs', '// other.test.cjs\n');
+    ofWriteTest(root, 'tests/other.test.cjs', 'module.exports = 1;\n');
+    const actual = helper({
+      root,
+      changedFiles: ['tests/other.test.cjs'],
+      taskFence: []
+    });
+    assert.deepEqual(actual, [],
+      'exact fallback: no candidates when the only changed file is itself a test file');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00192 AC1: candidates are deduplicated and sorted lexicographically on every call', () => {
+  const helper = sdwRun.selectOutOfFenceTestCandidates;
+  assert.equal(typeof helper, 'function', 'selector helper must be exported');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-192-sort-'));
+  try {
+    ofWriteTest(root, 'tests/z.test.cjs', '// impl.cjs\n// impl.cjs\n');
+    ofWriteTest(root, 'tests/a.test.cjs', '// impl.cjs\n');
+    ofWriteTest(root, 'tests/m.test.cjs', '// impl.cjs\n');
+    const first = helper({ root, changedFiles: ['src/impl.cjs'], taskFence: [] });
+    assert.deepEqual(first, ['tests/a.test.cjs', 'tests/m.test.cjs', 'tests/z.test.cjs'],
+      'paths sort lexicographically and a duplicated basename reference yields one entry');
+    const second = helper({ root, changedFiles: ['src/impl.cjs'], taskFence: [] });
+    assert.deepEqual(second, first, 'repeated selection returns the same deterministic order');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00192 AC2: a failing out-of-fence candidate is recorded on the dispatch envelope without blocking dispatch', () => {
+  const root = ofWorkspace();
+  try {
+    const staleRel = ofWriteTest(root, 'tests/stale-00190.test.cjs', ofStaleTestContent({
+      basename: 'implementation_runner.cjs',
+      testName: 'stale out-of-fence assertion 00192'
+    }));
+    const baseCommit = ofCommitAll(root, 'baseline with stale out-of-fence test');
+
+    // Earlier checkpoint on the branch changes a production file whose basename
+    // the stale test references; the stale test itself is unchanged since base.
+    fs.writeFileSync(path.join(root, 'src', 'implementation_runner.cjs'), 'module.exports = 1;\n', 'utf8');
+    ofCommitAll(root, 'checkpoint changing implementation_runner.cjs');
+
+    const result = ofDispatch(root, baseCommit, ['src/task-owned.cjs']);
+    assert.equal(result.ok, true, 'a stale out-of-fence test is a warning, never a dispatch blocker');
+    const refs = result.envelope && result.envelope.outOfFenceTestReferences;
+    assert.ok(Array.isArray(refs), 'the dispatch envelope carries outOfFenceTestReferences');
+    const entry = refs.find((r) => String(r.file).endsWith(path.basename(staleRel)));
+    assert.ok(entry, 'the stale out-of-fence test file is named in the envelope');
+    assert.equal(entry.status, 'failed', 'the probed candidate is recorded with status failed');
+    assert.ok(JSON.stringify(entry.failures).includes('stale out-of-fence assertion 00192'),
+      'the failing test name is recorded with the candidate');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00192 AC3: more than ten candidates are recorded skipped-too-many and are not run', () => {
+  const root = ofWorkspace();
+  try {
+    const marker = path.join(root, 'candidate-was-run.marker');
+    const count = 11;
+    for (let i = 0; i < count; i += 1) {
+      ofWriteTest(root, `tests/stale-many-${i}.test.cjs`, ofStaleTestContent({
+        basename: 'many_source.cjs',
+        testName: `many candidate ${i}`,
+        marker
+      }));
+    }
+    const baseCommit = ofCommitAll(root, 'baseline with many stale tests');
+    fs.writeFileSync(path.join(root, 'src', 'many_source.cjs'), 'module.exports = 1;\n', 'utf8');
+    ofCommitAll(root, 'checkpoint changing many_source.cjs');
+
+    const result = ofDispatch(root, baseCommit, ['src/task-owned.cjs']);
+    assert.equal(result.ok, true, 'an oversized candidate set must not block dispatch');
+    const refs = result.envelope && result.envelope.outOfFenceTestReferences;
+    assert.ok(Array.isArray(refs), 'the dispatch envelope carries outOfFenceTestReferences');
+    assert.equal(refs.length, count, 'each candidate is recorded');
+    assert.ok(refs.every((r) => r.status === 'skipped-too-many'),
+      'every candidate is recorded as skipped-too-many');
+    assert.equal(fs.existsSync(marker), false,
+      'no candidate test file was actually run when the cap is exceeded');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

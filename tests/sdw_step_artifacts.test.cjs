@@ -717,3 +717,26 @@ test('00126 US-185 AC4, AC6: end-to-end run keeps run state keys, filenames, evi
     fs.rmSync(repoRoot, { recursive: true, force: true });
   }
 });
+
+// 00192 US-308 AC1: read-only fixture derived from a named consumer outside
+// the new spec's own files. The real 00190-shaped stale assertion file
+// (this file) references the basename of a production file that an earlier
+// checkpoint changed; the selector must find it when it sits outside the
+// dispatched task fence, and must leave a fenced sibling out. No fixture file
+// is created or modified here.
+test('00192 AC1: selector finds the real stale-assertion test by changed basename outside the task fence', () => {
+  const helper = sdwRun.selectOutOfFenceTestCandidates;
+  assert.equal(typeof helper, 'function', 'sdw_run must export selectOutOfFenceTestCandidates');
+  const repoRoot = path.resolve(__dirname, '..');
+  const staleRel = 'tests/sdw_step_artifacts.test.cjs';
+  const fencedRel = 'tests/sdw_run_implementation.test.cjs';
+  const candidates = helper({
+    root: repoRoot,
+    changedFiles: ['skills/sdw-run/scripts/implementation_runner.cjs'],
+    taskFence: [fencedRel]
+  });
+  assert.ok(candidates.includes(staleRel),
+    'the real test file referencing implementation_runner.cjs is selected as an out-of-fence candidate');
+  assert.ok(!candidates.includes(fencedRel),
+    'the fenced sibling is excluded even though it also references the changed basename');
+});
