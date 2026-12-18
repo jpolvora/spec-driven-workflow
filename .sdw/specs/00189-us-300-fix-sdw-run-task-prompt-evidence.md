@@ -7,10 +7,9 @@ sourceIssue: 300
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/300
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-18
 ---
-
 # fix(sdw-run): task prompt evidence schema omits exactFileWaivers and other task-finish fields workers need
 
 ### Goal
