@@ -59,14 +59,23 @@ function fsExists(targetPath) {
   }
 }
 
-// Collects every adapter whose markers match, in registry (precedence)
-// order. Detection is a pure function of the passed env and homedir.
+// A session identifier (OPENCODE_SESSION_ID, AGY_SESSION_ID, ...) is direct
+// evidence of the harness running this session. Ambient env markers and
+// filesystem markers only show that a harness is installed.
+function isSessionEvidence(marker) {
+  return /^[A-Z][A-Z0-9_]*SESSION_ID$/.test(marker);
+}
+
+// Collects every adapter whose markers match, ordered by evidence strength:
+// session identifiers first, then the remaining markers in registry
+// (precedence) order. Detection is a pure function of the passed env/homedir.
 function collectHarnessMatches(env, options = {}) {
   if (!env || typeof env !== 'object') {
     return [];
   }
   const homedir = options.homedir || (env === process.env ? os.homedir() : (env.HOME || env.USERPROFILE));
-  const matches = [];
+  const sessionMatches = [];
+  const otherMatches = [];
   for (const entry of ADAPTER_REGISTRY) {
     if (entry.id === 'generic') continue;
     const markers = [];
@@ -107,10 +116,11 @@ function collectHarnessMatches(env, options = {}) {
       markers.push('$XDG_CONFIG_HOME/muse');
     }
     if (markers.length > 0) {
-      matches.push({ adapter: entry.id, markers });
+      const match = { adapter: entry.id, markers };
+      (markers.some(isSessionEvidence) ? sessionMatches : otherMatches).push(match);
     }
   }
-  return matches;
+  return sessionMatches.concat(otherMatches);
 }
 
 // Every marker detection inspects, derived from the registry prefixes plus

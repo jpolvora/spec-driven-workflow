@@ -605,4 +605,5 @@ review, and pull-request shipping.
 | 00183 | fix(sdw-run): turbo runs persist required regression tests instead of discarding them |
 | 00184 | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch |
 | 00186 | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files |
+| 00187 | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness |
 <!-- /sdw-constitution:managed -->
