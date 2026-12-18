@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-17 · Specs folded: 148 · Areas: 16
+- Updated: 2026-12-18 · Specs folded: 149 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 148 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 149 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 148 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 38 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 39 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 10 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -184,6 +184,7 @@ The product is currently delivered by 148 implemented specification(s) across 16
 | 146 | 00183 | 00183-us-287-fix-sdw-run-turbo-runs-persist-r | fix(sdw-run): turbo runs persist required regression tests instead of discarding them | sdw-run |
 | 147 | 00184 | 00184-us-288-fix-sdw-run-sdw-config-detect-ll | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch | sdw-run |
 | 148 | 00186 | 00186-us-293-fix-sdw-run-turbo-target-file-re | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files | sdw-run |
+| 149 | 00187 | 00187-us-294-fix-sdw-run-harness-detection-pr | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness | sdw-run |
 
 ## Delivered features
 
@@ -337,4 +338,5 @@ The product is currently delivered by 148 implemented specification(s) across 16
 | 00183-us-287-fix-sdw-run-turbo-runs-persist-r | 00183 | fix(sdw-run): turbo runs persist required regression tests instead of discarding them |
 | 00184-us-288-fix-sdw-run-sdw-config-detect-ll | 00184 | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch |
 | 00186-us-293-fix-sdw-run-turbo-target-file-re | 00186 | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files |
+| 00187-us-294-fix-sdw-run-harness-detection-pr | 00187 | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness |
 <!-- /sdw-constitution:managed -->
