@@ -73,7 +73,7 @@ test('AC3: implementation prompt hash matches the pre-refactor golden', () => {
     // pin stays byte-exact everywhere else. The pin assertion inlines the
     // normalization call so the AC3 audit below can verify it syntactically.
     const raw = renderGoldenImplementationPrompt(base);
-    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), '1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098');
+    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), 'db2ef77438765fa91b752abf9f558004e25d8398f7e8d9383b7d5937fbffba36');
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -179,7 +179,7 @@ test('00130 AC1: the finish-command script path is normalized out of the prompt 
     );
     assert.equal(
       sha256(implementationRunner.normalizePromptPaths(raw)),
-      '1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098',
+      'db2ef77438765fa91b752abf9f558004e25d8398f7e8d9383b7d5937fbffba36',
       'the golden pin is computed over the normalized prompt, not the raw checkout-bound bytes'
     );
   } finally {

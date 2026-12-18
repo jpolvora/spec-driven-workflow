@@ -166,3 +166,122 @@ test('00189 AC1: implementation prompt Evidence Schema documents exactFileWaiver
     assert.match(entry[1], new RegExp(`"${key}"\\s*:`), `implementation waiver entry documents "${key}"`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00189 Task 2 (AC4/AC5/AC6): the worker-facing Evidence Schema must document
+// every field `task finish` accepts from worker evidence. The named consumers
+// are skills/sdw-run/scripts/sdw_run.cjs (cmdTaskFinish) and
+// skills/sdw-run/scripts/evidence_validator.cjs (validateEvidence); they are the
+// source of truth for the inventory below. Host-only Step 3 coverage waivers
+// come from orchestrator state, not worker evidence, so they stay out of the
+// worker schema.
+// ---------------------------------------------------------------------------
+
+const FINISH_SOURCE = path.resolve(__dirname, '../skills/sdw-run/scripts/sdw_run.cjs');
+const VALIDATOR_SOURCE = path.resolve(__dirname, '../skills/sdw-run/scripts/evidence_validator.cjs');
+
+function finishReadFields() {
+  const fields = new Set();
+  const finishSource = fs.readFileSync(FINISH_SOURCE, 'utf8');
+  for (const match of finishSource.matchAll(/evidenceData\.([A-Za-z_]\w*)/g)) {
+    fields.add(match[1]);
+  }
+  const validatorSource = fs.readFileSync(VALIDATOR_SOURCE, 'utf8');
+  for (const match of validatorSource.matchAll(/\bevidence\.([A-Za-z_]\w*)/g)) {
+    fields.add(match[1]);
+  }
+  return fields;
+}
+
+function fieldDocumented(section, field) {
+  return section.includes(`"${field}"`) || section.includes(`\`${field}\``);
+}
+
+function task2Sections() {
+  const worker = {
+    id: 'task-2-impl', role: 'implementation', title: 'Implement',
+    coveredAcs: ['AC1'], targetFiles: ['src/a.cjs']
+  };
+  return {
+    nonTurbo: evidenceSectionFor(worker),
+    turbo: evidenceSectionFor({ ...worker, id: 'task-turbo', turbo: true })
+  };
+}
+
+test('00189 AC4: non-turbo Evidence Schema documents noChange/noChangeReason with their eligibility', () => {
+  const { nonTurbo } = task2Sections();
+  assert.ok(fieldDocumented(nonTurbo, 'noChange'), 'Evidence Schema documents the noChange field');
+  assert.ok(fieldDocumented(nonTurbo, 'noChangeReason'), 'Evidence Schema documents the noChangeReason field');
+  const at = nonTurbo.search(/noChange/i);
+  assert.ok(at >= 0, 'the no-change contract appears in the rendered schema');
+  const guidance = nonTurbo.slice(at);
+  assert.match(guidance, /non-empty/i, 'no-change guidance requires a non-empty reason');
+  assert.match(guidance, /passing/i, 'no-change guidance requires a named passing test');
+  assert.match(guidance, /already satisfied|no-work/i, 'no-change guidance pins the honest already-satisfied completion');
+});
+
+test('00189 AC4: host-only Step 3 coverage waivers are not presented as worker evidence fields', () => {
+  const { nonTurbo, turbo } = task2Sections();
+  for (const section of [nonTurbo, turbo]) {
+    for (const hostOnly of ['exactFileCoverage', 'waiverReason', 'coverage.waivers', 'step3Output']) {
+      assert.ok(!section.includes(hostOnly), `host-only Step 3 field "${hostOnly}" must not appear in the worker Evidence Schema`);
+    }
+  }
+  const finishSource = fs.readFileSync(FINISH_SOURCE, 'utf8');
+  assert.match(
+    finishSource,
+    /step3Output\.exactFileCoverage[\s\S]{0,120}state\.exactFileCoverage/,
+    'Step 3 coverage waivers are collected from orchestrator state, not worker evidence'
+  );
+  assert.ok(!/evidenceData\.exactFileCoverage/.test(finishSource),
+    'task finish never reads Step 3 coverage from worker evidence');
+});
+
+test('00189 AC5: acEvidence is documented conditionally in turbo prompts only', () => {
+  const { nonTurbo, turbo } = task2Sections();
+  assert.ok(fieldDocumented(turbo, 'acEvidence'), 'turbo Evidence Schema documents acEvidence');
+  assert.match(turbo, /acEvidence[\s\S]{0,400}assigned acceptance criterion/i,
+    'the turbo gate explains that acEvidence covers every assigned criterion');
+  assert.ok(!fieldDocumented(nonTurbo, 'acEvidence'), 'non-turbo Evidence Schema does not document acEvidence');
+  assert.ok(!/Turbo evidence gate/.test(nonTurbo), 'non-turbo prompts carry no turbo evidence gate');
+});
+
+test('00189 AC5: non-turbo prompt rendering is deterministic across repeated renders', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00189-determinism-'));
+  try {
+    const options = {
+      targetRoot: dir,
+      specSlug: '00189-determinism',
+      runId: 'run-00189-determinism',
+      specAcs: [{ id: 'AC1', text: 'The system shall render prompts deterministically.' }],
+      task: { id: 'task-2-impl', role: 'implementation', title: 'Implement', coveredAcs: ['AC1'], targetFiles: ['src/a.cjs'] }
+    };
+    const first = fs.readFileSync(implementationRunner.renderTaskPrompt(options).promptFileAbs);
+    const second = fs.readFileSync(implementationRunner.renderTaskPrompt(options).promptFileAbs);
+    assert.deepEqual(first, second, 'identical render inputs produce byte-identical non-turbo prompts');
+    assert.ok(!second.toString('utf8').includes('acEvidence'),
+      'the deterministic non-turbo prompt has no turbo-only acEvidence field');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('00189 AC6: schema-completeness guard fails when a worker-actionable finish field is undocumented', () => {
+  const inventory = finishReadFields();
+  // waivedExactFiles is an accepted legacy alias that the spec's human-owned
+  // decision leaves undocumented; it stays valid but is not a required field.
+  const compatibilityAliases = new Set(['waivedExactFiles']);
+  assert.ok(inventory.has('waivedExactFiles'), 'setup: task finish accepts the waivedExactFiles alias');
+  const required = [...inventory].filter((field) => !compatibilityAliases.has(field));
+  for (const field of ['taskId', 'status', 'acIds', 'filesChanged', 'tests', 'summary',
+    'exactFileWaivers', 'noChange', 'noChangeReason', 'acEvidence']) {
+    assert.ok(required.includes(field), `audit inventory includes worker-actionable field "${field}"`);
+  }
+  const { nonTurbo, turbo } = task2Sections();
+  const missing = required.filter((field) => {
+    const section = field === 'acEvidence' ? turbo : nonTurbo;
+    return !fieldDocumented(section, field);
+  });
+  assert.deepEqual(missing, [],
+    `worker-actionable fields accepted by task finish but missing from the generated prompt schema: ${missing.join(', ')}`);
+});

@@ -824,3 +824,46 @@ test('00189 AC3: an empty-reason waiver is not a waiver, so rejection still name
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00189 AC4: the no-change completion path is already accepted by `task finish`
+// (see tests/sdw_run_no_change_finish.test.cjs). The missing piece is the
+// worker-facing contract: a worker whose prompt omits noChange/noChangeReason
+// cannot discover the accepted path. This ties the rendered prompt to the
+// documented-shape no-change evidence the finish consumer accepts.
+// ---------------------------------------------------------------------------
+test('00189 AC4: a prompt-documented no-change contract finishes an already-satisfied task without host amendment', () => {
+  const root = exactFixtureRoot();
+  try {
+    const runId = seedExactState(root, { writeSet: [IMPL_FILE], exactFiles: [] });
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: root,
+      specSlug: EXACT_SLUG,
+      runId,
+      task: { id: EXACT_TASK_ID, role: 'implementation', title: 'Implement', coveredAcs: ['AC1'], targetFiles: [IMPL_FILE] },
+      specAcs: [{ id: 'AC1', text: 'The system shall document noChange/noChangeReason in the evidence schema.' }],
+      enableTestingFeatures: true
+    });
+    const prompt = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    const start = prompt.indexOf('## Evidence Schema');
+    assert.notEqual(start, -1, 'the worker prompt has an Evidence Schema section');
+    const end = prompt.indexOf('## Report Contract', start);
+    const section = end === -1 ? prompt.slice(start) : prompt.slice(start, end);
+
+    const evidenceRel = writeExactEvidence(root, [], {
+      noChange: true,
+      noChangeReason: 'AC1 is already satisfied by the baseline; verified by the named passing test.'
+    });
+    const { code, output } = finishExact(root, runId, evidenceRel);
+    assert.equal(code, 0, `task finish accepts a documented-shape no-change completion; output=${output}`);
+    const state = stateManager.loadRunState(root, runId);
+    const record = state.steps[4].tasks[EXACT_TASK_ID];
+    assert.equal(record.status, 'completed', 'the task completes with no host amendment');
+    assert.equal(record.noChange, true, 'the no-change marker is recorded');
+
+    assert.match(section, /"noChange"\s*:/, 'the worker prompt teaches the noChange field it will accept');
+    assert.match(section, /"noChangeReason"\s*:/, 'the worker prompt teaches the noChangeReason field it will accept');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
