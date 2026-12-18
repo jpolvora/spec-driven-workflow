@@ -3560,4 +3560,64 @@ test('00193 sequence: a genuine merged delivery turns into a new ship once HEAD 
   }
 });
 
+// 00193 AC4 consumer: the ship-pr observation block is the named consumer of
+// findMergedPullRequest. With several MERGED rows for develop -> master it must
+// honor the adapter's latest-merged selection (headRefOid included). The older
+// row's head equals HEAD, so a first-match reader wrongly reports delivered;
+// only the latest row's newer head is allowed to trigger a delivered report.
+// TDD RED against baseline: the adapter returns the first (older) row.
+test('00193 AC4 consumer: observation honors the latest-merged row selected by the GitHub adapter', async () => {
+  const olderOid = 'a'.repeat(40);
+  const latestOid = 'b'.repeat(40);
+  const older = Object.assign(obsMergedPr(olderOid), {
+    number: 298,
+    url: 'https://github.com/fake-owner/fake-repo/pull/298',
+    mergedAt: '2026-10-01T00:00:00Z',
+    title: 'chore(release): older release'
+  });
+  const latest = Object.assign(obsMergedPr(latestOid), {
+    number: 306,
+    url: 'https://github.com/fake-owner/fake-repo/pull/306',
+    mergedAt: '2026-12-18T00:00:00Z',
+    title: 'chore(release): latest release'
+  });
+
+  const { tmpDir, config } = setupTestWorkspace();
+  config.scmProvider = 'github';
+  config.baseBranch = 'master';
+  config.scmCodeReviewEnabled = false;
+  config.prePrCommand = OBS_PRE_PR_MARKER;
+  const calls = [];
+  const executor = (cmd) => {
+    calls.push(cmd);
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('--state all')) return JSON.stringify([older, latest]);
+    if (cmd.includes('--state open')) return JSON.stringify([]);
+    // HEAD equals only the OLDER merge's head oid; the latest row is newer.
+    if (/^git rev-parse HEAD$/.test(cmd.trim())) return olderOid;
+    if (cmd.includes('gh pr create')) return 'https://github.com/fake-owner/fake-repo/pull/312\n';
+    if (cmd.includes('gh pr view') && cmd.includes('--json body')) return JSON.stringify({ body: 'Existing PR Body' });
+    if (cmd.includes('gh api') && cmd.includes('/pulls/') && cmd.includes('-X PATCH')) return '{}';
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo' });
+    return '';
+  };
+
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir,
+      config,
+      head: 'develop',
+      base: 'master'
+    }, executor);
+
+    assert.notStrictEqual(report.mergedPrObserved, true,
+      'AC4 consumer: the older merge must not be reported as delivered just because it is first');
+    assert.ok(calls.includes(OBS_PRE_PR_MARKER),
+      'AC4 consumer: the latest row head mismatch sends the run through the pre-PR gates');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 
