@@ -152,7 +152,13 @@ test('Spec 028 AC1, AC2, AC4, AC5, AC14, AC15, AC29: subagent mode dispatches ex
     assert.ok(!promptContent.includes('"status": "passed"'), 'The evidence template never pre-fills a passing test (AC22)');
     assert.ok(promptContent.includes('"status": ""'), 'The evidence status is not pre-filled (AC22, AC25)');
     assert.ok(promptContent.includes('`partial`') && promptContent.includes('`blocked`'), 'Allowed status values are documented (AC25)');
-    assert.ok(promptContent.includes('task finish --run-id'), 'The finish command is included (AC23)');
+    // 00190: this is a subagent-mode dispatch, so the terminal section is
+    // host-addressed. The worker must not receive a runnable finish command;
+    // the parent submits `task finish` after the worker reports.
+    assert.ok(!promptContent.includes('task finish --run-id'),
+      'a subagent prompt carries no runnable task finish command; the host owns submission (00190 AC1)');
+    assert.ok(promptContent.includes('parent submits `task finish`'),
+      'a subagent prompt names the parent as the submitting owner (00190 AC1)');
     assert.ok(promptContent.includes('sdw-rules'), 'The prompt requires the shared sdw-rules skill');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -611,5 +617,498 @@ test('sdw-run rejects unchanged claimed files even when unrelated dirt exists', 
     assert.strictEqual(changed, false, 'An unchanged claimed file must not pass because unrelated dirt exists');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00189 AC2 + AC3: exactFileWaivers documented shape honored at task finish,
+// while an in-set Exact file left unaddressed is still rejected by name.
+// These exercise the named producer (implementation_runner.renderTaskPrompt)
+// and the named consumer (sdw_run.cmdTaskFinish) as a single fixture, so a
+// worker following only its prompt can finish without a host amendment.
+// ---------------------------------------------------------------------------
+const EXACT_FILE = 'src/required-exact.cjs';
+const IMPL_FILE = 'src/impl-00189.cjs';
+const EXACT_TASK_ID = 'task-1-impl';
+const EXACT_SLUG = '00189-exact-fixture';
+
+function exactFixtureRoot() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00189-exact-'));
+}
+
+function seedExactState(root, options = {}) {
+  const runId = options.runId || 'run-00189-exact';
+  const writeSet = options.writeSet || [IMPL_FILE, EXACT_FILE];
+  const exactFiles = options.exactFiles || [EXACT_FILE];
+  const specRel = `.sdw/specs/${EXACT_SLUG}.md`;
+  fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(root, specRel), [
+    '---',
+    `slug: ${EXACT_SLUG}`,
+    'title: "00189 Exact fixture"',
+    '---',
+    '# 00189 Exact fixture',
+    '',
+    '## Acceptance Criteria',
+    '- AC1: The system shall document exactFileWaivers in the evidence schema.',
+    '',
+    `Exact files and symbols: ${exactFiles.map((f) => `\`${f}\``).join(', ')}.`,
+    ''
+  ].join('\n'), 'utf8');
+
+  for (const rel of [IMPL_FILE, EXACT_FILE]) {
+    const abs = path.join(root, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    if (!fs.existsSync(abs)) fs.writeFileSync(abs, `fixture ${rel}\n`, 'utf8');
+  }
+
+  const task = { id: EXACT_TASK_ID, role: 'implementation', title: 'Implement', coveredAcs: ['AC1'], targetFiles: writeSet };
+  const later = { id: 'task-2-impl', role: 'implementation', title: 'Later', coveredAcs: [], targetFiles: [] };
+  const state = {
+    orchestrator: 'sdw-run',
+    runId,
+    specSlug: EXACT_SLUG,
+    specPath: specRel,
+    status: 'running',
+    currentStep: 4,
+    totalSteps: 8,
+    steps: {
+      3: { name: 'dag', status: 'completed', output: { tasks: [task, later] } },
+      4: {
+        name: 'implementation',
+        status: 'awaiting_implementation',
+        tasks: {
+          [EXACT_TASK_ID]: {
+            id: EXACT_TASK_ID,
+            role: 'implementation',
+            title: 'Implement',
+            status: 'dispatched',
+            coveredAcs: ['AC1'],
+            targetFiles: writeSet
+          }
+        },
+        gates: {},
+        dispatch: {
+          activeTaskId: EXACT_TASK_ID,
+          sequence: 1,
+          dispatchedAt: '2026-01-01T00:00:00.000Z',
+          abandonments: []
+        }
+      }
+    },
+    dagTasks: [task, later]
+  };
+  stateManager.saveRunState(root, state);
+  return runId;
+}
+
+function writeExactEvidence(root, filesChanged, extra = {}, rel = '.sdw/state/00189-evidence.json') {
+  const abs = path.join(root, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify({
+    taskId: EXACT_TASK_ID,
+    status: 'success',
+    acIds: ['AC1'],
+    filesChanged,
+    tests: [{ name: 'focused check', status: 'passed', command: 'node --check src/impl-00189.cjs', result: 'exit 0' }],
+    summary: '00189 exact-file fixture evidence',
+    ...extra
+  }, null, 2), 'utf8');
+  return rel;
+}
+
+function finishExact(root, runId, evidenceRel) {
+  const captured = [];
+  const originals = { error: console.error, log: console.log, warn: console.warn };
+  const capture = (...args) => { captured.push(args.map(String).join(' ')); };
+  console.error = capture;
+  console.log = capture;
+  console.warn = capture;
+  let code;
+  try {
+    code = sdwRun.cmdTaskFinish({
+      root,
+      runId,
+      taskId: EXACT_TASK_ID,
+      evidencePath: evidenceRel,
+      noWorktrees: true,
+      noTaskCheckpoint: true,
+      skipSecurity: true
+    });
+  } finally {
+    console.error = originals.error;
+    console.log = originals.log;
+    console.warn = originals.warn;
+  }
+  return { code, output: captured.join('\n') };
+}
+
+test('00189 AC2: a documented-shape waiver lets task finish accept an unchanged in-set Exact file without host amendment', () => {
+  const root = exactFixtureRoot();
+  try {
+    const runId = seedExactState(root);
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: root,
+      specSlug: EXACT_SLUG,
+      runId,
+      task: { id: EXACT_TASK_ID, role: 'implementation', title: 'Implement', coveredAcs: ['AC1'], targetFiles: [IMPL_FILE, EXACT_FILE] },
+      specAcs: [{ id: 'AC1', text: 'The system shall document exactFileWaivers in the evidence schema.' }],
+      enableTestingFeatures: true
+    });
+    const prompt = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    const start = prompt.indexOf('## Evidence Schema');
+    assert.notEqual(start, -1, 'the worker prompt has an Evidence Schema section');
+    const end = prompt.indexOf('## Report Contract', start);
+    const section = end === -1 ? prompt.slice(start) : prompt.slice(start, end);
+    const entry = section.match(/"exactFileWaivers"\s*:\s*\[\s*\{([\s\S]*?)\}\s*\]/);
+    assert.ok(entry, 'the worker prompt teaches the exactFileWaivers array entry shape it will accept');
+    for (const key of ['path', 'reason']) {
+      assert.match(entry[1], new RegExp(`"${key}"\\s*:`), `the documented waiver entry uses "${key}"`);
+    }
+
+    const evidenceRel = writeExactEvidence(root, [IMPL_FILE], {
+      exactFileWaivers: [{ path: EXACT_FILE, reason: 'Exact file intentionally unchanged; already satisfied by the baseline.' }]
+    });
+    const { code, output } = finishExact(root, runId, evidenceRel);
+    assert.equal(code, 0, `task finish accepts the prompt-documented waiver; output=${output}`);
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].tasks[EXACT_TASK_ID].status, 'completed', 'the task completes with no host amendment');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00189 AC3: an in-set Exact file neither changed nor waived is rejected by name and stays dispatched', () => {
+  const root = exactFixtureRoot();
+  try {
+    const runId = seedExactState(root);
+    const { code, output } = finishExact(root, runId, writeExactEvidence(root, [IMPL_FILE]));
+    assert.notEqual(code, 0, 'an unchanged, unwaived in-set Exact file must reject task finish');
+    assert.ok(output.includes(EXACT_FILE), `the rejection names the exact path; output=${output}`);
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.steps[4].dispatch.activeTaskId, EXACT_TASK_ID, 'the rejected task stays dispatched');
+    const record = state.steps[4].tasks[EXACT_TASK_ID];
+    assert.ok(
+      Array.isArray(record.exactFileFlags) && record.exactFileFlags.some((flag) => flag.path === EXACT_FILE),
+      'the rejected attempt records the exact path in exactFileFlags'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00189 AC3: an empty-reason waiver is not a waiver, so rejection still names the path across repeated attempts', () => {
+  const root = exactFixtureRoot();
+  try {
+    const runId = seedExactState(root);
+
+    const first = finishExact(root, runId, writeExactEvidence(root, [IMPL_FILE], {
+      exactFileWaivers: [{ path: EXACT_FILE, reason: '   ' }]
+    }, '.sdw/state/00189-empty-reason.json'));
+    assert.notEqual(first.code, 0, 'a whitespace-only reason is ignored, not accepted as a waiver');
+    assert.ok(first.output.includes(EXACT_FILE), `the first rejection names the path; output=${first.output}`);
+    const afterFirst = stateManager.loadRunState(root, runId);
+    assert.equal(afterFirst.steps[4].dispatch.activeTaskId, EXACT_TASK_ID, 'the task stays dispatched after the first rejection');
+
+    const second = finishExact(root, runId, writeExactEvidence(root, [IMPL_FILE], {}, '.sdw/state/00189-no-waiver.json'));
+    assert.notEqual(second.code, 0, 'a second attempt with no waiver is still rejected');
+    assert.ok(second.output.includes(EXACT_FILE), `the second rejection names its own path; output=${second.output}`);
+
+    const third = finishExact(root, runId, writeExactEvidence(root, [IMPL_FILE], {
+      exactFileWaivers: [{ path: EXACT_FILE, reason: 'Exact file intentionally unchanged by this fixture task.' }]
+    }, '.sdw/state/00189-valid-waiver.json'));
+    assert.equal(third.code, 0, `the corrected waiver is accepted; output=${third.output}`);
+    const afterThird = stateManager.loadRunState(root, runId);
+    const completed = afterThird.steps[4].tasks[EXACT_TASK_ID];
+    assert.equal(completed.status, 'completed', 'the task completes on the corrected retry');
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(completed, 'exactFileFlags'),
+      false,
+      'the completed record carries no stale exactFileFlags'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00189 AC4: the no-change completion path is already accepted by `task finish`
+// (see tests/sdw_run_no_change_finish.test.cjs). The missing piece is the
+// worker-facing contract: a worker whose prompt omits noChange/noChangeReason
+// cannot discover the accepted path. This ties the rendered prompt to the
+// documented-shape no-change evidence the finish consumer accepts.
+// ---------------------------------------------------------------------------
+test('00189 AC4: a prompt-documented no-change contract finishes an already-satisfied task without host amendment', () => {
+  const root = exactFixtureRoot();
+  try {
+    const runId = seedExactState(root, { writeSet: [IMPL_FILE], exactFiles: [] });
+    const rendered = implementationRunner.renderTaskPrompt({
+      targetRoot: root,
+      specSlug: EXACT_SLUG,
+      runId,
+      task: { id: EXACT_TASK_ID, role: 'implementation', title: 'Implement', coveredAcs: ['AC1'], targetFiles: [IMPL_FILE] },
+      specAcs: [{ id: 'AC1', text: 'The system shall document noChange/noChangeReason in the evidence schema.' }],
+      enableTestingFeatures: true
+    });
+    const prompt = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    const start = prompt.indexOf('## Evidence Schema');
+    assert.notEqual(start, -1, 'the worker prompt has an Evidence Schema section');
+    const end = prompt.indexOf('## Report Contract', start);
+    const section = end === -1 ? prompt.slice(start) : prompt.slice(start, end);
+
+    const evidenceRel = writeExactEvidence(root, [], {
+      noChange: true,
+      noChangeReason: 'AC1 is already satisfied by the baseline; verified by the named passing test.'
+    });
+    const { code, output } = finishExact(root, runId, evidenceRel);
+    assert.equal(code, 0, `task finish accepts a documented-shape no-change completion; output=${output}`);
+    const state = stateManager.loadRunState(root, runId);
+    const record = state.steps[4].tasks[EXACT_TASK_ID];
+    assert.equal(record.status, 'completed', 'the task completes with no host amendment');
+    assert.equal(record.noChange, true, 'the no-change marker is recorded');
+
+    assert.match(section, /"noChange"\s*:/, 'the worker prompt teaches the noChange field it will accept');
+    assert.match(section, /"noChangeReason"\s*:/, 'the worker prompt teaches the noChangeReason field it will accept');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00190 AC1-AC3: a generated prompt must agree with the submission owner of
+// the dispatch mode it was rendered for. Subagent mode: the host submits
+// `task finish` after the worker reports, so the worker-addressed prompt must
+// not carry a runnable finish command. Command mode: the owning submitter is
+// named explicitly. Both modes: the Report Contract and the terminal
+// submission section name the same submitter and the same next action.
+//
+// These are black-box tests through both real render call sites in sdw_run.cjs
+// (command dispatch and `task next` subagent dispatch). They deliberately do
+// not assume the internal name of the mode/ownership option so a correct fix
+// is free to choose it.
+// ---------------------------------------------------------------------------
+
+function promptForDispatchedTask(root) {
+  const state = stateManager.findLatestRunState(root);
+  assert.ok(state && state.steps && state.steps[4], 'run state contains Step 4');
+  const tasks = state.steps[4].tasks || {};
+  const taskIds = Object.keys(tasks);
+  assert.ok(taskIds.length > 0, 'Step 4 recorded at least one dispatched task');
+  const taskId = (state.steps[4].dispatch && state.steps[4].dispatch.activeTaskId) || taskIds[0];
+  const promptRel = tasks[taskId].promptPath;
+  assert.ok(promptRel, `task ${taskId} records a prompt path`);
+  const promptAbs = path.resolve(root, promptRel);
+  assert.ok(fs.existsSync(promptAbs), `rendered prompt exists at ${promptRel}`);
+  return fs.readFileSync(promptAbs, 'utf8');
+}
+
+function subagentPromptFor(root, slug) {
+  createTestSpec(root, slug, 1);
+  const exitCode = sdwRun.cmdRun({
+    root,
+    specPath: `.sdw/specs/${slug}.md`,
+    skipReview: true,
+    skipPr: true
+  });
+  assert.equal(exitCode, 4, 'subagent mode pauses at the dispatch handoff');
+  return promptForDispatchedTask(root);
+}
+
+function commandPromptFor(root, slug) {
+  createTestSpec(root, slug, 1);
+  sdwRun.cmdRun({
+    root,
+    specPath: `.sdw/specs/${slug}.md`,
+    skipReview: true,
+    skipPr: true,
+    minScore: 0,
+    implementation: {
+      mode: 'command',
+      segregateTests: false,
+      command: `node -e "const fs=require('fs'); fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify({taskId: process.env.SDW_TASK_ID, acIds:['AC1'], filesChanged:['package.json'], summary:'00190 prompt fixture'})); fs.writeFileSync('package.json', JSON.stringify({name:'00190-fixture',version:'1.0.0',commandDone:true},null,2));"`
+    }
+  });
+  return promptForDispatchedTask(root);
+}
+
+function promptSections(prompt) {
+  const at = prompt.indexOf('## Report Contract');
+  assert.notEqual(at, -1, 'prompt has a Report Contract section');
+  const tail = prompt.slice(at);
+  const firstNewline = tail.indexOf('\n');
+  assert.ok(firstNewline >= 0, 'Report Contract section has body text');
+  const next = tail.indexOf('\n## ', firstNewline);
+  const report = next === -1 ? tail : tail.slice(0, next);
+  const terminal = next === -1 ? '' : tail.slice(next + 1);
+  assert.ok(terminal.trim(), 'prompt ends with a terminal submission section after the Report Contract');
+  return { report, terminal };
+}
+
+// "parent" and "host" are the same submitting owner in this protocol, so they
+// share one group: an implementation may name either in a section without
+// breaking the "same submitter" invariant.
+const SUBMITTER_OWNERS = [
+  { name: 'parentHost', re: /\b(?:parent|host)\b/i },
+  { name: 'CLI', re: /\bCLI\b/i },
+  { name: 'orchestrator', re: /\borchestrator\b/i }
+];
+
+function ownerNames(section) {
+  return SUBMITTER_OWNERS.filter(owner => owner.re.test(section)).map(owner => owner.name);
+}
+
+test('00190 AC1: subagent prompt carries no runnable task finish command addressed to the worker', () => {
+  const root = setupTestRepo();
+  try {
+    const prompt = subagentPromptFor(root, '00190-t1-subagent');
+    assert.ok(!/task finish\s+--run-id/i.test(prompt), 'no runnable `task finish --run-id` line in a worker-addressed prompt');
+    assert.ok(!/node[^\n]*sdw_run\.cjs[^\n]*task finish/i.test(prompt), 'no `node ... task finish` command line in a worker-addressed prompt');
+    const { terminal } = promptSections(prompt);
+    assert.ok(!/Run this once the evidence file exists/i.test(terminal),
+      'the terminal submission section does not invite the worker to run a finish command');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00190 AC1: subagent prompt states the parent/host submits task finish from the evidence path after the worker report', () => {
+  const root = setupTestRepo();
+  try {
+    const prompt = subagentPromptFor(root, '00190-t2-subagent');
+    const { terminal } = promptSections(prompt);
+    assert.match(terminal, /task finish/i, 'terminal section names the submission command');
+    assert.match(terminal, /\bsubmit/i, 'terminal section states who submits');
+    assert.match(terminal, /\b(parent|host)\b/i, 'terminal section names the parent/host as the submitting owner');
+    assert.match(terminal, /evidence/i, 'terminal section points at the evidence path');
+    assert.match(terminal, /report/i, 'terminal section sequences submission after the worker report');
+    assert.match(terminal, /\b(?:do not|don't|must not|never)\b[\s\S]{0,60}\brun\b/i,
+      'terminal section explicitly tells the worker not to run it');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00190 AC2: command-mode terminal submission section names the owning submitter explicitly', () => {
+  const root = setupTestRepo();
+  try {
+    const prompt = commandPromptFor(root, '00190-t3-command');
+    const { terminal } = promptSections(prompt);
+    assert.match(terminal, /\bsubmit/i, 'command-mode terminal section explicitly states who submits');
+    assert.ok(ownerNames(terminal).length > 0,
+      `command-mode terminal section names an owning submitter; got owners=[${ownerNames(terminal)}]`);
+    assert.match(terminal, /evidence/i, 'command-mode terminal section points at the evidence path');
+    assert.ok(/\b(?:do not|don't|must not|never)\b/i.test(terminal) || /\breason\b/i.test(terminal),
+      'command-mode section either tells the worker not to submit or documents why the named owner must submit');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00190 AC3: subagent Report Contract and terminal section name the same submitter and next action', () => {
+  const root = setupTestRepo();
+  try {
+    const prompt = subagentPromptFor(root, '00190-t4-subagent');
+    const { report, terminal } = promptSections(prompt);
+    const shared = ownerNames(report).filter(name => ownerNames(terminal).includes(name));
+    assert.ok(shared.length > 0,
+      `both sections name the same submitter; report=[${ownerNames(report)}], terminal=[${ownerNames(terminal)}]`);
+    assert.match(report, /task finish|submit/i, 'Report Contract names the submission next action');
+    assert.match(terminal, /task finish|submit/i, 'terminal section names the same submission next action');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00190 AC3: command-mode Report Contract and terminal section name the same submitter and next action', () => {
+  const root = setupTestRepo();
+  try {
+    const prompt = commandPromptFor(root, '00190-t5-command');
+    const { report, terminal } = promptSections(prompt);
+    const shared = ownerNames(report).filter(name => ownerNames(terminal).includes(name));
+    assert.ok(shared.length > 0,
+      `both sections name the same submitter; report=[${ownerNames(report)}], terminal=[${ownerNames(terminal)}]`);
+    assert.match(report, /task finish|submit/i, 'Report Contract names the submission next action');
+    assert.match(terminal, /task finish|submit/i, 'terminal section names the same submission next action');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00190 AC4: mode-aware prompt text must not change the host submission flow.
+// A subagent worker writes evidence and reports; the host submits `task finish`
+// once, which accepts and checkpoints exactly once. A second host submission is
+// rejected and cannot create a second checkpoint. The worker brief carries no
+// runnable finish command, so this host path is the only submission path.
+// ---------------------------------------------------------------------------
+test('00190 AC4: host-submitted task finish accepts and checkpoints exactly once for a subagent-dispatched task', () => {
+  const root = setupTestRepo();
+  try {
+    createTestSpec(root, '00190-t6-ac4', 1);
+    const pauseCode = sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/00190-t6-ac4.md',
+      skipReview: true,
+      skipPr: true
+    });
+    assert.equal(pauseCode, 4, 'subagent mode pauses at the dispatch handoff');
+
+    const prompt = promptForDispatchedTask(root);
+    assert.ok(!/task finish\s+--run-id/i.test(prompt),
+      'the worker brief carries no runnable finish command; only the host may submit');
+
+    const state = stateManager.findLatestRunState(root);
+    const taskId = state.steps[4].dispatch.activeTaskId;
+    assert.ok(taskId, 'a task is dispatched for the host to submit');
+
+    fs.writeFileSync(path.join(root, 'impl-00190.cjs'), 'module.exports = 1;\n', 'utf8');
+    const evidenceRel = '.sdw/state/00190-t6-ac4.evidence.json';
+    fs.writeFileSync(path.join(root, evidenceRel), JSON.stringify({
+      taskId,
+      status: 'success',
+      acIds: ['AC1'],
+      filesChanged: ['impl-00190.cjs'],
+      tests: [{ name: 'focused check', status: 'passed', command: 'node --check impl-00190.cjs', result: 'exit 0' }],
+      summary: '00190 AC4 host-submission fixture'
+    }, null, 2), 'utf8');
+
+    const captureFinish = () => {
+      const captured = [];
+      const originals = { error: console.error, log: console.log, warn: console.warn };
+      const capture = (...args) => { captured.push(args.map(String).join(' ')); };
+      console.error = capture;
+      console.log = capture;
+      console.warn = capture;
+      let code;
+      try {
+        code = sdwRun.cmdTaskFinish({ root, runId: state.runId, taskId, evidencePath: evidenceRel, noWorktrees: true });
+      } finally {
+        console.error = originals.error;
+        console.log = originals.log;
+        console.warn = originals.warn;
+      }
+      return { code, output: captured.join('\n') };
+    };
+
+    const first = captureFinish();
+    assert.equal(first.code, 0, `the host submission is accepted; output=${first.output}`);
+    const afterFirst = stateManager.loadRunState(root, state.runId);
+    const record = afterFirst.steps[4].tasks[taskId];
+    assert.equal(record.status, 'completed', 'the host submission completes the task');
+    assert.ok(record.checkpointTag, 'the host submission creates one checkpoint tag');
+    assert.equal(afterFirst.steps[4].dispatch.activeTaskId, null, 'no task stays dispatched after acceptance');
+    const firstCheckpoint = record.checkpointTag;
+    const firstCompletedAt = record.completedAt;
+
+    const second = captureFinish();
+    assert.notEqual(second.code, 0, 'a second host submission is rejected, not a second acceptance');
+    const afterSecond = stateManager.loadRunState(root, state.runId);
+    const secondRecord = afterSecond.steps[4].tasks[taskId];
+    assert.equal(secondRecord.checkpointTag, firstCheckpoint, 'the single checkpoint tag is unchanged by the rejected retry');
+    assert.equal(secondRecord.completedAt, firstCompletedAt, 'the accepted completion timestamp is unchanged');
+    const completed = Object.values(afterSecond.steps[4].tasks).filter(t => t.status === 'completed');
+    assert.equal(completed.length, 1, 'exactly one task is completed; no double checkpoint');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });

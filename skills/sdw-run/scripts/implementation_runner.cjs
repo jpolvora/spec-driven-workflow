@@ -97,7 +97,8 @@ function resolveTaskBriefRole(task, refineMode) {
  * The prompt is a complete brief: assigned criteria verbatim, the criteria it
  * must not regress, its target files, a scope fence, dependency context,
  * partial progress inherited from an abandoned dispatch, explicit prohibitions,
- * an honest evidence template, a report contract, and the finish command.
+ * an honest evidence template, a report contract, and a mode-aware terminal
+ * submission section naming the owner of `task finish`.
  */
 function renderTaskPrompt(options) {
   const {
@@ -315,6 +316,12 @@ function renderTaskPrompt(options) {
     ...(task.turbo === true ? {
       acEvidence: Object.fromEntries(assignedAcs.map((ac) => [ac.id, '<existing project-relative file>::<test name or line>']))
     } : {}),
+    exactFileWaivers: [{
+      path: '<project-relative exact-file path intentionally left unchanged>',
+      reason: '<non-empty truthful reason it was left unchanged; never a token edit made only to satisfy the gate>'
+    }],
+    noChange: false,
+    noChangeReason: '<non-empty reason; required only when noChange is true>',
     tests: [{
       name: '<short test name>',
       status: '',
@@ -335,13 +342,36 @@ function renderTaskPrompt(options) {
     prompt += 'Turbo evidence gate: `acEvidence` must map EVERY assigned acceptance criterion to a non-empty pointer naming an existing project-relative file, optionally suffixed with `::testName` or `:line` (for example `skills/example.cjs::my test`). A missing or unresolvable pointer rejects acceptance before the checkpoint commit and names the uncovered criteria.\n\n';
   }
 
-  prompt += `${renderTemplate('report-contract')}\n\n`;
+  // Submission ownership follows the dispatch mode (spec 00190): the host
+  // submits in subagent mode, the CLI accepts the evidence file in command
+  // mode. With no explicit mode the legacy command-shaped section is kept for
+  // renderers that are not part of a dispatch run.
+  const dispatchMode = options.dispatchMode;
+  let reportContract = renderTemplate('report-contract');
+  let submissionNextAction = '';
+  if (dispatchMode === 'subagent') {
+    submissionNextAction = 'The parent submits `task finish` from the evidence file path after the worker reports; do not run it yourself.';
+  } else if (dispatchMode === 'command') {
+    reportContract = reportContract
+      .replace('Reply to the parent agent', 'Reply to the CLI')
+      .replace('the parent will abandon', 'the CLI will abandon');
+    submissionNextAction = 'The CLI accepts the evidence file and submits the task after the subprocess exits; do not run `task finish` from the subprocess.';
+  }
+  prompt += `${reportContract}\n`;
+  if (submissionNextAction) prompt += `${submissionNextAction}\n`;
+  prompt += `\n`;
 
   prompt += `## Finish Command\n`;
-  prompt += `Run this once the evidence file exists:\n`;
-  prompt += `\`\`\`bash\n`;
-  prompt += `node "${normalizePath(path.join(__dirname, 'sdw_run.cjs'))}" task finish --run-id ${runId} --task ${task.id} --evidence ${absolutePaths ? `"${evidenceDisplay}"` : evidenceFileRel}${absolutePaths ? ` --root "${normalizePath(root)}"` : ''}\n`;
-  prompt += `\`\`\`\n`;
+  if (dispatchMode === 'subagent') {
+    prompt += `Do not run \`task finish\` yourself. After the worker reports, the parent submits \`task finish\` from the evidence file path; the parent owns submission and the worker must not run it.\n`;
+  } else if (dispatchMode === 'command') {
+    prompt += `Do not run \`task finish\` from the subprocess. After the subprocess exits, the CLI accepts the evidence file and submits the task; the CLI owns submission and the subprocess must not run \`task finish\`.\n`;
+  } else {
+    prompt += `Run this once the evidence file exists:\n`;
+    prompt += `\`\`\`bash\n`;
+    prompt += `node "${normalizePath(path.join(__dirname, 'sdw_run.cjs'))}" task finish --run-id ${runId} --task ${task.id} --evidence ${absolutePaths ? `"${evidenceDisplay}"` : evidenceFileRel}${absolutePaths ? ` --root "${normalizePath(root)}"` : ''}\n`;
+    prompt += `\`\`\`\n`;
+  }
 
   const briefRole = resolveTaskBriefRole(task, refineMode);
   const taskModel = (task && task.model) || options.model;

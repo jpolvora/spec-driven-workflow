@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 149 -->
+<!-- synthesized-through: 152 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed
@@ -44,6 +44,16 @@ review, and pull-request shipping.
   records the delivery outcome in run state.
 - Task prompt evidence schemas spell out the required `tests[]` entry shape
   (`name`/`status`), so worker evidence is accepted at first `task finish`.
+- The same schemas now document the full worker-actionable evidence contract:
+  `exactFileWaivers` (path plus non-empty truthful reason, never a token edit)
+  and conditional `noChange`/`noChangeReason` sit beside turbo-only `acEvidence`,
+  while host-only Step 3 coverage waivers stay out of worker evidence; a
+  schema-completeness guard fails if a future finish-read field goes undocumented
+  (00189).
+- Generated prompts now state submission ownership per dispatch mode: subagent
+  prompts name the parent/host as the `task finish` submitter and forbid worker
+  submission, while command-mode prompts name the CLI as submitter after the
+  subprocess exits; Report Contract and terminal section always agree (00190).
 - DAG target files include spec-named production and documentation files required by
   documentation acceptance criteria, alongside inferred and test paths.
 - Step 8 forwards `--ack-prepare`, so `prePrDiscovery: block` obligations are
@@ -652,4 +662,6 @@ review, and pull-request shipping.
 | 00184 | fix(sdw-run,sdw-config): resolve llmConfig at each dispatch so mid-session model changes apply to the next dispatch |
 | 00186 | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files |
 | 00187 | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness |
+| 00189 | fix(sdw-run): task prompt evidence schema omits exactFileWaivers and other task-finish fields workers need |
+| 00190 | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) |
 <!-- /sdw-constitution:managed -->
