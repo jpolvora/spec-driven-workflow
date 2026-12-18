@@ -1510,3 +1510,164 @@ test('00192 AC3: more than ten candidates are recorded skipped-too-many and are 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// 00192 US-308 AC4/AC5: the two non-blocking paths of the pre-dispatch probe.
+//
+// AC4: "When no candidates are selected or the probe cannot run, the
+// orchestrator shall proceed with dispatch unchanged, with probe errors
+// recorded as warnings and never raised as dispatch failures."
+//
+// These exercise the real dispatchNextTask envelope (the same producer wired
+// at both dispatch sites) so dispatch-unchanged and warning-only are pinned at
+// the boundary the host consumes.  `probeOutOfFenceTests` is intentionally not
+// exported: it is a shared producer, not a second candidate selector.
+//
+// A probe spawn failure is simulated by temporarily pointing process.execPath
+// at a missing binary for the duration of one synchronous dispatch call.  The
+// probe reads process.execPath at call time; no production file is edited and
+// the real value is restored in a finally block before the test ends.
+
+function ofDispatchWithBrokenProbeNode(root, baseCommit, taskFence) {
+  const realExecPath = process.execPath;
+  Object.defineProperty(process, 'execPath', {
+    value: path.join(root, 'missing-node-binary-for-probe'),
+    configurable: true,
+    writable: true
+  });
+  try {
+    return ofDispatch(root, baseCommit, taskFence);
+  } finally {
+    Object.defineProperty(process, 'execPath', {
+      value: realExecPath,
+      configurable: true,
+      writable: true
+    });
+  }
+}
+
+test('00192 AC4: no checkpoint delta selects no candidates and leaves dispatch unchanged', () => {
+  const root = ofWorkspace();
+  try {
+    // A stale assertion exists, but the production file it names has NOT
+    // changed since base: there is no checkpoint delta to probe.
+    ofWriteTest(root, 'tests/stale-no-delta.test.cjs', ofStaleTestContent({
+      basename: 'implementation_runner.cjs',
+      testName: 'stale assertion with no checkpoint delta'
+    }));
+    const baseCommit = ofCommitAll(root, 'baseline with stale assertion but no production delta');
+
+    const result = ofDispatch(root, baseCommit, ['src/task-owned.cjs']);
+    assert.equal(result.ok, true, 'no candidates must not block dispatch');
+    assert.equal(result.envelope && result.envelope.taskId, 'task-1-impl',
+      'the dispatched task envelope is still produced');
+    assert.equal(result.envelope && result.envelope.outOfFenceTestReferences, undefined,
+      'exact fallback: no warning field is added when no candidates are selected');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00192 AC4: a run without a recorded base tolerates the missing base and probes nothing', () => {
+  const root = ofWorkspace();
+  try {
+    const marker = path.join(root, 'probe-ran-without-base.marker');
+    ofWriteTest(root, 'tests/stale-missing-base.test.cjs', ofStaleTestContent({
+      basename: 'implementation_runner.cjs',
+      testName: 'stale assertion with a missing base commit',
+      marker
+    }));
+    ofCommitAll(root, 'baseline');
+    fs.writeFileSync(path.join(root, 'src', 'implementation_runner.cjs'), 'module.exports = 1;\n', 'utf8');
+    ofCommitAll(root, 'checkpoint changing implementation_runner.cjs');
+
+    // Legacy / in-flight run predating baseCommit: the probe cannot run.
+    const result = ofDispatch(root, undefined, ['src/task-owned.cjs']);
+    assert.equal(result.ok, true, 'a missing base never raises a dispatch failure');
+    assert.equal(result.envelope && result.envelope.outOfFenceTestReferences, undefined,
+      'exact fallback: no warning field when the probe cannot establish a delta');
+    assert.equal(fs.existsSync(marker), false,
+      'no candidate test ran when the probe could not establish a delta');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00192 AC4: an unresolvable base makes the probe git step fail without blocking dispatch', () => {
+  const root = ofWorkspace();
+  try {
+    ofWriteTest(root, 'tests/stale-bad-base.test.cjs', ofStaleTestContent({
+      basename: 'implementation_runner.cjs',
+      testName: 'stale assertion with an unresolvable base'
+    }));
+    ofCommitAll(root, 'baseline');
+
+    const result = ofDispatch(root, 'no-such-base-ref-00192', ['src/task-owned.cjs']);
+    assert.equal(result.ok, true, 'a failing probe git step is never a dispatch failure');
+    assert.equal(result.envelope && result.envelope.outOfFenceTestReferences, undefined,
+      'exact fallback: the probe could not run, so no warning field is attached');
+    assert.equal(result.envelope && result.envelope.taskId, 'task-1-impl',
+      'the normal dispatch envelope is still returned');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00192 AC4: a probe that cannot spawn its child is a probe-error warning, never a dispatch failure', () => {
+  const root = ofWorkspace();
+  try {
+    const marker = path.join(root, 'probe-child-ran.marker');
+    const staleRel = ofWriteTest(root, 'tests/stale-probe-error.test.cjs', ofStaleTestContent({
+      basename: 'implementation_runner.cjs',
+      testName: 'stale assertion for the probe-error fixture',
+      marker
+    }));
+    const baseCommit = ofCommitAll(root, 'baseline with stale out-of-fence test');
+    fs.writeFileSync(path.join(root, 'src', 'implementation_runner.cjs'), 'module.exports = 1;\n', 'utf8');
+    ofCommitAll(root, 'checkpoint changing implementation_runner.cjs');
+
+    const result = ofDispatchWithBrokenProbeNode(root, baseCommit, ['src/task-owned.cjs']);
+    assert.equal(result.ok, true, 'a probe spawn failure is a warning, never a dispatch failure');
+    const refs = result.envelope && result.envelope.outOfFenceTestReferences;
+    assert.ok(Array.isArray(refs), 'the warning field is attached to the dispatch envelope');
+    const entry = refs.find((r) => r && String(r.file).endsWith(path.basename(staleRel)));
+    assert.ok(entry, 'the candidate whose probe failed is named');
+    assert.equal(entry.status, 'probe-error', 'the un-runnable probe is recorded as probe-error');
+    assert.ok(JSON.stringify(entry.failures).toLowerCase().includes('enoent'),
+      'the warning carries the spawn failure detail (ENOENT)');
+    assert.equal(fs.existsSync(marker), false,
+      'the candidate child test never actually ran');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00192 AC4: repeated dispatch probes again and keeps warnings non-blocking across attempts', () => {
+  const root = ofWorkspace();
+  try {
+    ofWriteTest(root, 'tests/stale-repeat.test.cjs', ofStaleTestContent({
+      basename: 'implementation_runner.cjs',
+      testName: 'stale assertion for repeated dispatch'
+    }));
+    const baseCommit = ofCommitAll(root, 'baseline with stale out-of-fence test');
+
+    // First attempt: no checkpoint delta, dispatch unchanged.
+    const first = ofDispatch(root, baseCommit, ['src/task-owned.cjs']);
+    assert.equal(first.ok, true, 'first attempt dispatches when there is no delta');
+    assert.equal(first.envelope.outOfFenceTestReferences, undefined,
+      'first attempt carries no warning field');
+
+    // A checkpoint then changes the referenced production file.  Re-dispatch
+    // the same task against the same tree with a broken probe binary: the same
+    // warning is reported again, and dispatch still proceeds.
+    fs.writeFileSync(path.join(root, 'src', 'implementation_runner.cjs'), 'module.exports = 1;\n', 'utf8');
+    ofCommitAll(root, 'checkpoint changing implementation_runner.cjs');
+    const second = ofDispatchWithBrokenProbeNode(root, baseCommit, ['src/task-owned.cjs']);
+    assert.equal(second.ok, true, 'second attempt is not blocked by the probe warning');
+    const refs = second.envelope && second.envelope.outOfFenceTestReferences;
+    assert.ok(Array.isArray(refs), 'second attempt re-probes and attaches the warning field');
+    assert.ok(refs.some((r) => r && r.status === 'probe-error'),
+      'the re-probe records the same non-blocking probe-error warning');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
