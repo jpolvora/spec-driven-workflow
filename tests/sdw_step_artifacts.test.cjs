@@ -698,10 +698,13 @@ test('00126 US-185 AC4, AC6: end-to-end run keeps run state keys, filenames, evi
       );
 
       const promptText = fs.readFileSync(promptAbs, 'utf8');
-      assert.match(
-        promptText,
-        new RegExp(`task finish --run-id ${runId} --task ${key} --evidence`),
-        `rendered finish command keeps the bare --task value for "${key}"`
+      assert.ok(
+        promptText.includes('the CLI accepts the evidence file and submits the task'),
+        `command-mode prompt names the CLI as submitter for "${key}"`
+      );
+      assert.ok(
+        !promptText.includes(`task finish --run-id ${runId}`),
+        `command-mode prompt carries no runnable worker finish command for "${key}"`
       );
       assert.ok(!promptText.includes(`--task 014-${key}`), 'no spec-number-prefixed --task value is rendered');
     });
