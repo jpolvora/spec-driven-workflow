@@ -1469,9 +1469,14 @@ function renderReverseSpec({ index, kind, areaObj, specDate }) {
   lines.push(`Establish a self-contained current-state specification for ${areaLabel} that a builder can use without the original material.`, '');
   const targets = [...new Set(areaObj.buckets.targets || [])];
   lines.push('### Steps', '');
-  lines.push(`1. Preserve the current-state behavior recorded for ${areaLabel} in this specification.`);
+  // Builder-scoped wording: generated steps describe what a builder produces
+  // from the recorded behavior, never an area performing its own delivery.
+  // They intentionally carry no area-name tokens: a prohibition-bearing Area 1
+  // line names the area and its barred verbs, so repeating those tokens here
+  // would trip the Area 1/Area 2 conflict detector on generated output.
+  lines.push('1. Preserve the current-state behavior recorded in this specification as the acceptance target for a builder.');
   lines.push('   Done when: the delivered behavior matches the current-state description and acceptance criteria.');
-  lines.push(`2. Implement every requirement and acceptance criterion recorded for ${areaLabel}.`);
+  lines.push("2. Have a builder produce the recorded behavior as a separate deliverable, keeping this specification's acceptance criteria satisfied.");
   lines.push('   Done when: the acceptance criteria and negative scenarios pass.');
   lines.push('3. Keep the generated specification authoring-valid through validation.');
   lines.push('   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` reports PASS.');
