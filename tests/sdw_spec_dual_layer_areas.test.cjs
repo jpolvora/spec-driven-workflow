@@ -9,8 +9,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const validateSpec = require('../skills/sdw-spec/scripts/validate_spec.cjs');
+const VALIDATOR_CLI = path.join(__dirname, '..', 'skills', 'sdw-spec', 'scripts', 'validate_spec.cjs');
 const { validate, dualLayerFindings } = validateSpec;
 const creator = require('../skills/sdw-spec/scripts/spec_creator.cjs');
 const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
@@ -184,6 +186,34 @@ test('canonical format: human prohibition contradicted by a plan step surfaces a
     res.errors.some((e) => /conflict/i.test(`${e.code || ''} ${e.message || ''}`)),
     `expected a conflict defect error, got: ${JSON.stringify(res.errors)}`
   );
+});
+
+// 00188 AC3: the detector must keep protecting hand-authored specs even while
+// generated output is taught to avoid the lexical collision. The control
+// proves the failure is caused by the conflict, not by a malformed fixture.
+test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step still fails validation and exits non-zero', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-188-genuine-conflict-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const control = canonicalWellFormed();
+  assert.equal(validate(control, { mode: 'authoring' }).ok, true, 'the control spec has no structural findings');
+  const conflicted = control
+    .replace('Out of scope: forced migration of existing specs.', 'Out of scope: batch rewrite of all existing specs is forbidden.')
+    .replace('2. Enforce per-area required content in validate_spec.cjs.', '2. Batch-rewrite every existing spec to canonical in place.');
+  assert.notEqual(conflicted, control, 'the conflict fixture changes only the prohibition and the affirmative step');
+
+  const file = path.join(root, '00188-genuine-conflict.md');
+  fs.writeFileSync(file, conflicted, 'utf8');
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const proc = spawnSync(process.execPath, [VALIDATOR_CLI, '--mode=authoring', file], { cwd: root, encoding: 'utf8', env });
+  const output = `${proc.stdout || ''}${proc.stderr || ''}`;
+  assert.equal(proc.status, 1, `a genuine area conflict exits non-zero: ${output}`);
+  assert.match(output, /area-conflict|Area 1\/Area 2 conflict/, 'the CLI names the area-conflict defect');
+
+  const res = validate(conflicted, { mode: 'authoring' });
+  assert.equal(res.ok, false, 'the genuine conflict still fails authoring validation (exact fallback false)');
+  assert.ok(res.errors.some((e) => e.code === 'area-conflict'), `expected the exact area-conflict code, got: ${JSON.stringify(res.errors)}`);
 });
 
 test('canonical scaffold producer: new-spec scaffolding emits the full title H1, human prose, and one Implementation Plan area', () => {

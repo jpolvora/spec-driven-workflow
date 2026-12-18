@@ -370,3 +370,114 @@ test('AC9: sdw-spec scanners never mistake reverse-specs output for real specifi
   assert.ok(!entries.some((e) => String(e.slug || '').includes('beta-area') || String(e.filename || '').includes('reverse-specs')), 'scanner ignores reverse-specs files');
   assert.ok(entries.every((e) => !String(e.filename || '').includes('constitution')), 'scanner sees no constitution subtree files');
 });
+
+// --- 00188: prohibition-bearing area prose must not block generation --------
+
+// Head versions are read with git show so this test pins the HEAD constitution
+// bundle even when a maintainer-local reword sits uncommitted in the work tree.
+function headConstitutionBundle(t, label = 'head') {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-reverse-188-${label}-`));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const specsDir = path.join(root, '.sdw', 'specs');
+  const areasDir = path.join(specsDir, 'constitution');
+  fs.mkdirSync(areasDir, { recursive: true });
+  writeFile(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    specsDir: '{projectRoot}/.sdw/specs',
+    constitution: { enabled: true, splitLines: 300 }
+  }, null, 2) + '\n', 'utf8');
+  const headFile = (rel) => {
+    const proc = spawnSync('git', ['show', `HEAD:${rel}`], { cwd: REPO_ROOT, encoding: 'utf8' });
+    assert.equal(proc.status, 0, `HEAD carries ${rel}: ${output(proc)}`);
+    return proc.stdout;
+  };
+  const router = headFile('.sdw/specs/constitution.md');
+  writeFile(path.join(specsDir, 'constitution.md'), router);
+  const tree = spawnSync('git', ['ls-tree', '-r', '--name-only', 'HEAD', '--', '.sdw/specs/constitution/'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  assert.equal(tree.status, 0, `git enumerates HEAD area files: ${output(tree)}`);
+  const areaFiles = tree.stdout.split(/\r?\n/).filter((rel) => rel.endsWith('.md'));
+  assert.ok(areaFiles.length > 0, 'HEAD bundle carries area detail files');
+  for (const rel of areaFiles) writeFile(path.join(areasDir, path.basename(rel)), headFile(rel));
+  return { root, specsDir, areasDir, outDir: path.join(areasDir, 'reverse-specs'), router, areaFiles };
+}
+
+function writeBarBundle(specsDir) {
+  writeFile(path.join(specsDir, 'constitution.md'), [
+    '# Product Constitution — 00188 bar fixture',
+    '<!-- sdw-constitution:managed -->',
+    '- Updated: 2026-12-18 · Specs folded: 1 · Areas: 1',
+    '', '## Project summary', '', 'Fixture product summary.', '',
+    '## Project architecture', '',
+    '- Binding observable contracts: the batch manifest format stays observable.',
+    '- Current stack choice: Node.js CommonJS modules; this stack is replaceable.', '',
+    '## Areas', '',
+    '### sdw-batch', '',
+    '`sdw-batch` coordinates a queue of specifications by delegating each item to other skills (BAR_AREA_DELEGATION_ONLY).',
+    '- `sdw-batch` never implements, reviews, or commits code itself; implementation,',
+    '  scoring, delivery, review, and shipping stay entirely in other skills.', '',
+    '#### Requirements', '',
+    '- The system shall record each delegated queue outcome.', '',
+    '#### Acceptance criteria', '',
+    '- AC1: The system shall delegate each queue item without implementing it.', '',
+    '<!-- /sdw-constitution:managed -->', ''
+  ].join('\n'));
+}
+
+test('00188 AC1: a prohibition-bearing area generates an authoring-valid reverse-spec that preserves the bar', (t) => {
+  const { root, specsDir, outDir } = makeProject(t, { label: '188-ac1' });
+  writeBarBundle(specsDir);
+
+  const result = runReverse(root);
+  assert.equal(result.status, 0, `reverse-specs must exit 0 on a bar-bearing bundle: ${output(result)}`);
+  const files = assertAllValid(outDir);
+  const batchFiles = files.filter((name) => name.includes('sdw-batch'));
+  assert.equal(batchFiles.length, 1, 'exactly one reverse-spec is generated for the bar-bearing area');
+  const batch = fs.readFileSync(path.join(outDir, batchFiles[0]), 'utf8');
+  assert.ok(batch.includes('BAR_AREA_DELEGATION_ONLY'), 'bar-bearing current-state prose survives into the generated spec');
+  assert.match(batch, /never implements, reviews, or commits/i, 'the Area 1 prohibition is preserved as an acceptance target, not deleted');
+  const validated = validateGenerated(path.join(outDir, batchFiles[0]));
+  assert.equal(validated.status, 0, `the bar-bearing reverse-spec passes validate_spec.cjs --mode=authoring: ${output(validated)}`);
+});
+
+test('00188 AC2: HEAD constitution-only bundle exits 0 with architecture-first authoring-valid specs and honest gaps', (t) => {
+  const p = headConstitutionBundle(t, 'ac2');
+  const inputs = [path.join(p.specsDir, 'constitution.md'), ...p.areaFiles.map((rel) => path.join(p.areasDir, path.basename(rel)))];
+  const before = inputs.map(hashFile);
+  const result = runReverse(p.root, ['--json']);
+  assert.equal(result.status, 0, `reverse-specs exits 0 from the HEAD constitution-only bundle: ${output(result)}`);
+  const parsed = JSON.parse(result.stdout);
+  assert.equal(parsed.code, 0, `JSON result reports code 0: ${result.stdout}`);
+  assert.ok(Array.isArray(parsed.gaps), 'gaps are reported as data rather than hidden');
+  const files = assertAllValid(p.outDir);
+  assert.equal(files.length, p.areaFiles.length + 1, 'one architecture spec plus one spec per HEAD area');
+  assert.equal(files[0], '00001-project-architecture.md', 'the project architecture spec is written first');
+  const areaSlugs = p.areaFiles.map((rel) => path.basename(rel, '.md').replace(/^area-/, ''));
+  for (const slug of areaSlugs) {
+    assert.ok(files.some((name) => name.endsWith(`-${slug}.md`)), `HEAD area ${slug} has its own reverse-spec`);
+  }
+  for (const name of files) {
+    const validated = validateGenerated(path.join(p.outDir, name));
+    assert.equal(validated.status, 0, `${name} passes validate_spec.cjs --mode=authoring: ${output(validated)}`);
+  }
+  inputs.forEach((file, index) => {
+    assert.equal(hashFile(file), before[index], `${path.basename(file)} input is byte-identical after generation`);
+  });
+});
+
+test('00188 AC2 gaps: a broken HEAD area link is reported in JSON and marked in output, not hidden', (t) => {
+  const p = headConstitutionBundle(t, 'ac2-gaps');
+  fs.rmSync(path.join(p.areasDir, 'area-sdw-memory.md'));
+  const result = runReverse(p.root, ['--json']);
+  assert.equal(result.status, 0, `a broken link degrades rather than fails: ${output(result)}`);
+  const parsed = JSON.parse(result.stdout);
+  assert.ok(
+    parsed.gaps.some((gap) => /area-sdw-memory\.md/.test(gap) && /could not be read/.test(gap)),
+    `JSON reports the broken-link gap: ${JSON.stringify(parsed.gaps)}`
+  );
+  assert.match(output(result), /gap:.*area-sdw-memory\.md/, 'the gap is printed, not swallowed');
+  const files = assertAllValid(p.outDir);
+  const memorySpec = files.find((name) => name.endsWith('-sdw-memory.md'));
+  assert.ok(memorySpec, 'the broken area still gets a reverse-spec');
+  const content = fs.readFileSync(path.join(p.outDir, memorySpec), 'utf8');
+  assert.match(content, /Gap:/, 'the generated spec marks the gap');
+  assert.match(content, /could not be read/, 'the generated spec names the unreadable link');
+});
