@@ -1,7 +1,7 @@
 # Area — sdw-ship-pr
 <!-- sdw-constitution:managed area:sdw-ship-pr -->
 <!-- sdw-constitution:agent-state area:sdw-ship-pr -->
-<!-- synthesized-through: 142 -->
+<!-- synthesized-through: 155 -->
 ## Current state
 
 `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing,
@@ -58,7 +58,10 @@ handoff.
 - Re-running `sdw-ship-pr` first observes existing PR state in all states; when the PR
   is already merged it reports the merged PR and exits cleanly without redundant
   gates or a `createPullRequest` attempt, so resume after merge needs no
-  reconciliation workaround (00180).
+  reconciliation workaround (00180). An OPEN pull request for the same head and
+  base takes precedence over a historical merged row, the merged early exit also
+  requires the merged `headRefOid` to equal current HEAD, and the GitHub adapter
+  selects the latest `mergedAt` merged row (00193).
 
 ## Requirements
 
