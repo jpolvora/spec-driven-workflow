@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 153 -->
+<!-- synthesized-through: 154 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed
@@ -58,6 +58,11 @@ review, and pull-request shipping.
   `applyCommandModeReportContract` helper throws naming any missing
   report-contract template anchor instead of silently leaving subagent wording
   in a command-mode prompt (00191).
+- Dispatch envelopes now carry an `outOfFenceTestReferences` warning when
+  test files outside the dispatched task fence already fail against earlier
+  checkpoints: selection is a pure exported helper over committed changes
+  since `baseCommit`, probing is capped at 10 candidates, and probe failures
+  never block dispatch (00192).
 - DAG target files include spec-named production and documentation files required by
   documentation acceptance criteria, alongside inferred and test paths.
 - Step 8 forwards `--ack-prepare`, so `prePrDiscovery: block` obligations are
@@ -669,4 +674,5 @@ review, and pull-request shipping.
 | 00189 | fix(sdw-run): task prompt evidence schema omits exactFileWaivers and other task-finish fields workers need |
 | 00190 | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) |
 | 00191 | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes |
+| 00192 | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite |
 <!-- /sdw-constitution:managed -->
