@@ -1,7 +1,7 @@
 # Area — scm
 <!-- sdw-constitution:managed area:scm -->
 <!-- sdw-constitution:agent-state area:scm -->
-<!-- synthesized-through: 133 -->
+<!-- synthesized-through: 135 -->
 ## Current state
 
 `scm` is the explicit source-control surface: one configured provider drives GitHub or
@@ -26,6 +26,16 @@ tracker items close through the delivering pull request.
 - Pull-request checks and review threads are read through the selected provider, so
   delivery convergence works identically in shape across GitHub and Azure DevOps
   workspaces.
+- SCM issues are created in the same two-layer format as local specifications
+  (`## Part 1 — For humans`, `## Part 2 — For the implementing agent`):
+  `ScmProvider.createWorkItem` serves GitHub and Azure DevOps, unsupported providers
+  are refused by name, and a malformed two-layer body is refused before any remote
+  call; importing such an issue round-trips the narrative and criteria (00172).
+- While an `sdw-run` or `sdw-batch` is active and SCM is configured and authenticated,
+  spec/issue authoring creates only the remote issue and leaves `git status` and the
+  branch byte-identical; when SCM is unavailable it falls back to a local specification
+  with a one-line notice naming the reason and starts no interactive login, and with
+  no active run routing is unchanged (00172, 00173).
 - The static presentation site lives under `docs/` and is published through GitHub
   Pages: `scripts/build-site.cjs` stamps the packaging version from `package.json`
   into the footer, regenerates the skills-data island (never hand-edited), and renders

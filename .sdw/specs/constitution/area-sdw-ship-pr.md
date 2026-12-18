@@ -1,7 +1,7 @@
 # Area — sdw-ship-pr
 <!-- sdw-constitution:managed area:sdw-ship-pr -->
 <!-- sdw-constitution:agent-state area:sdw-ship-pr -->
-<!-- synthesized-through: 135 -->
+<!-- synthesized-through: 142 -->
 ## Current state
 
 `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing,
@@ -48,6 +48,17 @@ handoff.
   (bucket-missing) rollup fails loudly after bounded retries with the raw
   output and stderr attached, in native-watch, bounded-poll, and merge-settle
   modes, instead of looping as pending (00137).
+- Generated PR bodies carry a spec delivery summary before the commit list: the
+  delivered goal and user-visible behaviour from the specification, the covered
+  acceptance-criteria count (compact list or range), and parent/range provenance for
+  split children, rendered deterministically from spec text (00175).
+- The delivery summary is never truncated mid-sentence, and re-running ship on an
+  existing PR regenerates or amends the body to reflect the final pushed head instead
+  of freezing creation-time commits (00179).
+- Re-running `sdw-ship-pr` first observes existing PR state in all states; when the PR
+  is already merged it reports the merged PR and exits cleanly without redundant
+  gates or a `createPullRequest` attempt, so resume after merge needs no
+  reconciliation workaround (00180).
 
 ## Requirements
 
