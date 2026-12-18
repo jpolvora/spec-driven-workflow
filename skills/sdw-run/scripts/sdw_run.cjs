@@ -4644,6 +4644,132 @@ function buildProjectContextSection(targetRoot, queryText) {
   }
 }
 
+// 00192 US-308: pre-dispatch discovery of stale assertions in test files
+// outside the dispatched task fence. The selector is pure; the probe is shared
+// by both dispatch envelope sites and is warning-only.
+const OUT_OF_FENCE_PROBE_CAP = 10;
+const OUT_OF_FENCE_PROBE_TIMEOUT_MS = 30000;
+
+function normalizeOutOfFenceRel(value) {
+  return String(value || '')
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '')
+    .replace(/\/{2,}/g, '/');
+}
+
+function selectOutOfFenceTestCandidates(input) {
+  const opts = input && typeof input === 'object' ? input : {};
+  const root = path.resolve(String(opts.root || process.cwd()));
+  const changed = Array.isArray(opts.changedFiles) ? opts.changedFiles : [];
+  const fence = Array.isArray(opts.taskFence) ? opts.taskFence : [];
+  const changedSet = new Set(changed.map(normalizeOutOfFenceRel).filter(Boolean));
+  const fenceSet = new Set(fence.map(normalizeOutOfFenceRel).filter(Boolean));
+  // Only committed non-test changes supply basenames; a changed test file is
+  // excluded from candidates and never seeds a basename of its own.
+  const basenames = [...new Set([...changedSet]
+    .filter(rel => !testSelection.isTestFile(rel))
+    .map(rel => path.posix.basename(rel))
+    .filter(Boolean))];
+  if (basenames.length === 0) return [];
+  const candidates = [];
+  for (const rel of testSelection.discoverTestFiles(root, ['tests/**'])) {
+    if (fenceSet.has(rel) || changedSet.has(rel)) continue;
+    let content;
+    try {
+      content = fs.readFileSync(path.join(root, rel), 'utf8');
+    } catch (e) {
+      continue;
+    }
+    if (basenames.some(base => content.includes(base))) candidates.push(rel);
+  }
+  return [...new Set(candidates)].sort((a, b) => a.localeCompare(b));
+}
+
+function changedFilesSinceBase(root, baseCommit) {
+  const proc = spawnSync('git', ['diff', '--name-only', `${baseCommit}..HEAD`], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  if (proc.error) throw proc.error;
+  if (proc.status !== 0) {
+    throw new Error(String(proc.stderr || '').trim() || `git diff ${baseCommit}..HEAD failed`);
+  }
+  return String(proc.stdout || '')
+    .split(/\r?\n/)
+    .map(line => normalizeOutOfFenceRel(line.trim()))
+    .filter(Boolean);
+}
+
+function failedTestNames(tapOutput) {
+  const names = [];
+  const re = /^\s*not ok \d+\s+-\s+(.+)$/gm;
+  let match;
+  while ((match = re.exec(tapOutput)) !== null) {
+    const name = match[1].trim();
+    if (name && !names.includes(name)) names.push(name);
+  }
+  return names;
+}
+
+function probeOutOfFenceTests(context) {
+  const opts = context && typeof context === 'object' ? context : {};
+  const root = path.resolve(String(opts.targetRoot || process.cwd()));
+  const state = opts.state || {};
+  const task = opts.task || {};
+  const baseCommit = typeof state.baseCommit === 'string' ? state.baseCommit.trim() : '';
+  // A run without a recorded base has no checkpoint delta to probe.
+  if (!baseCommit) return [];
+  let candidates;
+  try {
+    const changedFiles = changedFilesSinceBase(root, baseCommit);
+    candidates = selectOutOfFenceTestCandidates({
+      root,
+      changedFiles,
+      taskFence: Array.isArray(task.targetFiles) ? task.targetFiles : []
+    });
+  } catch (e) {
+    return [];
+  }
+  if (candidates.length === 0) return [];
+  if (candidates.length > OUT_OF_FENCE_PROBE_CAP) {
+    return candidates.map(file => ({ file, status: 'skipped-too-many', failures: [] }));
+  }
+  const references = [];
+  for (const file of candidates) {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    delete env.NODE_TEST_NAME_PATTERN;
+    let proc;
+    try {
+      proc = spawnSync(process.execPath, ['--test', path.resolve(root, file)], {
+        cwd: root,
+        env,
+        encoding: 'utf8',
+        timeout: OUT_OF_FENCE_PROBE_TIMEOUT_MS,
+        maxBuffer: 16 * 1024 * 1024
+      });
+    } catch (e) {
+      references.push({ file, status: 'probe-error', failures: [String(e.message || e)] });
+      continue;
+    }
+    if (proc.error) {
+      references.push({ file, status: 'probe-error', failures: [String(proc.error.message || proc.error)] });
+      continue;
+    }
+    if (proc.signal) {
+      references.push({ file, status: 'probe-error', failures: [`child terminated by signal ${proc.signal}`] });
+      continue;
+    }
+    if (proc.status === 0) continue;
+    const output = `${proc.stdout || ''}\n${proc.stderr || ''}`;
+    const failures = failedTestNames(output);
+    if (failures.length === 0) failures.push(`test process exited with code ${proc.status}`);
+    references.push({ file, status: 'failed', failures });
+  }
+  return references;
+}
+
 /**
  * Dispatches the next ready DAG task (Spec 028 AC4-AC8).
  * Exactly one task may be in flight: a second dispatch is rejected.
@@ -5002,6 +5128,12 @@ function dispatchNextTask(context) {
       envelope.sandboxRoot = fenceRootValue;
       envelope.cwd = fenceRootValue;
       envelope.sandboxFence = sandbox.renderSandboxFence({ fenceRoot: fenceRootValue, sourceRoot: fenceOpts.sourceRoot || undefined });
+    }
+    const outOfFenceTestReferences = probeOutOfFenceTests({
+      targetRoot, state, task: readyTask
+    });
+    if (outOfFenceTestReferences.length > 0) {
+      envelope.outOfFenceTestReferences = outOfFenceTestReferences;
     }
     envelopes.push(envelope);
   }
@@ -5886,6 +6018,12 @@ function cmdResume(options) {
               envelope.sandboxRoot = fenceRootValue;
               envelope.cwd = fenceRootValue;
               envelope.sandboxFence = sandbox.renderSandboxFence({ fenceRoot: fenceRootValue, sourceRoot: fenceOpts.sourceRoot || undefined });
+            }
+            const outOfFenceTestReferences = probeOutOfFenceTests({
+              targetRoot, state, task: activeTask
+            });
+            if (outOfFenceTestReferences.length > 0) {
+              envelope.outOfFenceTestReferences = outOfFenceTestReferences;
             }
             printDispatchEnvelope(envelope, state, options);
           }
@@ -7234,6 +7372,7 @@ module.exports = {
   cmdStatus,
   cmdTaskNext,
   dispatchNextTask,
+  selectOutOfFenceTestCandidates,
   buildProjectContextSection,
   cmdTaskAbandon,
   cmdTaskFinish,

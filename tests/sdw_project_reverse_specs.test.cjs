@@ -394,7 +394,7 @@ function headConstitutionBundle(t, label = 'head') {
   writeFile(path.join(specsDir, 'constitution.md'), router);
   const tree = spawnSync('git', ['ls-tree', '-r', '--name-only', 'HEAD', '--', '.sdw/specs/constitution/'], { cwd: REPO_ROOT, encoding: 'utf8' });
   assert.equal(tree.status, 0, `git enumerates HEAD area files: ${output(tree)}`);
-  const areaFiles = tree.stdout.split(/\r?\n/).filter((rel) => rel.endsWith('.md'));
+  const areaFiles = tree.stdout.split(/\r?\n/).filter((rel) => /^\.sdw\/specs\/constitution\/area-[^/]+\.md$/.test(rel));
   assert.ok(areaFiles.length > 0, 'HEAD bundle carries area detail files');
   for (const rel of areaFiles) writeFile(path.join(areasDir, path.basename(rel)), headFile(rel));
   return { root, specsDir, areasDir, outDir: path.join(areasDir, 'reverse-specs'), router, areaFiles };

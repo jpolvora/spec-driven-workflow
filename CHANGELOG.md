@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-18 15:21] Agent: muse-ember-1.1
+- **Prompt**: update and commit reverse specs for later analysis. start release next v. sdw 0.16.3 next
+- **Done**: Regenerated constitution reverse-specs with the fixed generator (17 specs, authoring-valid) and committed them with the area-sdw-batch reword (8f3bf34), excluding generated output from the 00188 HEAD-bundle test enumeration (5effc59). Delivered retro follow-ups from the 00190 retrospective: filed issues #307/#308, imported specs 00191/00192, and implemented both via full-mode batch batch-1797614276053 (00191 PR #309: command-mode prompt template rewrite fails closed on missing anchors; 00192 PR #310: pre-dispatch out-of-fence stale test probe with reviewer fix round). Bumped package.json and package-lock.json from 0.16.2 to 0.16.3, refreshed README version and tagging example, regenerated docs site at 0.16.3.
+- **Result**: Both items judge 10/10; PRs #309 and #310 merged; npm test 2450 tests, 2449 pass, 0 fail, 1 skipped on Node 22; sdw-project check exit 0 with empty drift; v0.16.3 promoted develop to master, tagged, and GitHub release published via release.yml
+
 ### [2026-12-18 06:28] Agent: muse-ember-1.1
 - **Prompt**: after converge/merge pr, import most 2 recent issues created/filed and sdw-batch run it them all (issues #300 and #301, specs 00189 and 00190)
 - **Done**: Delivered batch batch-1797578875943 (2/2 full-mode items merged): spec 00189 (PR #304, issue #300) documents exactFileWaivers and conditional noChange/noChangeReason in every generated task prompt Evidence Schema with turbo acEvidence retained, host-only Step 3 waivers excluded, and a schema-completeness guard; spec 00190 (PR #305, issue #301) makes generated prompt submission ownership mode-aware (parent/host submits in subagent mode, CLI submits in command mode) with per-mode contract tests and golden hash pins reconciled. Bumped package.json and package-lock.json from 0.16.1 to 0.16.2, refreshed README version and tagging example, regenerated docs site footer at 0.16.2; constitution folds for both specs landed via ship hooks (check drift empty).
