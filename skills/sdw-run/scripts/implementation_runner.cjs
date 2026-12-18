@@ -92,6 +92,35 @@ function resolveTaskBriefRole(task, refineMode) {
 }
 
 /**
+ * Rewrites the shared report contract for command-mode workers (Spec 00191).
+ *
+ * Both parent-addressed anchors must be present. A missing anchor fails closed:
+ * String.replace silently no-ops on an absent pattern, which would emit a
+ * parent-worded contract to a command-mode worker while the terminal section
+ * names the CLI as submitter.
+ */
+function applyCommandModeReportContract(reportContract) {
+  if (typeof reportContract !== 'string') {
+    throw new Error('applyCommandModeReportContract: report contract text must be a string');
+  }
+  const anchors = [
+    { from: 'Reply to the parent agent', to: 'Reply to the CLI' },
+    { from: 'the parent will abandon', to: 'the CLI will abandon' }
+  ];
+  const missing = anchors
+    .filter(anchor => !reportContract.includes(anchor.from))
+    .map(anchor => anchor.from);
+  if (missing.length > 0) {
+    throw new Error(`applyCommandModeReportContract: missing command-mode anchor(s): ${missing.join(', ')}`);
+  }
+  let rewritten = reportContract;
+  for (const anchor of anchors) {
+    rewritten = rewritten.replace(anchor.from, anchor.to);
+  }
+  return rewritten;
+}
+
+/**
  * Renders the dispatch prompt for a DAG task (Spec 028).
  *
  * The prompt is a complete brief: assigned criteria verbatim, the criteria it
@@ -352,9 +381,7 @@ function renderTaskPrompt(options) {
   if (dispatchMode === 'subagent') {
     submissionNextAction = 'The parent submits `task finish` from the evidence file path after the worker reports; do not run it yourself.';
   } else if (dispatchMode === 'command') {
-    reportContract = reportContract
-      .replace('Reply to the parent agent', 'Reply to the CLI')
-      .replace('the parent will abandon', 'the CLI will abandon');
+    reportContract = applyCommandModeReportContract(reportContract);
     submissionNextAction = 'The CLI accepts the evidence file and submits the task after the subprocess exits; do not run `task finish` from the subprocess.';
   }
   prompt += `${reportContract}\n`;
@@ -843,6 +870,7 @@ function executeTaskCommand(options) {
 
 module.exports = {
   normalizePromptPaths,
+  applyCommandModeReportContract,
   renderTaskPrompt,
   collectModifiedPaths,
   captureDispatchBaseline,
