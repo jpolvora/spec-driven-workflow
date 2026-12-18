@@ -187,7 +187,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00187 | 00187-us-294-fix-sdw-run-harness-detection-pr | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness | completed | medium | github | 2026-12-18 | PASS | - |
 | 00188 | 00188-us-299-fix-sdw-project-reverse-specs-ge | fix(sdw-project): reverse-specs generation fails authoring validation on prohibition-bearing areas | completed | medium | github | 2026-12-18 | PASS | - |
 | 00189 | 00189-us-300-fix-sdw-run-task-prompt-evidence | fix(sdw-run): task prompt evidence schema omits exactFileWaivers and other task-finish fields workers need | completed | medium | github | 2026-12-18 | PASS | - |
-| 00190 | 00190-us-301-fix-sdw-run-generated-task-promp | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) | pending | medium | github | 2026-12-18 | PASS | - |
+| 00190 | 00190-us-301-fix-sdw-run-generated-task-promp | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) | completed | medium | github | 2026-12-18 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

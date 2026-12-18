@@ -7,10 +7,9 @@ sourceIssue: 301
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/301
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-18
 ---
-
 # fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission)
 
 ### Goal
