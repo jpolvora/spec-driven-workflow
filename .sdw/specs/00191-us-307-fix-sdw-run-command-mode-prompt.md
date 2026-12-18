@@ -7,10 +7,9 @@ sourceIssue: 307
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/307
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-18
 ---
-
 # fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes
 
 ### Goal
