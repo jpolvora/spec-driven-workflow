@@ -1676,21 +1676,64 @@ async function runShipPr(options = {}, customExecutor = null) {
     // landed: report it and exit 0 instead of failing in createPullRequest on
     // a branch that has no new commits. OPEN/CLOSED-unmerged and no-PR paths
     // keep the existing gates and create/reuse flow unchanged.
+    // Spec 00193: an OPEN PR for the same head/base outranks a historical MERGED
+    // row, and a MERGED row only describes the current delivery while its head
+    // oid still equals HEAD.
     if (scmProviderName !== 'none' && scmContract) {
-      let mergedPr = null;
+      let observationProvider = null;
       try {
-        const observationProvider = scmContract.createScmProvider(scmProviderName, { executor });
-        if (typeof observationProvider.findMergedPullRequest === 'function') {
-          mergedPr = await observationProvider.findMergedPullRequest({ head, base });
-        }
+        observationProvider = scmContract.createScmProvider(scmProviderName, { executor });
       } catch (observationErr) {
-        // A failed read is not a false MERGED observation; the existing path runs.
-        mergedPr = null;
+        observationProvider = null;
       }
 
-      if (mergedPr) {
+      // Read the active PR first: spec 00193 AC1 gives it precedence over any
+      // historical merged observation for the same head/base pair.
+      let activePr = null;
+      if (observationProvider && typeof observationProvider.findActivePullRequest === 'function') {
+        try {
+          activePr = await observationProvider.findActivePullRequest({ head, base });
+        } catch (activeErr) {
+          // A failed active read is treated as no active observation; the
+          // existing fail-closed gates decide, matching today's posture.
+          activePr = null;
+        }
+      }
+
+      let mergedPr = null;
+      if (observationProvider && typeof observationProvider.findMergedPullRequest === 'function') {
+        try {
+          mergedPr = await observationProvider.findMergedPullRequest({ head, base });
+        } catch (observationErr) {
+          // A failed read is not a false MERGED observation; the existing path runs.
+          mergedPr = null;
+        }
+      }
+
+      if (mergedPr && !activePr) {
         let canExitMerged = true;
-        if (options.runId && !dryRun) {
+        let headMismatch = false;
+
+        // Spec 00193 AC2/AC3: when the merged row carries a head oid, only
+        // report it as delivered while that oid still equals current HEAD.
+        // Providers whose rows lack headRefOid (ADO, older mocks) keep the
+        // spec 00180 early exit.
+        const mergedHeadOid = mergedPr.headRefOid;
+        if (mergedHeadOid) {
+          let currentHead = null;
+          try {
+            currentHead = String(executor('git rev-parse HEAD') || '').trim();
+          } catch (headErr) {
+            currentHead = null;
+          }
+          if (!currentHead || currentHead !== String(mergedHeadOid).trim()) {
+            canExitMerged = false;
+            headMismatch = true;
+            log(`[sdw-ship-pr] Pull request #${mergedPr.number} is MERGED but its head ${mergedHeadOid} differs from current HEAD (${currentHead || 'unresolved'}); continuing with the pre-PR gates.`);
+          }
+        }
+
+        if (canExitMerged && options.runId && !dryRun) {
           // A missing run state still fails closed through the existing gate.
           try {
             const statePath = locateStateFile(projectRoot, options.runId, specSlug, config);
@@ -1721,7 +1764,11 @@ async function runShipPr(options = {}, customExecutor = null) {
           persistShipState();
           return report;
         }
-        log(`[sdw-ship-pr] Pull request #${mergedPr.number} is MERGED, but run state for "${options.runId}" is missing; continuing with the fail-closed pre-PR gates.`);
+        if (!headMismatch) {
+          log(`[sdw-ship-pr] Pull request #${mergedPr.number} is MERGED, but run state for "${options.runId}" is missing; continuing with the fail-closed pre-PR gates.`);
+        }
+      } else if (activePr) {
+        log(`[sdw-ship-pr] Active pull request #${activePr.number} exists for ${head} -> ${base}; converging the open PR instead of reporting a historical MERGED delivery.`);
       }
     }
 

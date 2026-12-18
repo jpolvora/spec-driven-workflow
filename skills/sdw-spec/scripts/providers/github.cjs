@@ -208,7 +208,7 @@ class GitHubProvider extends ScmProvider {
     if (base) assertSafeRef(base, 'base');
 
     const baseFlag = base ? `--base "${base}"` : '';
-    const checkCmd = `gh pr list --head "${head}" ${baseFlag} --state all --json number,url,title,headRefName,baseRefName,state,mergedAt`;
+    const checkCmd = `gh pr list --head "${head}" ${baseFlag} --state all --json number,url,title,headRefName,baseRefName,state,mergedAt,headRefOid`;
     let existing;
     try {
       existing = JSON.parse(this.executor(checkCmd) || '[]');
@@ -231,7 +231,8 @@ class GitHubProvider extends ScmProvider {
       base: pr.baseRefName || (base || 'main'),
       title: pr.title || '',
       state: 'MERGED',
-      mergedAt: pr.mergedAt || null
+      mergedAt: pr.mergedAt || null,
+      headRefOid: pr.headRefOid || null
     };
   }
 
