@@ -185,6 +185,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00185 | 00185-us-289-fix-sdw-spec-issue-create-derive | fix(sdw-spec): issue create derives the remote title from the body H1 | completed | medium | github | 2026-12-17 | PASS | - |
 | 00186 | 00186-us-293-fix-sdw-run-turbo-target-file-re | fix(sdw-run): turbo target-file resolution counts Exact-files declarations so the task write set covers the specification files | completed | medium | github | 2026-12-17 | PASS | - |
 | 00187 | 00187-us-294-fix-sdw-run-harness-detection-pr | fix(sdw-run): harness detection prefers the running session over installed-harness markers so subagents inherit the session harness | completed | medium | github | 2026-12-18 | PASS | - |
+| 00188 | 00188-us-299-fix-sdw-project-reverse-specs-ge | fix(sdw-project): reverse-specs generation fails authoring validation on prohibition-bearing areas | completed | medium | github | 2026-12-18 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

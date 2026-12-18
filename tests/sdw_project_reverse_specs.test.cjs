@@ -370,3 +370,249 @@ test('AC9: sdw-spec scanners never mistake reverse-specs output for real specifi
   assert.ok(!entries.some((e) => String(e.slug || '').includes('beta-area') || String(e.filename || '').includes('reverse-specs')), 'scanner ignores reverse-specs files');
   assert.ok(entries.every((e) => !String(e.filename || '').includes('constitution')), 'scanner sees no constitution subtree files');
 });
+
+// --- 00188: prohibition-bearing area prose must not block generation --------
+
+// Head versions are read with git show so this test pins the HEAD constitution
+// bundle even when a maintainer-local reword sits uncommitted in the work tree.
+function headConstitutionBundle(t, label = 'head') {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-reverse-188-${label}-`));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const specsDir = path.join(root, '.sdw', 'specs');
+  const areasDir = path.join(specsDir, 'constitution');
+  fs.mkdirSync(areasDir, { recursive: true });
+  writeFile(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    specsDir: '{projectRoot}/.sdw/specs',
+    constitution: { enabled: true, splitLines: 300 }
+  }, null, 2) + '\n', 'utf8');
+  const headFile = (rel) => {
+    const proc = spawnSync('git', ['show', `HEAD:${rel}`], { cwd: REPO_ROOT, encoding: 'utf8' });
+    assert.equal(proc.status, 0, `HEAD carries ${rel}: ${output(proc)}`);
+    return proc.stdout;
+  };
+  const router = headFile('.sdw/specs/constitution.md');
+  writeFile(path.join(specsDir, 'constitution.md'), router);
+  const tree = spawnSync('git', ['ls-tree', '-r', '--name-only', 'HEAD', '--', '.sdw/specs/constitution/'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  assert.equal(tree.status, 0, `git enumerates HEAD area files: ${output(tree)}`);
+  const areaFiles = tree.stdout.split(/\r?\n/).filter((rel) => rel.endsWith('.md'));
+  assert.ok(areaFiles.length > 0, 'HEAD bundle carries area detail files');
+  for (const rel of areaFiles) writeFile(path.join(areasDir, path.basename(rel)), headFile(rel));
+  return { root, specsDir, areasDir, outDir: path.join(areasDir, 'reverse-specs'), router, areaFiles };
+}
+
+function writeBarBundle(specsDir) {
+  writeFile(path.join(specsDir, 'constitution.md'), [
+    '# Product Constitution — 00188 bar fixture',
+    '<!-- sdw-constitution:managed -->',
+    '- Updated: 2026-12-18 · Specs folded: 1 · Areas: 1',
+    '', '## Project summary', '', 'Fixture product summary.', '',
+    '## Project architecture', '',
+    '- Binding observable contracts: the batch manifest format stays observable.',
+    '- Current stack choice: Node.js CommonJS modules; this stack is replaceable.', '',
+    '## Areas', '',
+    '### sdw-batch', '',
+    '`sdw-batch` coordinates a queue of specifications by delegating each item to other skills (BAR_AREA_DELEGATION_ONLY).',
+    '- `sdw-batch` never implements, reviews, or commits code itself; implementation,',
+    '  scoring, delivery, review, and shipping stay entirely in other skills.', '',
+    '#### Requirements', '',
+    '- The system shall record each delegated queue outcome.', '',
+    '#### Acceptance criteria', '',
+    '- AC1: The system shall delegate each queue item without implementing it.', '',
+    '<!-- /sdw-constitution:managed -->', ''
+  ].join('\n'));
+}
+
+test('00188 AC1: a prohibition-bearing area generates an authoring-valid reverse-spec that preserves the bar', (t) => {
+  const { root, specsDir, outDir } = makeProject(t, { label: '188-ac1' });
+  writeBarBundle(specsDir);
+
+  const result = runReverse(root);
+  assert.equal(result.status, 0, `reverse-specs must exit 0 on a bar-bearing bundle: ${output(result)}`);
+  const files = assertAllValid(outDir);
+  const batchFiles = files.filter((name) => name.includes('sdw-batch'));
+  assert.equal(batchFiles.length, 1, 'exactly one reverse-spec is generated for the bar-bearing area');
+  const batch = fs.readFileSync(path.join(outDir, batchFiles[0]), 'utf8');
+  assert.ok(batch.includes('BAR_AREA_DELEGATION_ONLY'), 'bar-bearing current-state prose survives into the generated spec');
+  assert.match(batch, /never implements, reviews, or commits/i, 'the Area 1 prohibition is preserved as an acceptance target, not deleted');
+  const validated = validateGenerated(path.join(outDir, batchFiles[0]));
+  assert.equal(validated.status, 0, `the bar-bearing reverse-spec passes validate_spec.cjs --mode=authoring: ${output(validated)}`);
+});
+
+test('00188 AC2: HEAD constitution-only bundle exits 0 with architecture-first authoring-valid specs and honest gaps', (t) => {
+  const p = headConstitutionBundle(t, 'ac2');
+  const inputs = [path.join(p.specsDir, 'constitution.md'), ...p.areaFiles.map((rel) => path.join(p.areasDir, path.basename(rel)))];
+  const before = inputs.map(hashFile);
+  const result = runReverse(p.root, ['--json']);
+  assert.equal(result.status, 0, `reverse-specs exits 0 from the HEAD constitution-only bundle: ${output(result)}`);
+  const parsed = JSON.parse(result.stdout);
+  assert.equal(parsed.code, 0, `JSON result reports code 0: ${result.stdout}`);
+  assert.ok(Array.isArray(parsed.gaps), 'gaps are reported as data rather than hidden');
+  const files = assertAllValid(p.outDir);
+  assert.equal(files.length, p.areaFiles.length + 1, 'one architecture spec plus one spec per HEAD area');
+  assert.equal(files[0], '00001-project-architecture.md', 'the project architecture spec is written first');
+  const areaSlugs = p.areaFiles.map((rel) => path.basename(rel, '.md').replace(/^area-/, ''));
+  for (const slug of areaSlugs) {
+    assert.ok(files.some((name) => name.endsWith(`-${slug}.md`)), `HEAD area ${slug} has its own reverse-spec`);
+  }
+  for (const name of files) {
+    const validated = validateGenerated(path.join(p.outDir, name));
+    assert.equal(validated.status, 0, `${name} passes validate_spec.cjs --mode=authoring: ${output(validated)}`);
+  }
+  inputs.forEach((file, index) => {
+    assert.equal(hashFile(file), before[index], `${path.basename(file)} input is byte-identical after generation`);
+  });
+});
+
+test('00188 AC2 gaps: a broken HEAD area link is reported in JSON and marked in output, not hidden', (t) => {
+  const p = headConstitutionBundle(t, 'ac2-gaps');
+  fs.rmSync(path.join(p.areasDir, 'area-sdw-memory.md'));
+  const result = runReverse(p.root, ['--json']);
+  assert.equal(result.status, 0, `a broken link degrades rather than fails: ${output(result)}`);
+  const parsed = JSON.parse(result.stdout);
+  assert.ok(
+    parsed.gaps.some((gap) => /area-sdw-memory\.md/.test(gap) && /could not be read/.test(gap)),
+    `JSON reports the broken-link gap: ${JSON.stringify(parsed.gaps)}`
+  );
+  assert.match(output(result), /gap:.*area-sdw-memory\.md/, 'the gap is printed, not swallowed');
+  const files = assertAllValid(p.outDir);
+  const memorySpec = files.find((name) => name.endsWith('-sdw-memory.md'));
+  assert.ok(memorySpec, 'the broken area still gets a reverse-spec');
+  const content = fs.readFileSync(path.join(p.outDir, memorySpec), 'utf8');
+  assert.match(content, /Gap:/, 'the generated spec marks the gap');
+  assert.match(content, /could not be read/, 'the generated spec names the unreadable link');
+});
+
+// --- 00188 Task 2: retained provenance / staging semantics + PR fixture ----
+
+test('00188 AC4: generated reverse-specs carry no original spec or registry references and only neutral constitution provenance', (t) => {
+  const { root, specsDir, outDir } = makeProject(t, { label: '188-ac4' });
+  writeBarBundle(specsDir);
+
+  // Plant original specifications, the registry and product code outside the
+  // constitution bundle. Distinctive markers must never reach generated output.
+  writeFile(path.join(specsDir, '00042-sdw-batch-origin.md'), [
+    '---', 'id: "00042"', 'slug: 00042-sdw-batch-origin', 'title: "Batch origin"',
+    'source: github', 'status: implemented', 'specDate: 2026-01-01', '---', '',
+    'ORIGINAL_SPEC_POISON_188'
+  ].join('\n'));
+  writeFile(path.join(specsDir, 'index.specs.md'), '# Specification Index\n\nREGISTRY_POISON_188\n');
+  writeFile(path.join(root, 'src', 'poison.cjs'), '// CODE_POISON_188\n');
+
+  const result = runReverse(root);
+  assert.equal(result.status, 0, `reverse-specs exits 0: ${output(result)}`);
+  const files = assertAllValid(outDir);
+  assert.ok(files.length >= 2, 'the architecture spec and the bar-bearing area spec are generated');
+
+  for (const name of files) {
+    const content = fs.readFileSync(path.join(outDir, name), 'utf8');
+    assert.ok(!/\b\d{5}-[a-z0-9][a-z0-9-]*\.md\b/i.test(content), `${name} carries no original spec filename reference`);
+    assert.ok(!content.includes('index.specs.md'), `${name} carries no registry reference`);
+    for (const poison of ['ORIGINAL_SPEC_POISON_188', 'REGISTRY_POISON_188', 'CODE_POISON_188']) {
+      assert.ok(!content.includes(poison), `${name} carries no original/registry/code content (${poison})`);
+    }
+    assert.ok(
+      content.includes('Provenance: experimentally generated from the Product Constitution.'),
+      `${name} carries the exact neutral constitution provenance line`
+    );
+    const provenanceLines = content.split(/\r?\n/).filter((line) => /provenance|generated from|source file|derived from/i.test(line));
+    assert.ok(provenanceLines.length > 0, `${name} declares its provenance`);
+    for (const line of provenanceLines) {
+      assert.ok(!/\b\d{5}-[a-z0-9-]+\.md\b/i.test(line) && !line.includes('index.specs.md'), `${name} provenance is neutral: ${line}`);
+      assert.ok(!/from `(?:area-|000\d\d-)|from spec /i.test(line), `${name} provenance names no original file: ${line}`);
+    }
+    assert.match(content, /^source: "local"$/m, `${name} frontmatter source is neutral local, not an original spec`);
+  }
+});
+
+test('00188 AC5: a staging validation failure exits 1 and leaves a previous successful output directory intact', (t) => {
+  const { root, specsDir, areasDir, outDir } = makeProject(t, { label: '188-ac5' });
+  writeBarBundle(specsDir);
+
+  // First run succeeds from the prohibition-bearing bundle.
+  let result = runReverse(root);
+  assert.equal(result.status, 0, `first run exits 0: ${output(result)}`);
+  const firstFiles = assertAllValid(outDir);
+  const before = new Map(firstFiles.map((name) => [name, hashFile(path.join(outDir, name))]));
+
+  // Replace the router with a bundle whose generated spec fails authoring
+  // validation (an area with no usable prose or detail gives an empty human
+  // area). This drives the staging validation failure path, not the fence.
+  writeFile(path.join(specsDir, 'constitution.md'), [
+    '# Product Constitution — 00188 invalid staging fixture',
+    '<!-- sdw-constitution:managed -->',
+    '- Updated: 2026-12-18 · Specs folded: 1 · Areas: 1',
+    '', '## Project summary', '', 'Fixture product summary.', '',
+    '## Areas', '',
+    '### gamma-area', '',
+    '[details](constitution/area-gamma-area.md)', '',
+    '<!-- /sdw-constitution:managed -->', ''
+  ].join('\n'));
+  writeFile(path.join(areasDir, 'area-gamma-area.md'), [
+    '# Area — gamma-area',
+    '<!-- sdw-constitution:managed area:gamma-area -->',
+    '## Current state', '',
+    '## Delivered features', '',
+    '| Prefix | Feature |', '|---|---|', '| 00001 | Gamma |',
+    '<!-- /sdw-constitution:managed -->', ''
+  ].join('\n'));
+
+  // --force is required to enter generation; otherwise the non-empty output
+  // fence would refuse for a different reason.
+  result = runReverse(root, ['--force']);
+  assert.equal(result.status, 1, `staging validation failure exits 1: ${output(result)}`);
+  assert.match(output(result), /failed authoring validation/, 'the CLI names the authoring validation failure');
+  assert.match(output(result), /previous output left intact/, 'the CLI confirms the previous output is preserved');
+
+  assert.deepEqual(listOut(outDir), firstFiles, 'the previous output file set is intact');
+  for (const [name, hash] of before) {
+    assert.equal(hashFile(path.join(outDir, name)), hash, `${name} is byte-identical after the failed run`);
+  }
+  assert.ok(
+    !fs.readdirSync(areasDir).some((n) => n.startsWith('.reverse-specs-')),
+    'no staging or backup directory remains after the failure'
+  );
+});
+
+test('00188 AC6: prohibition-bearing fixtures survive generation end to end on Node 22', (t) => {
+  assert.match(process.version, /^v22\./, `the regression suite must run on Node 22 (got ${process.version})`);
+
+  const variants = [
+    { word: 'never', bar: '`sdw-batch` never implements, reviews, or commits code itself; implementation stays in other skills.' },
+    { word: 'must not', bar: '`sdw-batch` must not implement, review, or commit code itself; they stay in other skills.' },
+    { word: 'shall not', bar: '`sdw-batch` shall not implement, review, or commit code itself; they stay in other skills.' },
+    { word: 'do not', bar: '`sdw-batch` do not implement, review, or commit code itself; they stay in other skills.' }
+  ];
+  for (const variant of variants) {
+    const label = `188-ac6-${variant.word.replace(/\s+/g, '')}`;
+    const { root, specsDir, outDir } = makeProject(t, { label });
+    writeFile(path.join(specsDir, 'constitution.md'), [
+      '# Product Constitution — 00188 prohibition variant fixture',
+      '<!-- sdw-constitution:managed -->',
+      '- Updated: 2026-12-18 · Specs folded: 1 · Areas: 1',
+      '', '## Project summary', '', 'Fixture product summary.', '',
+      '## Project architecture', '',
+      '- Binding observable contracts: the batch manifest format stays observable.',
+      '- Current stack choice: Node.js CommonJS modules; this stack is replaceable.', '',
+      '## Areas', '',
+      '### sdw-batch', '',
+      '`sdw-batch` delegates each queue item to other skills (BAR_188_AC6).',
+      variant.bar, '',
+      '#### Requirements', '',
+      '- The system shall record each delegated queue outcome.', '',
+      '#### Acceptance criteria', '',
+      '- AC1: The system shall delegate each queue item without implementing it.', '',
+      '<!-- /sdw-constitution:managed -->', ''
+    ].join('\n'));
+
+    const result = runReverse(root);
+    assert.equal(result.status, 0, `reverse-specs exits 0 for the "${variant.word}" bar: ${output(result)}`);
+    const files = assertAllValid(outDir);
+    const batchFile = files.find((name) => name.includes('sdw-batch'));
+    assert.ok(batchFile, `a reverse-spec exists for the "${variant.word}" fixture`);
+    const content = fs.readFileSync(path.join(outDir, batchFile), 'utf8');
+    assert.ok(content.includes('BAR_188_AC6'), `"${variant.word}" fixture detail survives end to end`);
+    assert.match(content, /implements?, reviews?, or commits?/i, `"${variant.word}" bar is preserved in generated output`);
+    const validated = validateGenerated(path.join(outDir, batchFile));
+    assert.equal(validated.status, 0, `generated spec passes authoring validation for "${variant.word}": ${output(validated)}`);
+  }
+});

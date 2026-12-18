@@ -1,7 +1,7 @@
 # Area — sdw-project
 <!-- sdw-constitution:managed area:sdw-project -->
 <!-- sdw-constitution:agent-state area:sdw-project -->
-<!-- synthesized-through: 115 -->
+<!-- synthesized-through: 150 -->
 ## Current state
 
 `sdw-project` maintains the optional Product Constitution: a mutable, always-current
@@ -55,6 +55,13 @@ synchronized with every delivery.
   the area sections stay inline in the router.
 - Writes are atomic (temp file plus rename) using only the Node.js standard library, and
   identical output writes nothing and reports `skipped: unchanged`.
+- Experimental `reverse-specs` converts the bundle alone into one specification per
+  area (project architecture first) under `{areasDir}/reverse-specs`, validated in
+  staging before any swap; generated plan steps are builder-scoped and carry no
+  area-name tokens, so prohibition-bearing Area 1 prose (for example a
+  coordination-only area) survives as an acceptance target instead of colliding
+  with the authoring validator's Area 1/Area 2 conflict detector, which stays
+  unchanged for hand-authored specifications.
 
 ## Acceptance criteria
 
@@ -157,4 +164,5 @@ Writes are atomic (temp file plus rename) and confined to the project root.
 | 00089 | feat: product constitution — optional auto-maintained current-state document (sdw-project skill) |
 | 00090 | fix: sdw-project constitution coarse feature areas and agent-synthesized current state |
 | 00148 | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) |
+| 00188 | fix(sdw-project): reverse-specs generation fails authoring validation on prohibition-bearing areas |
 <!-- /sdw-constitution:managed -->
