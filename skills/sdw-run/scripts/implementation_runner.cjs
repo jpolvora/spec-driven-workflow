@@ -315,6 +315,10 @@ function renderTaskPrompt(options) {
     ...(task.turbo === true ? {
       acEvidence: Object.fromEntries(assignedAcs.map((ac) => [ac.id, '<existing project-relative file>::<test name or line>']))
     } : {}),
+    exactFileWaivers: [{
+      path: '<project-relative exact-file path intentionally left unchanged>',
+      reason: '<non-empty truthful reason it was left unchanged; never a token edit made only to satisfy the gate>'
+    }],
     tests: [{
       name: '<short test name>',
       status: '',
