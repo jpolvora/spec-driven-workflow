@@ -517,13 +517,16 @@ function normalizeExactFilePath(raw) {
 
 /**
  * Extracts the specification's declared Exact files in declaration order.
- * Reads both declaration formats: an inline `Exact files and symbols:` line,
- * and an `### Exact files and symbols` heading whose following paragraph names
- * the files in backticks (the canonical format imported specifications use).
+ * Reads three declaration formats: an inline `Exact files and symbols:` line,
+ * an `### Exact files and symbols` heading whose following paragraph names
+ * the files in backticks, and the canonical refined shape of a plain
+ * `Exact files and symbols:` label followed by a bullet or numbered list
+ * (spec 00196).
  * Parenthetical symbol hints are stripped and paths are normalized (forward
- * slashes, no leading `./`). A specification with neither form declares none.
- * A heading section stops at the next heading, so Validation commands and
- * other sections never seed the set.
+ * slashes, no leading `./`). A specification with none of those forms declares
+ * none. A heading section or label list stops at the next heading, and a label
+ * list also stops at the first non-blank non-list line, so Validation commands
+ * and other sections never seed the set.
  */
 function extractExactFiles(specContent, options) {
   const text = String(specContent || '');
@@ -560,17 +563,51 @@ function extractExactFiles(specContent, options) {
       add(bare[1]);
     }
   };
-  for (const match of text.matchAll(/^[ \t]*(?:[-*]\s*)?Exact files and symbols:[ \t]*([^\r\n]*)$/gmi)) {
-    addFromSegment(match[1]);
-  }
+  const HEADING_RE = /^\s{0,3}#{1,6}\s+(.+?)\s*$/;
+  const LABEL_RE = /^[ \t]*(?:[-*]\s*)?Exact files and symbols:[ \t]*([^\r\n]*)$/i;
+  const LIST_ITEM_RE = /^\s*(?:[-*]|\d+[.)])\s+(.*)$/;
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
-    const heading = lines[i].match(/^\s{0,3}#{1,6}\s+(.+?)\s*$/);
-    if (!heading || !/^exact files and symbols\b/i.test(heading[1].trim())) continue;
-    for (let j = i + 1; j < lines.length; j += 1) {
-      if (/^\s{0,3}#{1,6}\s+/.test(lines[j])) break;
-      if (lines[j].trim()) addFromSegment(lines[j], true);
+    const line = lines[i];
+    const heading = line.match(HEADING_RE);
+    if (heading && /^exact files and symbols\b/i.test(heading[1].trim())) {
+      let endedAtNextHeading = false;
+      for (let j = i + 1; j < lines.length; j += 1) {
+        if (HEADING_RE.test(lines[j])) {
+          i = j - 1;
+          endedAtNextHeading = true;
+          break;
+        }
+        if (lines[j].trim()) addFromSegment(lines[j], true);
+      }
+      if (!endedAtNextHeading) i = lines.length - 1;
+      continue;
     }
+    const label = line.match(LABEL_RE);
+    if (!label) continue;
+    const remainder = (label[1] || '').trim();
+    if (remainder) {
+      addFromSegment(remainder);
+      continue;
+    }
+    // Canonical refined shape (spec 00196): label line, optional blank lines,
+    // then bullet or numbered list items until a heading or non-list block.
+    let j = i + 1;
+    let sawItem = false;
+    while (j < lines.length) {
+      const candidate = lines[j];
+      if (HEADING_RE.test(candidate)) break;
+      if (!candidate.trim()) {
+        j += 1;
+        continue;
+      }
+      const item = candidate.match(LIST_ITEM_RE);
+      if (!item) break;
+      addFromSegment(item[1], true);
+      sawItem = true;
+      j += 1;
+    }
+    if (sawItem) i = j - 1;
   }
   return files;
 }
