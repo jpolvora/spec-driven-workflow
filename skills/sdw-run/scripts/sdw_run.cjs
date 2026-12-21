@@ -5558,8 +5558,13 @@ function cmdTaskFinish(options) {
     ? taskRecordForWriteSet.targetFiles
     : (Array.isArray(targetTask.targetFiles) ? targetTask.targetFiles : []);
   const writeSet = rawWriteSet.map(normalizeWriteSetEntry).filter(Boolean);
+  let recordedExtensions = [];
   if (writeSet.length > 0 && Array.isArray(evidenceData.filesChanged) && evidenceData.filesChanged.length > 0) {
-    const writeSetCheck = evidenceValidator.validateWriteSet(evidenceData.filesChanged, writeSet, { taskRole, testPatterns });
+    let specReferencedFiles = [];
+    if (specContent) {
+      try { specReferencedFiles = dagPlanner.extractSpecReferencedTargetFiles(specContent, targetRoot); } catch (e) {}
+    }
+    const writeSetCheck = evidenceValidator.validateWriteSet(evidenceData.filesChanged, writeSet, { taskRole, testPatterns, specReferencedFiles, writeSetDeclarations: evidenceData.writeSetDeclarations });
     if (!writeSetCheck.allowed) {
       const existing = state.steps[4].tasks[taskId] || {};
       state.steps[4].tasks[taskId] = {
@@ -5574,6 +5579,7 @@ function cmdTaskFinish(options) {
       console.error(`Error: Task "${taskId}" modified files outside its task write set: ${writeSetCheck.violations.join(', ')}. The task stays dispatched; revert the out-of-set path(s) and resubmit evidence limited to: ${writeSet.join(', ')}.`);
       return 1;
     }
+    recordedExtensions = Array.isArray(writeSetCheck.extensions) ? writeSetCheck.extensions : [];
   }
   if (writeSet.length > 0 && !state.refineMode && evidenceData.noChange !== true && specContent) {
     const writeSetSet = new Set(writeSet);
@@ -5817,6 +5823,7 @@ function cmdTaskFinish(options) {
     acIds: evidenceData.acIds,
     ...(isOrderedStepFinish ? { orderedStepNumber: finishOrderedStepNumber } : {}),
     ...(isTurboRun(state) && evidenceData.acEvidence && typeof evidenceData.acEvidence === 'object' ? { acEvidence: evidenceData.acEvidence } : {}),
+    ...(recordedExtensions.length > 0 ? { writeSetExtensions: recordedExtensions } : {}),
     summary: evidenceData.summary,
     evidenceStatus: 'success',
     ...(noChangeCompletion ? { noChange: true, noChangeReason: evidenceData.noChangeReason } : {}),

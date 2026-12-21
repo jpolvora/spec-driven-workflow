@@ -59,13 +59,27 @@ function normalizeWriteSetPath(filePath) {
  * task.
  */
 function validateWriteSet(filesChanged = [], writeSet = [], options = {}) {
-  const { taskRole, testPatterns } = options;
+  const { taskRole, testPatterns, specReferencedFiles, writeSetDeclarations } = options || {};
   const allowed = new Set(
     (Array.isArray(writeSet) ? writeSet : [])
       .map(normalizeWriteSetPath)
       .filter(Boolean)
   );
+  const referenced = new Set(
+    (Array.isArray(specReferencedFiles) ? specReferencedFiles : [])
+      .map(normalizeWriteSetPath)
+      .filter(Boolean)
+  );
+  const declarations = new Map();
+  const declSource = Array.isArray(writeSetDeclarations) ? writeSetDeclarations : [];
+  for (const entry of declSource) {
+    if (!entry || typeof entry !== 'object') continue;
+    const key = normalizeWriteSetPath(entry.path || entry.file);
+    const reason = typeof entry.reason === 'string' ? entry.reason.trim() : '';
+    if (key && reason) declarations.set(key, reason);
+  }
   const violations = [];
+  const extensions = [];
   const files = Array.isArray(filesChanged) ? filesChanged : [];
   for (const file of files) {
     const normalized = normalizeWriteSetPath(file);
@@ -77,11 +91,16 @@ function validateWriteSet(filesChanged = [], writeSet = [], options = {}) {
     }
     if (allowed.has(normalized)) continue;
     if (taskRole !== 'implementation' && testFile) continue;
+    if (referenced.has(normalized) && declarations.has(normalized)) {
+      extensions.push({ path: normalized, reason: declarations.get(normalized) });
+      continue;
+    }
     violations.push(normalized);
   }
   return {
     allowed: violations.length === 0,
-    violations
+    violations,
+    extensions
   };
 }
 
