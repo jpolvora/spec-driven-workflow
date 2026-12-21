@@ -677,4 +677,5 @@ dispatch, and model configuration.
 | 00166 | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent |
 | 00170 | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) |
 | 00171 | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) |
+| 00144 | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) |
 <!-- /sdw-constitution:managed -->
