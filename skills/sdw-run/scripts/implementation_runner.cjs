@@ -349,6 +349,10 @@ function renderTaskPrompt(options) {
       path: '<project-relative exact-file path intentionally left unchanged>',
       reason: '<non-empty truthful reason it was left unchanged; never a token edit made only to satisfy the gate>'
     }],
+    writeSetDeclarations: [{
+      path: '<project-relative file referenced by the specification but outside the task write set>',
+      reason: '<non-empty truthful reason the file had to change>'
+    }],
     noChange: false,
     noChangeReason: '<non-empty reason; required only when noChange is true>',
     tests: [{
