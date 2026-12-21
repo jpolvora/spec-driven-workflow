@@ -191,6 +191,8 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00191 | 00191-us-307-fix-sdw-run-command-mode-prompt | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes | completed | medium | github | 2026-12-18 | PASS | - |
 | 00192 | 00192-us-308-fix-sdw-run-stale-prompt-contrac | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite | completed | medium | github | 2026-12-18 | PASS | - |
 | 00193 | 00193-us-312-fix-sdw-ship-pr-already-merged-o | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches | completed | medium | github | 2026-12-18 | PASS | - |
+| 00194 | 00194-us-315-sdw-run-dag-planner-task-write-s | sdw-run dag_planner: task write-sets omit files the implementation actually needs | pending | medium | github | 2026-12-21 | PASS | - |
+| 00195 | 00195-fix-sdw-spec-generator-generated-specs-m | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later | completed | medium | local | 2026-12-21 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

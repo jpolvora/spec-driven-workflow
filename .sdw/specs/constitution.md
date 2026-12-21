@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-18 · Specs folded: 155 · Areas: 16
+- Updated: 2026-12-21 · Specs folded: 156 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 155 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 156 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -16,7 +16,7 @@ The product is currently delivered by 155 implemented specification(s) across 16
 | Area | Summary | Specs | Details |
 |---|---|---|---|
 | sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 43 | [area-sdw-run.md](constitution/area-sdw-run.md) |
-| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 10 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
+| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 11 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
@@ -191,6 +191,7 @@ The product is currently delivered by 155 implemented specification(s) across 16
 | 153 | 00191 | 00191-us-307-fix-sdw-run-command-mode-prompt | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes | sdw-run |
 | 154 | 00192 | 00192-us-308-fix-sdw-run-stale-prompt-contrac | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite | sdw-run |
 | 155 | 00193 | 00193-us-312-fix-sdw-ship-pr-already-merged-o | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches | sdw-ship-pr |
+| 156 | 00195 | 00195-fix-sdw-spec-generator-generated-specs-m | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later | sdw-spec |
 
 ## Delivered features
 
@@ -351,4 +352,5 @@ The product is currently delivered by 155 implemented specification(s) across 16
 | 00191-us-307-fix-sdw-run-command-mode-prompt | 00191 | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes |
 | 00192-us-308-fix-sdw-run-stale-prompt-contrac | 00192 | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite |
 | 00193-us-312-fix-sdw-ship-pr-already-merged-o | 00193 | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches |
+| 00195-fix-sdw-spec-generator-generated-specs-m | 00195 | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later |
 <!-- /sdw-constitution:managed -->

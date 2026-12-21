@@ -209,4 +209,5 @@ Frontmatter keys and EARS acceptance criteria remain stable across lifecycle ope
 | 00149 | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing |
 | 00181 | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import |
 | 00185 | fix(sdw-spec): issue create derives the remote title from the body H1 |
+| 00195 | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later |
 <!-- /sdw-constitution:managed -->
