@@ -7,7 +7,7 @@ sourceIssue: 315
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/315
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-21
 ---
 # sdw-run dag_planner: task write-sets omit files the implementation actually needs
