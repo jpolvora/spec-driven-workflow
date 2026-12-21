@@ -1334,6 +1334,28 @@ test('00183 AC1: declaredRegressionTestFiles reads ordered-step and Exact-files 
     );
   }
   assert.deepEqual(sdwRun.declaredRegressionTestFiles(SMALL_SPEC), [], 'a spec naming no test file declares none');
+
+  // Spec 00196 AC1: canonical refined specs emit a plain label followed by a
+  // bullet list; declaredRegressionTestFiles must see the declared test files.
+  const labelListSpec = [
+    '# turbo-demo',
+    '',
+    '## Implementation Plan',
+    '',
+    'Exact files and symbols:',
+    '',
+    '- `src/app.cjs` (`main`)',
+    '- `tests/label_list_declared.test.cjs` (new)',
+    '',
+    '### Acceptance Criteria',
+    '- AC1: The system shall work.',
+    ''
+  ].join('\n');
+  assert.deepEqual(
+    sdwRun.declaredRegressionTestFiles(labelListSpec),
+    ['tests/label_list_declared.test.cjs'],
+    'a plain Exact-files label with a bullet list declares its test file'
+  );
 });
 
 function turboRegressionSpec() {
@@ -1426,6 +1448,12 @@ test('00183 AC1/AC2: a declared regression test is dispatched with a scoped exce
       evidencePath: writeEvidence(root, runId, {
         ...base,
         filesChanged: ['src/app.cjs', declaredTestFile],
+        tests: [{
+          name: '00183 declared regression test',
+          status: 'passed',
+          command: `node --test ${declaredTestFile}`,
+          result: 'ok'
+        }],
         summary: 'turbo implementation with the declared regression test',
         acEvidence: pointers
       })
@@ -1436,6 +1464,83 @@ test('00183 AC1/AC2: a declared regression test is dispatched with a scoped exce
     assert.ok(done.steps[4].tasks['task-turbo'].checkpointTag, 'checkpoint saved like the full path');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Spec 00196 AC6/AC7: a changed declared regression test file requires a
+// passing tests[] entry naming it in the entry's name or command.
+test('00196 AC6/AC7: declared regression test gate requires a passing entry naming the declared file', () => {
+  const declaredTestFile = 'tests/turbo_regression.test.cjs';
+  const pointers = { AC1: 'src/app.cjs', AC2: 'src/app.cjs::work' };
+  const startRun = () => {
+    const root = setupRepo(turboRegressionSpec());
+    const { result } = captureLogs(() => sdwRun.cmdRun({
+      root,
+      specPath: '.sdw/specs/turbo-demo.md',
+      turbo: true,
+      segregateTests: false
+    }));
+    assert.equal(result, 4, 'turbo dispatch pauses with the declared test in scope');
+    const runId = stateManager.findLatestRunState(root).runId;
+    fs.appendFileSync(path.join(root, 'src', 'app.cjs'), '// turbo work\n');
+    const testAbs = path.join(root, declaredTestFile);
+    fs.mkdirSync(path.dirname(testAbs), { recursive: true });
+    fs.writeFileSync(testAbs, "'use strict';\n", 'utf8');
+    return { root, runId };
+  };
+  const evidence = (tests) => ({
+    taskId: 'task-turbo',
+    status: 'success',
+    acIds: ['AC1', 'AC2'],
+    filesChanged: ['src/app.cjs', declaredTestFile],
+    tests,
+    summary: 'turbo implementation with a declared regression test',
+    acEvidence: pointers
+  });
+
+  const rejectedRoot = startRun();
+  try {
+    for (const [label, tests] of [
+      ['empty tests[]', []],
+      ['failed entry naming the file', [{ name: 'regression', status: 'failed', command: `node --test ${declaredTestFile}`, result: 'failed' }]],
+      ['passed entry naming a different file', [{ name: 'other', status: 'passed', command: 'node --test tests/other.test.cjs', result: 'ok' }]]
+    ]) {
+      const rejected = captureLogs(() => sdwRun.cmdTaskFinish({
+        root: rejectedRoot.root,
+        runId: rejectedRoot.runId,
+        taskId: 'task-turbo',
+        evidencePath: writeEvidence(rejectedRoot.root, rejectedRoot.runId, evidence(tests))
+      }));
+      assert.equal(rejected.result, 1, `${label}: rejected`);
+      assert.match(rejected.logs.join('\n'), new RegExp(declaredTestFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `${label}: names the declared file`);
+      assert.match(rejected.logs.join('\n'), /passing/i, `${label}: names the passing-entry requirement`);
+      const after = stateManager.loadRunState(rejectedRoot.root, rejectedRoot.runId);
+      assert.equal(after.steps[4].dispatch.activeTaskId, 'task-turbo', `${label}: task stays dispatched`);
+      const tags = execSync('git tag --list', { cwd: rejectedRoot.root, encoding: 'utf8' }).trim();
+      assert.equal(tags, '', `${label}: no checkpoint tag is created`);
+    }
+  } finally {
+    fs.rmSync(rejectedRoot.root, { recursive: true, force: true });
+  }
+
+  for (const [label, tests] of [
+    ['name-only passing entry', [{ name: `${declaredTestFile} covers the flow`, status: 'passed', command: 'node --test', result: 'ok' }]],
+    ['command-only passing entry', [{ name: 'regression flow', status: 'passed', command: `node --test ./${declaredTestFile}`, result: 'ok' }]]
+  ]) {
+    const acceptedRoot = startRun();
+    try {
+      const accepted = captureLogs(() => sdwRun.cmdTaskFinish({
+        root: acceptedRoot.root,
+        runId: acceptedRoot.runId,
+        taskId: 'task-turbo',
+        evidencePath: writeEvidence(acceptedRoot.root, acceptedRoot.runId, evidence(tests))
+      }));
+      assert.equal(accepted.result, 0, `${label}: accepted: ${accepted.logs.join('\n')}`);
+      const done = stateManager.loadRunState(acceptedRoot.root, acceptedRoot.runId);
+      assert.equal(done.steps[4].tasks['task-turbo'].status, 'completed', `${label}: task completed`);
+    } finally {
+      fs.rmSync(acceptedRoot.root, { recursive: true, force: true });
+    }
   }
 });
 
@@ -1553,7 +1658,12 @@ function canonicalEvidence(overrides = {}) {
     status: 'success',
     acIds: ['AC1', 'AC2', 'AC3'],
     filesChanged: [...CANONICAL_EXACT_FILES],
-    tests: [],
+    tests: [{
+      name: 'turbo exact declared files',
+      status: 'passed',
+      command: 'node --test tests/turbo_exact.test.cjs',
+      result: 'ok'
+    }],
     summary: 'turbo implementation of every declared Exact file',
     acEvidence: { AC1: 'src/app.cjs', AC2: 'src/app.cjs::work', AC3: 'src/app.cjs:2' },
     ...overrides

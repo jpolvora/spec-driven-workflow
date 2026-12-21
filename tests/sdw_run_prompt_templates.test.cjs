@@ -73,7 +73,7 @@ test('AC3: implementation prompt hash matches the pre-refactor golden', () => {
     // pin stays byte-exact everywhere else. The pin assertion inlines the
     // normalization call so the AC3 audit below can verify it syntactically.
     const raw = renderGoldenImplementationPrompt(base);
-    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), '452be1765706ec0a8ee07bc6a53a2596171c425ecb315b78660817744b771e21');
+    assert.equal(sha256(implementationRunner.normalizePromptPaths(raw)), '41b1798f6241c0f8069c59cbf89f1437501f7db1f2260ff8ff86f2355e4d4fc1');
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -179,7 +179,7 @@ test('00130 AC1: the finish-command script path is normalized out of the prompt 
     );
     assert.equal(
       sha256(implementationRunner.normalizePromptPaths(raw)),
-      '452be1765706ec0a8ee07bc6a53a2596171c425ecb315b78660817744b771e21',
+      '41b1798f6241c0f8069c59cbf89f1437501f7db1f2260ff8ff86f2355e4d4fc1',
       'the golden pin is computed over the normalized prompt, not the raw checkout-bound bytes'
     );
   } finally {
@@ -950,4 +950,55 @@ test('00174 AC4: a builder with no resolvable identity renders named unresolved 
     'an unknown role renders the exact unresolved role brief marker instead of throwing');
   assert.ok(unknownRolePrompt.includes('# Implementation Task Prompt:'),
     'the task dispatch still continues after the unresolved role marker');
+});
+
+// Spec 00196 AC8-AC10: a dispatched task carrying declared regression test
+// files names them in the rendered worker instructions, states the mandatory
+// deliverable obligation, and scopes the test-file prohibition to them.
+test('00196 AC8-AC10: prompt carrying declaredTestFiles names them and scopes the prohibition', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00196-declared-'));
+  try {
+    const root = path.join(base, 'root');
+    fs.mkdirSync(path.join(root, 'tests'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'tests', 'declared.test.cjs'), "'use strict';\n");
+    const render = (declaredTestFiles) => {
+      const task = {
+        id: 'task-turbo',
+        role: 'implementation',
+        turbo: true,
+        title: 'Turbo: declared tests',
+        description: 'Implement the whole specification.',
+        coveredAcs: ['AC1'],
+        targetFiles: declaredTestFiles ? ['tests/declared.test.cjs'] : ['src/plain.cjs'],
+        ...(declaredTestFiles ? { declaredTestFiles } : {})
+      };
+      const rendered = implementationRunner.renderTaskPrompt({
+        targetRoot: root,
+        stateDir: path.join(base, 'state', declaredTestFiles ? 'declared' : 'plain'),
+        specSlug: '00196-declared',
+        runId: 'run-00196-declared',
+        specPath: '.sdw/specs/00196-declared.md',
+        enableTestingFeatures: true,
+        task,
+        specAcs: ACS,
+        taskStates: {}
+      });
+      return fs.readFileSync(rendered.promptFileAbs, 'utf8');
+    };
+
+    const prompt = render(['tests/declared.test.cjs']);
+    assert.ok(prompt.includes('`tests/declared.test.cjs`'), 'declared path is named in the instructions');
+    assert.match(prompt, /Create or update and run the spec-declared regression test files/, 'mandatory create/update/run obligation is stated');
+    assert.match(prompt, /mandatory deliverables/, 'declared tests are called deliverables');
+    assert.match(prompt, /waived only for the spec-declared regression test files/, 'test-file prohibition is scoped to declared files');
+    assert.match(prompt, /Modifying test files is strictly prohibited except the spec-declared regression test files/, 'role prohibition names the scoped exception');
+    assert.match(prompt, /Declared regression tests gate:/, 'evidence gate requirement is stated');
+
+    const plain = render(undefined);
+    assert.ok(!plain.includes('`tests/declared.test.cjs`'), 'no declared path appears without the field');
+    assert.ok(!plain.includes('Declared regression tests gate:'), 'no declared-test gate text appears without the field');
+    assert.ok(!plain.includes('Create or update and run the spec-declared regression test files'), 'no declared-test obligation appears without the field');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
 });

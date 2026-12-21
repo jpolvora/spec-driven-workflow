@@ -101,12 +101,12 @@
       "model": "current"     
     },
     "implement": {
-      "model": "opencode-go/hy4-flash",
-      "effort": "default"
+      "model": "opencode-go/beam-contributor",
+      "effort": "high"
     },
     "test": {
-      "model": "opencode-go/hy4-flash",
-      "effort": "default"
+      "model": "opencode-go/beam-contributor",
+      "effort": "high"
     },
     "judge": {
       "model": "opencode-go/subq-savant-1.4-free",
@@ -117,16 +117,16 @@
       "effort": "high"
     },
     "fixer": {
-      "model": "opencode-go/hy4-flash",
-      "effort": "default"
+      "model": "opencode-go/beam-contributor",
+      "effort": "high"
     },
     "ship": {
-      "model": "opencode-go/hy4-flash",
-      "effort": "default"
+      "model": "opencode-go/beam-contributor",
+      "effort": "high"
     },
     "retro": {
-      "model": "opencode-go/hy4-flash",
-      "effort": "default"
+      "model": "opencode-go/beam-contributor",
+      "effort": "high"
     },
     "refine": {
       "model": "opencode-go/subq-savant-1.4-free",

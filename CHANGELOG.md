@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-21 06:05] Agent: deepseek-v4.1-flash
+- **Prompt**: release v0.16.6: import issue #317 and deliver spec 00197 via sdw-batch, then bump and release
+- **Done**: Delivered spec 00197 (issue #317, PR #320 merged): sdw-run Step 8 forwards sdw-ship-pr stderr live and announces the pollable ship-pr-<identity>.log path plus elapsed completion; ship-pr tees log/warn lines to the state-dir log file, scopes the implementation test-file prohibition to spec-declared regression tests, and adds finished/failed-after elapsed lines for long test-gate, review-fix, and fixer commands. Added backfill tests for 00194/00195 and new 00197 live-progress coverage; fixed the CI review newline defect (1cef38b). Bumped package.json/package-lock to 0.16.6, refreshed README version and tag example, regenerated docs site.
+- **Result**: Spec 00197 judge 10/10, Step 7 clean, PR #320 converged and merged, batch completed 1/1; npm test 2486 pass, 0 fail, 1 skipped on Node 22; v0.16.6 release prepared for promotion to master and tag push.
+
 ### [2026-12-18 17:32] Agent: muse-ember-1.1
 - **Prompt**: release
 - **Done**: Released v0.16.4 with the spec 00193 GitHub adapter fix (issue #312, PR #313): sdw-ship-pr merged-PR observation now defers to an OPEN PR on the same head/base, requires headRefOid equality with current HEAD for the merged early exit, and the GitHub adapter selects the latest mergedAt merged row with headRefOid passthrough, so recurring develop-to-master release promotions run through the skill adapter instead of hand-rolled gh polling. Folded the stale area-sdw-ship-pr constitution prose (marker 142 to 155) in c40347e. Bumped package.json and package-lock.json from 0.16.3 to 0.16.4, refreshed README version and tagging example, regenerated docs site at 0.16.4.

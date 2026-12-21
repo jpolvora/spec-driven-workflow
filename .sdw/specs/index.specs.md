@@ -141,7 +141,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00141 | 00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory | feat(sdw-spec, sdw-run, sdw-memory): every spec ends with memory reconciliation; forget traps fixed by the spec | completed | medium | github | 2026-12-14 | FAIL | - |
 | 00142 | 00142-feat-sdw-run-turbo-short-path-skips-dag- | feat(sdw-run): --turbo short path skips DAG, judge, and local code review; PR fix/converge loop retained | completed | medium | local | 2026-12-14 | FAIL | - |
 | 00143 | 00143-us-217-fix-sdw-batch-sdw-run-re-delegat | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo | completed | medium | github | 2026-12-15 | FAIL | - |
-| 00144 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | docs(website): YouTube tutorial screenplay + website How-to guide (implement later) | pending | medium | github | 2026-12-15 | FAIL | - |
+| 00144 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) | completed | medium | github | 2026-12-15 | PASS | - |
 | 00145 | 00145-v01-us-215-feat-sdw-config-optional-harness | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) | pending | medium | github | 2026-12-15 | FAIL | - |
 | 00146 | 00146-v01-us-220-feat-sdw-batch-status-auto-shows | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) | completed | medium | github | 2026-12-15 | FAIL | - |
 | 00147 | 00147-v01-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | pending | medium | github | 2026-12-15 | FAIL | - |
@@ -191,6 +191,10 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00191 | 00191-us-307-fix-sdw-run-command-mode-prompt | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes | completed | medium | github | 2026-12-18 | PASS | - |
 | 00192 | 00192-us-308-fix-sdw-run-stale-prompt-contrac | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite | completed | medium | github | 2026-12-18 | PASS | - |
 | 00193 | 00193-us-312-fix-sdw-ship-pr-already-merged-o | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches | completed | medium | github | 2026-12-18 | PASS | - |
+| 00194 | 00194-us-315-sdw-run-dag-planner-task-write-s | sdw-run dag_planner: task write-sets omit files the implementation actually needs | completed | medium | github | 2026-12-21 | PASS | - |
+| 00195 | 00195-fix-sdw-spec-generator-generated-specs-m | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later | completed | medium | local | 2026-12-21 | PASS | - |
+| 00196 | 00196-fix-sdw-run-enforce-spec-declared-test-o | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing | completed | medium | local | 2026-12-21 | PASS | - |
+| 00197 | 00197-us-317-feat-sdw-ship-pr-surface-live-pr | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) | completed | medium | github | 2026-12-21 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

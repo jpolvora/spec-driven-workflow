@@ -679,4 +679,6 @@ review, and pull-request shipping.
 | 00190 | fix(sdw-run): generated task prompts contradict subagent finish ownership (Finish Command tells worker to run task finish, host owns submission) |
 | 00191 | fix(sdw-run): command-mode prompt template rewrite can silently no-op when template wording changes |
 | 00192 | fix(sdw-run): stale prompt-contract assertions outside task fence surface only after worker runs full suite |
+| 00194 | sdw-run dag_planner: task write-sets omit files the implementation actually needs |
+| 00196 | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing |
 <!-- /sdw-constitution:managed -->

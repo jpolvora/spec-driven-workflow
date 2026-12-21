@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tutorial — Spec-Driven Workflow</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    main { max-width: var(--content-width, 1120px); margin: 0 auto; padding: 2rem 1rem 4rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid var(--border-default, #94a3b8); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+    pre { overflow-x: auto; padding: 1rem; }
+    .modes td:first-child { font-weight: 600; }
+  </style>
+</head>
+<body>
+<main>
+<p><a href="./index.html">Back to main page</a></p>
+<h1>Tutorial — Spec-Driven Workflow</h1>
+<p>A text-first guide to every feature and workflow in SDW. Read it end to end, or jump to a section. A presenter can reuse the same chapter order, demo shape, and command source below for a future YouTube tutorial; filming is a presenter task outside this guide.</p>
+
+<h2>1. The problem: prompt-and-hope coding</h2>
+<p>You have watched an AI agent write plausible code in forty seconds, then spent forty minutes finding out what it actually built. The problem is not the model. Nothing was ever agreed: no contract, no criteria, no evidence. SDW fixes the agreement. You write a specification once. A deterministic pipeline implements it, proves it with evidence, scores it against your criteria, reviews it, and ships a pull request. Spec in. Verified PR out.</p>
+
+<h2>2. What SDW is</h2>
+<p>Three ideas carry the whole framework. One: the spec is the contract, acceptance criteria in EARS form, the list everything later is scored against. Two: gates fail closed. A missing score, a failed test, a secret in the diff, each one stops the pipeline instead of waving weak work through. Three: evidence, not claims. Every task ends with a structured report corroborated against a hash baseline captured at dispatch, so inherited edits never count as done.</p>
+<p>A specification is a document, not an order. Registering a spec, approving it, even finishing it, never authorizes the next change. Only an explicit instruction to implement does. That one rule prevents most agent accidents.</p>
+<p>SDW is opinionated about words. Its backlog is the spec index file, not a sprint queue. Its sandbox is a local git clone, not a security boundary. Its gate is a deterministic check, not a human nod. Read <a href="./glossary.html">GLOSSARY.md</a> before your first run.</p>
+
+<h2>3. Install in one minute</h2>
+<pre><code>node --version   # 22.20 or later
+npx skills add jpolvora/spec-driven-workflow --all
+node .agents/skills/sdw-config/scripts/sdw_config.cjs init
+node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check</code></pre>
+<p>Node 22.20 or later, then one install command. Fifteen <code>sdw-*</code> skills plus <code>ws-memo</code>, sixteen discoverable skills in total. Project scope installs into <code>./.agents/skills/</code> and versions with your project. Add <code>-g</code> for a global install. That global-plus-local-<code>.sdw/</code> shape is hybrid mode. Runtime cost is zero: no npm dependencies, Node 22 standard library only. If doctor is red, fix the installation; do not start a pipeline on a broken harness. Canonical-repo paths use <code>node skills/...</code> instead of <code>node .agents/skills/...</code>; same names, same contracts.</p>
+
+<h2>4. Tour the workspace</h2>
+<p>Four places matter. <code>config.json</code> is your project's knobs, schema-validated. <code>specs/</code> holds one Markdown file per specification, numbered <code>NNNNN-slug</code>. <code>index.specs.md</code> is the registry, SDW's backlog: every spec, its lifecycle status, <code>pending</code>, <code>completed</code>, or <code>archived</code>. And <code>state/</code> collects human-readable artifacts for every run, so an interrupted run can be inspected and resumed.</p>
+<p>Two statuses matter: the registry status says where a spec sits in its lifecycle; the header status inside the file, <code>draft</code> through <code>implemented</code>, says how authored it is. Neither one is permission to build.</p>
+
+<h2>5. Write the contract</h2>
+<p>Criteria are written in EARS, five sentence patterns: ubiquitous, event-driven, state-driven, optional-feature, and unwanted-behavior. Around the criteria sit Out of Scope, Assumptions, and Definition of Ready. The validator enforces the shape deterministically. One feature per spec; if a draft sprawls across domains, split it by feature before writing criteria.</p>
+<pre><code>node .agents/skills/sdw-spec/scripts/sdw_spec.cjs new "Add CSV export to the orders list"
+node .agents/skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/&lt;spec&gt;.md
+node .agents/skills/sdw-spec/scripts/sdw_spec.cjs sync</code></pre>
+
+<h2>6. Router and rules: who may act, and when</h2>
+<p>The router is the front door. It reads intent and dispatches: configuration questions to <code>sdw-config</code>, spec work to <code>sdw-spec</code>, implementation to <code>sdw-run</code>, queues to <code>sdw-batch</code>. Explicit invocations win immediately. Ordinary coding prompts pass through untouched.</p>
+<p>Underneath sits <code>sdw-rules</code>: plan before change, explicit authorization, simplicity, surgical scope, verification. Read-only questions get answered. Clear non-destructive orders execute. Ambiguous requests get a short plan, options, a recommendation, and a confirmation gate. An invoked skill runs its own contract unattended, because invoking it was the approval.</p>
+
+<h2>7. The full 8-step sdw-run pipeline</h2>
+<ol>
+<li><strong>Step 1, ingestion.</strong> A human spec or tracker issue becomes an agent-ready specification; already-formatted specs skip it.</li>
+<li><strong>Step 2, refinement (grilling).</strong> A decision-tree walk hunts underspecified logic: bounds, failures, persistence. Resolved gaps and the blueprint persist as <code>{slug}-step-2.md</code>.</li>
+<li><strong>Step 3, planning.</strong> Scope and risk become a DAG: atomic tasks with covered criteria, target files, dependencies, persisted as <code>{slug}-step-3.md</code>. Target files come only from paths the spec names or declares new.</li>
+<li><strong>Step 4, implementation.</strong> One task at a time. <code>task next</code> emits a self-sufficient brief, <code>task finish</code> demands schema-validated evidence, corroboration checks the diff against the dispatch hash baseline. Build and test gates run when every task is accepted.</li>
+<li><strong>Step 5, scoring.</strong> An LLM judge, fenced to criteria plus diff, never the transcript, returns per-criterion verdicts. Below the minimum (default 9/10) loops back. Missing or malformed verdict fails closed at zero.</li>
+<li><strong>Step 6, delivery commit.</strong> Only when every gate passes, after a secrets scan, one structured commit lands: <code>feat(&lt;slug&gt;)</code>. No gate, no commit.</li>
+<li><strong>Step 7, code review.</strong> <code>sdw-code-review</code> reads the whole diff, writes an executable fix plan, <code>{slug}-step-7.md</code>, applies surgical fixes in a loop.</li>
+<li><strong>Step 8, ship.</strong> <code>sdw-ship-pr</code> runs pre-PR gates, pushes, opens or reuses the pull request, converges review threads: fix, push, then resolve with a comment citing the fix commit.</li>
+</ol>
+<p>State persists in <code>.sdw/state/{runId}.state.json</code>. Close the laptop mid-run; <code>status</code> shows where you are, <code>resume</code> continues. Pauses are first-class. Run <code>node .agents/skills/sdw-run/scripts/sdw_run.cjs run .sdw/specs/&lt;spec&gt;.md --dry-run</code> to preview without executing.</p>
+
+<h2>8. Quality gates, zoomed</h2>
+<p>Three gates deserve their own minute. First, the judge: score is <code>round(verified / total * 10)</code> over per-criterion verdicts, with criticity permissive, strict, or perfectionist. It judges the diff, not the worker's story. Second, secrets: <code>sdw-security-checks</code> scans before commit with the standard library only; high findings block; reports redact the secret. Scanner failure also blocks. Third, convergence: review threads are never resolved before the fix is pushed; checks must be seen twice clean with a settle between snapshots; the fixer never approves its own work.</p>
+
+<h2>9. Modes compared</h2>
+<table class="modes">
+<thead><tr><th>Mode</th><th>Invocation</th><th>What changes</th><th>What never changes</th></tr></thead>
+<tbody>
+<tr><td>Full (default)</td><td><code>sdw-run run &lt;spec&gt;</code></td><td>All 8 steps</td><td>Tests, security, Step 8 gates</td></tr>
+<tr><td>Turbo</td><td><code>sdw-run run &lt;spec&gt; --turbo</code></td><td>Skips Steps 3, 5, 7; one synthetic task; guardrail at most 15 criteria and 6 target files</td><td>Steps 4, 6, 8 verbatim; mode locked at creation</td></tr>
+<tr><td>Plan-only dry run</td><td><code>run &lt;spec&gt; --dry-run</code></td><td>Validates and prints the plan; creates nothing</td><td>Nothing executes</td></tr>
+<tr><td>Sandbox</td><td><code>run &lt;spec&gt; --sandbox</code></td><td>Full pipeline in a shallow local clone, push and SCM forced off</td><td>Promotion never pushes or opens a PR</td></tr>
+<tr><td>Batch queue</td><td><code>sdw-batch run &lt;spec1&gt; &lt;spec2&gt; ...</code></td><td>Each spec runs as its own single sdw-run, sequentially</td><td>A batch never runs second-pass refinement</td></tr>
+<tr><td>Second-pass</td><td><code>sdw-run run &lt;spec&gt; --second-pass</code></td><td>Re-audits a delivered spec, fills drift, simplifies in scope</td><td>Explicit single-spec call only</td></tr>
+</tbody>
+</table>
+<p>Dry-run is a preview, sandbox is a rehearsal. Turbo is a waiver with a paper trail: three steps recorded skipped. Urgency words never select it; type <code>--turbo</code> explicitly.</p>
+
+<h2>10. The 15 skills as one system</h2>
+<table>
+<thead><tr><th>Group</th><th>Skills</th><th>Job</th></tr></thead>
+<tbody>
+<tr><td>Front door and rules</td><td><code>sdw-router</code>, <code>sdw-rules</code></td><td>Dispatch intent; plan-before-change, simplicity, surgical scope</td></tr>
+<tr><td>Workspace trust</td><td><code>sdw-config</code>, <code>sdw-doctor</code>, <code>sdw-project</code></td><td>Scaffold and validate <code>.sdw/</code>; prove the install; maintain the optional constitution</td></tr>
+<tr><td>The contract</td><td><code>sdw-spec</code></td><td>Author, grill, validate EARS, import, sync index, archive</td></tr>
+<tr><td>Delivery chain</td><td><code>sdw-run</code>, <code>sdw-batch</code>, <code>sdw-ship-pr</code>, <code>sdw-code-review</code>, <code>sdw-fixer</code></td><td>Orchestrate 8 steps; queue specs; ship and converge PRs; review deeply; remediate surgically</td></tr>
+<tr><td>Safety and learning</td><td><code>sdw-security-checks</code>, <code>sdw-memory</code>, <code>sdw-retro</code>, <code>sdw-changelog</code></td><td>Block secret leaks; record traps, gaps, patterns, errors; report friction; append delivery history</td></tr>
+</tbody>
+</table>
+<p>Each skill is three tiers: a lean <code>SKILL.md</code> of at most about 120 lines, references loaded on demand, and deterministic Node scripts with pass/fail exit codes.</p>
+
+<h2>11. Use cases</h2>
+<ol>
+<li><strong>New feature, solo maintainer.</strong> Full <code>sdw-run</code>. One spec, full gates, PR to your integration branch.</li>
+<li><strong>Hotfix, three files, tests exist.</strong> <code>--turbo</code>. Explicit flag, guardrail passes, evidence maps every criterion, CI reviews.</li>
+<li><strong>Tracker-driven work.</strong> Import a GitHub issue or Azure DevOps work item with <code>sdw-spec import</code>, validate, then order implementation explicitly.</li>
+<li><strong>Brownfield drift.</strong> <code>--second-pass</code> on a delivered spec. Audit criteria against the code, fill the drift, simplify in scope.</li>
+<li><strong>Backlog week.</strong> <code>sdw-batch run</code> over the queue, <code>turboBatch: auto</code> for the small items.</li>
+<li><strong>Regulated or nervous change.</strong> <code>--sandbox</code> first, <code>sandbox report</code>, then <code>sandbox promote</code> when a human agrees.</li>
+</ol>
+
+<h2>12. Config knobs that matter</h2>
+<p>Five knobs you will actually touch. <code>scoreMin</code>, the conformance minimum, nine by default. <code>verification.buildCommand</code> and <code>testCommand</code>, your project's proof commands. <code>scmProvider</code>: <code>github</code>, <code>ado</code>, or <code>none</code>. <code>branching.strategy</code>: <code>trunk</code>, <code>github</code>, <code>develop</code>, <code>gitflow</code>, or <code>gitlab</code>. And <code>llmConfig</code>, per-role models for orchestrator, implementer, judge, reviewer, fixer, each defaulting to <code>current</code>.</p>
+<p>Leave the rest at schema defaults until a run teaches you why. <code>sdw-config check</code> validates against the schema and canonical model names; <code>sync</code> adds missing keys without overwriting yours.</p>
+
+<h2>13. Myths and anti-patterns</h2>
+<table>
+<thead><tr><th>Myth</th><th>Truth</th></tr></thead>
+<tbody>
+<tr><td>"The spec is approved, so start coding."</td><td>A spec is a document, not an order. Implementation needs an explicit instruction.</td></tr>
+<tr><td>"Backlog means scheduled."</td><td>The backlog is the spec index. Registered means filed, not queued for delivery.</td></tr>
+<tr><td>"Urgency means turbo."</td><td>Turbo is flag-only, explicit, recorded. Urgency wording never selects it.</td></tr>
+<tr><td>"Dry-run rehearses the run."</td><td>Dry-run executes nothing. A real isolated execution is the sandbox.</td></tr>
+<tr><td>"Score 9 means 90 percent tested."</td><td>Score is per-criterion verdicts over criteria and diff. Coverage is your test suite's job.</td></tr>
+<tr><td>"The agent said done."</td><td>Done is a gate board: evidence corroborated, tests green, score passed, secrets clean, threads converged.</td></tr>
+</tbody>
+</table>
+
+<h2>14. Modes at a glance</h2>
+<ul>
+<li><strong>Preview (dry-run):</strong> <code>--dry-run</code>. Nothing is created. See section 7.</li>
+<li><strong>Rehearse (sandbox):</strong> <code>--sandbox</code>, then <code>sandbox report</code>. See section 9.</li>
+<li><strong>Quick fix (turbo):</strong> <code>--turbo</code>, explicitly. Guardrail at most 15 criteria, 6 target files. See section 9.</li>
+<li><strong>Queue (batch):</strong> <code>sdw-batch run &lt;spec...&gt;</code>. See section 11.</li>
+<li><strong>Drift repair (second-pass):</strong> <code>--second-pass</code>, single spec only. See section 11.</li>
+<li><strong>Default (full):</strong> <code>sdw-run run &lt;spec&gt;</code>. All 8 steps. See section 7.</li>
+</ul>
+
+<h2>15. Presenting later (YouTube tutorial)</h2>
+<p>This section is a starting point for a future presenter. Filming is a presenter task outside this guide.</p>
+<ul>
+<li><strong>Chapter order:</strong> follow sections 1 to 14 above (00:00 to 30:30), one chapter per section.</li>
+<li><strong>Demo shape:</strong> one small feature shown twice, full <code>sdw-run</code> path (narrated playback of a pre-recorded run plus live <code>--dry-run</code>) and <code>--turbo</code> quick-fix (live, if time allows).</li>
+<li><strong>Command source:</strong> copy commands from <code>README.md</code> and the cheat sheet below; never invent flags.</li>
+<li><strong>Vocabulary:</strong> use GLOSSARY.md nouns verbatim; read <code>version</code> from <code>package.json</code> and say "the current release".</li>
+</ul>
+
+<h2>16. Command cheat sheet</h2>
+<pre><code># Install and verify
+npx skills add jpolvora/spec-driven-workflow --all
+node .agents/skills/sdw-config/scripts/sdw_config.cjs init
+node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check
+
+# Spec lifecycle
+node skills/sdw-spec/scripts/sdw_spec.cjs new "&lt;requirements&gt;"
+node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/&lt;spec&gt;.md
+node skills/sdw-spec/scripts/sdw_spec.cjs sync
+node skills/sdw-spec/scripts/sdw_spec.cjs list
+
+# Run
+node skills/sdw-run/scripts/sdw_run.cjs run .sdw/specs/&lt;spec&gt;.md --dry-run
+node skills/sdw-run/scripts/sdw_run.cjs run .sdw/specs/&lt;spec&gt;.md --turbo
+node skills/sdw-run/scripts/sdw_run.cjs run .sdw/specs/&lt;spec&gt;.md --sandbox
+
+# Quality
+node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --staged --json
+node skills/sdw-rules/scripts/sdw_rules.cjs doctor
+node skills/sdw-doctor/scripts/sdw_doctor.cjs test</code></pre>
+
+<p>Canonical-repo paths are <code>node skills/...</code>. In your own project after <code>npx skills</code>, the same scripts live under <code>node .agents/skills/...</code>. Same names, same contracts.</p>
+
+<p><a href="./index.html">Back to main page</a></p>
+</main>
+</body>
+</html>

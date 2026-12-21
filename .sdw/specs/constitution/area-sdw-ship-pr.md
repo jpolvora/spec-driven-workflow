@@ -227,4 +227,5 @@ handoff.
 | 00179 | fix(sdw-ship-pr): stop truncating the PR delivery summary and regenerate the PR body on reuse/push |
 | 00180 | fix(sdw-ship-pr): observe existing PR state before pre-PR gates so resume after merge exits cleanly |
 | 00193 | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches |
+| 00197 | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) |
 <!-- /sdw-constitution:managed -->
