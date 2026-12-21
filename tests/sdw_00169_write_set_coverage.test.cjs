@@ -87,6 +87,73 @@ test('AC2: a specification with no Exact files line parses an empty Exact-files 
   );
 });
 
+// Spec 00196 AC1-AC4: the canonical refined shape is a plain label followed
+// by a bullet or numbered list; parsing stops at a heading or non-list block.
+test('00196 AC1/AC2: plain Exact-files label with a bullet list parses paths and strips hints', () => {
+  const spec = [
+    '# Spec',
+    '',
+    'Exact files and symbols:',
+    '',
+    '- `skills/sdw-run/scripts/dag_planner.cjs` (`extractExactFiles`)',
+    '- `tests/sdw_315_write_set_extension.test.cjs` (new)',
+    '- `skills/sdw-run/scripts/evidence_validator.cjs` — `validateWriteSet`',
+    ''
+  ].join('\n');
+  assert.deepStrictEqual(
+    dagPlanner.extractExactFiles(spec),
+    [
+      'skills/sdw-run/scripts/dag_planner.cjs',
+      'tests/sdw_315_write_set_extension.test.cjs',
+      'skills/sdw-run/scripts/evidence_validator.cjs'
+    ],
+    'bullet entries parse in declaration order with parenthetical hints stripped'
+  );
+});
+
+test('00196 AC1/AC2: plain label with a numbered list and bare paths parses normalized paths', () => {
+  const spec = [
+    'Exact files and symbols:',
+    '',
+    '1. ./skills/sdw-spec/scripts/spec_creator.cjs (`synthesizeCanonicalSpec`)',
+    '2) skills/sdw-spec/scripts/validate_spec.cjs (conflictTokens)',
+    ''
+  ].join('\n');
+  assert.deepStrictEqual(
+    dagPlanner.extractExactFiles(spec),
+    ['skills/sdw-spec/scripts/spec_creator.cjs', 'skills/sdw-spec/scripts/validate_spec.cjs'],
+    'numbered bare entries normalize slashes and leading ./ in declaration order'
+  );
+});
+
+test('00196 AC3: a label list stops at the next heading and at a non-list block', () => {
+  const spec = [
+    'Exact files and symbols:',
+    '',
+    '- `src/a.cjs`',
+    '- `src/a.cjs`',
+    '- `tests/a.test.cjs`',
+    '',
+    '### Validation commands',
+    '',
+    '- `node --test tests/validation_only.test.cjs`',
+    '',
+    'Exact files and symbols:',
+    '',
+    '- `src/b.cjs`',
+    '',
+    'A plain paragraph interrupts the list.',
+    '',
+    '- `src/after_paragraph.cjs`',
+    ''
+  ].join('\n');
+  assert.deepStrictEqual(
+    dagPlanner.extractExactFiles(spec),
+    ['src/a.cjs', 'tests/a.test.cjs', 'src/b.cjs'],
+    'duplicates collapse in order, validation commands stay excluded, and parsing ends at a non-list block'
+  );
+});
+
 test('AC2: Step 3 does not silently omit an unassigned, unwaived Exact config path', () => {
   const plan = planFor({ targetFiles: [TARGET_FILE] });
   const assigned = (plan.tasks || []).some((task) => (task.targetFiles || []).includes(CONFIG_FILE));
