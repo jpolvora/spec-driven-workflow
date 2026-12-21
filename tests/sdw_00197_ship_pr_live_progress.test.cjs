@@ -39,7 +39,7 @@ test('00197 AC3: runShipPr with runId tees log lines to the documented file', as
   const { tmpDir, config } = setupWorkspace();
   try {
     const stateDir = path.join(tmpDir, '.sdw', 'state');
-    fs.writeFileSync(path.join(stateDir, 'run-tee-1.state.json'), JSON.stringify({ runId: 'run-tee-1', status: 'completed', steps: { 4: { status: 'completed' }, 6: { status: 'completed' }, 7: { status: 'completed' }, 8: { status: 'in_progress' } } }), 'utf8');
+    fs.writeFileSync(path.join(stateDir, 'run-tee-1.state.json'), JSON.stringify({ runId: 'run-tee-1', status: 'completed', score: 10, steps: { 4: { status: 'completed' }, 6: { status: 'completed' }, 7: { status: 'completed' }, 8: { status: 'in_progress' } } }), 'utf8');
     await sdwShipPr.runShipPr({
       projectRoot: tmpDir,
       config,
@@ -201,5 +201,78 @@ test('00197 AC2/AC4: sdw-run delegation announces log path and completion line',
     assert.equal(exitCode, 0);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// AC5: long synchronous ship-pr commands log finished-after / failed-after.
+test('00197 AC5: runAllTests test gate logs finished-after on success', async () => {
+  const { tmpDir, config } = setupWorkspace({ runAllTests: true });
+  try {
+    const events = [];
+    const origLog = console.log;
+    console.log = (...a) => events.push(a.join(' '));
+    const fe = (cmd) => { events.push('CALL:' + cmd); return ''; };
+    try {
+      await sdwShipPr.runShipPr({ projectRoot: tmpDir, config, head: 'develop', base: 'master', dryRun: false }, fe);
+    } finally {
+      console.log = origLog;
+    }
+    const finished = events.filter(l => /\[sdw-ship-pr\].*finished after \d+ms\./i.test(l));
+    assert.ok(finished.length >= 1, `expected at least one finished-after line (found ${finished.length})`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00197 AC5: runAllTests test gate logs failed-after when command throws', async () => {
+  const { tmpDir, config } = setupWorkspace({ runAllTests: true });
+  try {
+    const events = [];
+    const origLog = console.log;
+    console.log = (...a) => events.push(a.join(' '));
+    const fe = (cmd) => { throw new Error('boom-test-gate'); };
+    try {
+      await sdwShipPr.runShipPr({ projectRoot: tmpDir, config, head: 'develop', base: 'master', dryRun: false }, fe);
+    } catch (e) {
+      // may throw or record failure; ignore
+    } finally {
+      console.log = origLog;
+    }
+    const failed = events.filter(l => /\[sdw-ship-pr\].*failed after \d+ms:/i.test(l));
+    assert.ok(failed.length >= 1, `expected at least one failed-after line (found ${failed.length})`);
+    assert.match(failed[0], /boom-test-gate/, 'failed-after line must carry the error message');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// AC7: --json stdout strictly parseable.
+test('00197 AC7: --json mode keeps stdout parseable when run via CLI', () => {
+  const { execSync } = require('child_process');
+  const scriptPath = path.resolve(__dirname, '..', 'skills', 'sdw-ship-pr', 'scripts', 'sdw_ship_pr.cjs');
+  const stdout = execSync(`node "${scriptPath}" --dry-run --json`, {
+    cwd: path.resolve(__dirname, '..'),
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let parsed;
+  assert.doesNotThrow(() => { parsed = JSON.parse(stdout); });
+  assert.equal(typeof parsed, 'object');
+  assert.ok('success' in parsed);
+  assert.ok('shipStatus' in parsed);
+});
+
+// AC8: report shape preserved.
+test('00197 AC8: ship report retains core fields', async () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const report = await sdwShipPr.runShipPr({ projectRoot: tmpDir, config, head: 'develop', base: 'master', dryRun: true });
+    assert.ok(report, 'report must be returned');
+    assert.ok('success' in report);
+    assert.ok('shipStatus' in report);
+    assert.ok('prePrPassed' in report);
+    assert.ok('pullRequest' in report);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
