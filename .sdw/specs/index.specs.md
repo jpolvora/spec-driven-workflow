@@ -194,6 +194,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00194 | 00194-us-315-sdw-run-dag-planner-task-write-s | sdw-run dag_planner: task write-sets omit files the implementation actually needs | completed | medium | github | 2026-12-21 | PASS | - |
 | 00195 | 00195-fix-sdw-spec-generator-generated-specs-m | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later | completed | medium | local | 2026-12-21 | PASS | - |
 | 00196 | 00196-fix-sdw-run-enforce-spec-declared-test-o | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing | completed | medium | local | 2026-12-21 | PASS | - |
+| 00197 | 00197-us-317-feat-sdw-ship-pr-surface-live-pr | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) | completed | medium | github | 2026-12-21 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

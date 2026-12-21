@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-21 · Specs folded: 159 · Areas: 16
+- Updated: 2026-12-21 · Specs folded: 160 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 159 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 160 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -21,7 +21,7 @@ The product is currently delivered by 159 implemented specification(s) across 16
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 1 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
-| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 12 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
+| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 13 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
 | general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 47 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
@@ -195,6 +195,7 @@ The product is currently delivered by 159 implemented specification(s) across 16
 | 157 | 00194 | 00194-us-315-sdw-run-dag-planner-task-write-s | sdw-run dag_planner: task write-sets omit files the implementation actually needs | sdw-run |
 | 158 | 00144 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) | general |
 | 159 | 00196 | 00196-fix-sdw-run-enforce-spec-declared-test-o | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing | sdw-run |
+| 160 | 00197 | 00197-us-317-feat-sdw-ship-pr-surface-live-pr | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) | sdw-ship-pr |
 
 ## Delivered features
 
@@ -359,4 +360,5 @@ The product is currently delivered by 159 implemented specification(s) across 16
 | 00194-us-315-sdw-run-dag-planner-task-write-s | 00194 | sdw-run dag_planner: task write-sets omit files the implementation actually needs |
 | 00144-v01-us-214-docs-website-youtube-tutorial-sc | 00144 | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) |
 | 00196-fix-sdw-run-enforce-spec-declared-test-o | 00196 | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing |
+| 00197-us-317-feat-sdw-ship-pr-surface-live-pr | 00197 | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) |
 <!-- /sdw-constitution:managed -->
