@@ -138,9 +138,57 @@ test('00197 AC9: unwritable state dir does not abort ship', async () => {
 function writeDemoSpec(root) {
   const specsDir = path.join(root, '.sdw', 'specs');
   fs.mkdirSync(specsDir, { recursive: true });
-  fs.writeFileSync(path.join(specsDir, 'demo.md'), [
-    '---', 'slug: demo', 'title: demo', '---', '# demo', '', '## Implementation Plan', '', '## Acceptance Criteria', '', '- AC1: demo', ''
-  ].join('\n'), 'utf8');
+  const title = 'Demo spec';
+  const lines = [
+    '---',
+    'id: null',
+    'slug: demo',
+    `title: ${JSON.stringify(title)}`,
+    'source: local',
+    'type: feature',
+    'status: draft',
+    'specDate: 2026-12-21',
+    '---',
+    `# ${title}`,
+    '',
+    'Goal: Demonstrate Step 8 delivery delegation.',
+    'Why: The live-progress suite needs a valid canonical specification.',
+    'User-visible change: Delegation announces its progress log path.',
+    'Scope: Step 8 delivery delegation only.',
+    'Out of scope: unrelated workflow features.',
+    'Human-owned decisions: the delegation log path template.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Steps',
+    '',
+    '1. Delegate delivery to sdw-ship-pr.',
+    '   Done when: the delegation completes with a report.',
+    '',
+    'Exact files and symbols: `skills/sdw-run/scripts/sdw_run.cjs`.',
+    '',
+    '### Acceptance Criteria',
+    '',
+    '- AC1: The system shall delegate delivery to sdw-ship-pr and report the result.',
+    '',
+    '## Invariants & Edge Cases',
+    '',
+    '- Producers: sdw-run Step 8 delegation.',
+    '- Consumers: the operator terminal and the ship-pr log file.',
+    '- Ordering keys: n/a because this fixture has one delegation attempt.',
+    '- Legacy data: n/a because this fixture creates no legacy records.',
+    '- Multi-attempt and failure-after-success sequences: n/a because this fixture runs one successful delegation.',
+    '',
+    '### Negative scenarios',
+    '',
+    '- A child failure keeps the existing Step 8 failure state and return code.',
+    '',
+    '### Validation commands',
+    '',
+    '- `node --check skills/sdw-run/scripts/sdw_run.cjs`',
+    ''
+  ];
+  fs.writeFileSync(path.join(specsDir, 'demo.md'), lines.join('\n'), 'utf8');
 }
 
 test('00197 AC2/AC4: sdw-run delegation announces log path and completion line', async () => {
@@ -172,7 +220,9 @@ test('00197 AC2/AC4: sdw-run delegation announces log path and completion line',
     const runId = `run-${Date.now()}-demo`;
     const chunks = [];
     const origLog = console.log;
+    const origError = console.error;
     console.log = (...a) => chunks.push(a.join(' '));
+    console.error = (...a) => chunks.push(a.join(' '));
     let exitCode;
     try {
       exitCode = sdwRun.cmdRun({
@@ -192,12 +242,13 @@ test('00197 AC2/AC4: sdw-run delegation announces log path and completion line',
       });
     } finally {
       console.log = origLog;
+      console.error = origError;
     }
     const output = chunks.join('\n');
     const stateDir = path.join(root, '.sdw', 'state');
     const logPath = path.join(stateDir, `ship-pr-${runId}.log`);
     assert.match(output, /ship-pr-.*\.log/, 'delegation must announce pollable log path');
-    assert.match(output, /\[sdw-run Step 8\].*finished after .* (exit|signal)/i, 'completion line must carry elapsed and status');
+    assert.match(output, /\[sdw-run Step 8\].*finished after .*\((?:exit|signal)/i, 'completion line must carry elapsed and status');
     assert.equal(exitCode, 0);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
