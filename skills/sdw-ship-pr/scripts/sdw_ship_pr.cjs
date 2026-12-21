@@ -1580,7 +1580,7 @@ async function runShipPr(options = {}, customExecutor = null) {
     if (!logFilePath) return;
     try {
       fs.mkdirSync(path.dirname(logFilePath), { recursive: true });
-      fs.appendFileSync(logFilePath, String(line) + '\\n', 'utf8');
+      fs.appendFileSync(logFilePath, String(line) + '\n', 'utf8');
     } catch (e) {
       // AC9: log write failures are swallowed; delivery continues.
     }

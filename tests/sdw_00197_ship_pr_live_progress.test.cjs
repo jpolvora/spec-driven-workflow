@@ -52,6 +52,8 @@ test('00197 AC3: runShipPr with runId tees log lines to the documented file', as
     assert.ok(fs.existsSync(logPath), `expected tee log at ${logPath}`);
     const content = fs.readFileSync(logPath, 'utf8');
     assert.match(content, /ship-pr-run-tee-1\.log/, 'opening line must name the active log path');
+    assert.ok(content.endsWith('\n'), 'tee log lines end with a real newline so tail -f sees separate lines');
+    assert.ok(!content.includes('\\n'), 'tee log must not contain literal backslash-n separators');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
