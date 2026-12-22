@@ -4,10 +4,9 @@ slug: 00199-evaluate-gemini-helium-and-hydrogen-mode
 title: "Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-22
 ---
-
 # Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles
 
 ### Goal
