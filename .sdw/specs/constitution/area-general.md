@@ -679,4 +679,5 @@ dispatch, and model configuration.
 | 00171 | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) |
 | 00144 | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) |
 | 00198 | Website: add a left menu with topics to the constitution page |
+| 00199 | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles |
 <!-- /sdw-constitution:managed -->
