@@ -495,6 +495,7 @@ function resolveBranching(config) {
 const DEFAULT_CONFIG = {
   $schema: './config.schema.json',
   specsDir: '{projectRoot}/.sdw/specs',
+  activeProfile: 'default',
   enableTestingFeatures: false,
   scoreMin: 9,
   scoring: {
@@ -1170,6 +1171,167 @@ const DEFAULT_SCHEMA = {
       },
       "default": []
     },
+    "activeProfile": {
+      "type": "string",
+      "description": "Name of the active LLM configuration profile under \"profiles\". Defaults to \"default\" (all roles inherit the host model via \"current\").",
+      "default": "default"
+    },
+    "profiles": {
+      "type": "object",
+      "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode\", and \"antigravity\"; custom keys accept any valid 9-role profile object.",
+      "properties": {
+        "default": {
+          "type": "object",
+          "description": "All 9 roles inherit the host model via \"current\".",
+          "default": {
+            "orch": "current",
+            "implement": "current",
+            "test": "current",
+            "judge": "current",
+            "reviewer": "current",
+            "fixer": "current",
+            "ship": "current",
+            "retro": "current",
+            "refine": "current"
+          },
+          "properties": {
+            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+          },
+          "additionalProperties": false
+        },
+        "opencode": {
+          "type": "object",
+          "description": "OpenCode preset using opencode-go/* canonical models.",
+          "default": {
+            "orch": { "model": "current" },
+            "implement": { "model": "opencode-go/beam-contributor", "effort": "high" },
+            "test": { "model": "opencode-go/beam-contributor", "effort": "high" },
+            "judge": { "model": "opencode-go/subq-savant-1.4-free", "effort": "high" },
+            "reviewer": { "model": "opencode-go/beam-contributor", "effort": "high" },
+            "fixer": { "model": "opencode-go/beam-contributor", "effort": "high" },
+            "ship": { "model": "opencode-go/beam-contributor", "effort": "high" },
+            "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
+            "refine": { "model": "opencode-go/subq-savant-1.4-free", "effort": "default" }
+          },
+          "properties": {
+            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+          },
+          "additionalProperties": false
+        },
+        "antigravity": {
+          "type": "object",
+          "description": "Antigravity preset using verified gemini-helium-* and gemini-4-hydrogen-* canonical models.",
+          "default": {
+            "orch": { "model": "current" },
+            "implement": { "model": "gemini-helium-medium", "effort": "medium" },
+            "test": { "model": "gemini-helium-low", "effort": "low" },
+            "judge": { "model": "gemini-helium-high", "effort": "high" },
+            "reviewer": { "model": "gemini-helium-high", "effort": "high" },
+            "fixer": { "model": "gemini-helium-medium", "effort": "medium" },
+            "ship": { "model": "gemini-4-hydrogen-low", "effort": "low" },
+            "retro": { "model": "gemini-4-hydrogen-low", "effort": "low" },
+            "refine": { "model": "gemini-helium-medium", "effort": "medium" }
+          },
+          "properties": {
+            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "orch": {
+            "anyOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "null" },
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+            ]
+          },
+          "implement": {
+            "anyOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "null" },
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+            ]
+          },
+          "test": {
+            "anyOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "null" },
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+            ]
+          },
+          "judge": {
+            "anyOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "null" },
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+            ]
+          },
+          "reviewer": {
+            "anyOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "null" },
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+            ]
+          },
+          "fixer": {
+            "anyOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "null" },
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+            ]
+          },
+          "ship": {
+            "anyOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "null" },
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+            ]
+          },
+          "retro": {
+            "anyOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "null" },
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+            ]
+          },
+          "refine": {
+            "anyOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "null" },
+              { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "llmConfig": {
       "type": "object",
       "description": "Per-role LLM model configuration. Each role inherits the harness model with \"current\" (or null/absent). Legacy knobs (scoring.judgeModel, codeReview.model, harness.subagent.defaultModel) remain supported overrides below an explicit llmConfig value.",
@@ -1369,6 +1531,46 @@ function resolveTurboGuardrailLimits(config) {
     acLimit: pick('turboGuardrailMaxAcs'),
     targetFileLimit: pick('turboGuardrailMaxTargetFiles')
   };
+}
+
+function validateLlmRoleMap(roleMap, prefix, errors) {
+  const allowedRoles = LLM_ROLES;
+  for (const key of Object.keys(roleMap)) {
+    if (!allowedRoles.includes(key)) {
+      errors.push(`Property "${prefix}.${key}" is not a recognized role. Expected one of: ${allowedRoles.join(', ')}.`);
+      continue;
+    }
+    const value = roleMap[key];
+    if (value === null || value === undefined) {
+      continue;
+    }
+    if (typeof value === 'string') {
+      if (value.trim().length === 0) {
+        errors.push(`Property "${prefix}.${key}" must be a non-empty string model ID, "current", or { model, effort }.`);
+      }
+      continue;
+    }
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const objKeys = Object.keys(value);
+      if (!('model' in value)) {
+        errors.push(`Property "${prefix}.${key}.model" must be a non-empty string.`);
+      } else if (typeof value.model !== 'string' || value.model.trim().length === 0) {
+        errors.push(`Property "${prefix}.${key}.model" must be a non-empty string.`);
+      }
+      if ('effort' in value && value.effort !== null && value.effort !== undefined) {
+        if (typeof value.effort !== 'string' || !VALID_LLM_EFFORTS.includes(value.effort)) {
+          errors.push(`Property "${prefix}.${key}.effort" with value "${value.effort}" must be one of: ${VALID_LLM_EFFORTS.join(', ')}.`);
+        }
+      }
+      for (const sub of objKeys) {
+        if (sub !== 'model' && sub !== 'effort') {
+          errors.push(`Property "${prefix}.${key}.${sub}" is not a recognized key. Expected one of: model, effort.`);
+        }
+      }
+      continue;
+    }
+    errors.push(`Property "${prefix}.${key}" must be a non-empty string model ID, "current", null, or { model, effort }.`);
+  }
 }
 
 function validateConfigSchema(config, projectRoot) {
@@ -1886,6 +2088,39 @@ function validateConfigSchema(config, projectRoot) {
     }
   }
 
+  // activeProfile / profiles (spec 00200 AC9, AC10): named per-role LLM profiles.
+  if ('profiles' in config) {
+    if (!config.profiles || typeof config.profiles !== 'object' || Array.isArray(config.profiles)) {
+      errors.push('Property "profiles" must be an object.');
+    } else {
+      for (const [profileName, profileValue] of Object.entries(config.profiles)) {
+        if (!profileName.trim()) {
+          errors.push('Property "profiles" keys must be non-empty profile names.');
+          continue;
+        }
+        if (!profileValue || typeof profileValue !== 'object' || Array.isArray(profileValue)) {
+          errors.push(`Property "profiles.${profileName}" must be an object.`);
+          continue;
+        }
+        validateLlmRoleMap(profileValue, `profiles.${profileName}`, errors);
+      }
+    }
+  }
+
+  if ('activeProfile' in config) {
+    if (typeof config.activeProfile !== 'string' || config.activeProfile.trim().length === 0) {
+      errors.push('Property "activeProfile" must be a non-empty string.');
+    } else {
+      const activeName = config.activeProfile.trim();
+      const hasProfilesObj = config.profiles && typeof config.profiles === 'object' && !Array.isArray(config.profiles);
+      if (hasProfilesObj && !Object.prototype.hasOwnProperty.call(config.profiles, activeName)) {
+        errors.push(`Property "activeProfile" value "${activeName}" is not defined in "profiles".`);
+      } else if (!hasProfilesObj && activeName !== 'default') {
+        errors.push(`Property "activeProfile" value "${activeName}" requires "profiles.${activeName}" to be defined.`);
+      }
+    }
+  }
+
   // llmConfig (spec 00080 AC1): per-role model configuration.
   // Legacy knobs (scoring.judgeModel, codeReview.model, harness.subagent.defaultModel)
   // remain supported overrides below an explicit llmConfig value.
@@ -1893,43 +2128,7 @@ function validateConfigSchema(config, projectRoot) {
     if (!config.llmConfig || typeof config.llmConfig !== 'object' || Array.isArray(config.llmConfig)) {
       errors.push('Property "llmConfig" must be an object.');
     } else {
-      const allowedRoles = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
-      for (const key of Object.keys(config.llmConfig)) {
-        if (!allowedRoles.includes(key)) {
-          errors.push(`Property "llmConfig.${key}" is not a recognized role. Expected one of: ${allowedRoles.join(', ')}.`);
-          continue;
-        }
-        const value = config.llmConfig[key];
-        if (value === null || value === undefined) {
-          continue;
-        }
-        if (typeof value === 'string') {
-          if (value.trim().length === 0) {
-            errors.push(`Property "llmConfig.${key}" must be a non-empty string model ID, "current", or { model, effort }.`);
-          }
-          continue;
-        }
-        if (value && typeof value === 'object' && !Array.isArray(value)) {
-          const objKeys = Object.keys(value);
-          if (!('model' in value)) {
-            errors.push(`Property "llmConfig.${key}.model" must be a non-empty string.`);
-          } else if (typeof value.model !== 'string' || value.model.trim().length === 0) {
-            errors.push(`Property "llmConfig.${key}.model" must be a non-empty string.`);
-          }
-          if ('effort' in value && value.effort !== null && value.effort !== undefined) {
-            if (typeof value.effort !== 'string' || !VALID_LLM_EFFORTS.includes(value.effort)) {
-              errors.push(`Property "llmConfig.${key}.effort" with value "${value.effort}" must be one of: ${VALID_LLM_EFFORTS.join(', ')}.`);
-            }
-          }
-          for (const sub of objKeys) {
-            if (sub !== 'model' && sub !== 'effort') {
-              errors.push(`Property "llmConfig.${key}.${sub}" is not a recognized key. Expected one of: model, effort.`);
-            }
-          }
-          continue;
-        }
-        errors.push(`Property "llmConfig.${key}" must be a non-empty string model ID, "current", null, or { model, effort }.`);
-      }
+      validateLlmRoleMap(config.llmConfig, 'llmConfig', errors);
     }
   }
 
@@ -2015,6 +2214,14 @@ function loadConfig(targetRoot, options = {}) {
         .replace(/\{temp\}/g, normalizePath(os.tmpdir()));
     } else {
       resolved[key] = value;
+    }
+  }
+
+  // Spec 00200: materialize the effective merged llmConfig map whenever profiles
+  // are configured, while keeping rawConfig untouched.
+  if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles)) {
+    if (llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {
+      resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);
     }
   }
 
@@ -2650,22 +2857,42 @@ function resolveModelCatalog(options, config) {
   return null;
 }
 
-// Spec 00088 AC1/AC3: every configured non-current model key is validated
-// against the catalog, including the legacy model knobs.
+function extractModelName(value) {
+  if (typeof value === 'string') {
+    return value.trim();
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.model === 'string') {
+    return value.model.trim();
+  }
+  return null;
+}
+
+// Spec 00088 AC1/AC3, Spec 00200 AC11: validate models from the active profile,
+// explicit llmConfig overrides, and legacy model keys while skipping inactive profiles.
 function collectConfiguredModels(config) {
   const entries = [];
+  const activeName = llmConfigHelper.resolveActiveProfileName(config);
+  const profilesSection = (config && config.profiles && typeof config.profiles === 'object' && !Array.isArray(config.profiles))
+    ? config.profiles
+    : null;
+  const activeProfile = (profilesSection && Object.prototype.hasOwnProperty.call(profilesSection, activeName) && profilesSection[activeName] && typeof profilesSection[activeName] === 'object' && !Array.isArray(profilesSection[activeName]))
+    ? profilesSection[activeName]
+    : null;
+
+  if (activeProfile) {
+    for (const role of LLM_ROLES) {
+      if (!Object.prototype.hasOwnProperty.call(activeProfile, role)) continue;
+      const model = extractModelName(activeProfile[role]);
+      if (model && model !== 'current') entries.push({ key: `profiles.${activeName}.${role}`, model });
+    }
+  }
+
   const llmSection = (config && config.llmConfig && typeof config.llmConfig === 'object' && !Array.isArray(config.llmConfig))
     ? config.llmConfig
     : {};
   for (const role of LLM_ROLES) {
     if (!Object.prototype.hasOwnProperty.call(llmSection, role)) continue;
-    const value = llmSection[role];
-    let model = null;
-    if (typeof value === 'string') {
-      model = value.trim();
-    } else if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.model === 'string') {
-      model = value.model.trim();
-    }
+    const model = extractModelName(llmSection[role]);
     if (model && model !== 'current') entries.push({ key: `llmConfig.${role}`, model });
   }
   const legacy = [
@@ -3043,6 +3270,7 @@ function cmdCheck(options) {
   // Resolve the same merged config sdw-run uses (DEFAULT_CONFIG + file) so
   // legacy defaults are reported; fall back to the raw file if that throws.
   let llmReportLines = [];
+  let activeProfileName = 'default';
   try {
     let effectiveConfig = parsedConfig || {};
     try {
@@ -3050,11 +3278,13 @@ function cmdCheck(options) {
     } catch (_) {
       effectiveConfig = parsedConfig || {};
     }
+    activeProfileName = llmConfigHelper.resolveActiveProfileName(effectiveConfig);
     for (const role of LLM_ROLES) {
       const resolved = resolveLlmConfig(effectiveConfig, role);
       const effortDisplay = resolved.effort || 'low';
       llmReportLines.push(`  - ${role}: model=${resolved.model} effort=${effortDisplay} source=${resolved.source}`);
     }
+    result.activeProfile = activeProfileName;
     result.llmConfig = {};
     for (const role of LLM_ROLES) {
       result.llmConfig[role] = resolveLlmConfig(effectiveConfig, role);
@@ -3078,7 +3308,8 @@ function cmdCheck(options) {
       if (c.detail) console.log(`         Detail: ${c.detail}`);
     });
     if (llmReportLines.length > 0) {
-      console.log('\nEffective LLM configuration (llmConfig > legacy > current):');
+      console.log(`\nActive LLM profile: ${activeProfileName}`);
+      console.log('Effective LLM configuration (llmConfig override > activeProfile > legacy > current):');
       llmReportLines.forEach(line => console.log(line));
     }
     if (errors.length > 0) {
@@ -3139,6 +3370,11 @@ function cmdParse(options) {
     } else {
       resolved[key] = value;
     }
+  }
+
+  if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles)
+    && llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {
+    resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);
   }
 
   if (options.key) {

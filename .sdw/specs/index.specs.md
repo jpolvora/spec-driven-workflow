@@ -197,7 +197,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00197 | 00197-us-317-feat-sdw-ship-pr-surface-live-pr | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) | completed | medium | github | 2026-12-21 | PASS | - |
 | 00198 | 00198-website-add-a-left-menu-with-topics-to-t | Website: add a left menu with topics to the constitution page | completed | medium | local | 2026-12-22 | PASS | - |
 | 00199 | 00199-evaluate-gemini-helium-and-hydrogen-mode | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles | completed | medium | local | 2026-12-22 | PASS | - |
-| 00200 | 00200-add-named-llm-configuration-profiles-def | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json | pending | medium | local | 2026-12-22 | PASS | - |
+| 00200 | 00200-add-named-llm-configuration-profiles-def | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json | completed | medium | local | 2026-12-22 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
 

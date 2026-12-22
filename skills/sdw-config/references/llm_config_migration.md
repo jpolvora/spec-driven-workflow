@@ -22,9 +22,47 @@ Absent, `null`, or `"current"` inherits the harness model (zero breaking change)
 | `harness.subagent.defaultModel` / `harness.subagent.defaultEffort` (`harness.subagent` section) | `"implement"` and `"test"` (`llmConfig.implement`, `llmConfig.test`) |
 | (no knob; always `current`) | `"orch"`, `"fixer"`, `"ship"`, `"retro"`, `"refine"` |
 
-Resolution precedence per role: explicit `llmConfig.<role>` > legacy
-per-section knob (`scoring.judgeModel`, `codeReview.model`,
+Resolution precedence per role: explicit non-`"current"` `llmConfig.<role>` override >
+`profiles[activeProfile].<role>` > explicit `"current"` `llmConfig.<role>` >
+legacy per-section knob (`scoring.judgeModel`, `codeReview.model`,
 `harness.subagent.defaultModel`) > `"current"`.
+
+## Named LLM Profiles (`activeProfile` & `profiles`)
+
+Instead of rewriting every `llmConfig` entry when switching providers, keep
+named 9-role presets under top-level `profiles` and pick one with
+`activeProfile` (schema default `"default"`):
+
+- **`default`**: all 9 roles set to `"current"` (host-inherited model).
+- **`opencode`**: `orch` `"current"`, `judge` `opencode-go/subq-savant-1.4-free`
+  (`high`), `refine` `opencode-go/subq-savant-1.4-free` (`default`), remaining
+  6 roles `opencode-go/beam-contributor` (`high`).
+- **`antigravity`**: `orch` `"current"`, `judge`/`reviewer`
+  `gemini-helium-high`, `implement`/`fixer`/`refine` `gemini-helium-medium`,
+  `test` `gemini-helium-low`, `ship`/`retro` `gemini-4-hydrogen-low`.
+
+```json
+{
+  "activeProfile": "antigravity",
+  "profiles": {
+    "default": { "orch": "current", "implement": "current", "test": "current", "judge": "current", "reviewer": "current", "fixer": "current", "ship": "current", "retro": "current", "refine": "current" },
+    "opencode": { "...": "9-role OpenCode preset" },
+    "antigravity": { "...": "9-role Antigravity preset" }
+  },
+  "llmConfig": { "orch": "current", "implement": "current", "test": "current", "judge": "current", "reviewer": "current", "fixer": "current", "ship": "current", "retro": "current", "refine": "current" }
+}
+```
+
+- Custom keys under `profiles` accept any valid 9-role object.
+- Scaffolded `"current"` entries in `llmConfig` never mask a selected profile;
+  set a concrete model in `llmConfig.<role>` to override one role.
+- `sdw-config check` validates schema shape for **every** profile, rejects an
+  `activeProfile` missing from `profiles`, and checks catalog membership
+  (`availableModels`, `--models`, or host CLI) only for the active profile,
+  explicit `llmConfig` overrides, and legacy model keys so inactive provider
+  presets do not fail under another harness's catalog.
+- Changing `activeProfile` or `profiles` in `.sdw/config.json` mid-session
+  takes effect on the next `sdw-run` dispatch via `resolveDispatchConfig()`.
 
 ## Unavailable-model fallback (`availableModels`)
 

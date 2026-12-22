@@ -96,42 +96,104 @@
   "prePrDiscovery": "block",
   "reviewFixCommand": "",
   "maxPreemptions": 10,
-  "llmConfig": {
-    "orch": {
-      "model": "current"
+  "activeProfile": "antigravity",
+  "profiles": {
+    "default": {
+      "orch": "current",
+      "implement": "current",
+      "test": "current",
+      "judge": "current",
+      "reviewer": "current",
+      "fixer": "current",
+      "ship": "current",
+      "retro": "current",
+      "refine": "current"
     },
-    "implement": {
-      "model": "gemini-helium-medium",
-      "effort": "medium"
+    "opencode": {
+      "orch": {
+        "model": "current"
+      },
+      "implement": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "test": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "judge": {
+        "model": "opencode-go/subq-savant-1.4-free",
+        "effort": "high"
+      },
+      "reviewer": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "fixer": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "ship": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "retro": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "refine": {
+        "model": "opencode-go/subq-savant-1.4-free",
+        "effort": "default"
+      }
     },
-    "test": {
-      "model": "gemini-helium-low",
-      "effort": "low"
-    },
-    "judge": {
-      "model": "gemini-helium-high",
-      "effort": "high"
-    },
-    "reviewer": {
-      "model": "gemini-helium-high",
-      "effort": "high"
-    },
-    "fixer": {
-      "model": "gemini-helium-medium",
-      "effort": "medium"
-    },
-    "ship": {
-      "model": "gemini-helium-low",
-      "effort": "low"
-    },
-    "retro": {
-      "model": "gemini-helium-low",
-      "effort": "low"
-    },
-    "refine": {
-      "model": "gemini-helium-medium",
-      "effort": "medium"
+    "antigravity": {
+      "orch": {
+        "model": "current"
+      },
+      "implement": {
+        "model": "gemini-helium-medium",
+        "effort": "medium"
+      },
+      "test": {
+        "model": "gemini-helium-low",
+        "effort": "low"
+      },
+      "judge": {
+        "model": "gemini-helium-high",
+        "effort": "high"
+      },
+      "reviewer": {
+        "model": "gemini-helium-high",
+        "effort": "high"
+      },
+      "fixer": {
+        "model": "gemini-helium-medium",
+        "effort": "medium"
+      },
+      "ship": {
+        "model": "gemini-4-hydrogen-low",
+        "effort": "low"
+      },
+      "retro": {
+        "model": "gemini-4-hydrogen-low",
+        "effort": "low"
+      },
+      "refine": {
+        "model": "gemini-helium-medium",
+        "effort": "medium"
+      }
     }
+  },
+  "llmConfig": {
+    "orch": "current",
+    "implement": "current",
+    "test": "current",
+    "judge": "current",
+    "reviewer": "current",
+    "fixer": "current",
+    "ship": "current",
+    "retro": "current",
+    "refine": "current"
   },
   "availableModels": [
     "gemini-4-carbon-high",

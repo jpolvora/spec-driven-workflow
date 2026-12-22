@@ -1435,6 +1435,8 @@ function resolveDispatchConfig(targetRoot, options = {}, baseConfig = null) {
   const base = baseConfig || fresh;
   return {
     ...base,
+    activeProfile: fresh.activeProfile,
+    profiles: fresh.profiles,
     llmConfig: fresh.llmConfig,
     availableModels: fresh.availableModels
   };

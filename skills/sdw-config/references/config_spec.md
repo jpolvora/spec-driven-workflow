@@ -303,6 +303,21 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "description": "Maximum concurrent-push adaptation budget for post-PR review convergence before draining rounds.",
       "default": 3
     },
+    "activeProfile": {
+      "type": "string",
+      "description": "Name of the active LLM configuration profile under \"profiles\". Defaults to \"default\" (all roles inherit the host model via \"current\").",
+      "default": "default"
+    },
+    "profiles": {
+      "type": "object",
+      "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode\", and \"antigravity\"; custom keys accept any valid 9-role profile object.",
+      "properties": {
+        "default": { "type": "object", "description": "All 9 roles inherit the host model (\"current\")." },
+        "opencode": { "type": "object", "description": "OpenCode preset using opencode-go/beam-contributor and opencode-go/subq-savant-1.4-free." },
+        "antigravity": { "type": "object", "description": "Antigravity preset using gemini-helium-* and gemini-4-hydrogen-low." }
+      },
+      "additionalProperties": { "type": "object" }
+    },
     "memory": {
       "type": "object",
       "description": "Product memory backend selection for sdw-memory (central knowledge wrapper). The ws-memo vault is the default integration; local traps file and memory files are fallbacks.",
@@ -378,7 +393,9 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `stateDir` | `string` | `"{projectRoot}/.sdw/state"` | Path to isolated execution run state directory (supports `{projectRoot}` and `{skillsRoot}`) |
 | `sandboxDir` | `string` | `"{projectRoot}/.sdw/sandbox"` | Root directory for `sdw-run --sandbox` clones; each run creates `{sandboxDir}/{runId}/repo`. Supports `{projectRoot}`, `{skillsRoot}`, and `{temp}` (OS temp directory). A custom value must resolve **outside** the project root; only the default may live inside it |
 | `skillsRoot` | `string` | — | Path to the active skills directory (supports `{projectRoot}` and `{skillsRoot}`) |
-| `availableModels` | `string[]` | `[]` | Canonical model IDs used as the catalog for `sdw-config check` when `--models` is absent. Entries match `llmConfig` roles and the ID-valued legacy keys exactly; `harness.subagent.defaultModel` stays a shape-only tier alias |
+| `availableModels` | `string[]` | `[]` | Canonical model IDs used as the catalog for `sdw-config check` when `--models` is absent. Entries match `llmConfig` roles, the active profile, and the ID-valued legacy keys exactly; `harness.subagent.defaultModel` stays a shape-only tier alias |
+| `activeProfile` | `string` | `"default"` | Name of the active LLM profile under `profiles`. Must be a non-empty string present in `profiles`; changing it switches all 9 roles on the next dispatch |
+| `profiles` | `object` | built-in presets | Named 9-role LLM profiles (`default`, `opencode`, `antigravity`, plus custom keys). Schema validation checks every profile; catalog checks apply only to `profiles[activeProfile]` plus explicit non-`"current"` `llmConfig` overrides |
 | `llmConfig.<role>.effort` | `string` | — | Per-role reasoning effort for every `llmConfig` role (`orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, `refine`): `low`, `medium`, `high`, `xhigh`, `max`, or `default`; carried into dispatch envelopes unless `harness.effortVariants` says the resolved model cannot honor it (then clamped and reported as a deviation). `harness.subagent.defaultEffort` accepts the same effort set |
 | `harness.effortVariants` | `object` | `{}` | Map of canonical model ID to the non-empty unique array of effort values the model or harness supports (`low`, `medium`, `high`, `xhigh`, `max`, `default`). When a requested effort other than `default` is absent, dispatch clamps to the highest supported effort ranked below it (`low` < `medium` < `high` < `xhigh` < `max`), or the lowest listed when none is below. `default` is never clamped; unknown models, absent maps, and empty lists leave the effort unchanged. Prompts render the effective effort and the deviation line when requested and effective differ |
 | `autoResolveGaps` | `boolean` | `true` | Whether to auto-apply recommended grilling defaults when non-interactive |
@@ -479,7 +496,43 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
   "requiredBuild": false,
   "runAllTests": false,
   "reviewFixCommand": "",
-  "maxPreemptions": 3
+  "maxPreemptions": 3,
+  "activeProfile": "default",
+  "profiles": {
+    "default": {
+      "orch": "current",
+      "implement": "current",
+      "test": "current",
+      "judge": "current",
+      "reviewer": "current",
+      "fixer": "current",
+      "ship": "current",
+      "retro": "current",
+      "refine": "current"
+    },
+    "opencode": {
+      "orch": { "model": "current" },
+      "implement": { "model": "opencode-go/beam-contributor", "effort": "high" },
+      "test": { "model": "opencode-go/beam-contributor", "effort": "high" },
+      "judge": { "model": "opencode-go/subq-savant-1.4-free", "effort": "high" },
+      "reviewer": { "model": "opencode-go/beam-contributor", "effort": "high" },
+      "fixer": { "model": "opencode-go/beam-contributor", "effort": "high" },
+      "ship": { "model": "opencode-go/beam-contributor", "effort": "high" },
+      "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
+      "refine": { "model": "opencode-go/subq-savant-1.4-free", "effort": "default" }
+    },
+    "antigravity": {
+      "orch": { "model": "current" },
+      "implement": { "model": "gemini-helium-medium", "effort": "medium" },
+      "test": { "model": "gemini-helium-low", "effort": "low" },
+      "judge": { "model": "gemini-helium-high", "effort": "high" },
+      "reviewer": { "model": "gemini-helium-high", "effort": "high" },
+      "fixer": { "model": "gemini-helium-medium", "effort": "medium" },
+      "ship": { "model": "gemini-4-hydrogen-low", "effort": "low" },
+      "retro": { "model": "gemini-4-hydrogen-low", "effort": "low" },
+      "refine": { "model": "gemini-helium-medium", "effort": "medium" }
+    }
+  }
 }
 ```
 
@@ -545,7 +598,7 @@ Git sequences:
   - `--root <path>`: Explicit project root directory.
   - `--skills-root <path>`: Optional explicit active skills directory override (falls back to `SDW_SKILLS_ROOT`, then `.sdw/config.json` `skillsRoot`, then auto-detection).
   - `--models <path>`: Model catalog file (one ID per line) for canonical model validation; skips the host `opencode models` lookup.
-  - `--json`: Emits `{ "valid": boolean, "root": string, "skillsRoot": string, "skillsMode": string, "checks": [...], "errors": [...] }`.
+  - `--json`: Emits `{ "valid": boolean, "root": string, "skillsRoot": string, "skillsMode": string, "activeProfile": string, "checks": [...], "errors": [...] }`.
 - **Exit Code**: `0` when all checks pass; `1` if any check fails.
 
 ### 3.3 `parse`
@@ -553,7 +606,7 @@ Git sequences:
 - **Flags**:
   - `--root <path>`: Explicit project root directory.
   - `--skills-root <path>`: Optional explicit active skills directory override (precedence: flag, then `SDW_SKILLS_ROOT`, then `.sdw/config.json` `skillsRoot`).
-  - `--json`: Emits pure JSON formatted output including the resolved `projectRoot`, `skillsRoot`, and `skillsMode` (`canonical`, `local`, `global`, or `unknown`).
+  - `--json`: Emits pure JSON formatted output including the resolved `projectRoot`, `skillsRoot`, `skillsMode` (`canonical`, `local`, `global`, or `unknown`), `activeProfile`, `profiles`, and effective merged `llmConfig`.
   - `--key <name>`: Extracts a single resolved configuration key.
 - **Exit Code**: `0` on success; `1` on missing file, invalid JSON, or missing key.
 
