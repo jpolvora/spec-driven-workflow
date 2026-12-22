@@ -131,6 +131,31 @@ function extractSpecNamedTargetFiles(specContent, targetRoot) {
   return [...files];
 }
 
+// Action verbs that edit a file. Inflections cover passive, gerund, and noun
+// phrasings ("never updated", "do not create", "missing removal") so clause
+// prohibition and prose-only detection share one vocabulary.
+const EDIT_VERB_PATTERN = '(?:'
+  + 'load(?:s|ed|ing)?'
+  + '|updat(?:e|es|ed|ing)'
+  + '|modify|modifies|modified|modifying'
+  + '|edit(?:s|ed|ing)?'
+  + '|touch(?:es|ed|ing)?'
+  + '|chang(?:e|es|ed|ing)'
+  + '|delet(?:e|es|ed|ing)'
+  + '|writ(?:e|es|ing|ten)|wrote'
+  + '|duplicat(?:e|es|ed|ing)'
+  + '|read'
+  + '|add(?:s|ed|ing)?'
+  + '|creat(?:e|es|ed|ing|ion)'
+  + '|document(?:s|ed|ing|ation)?'
+  + '|remov(?:e|es|ed|ing|al)'
+  + '|renam(?:e|es|ed|ing)'
+  + '|extend(?:s|ed|ing)?'
+  + ')';
+const IMPERATIVE_NEGATION_RE = new RegExp(`\\b(?:(?:do|does|did)\\s+not|never)\\s+${EDIT_VERB_PATTERN}\\b`, 'i');
+const PASSIVE_NEGATION_RE = new RegExp(`\\b(?:is|are|was|were)\\s+(?:not|never)\\s+(?:be\\s+)?${EDIT_VERB_PATTERN}\\b`, 'i');
+const NEVER_EDIT_RE = new RegExp(`\\bnever\\s+(?:be\\s+)?${EDIT_VERB_PATTERN}\\b`, 'i');
+
 /**
  * True when the clause governing the token negates the edit, before or after it.
  * Commas do not open a clause, so a negated list ("shall not update `AGENTS.md`,
@@ -174,7 +199,7 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   // negating another phrase ("shall, without exposing secrets, update
   // `README.md`") leaves the token's own edit mandated.
   if (/\b(?:shall|must|will|should)\s+(?:not|never)\b/i.test(before)) return true;
-  if (/\b(?:(?:do|does|did)\s+not|never)\s+(?:edit|update|modify|touch|change|delete|write)\b/i.test(before)) return true;
+  if (IMPERATIVE_NEGATION_RE.test(before)) return true;
   if (tokenEnd === undefined) return false;
 
   // A fronted subject ("`README.md` shall not be updated") carries its negation
@@ -182,8 +207,10 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   const after = text.slice(tokenEnd, end);
   if (/^\s*,?\s*(?:the\s+system\s+)?(?:shall|must|will|should)\s+(?:not|never)\b/i.test(after)) return true;
   // Without a modal before the token it is a fronted subject, so a later
-  // "not be" negates it; an object token is already governed by its own modal.
-  return !modal.test(before) && /\b(?:not|never)\s+be\b/i.test(after);
+  // "not be" or passive "is never updated" negates it; an object token is
+  // already governed by its own modal.
+  return !modal.test(before)
+    && (/\b(?:not|never)\s+be\b/i.test(after) || PASSIVE_NEGATION_RE.test(after));
 }
 
 /**
@@ -230,6 +257,11 @@ function resolveDeclaredTargetFiles(specContent, options) {
  * task to edit it. The governing sentence is bounded by sentence ends;
  * a token later in a comma list still sees the trailing "stay out".
  */
+// Starter words that open a fresh clause after a conjunction, comma, list
+// marker, or newline: a prose-only or negation marker there governs only its
+// own segment, leaving an affirmative sibling on the same line intact.
+const PROSE_CLAUSE_STARTERS = '(?:prose(?:[- ]only)?|historical|prior|never|do|shall|must|will|should|load|update|modify|edit|touch|change|delete|write|add|create|document|remove|rename|extend|read|duplicate)';
+
 function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   const source = String(text || '');
   // Mask sentence punctuation inside backticked paths (`README.md`,
@@ -237,19 +269,30 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   // clause; the slice itself keeps the original text.
   const masked = source.replace(/`[^`\n]*`/g, (span) => span.replace(/[.;,]/g, ' '));
   const boundaries = [];
-  for (const boundary of ['.', ';', '\n\n']) {
+  for (const boundary of ['.', ';']) {
     let at = masked.indexOf(boundary);
     while (at !== -1) {
       boundaries.push({ start: at, end: at + boundary.length });
       at = masked.indexOf(boundary, at + boundary.length);
     }
   }
-  // A comma opens a segment when it introduces a prose-only marker or a fresh
-  // imperative/modal clause, so a marker governs only its own segment. Plain
-  // list commas stay inside a segment, letting a trailing "stay out" govern
-  // the whole fronted list.
-  for (const match of masked.matchAll(/,\s+(?=(?:(?:and|but)\s+)?(?:prose(?:[- ]only)?|historical|update|modify|edit|touch|change|delete|write|never|do|shall|must|will|should)\b)/gi)) {
-    boundaries.push({ start: match.index, end: match.index + 1 });
+  for (const match of masked.matchAll(/\r?\n\r?\n/g)) {
+    boundaries.push({ start: match.index, end: match.index + match[0].length });
+  }
+  // Independent list items, clause-leading markers, and conjunctions/comma
+  // starters each open a new clause, so a marker in one clause never drops a
+  // declaration in its sibling. Conjunctions without a comma ("and never
+  // update") split too, while a shared list ("and `README.md`") stays whole.
+  const clauseBoundaryPatterns = [
+    /\r?\n[ \t]*(?:[-*+]|\d+[.)])[ \t]+/g,
+    new RegExp(`\\r?\\n[ \\t]*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
+    new RegExp(`\\b(?:and|but)\\s*,?\\s+(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
+    new RegExp(`,\\s*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'g')
+  ];
+  for (const pattern of clauseBoundaryPatterns) {
+    for (const match of masked.matchAll(pattern)) {
+      boundaries.push({ start: match.index, end: match.index + match[0].length });
+    }
   }
   let start = 0;
   let end = source.length;
@@ -261,15 +304,18 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   const matches = (pattern) => pattern.test(clause);
   if (matches(/\bprose[- ]only\b/i)) return true;
   if (matches(/\bprose\b/i) && matches(/\bmention/i)) return true;
-  if (matches(/\bnever\s+(?:load|update|modify|edit|touch|change|delete|write|duplicate|read)\b/i)) return true;
+  if (matches(/\b(?:historical|prior)\b/i) && matches(/\b(?:mentions?|references?)\b/i)) return true;
+  if (matches(/\bmention/i) && matches(/\bcontext[- ]only\b|\bfor context\b/i)) return true;
+  if (matches(NEVER_EDIT_RE)) return true;
   return matches(/\bstays?\s+out\b/i)
     && matches(/\b(?:prose|mention|write sets?)\b/i);
 }
 
 const COMMON_NON_NORMATIVE_TITLES = [
   'evidence', 'why', 'description', 'out of scope', 'negative scenarios',
-  'negative scenario', 'memory reconciliation', 'validation commands',
-  'validation command',
+  'negative scenario', 'negative failing test scenarios', 'negative test scenarios',
+  'memory reconciliation', 'validation commands',
+  'validation command', 'prior work sweep', 'prior work', 'background',
   // Spec 00202 AC5: descriptive prose sections mention paths without declaring
   // work. Notes sections stay normative (legacy specifications declare
   // surfaces there); clauses that mark their own mentions prose-only are
@@ -288,7 +334,7 @@ function matchesExcludedHeading(normalized, titles) {
     normalized === title || normalized.startsWith(title + ' ') || normalized.startsWith(title + ':'));
 }
 
-const isDescriptiveEvidenceLine = (line) => /^\s*(?:[-*+]\s+)?\*{0,2}evidence sources?\*{0,2}:\*{0,2}/i.test(line);
+const isDescriptiveEvidenceLine = (line) => /^\s*(?:[-*+]\s+|>\s*)?\*{0,2}evidence(?:\s+sources?)?(?:\s*\*{0,2}\s*:\s*\*{0,2}|\s*\*{0,2}\s+[-\u2013\u2014]\s*\*{0,2})/i.test(line);
 
 /**
  * Normative-section scan (spec 00194 AC1/AC2): every project-relative path the
@@ -323,8 +369,21 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
   const lines = text.split(/\r?\n/);
   const sections = [];
   const headingStack = [];
+  // Mirror the fallback scan and canonical parser: fence state spans heading
+  // candidates, so a heading-like line inside a fenced example never splits a
+  // section or reverses the fence toggle for the lines after the fence.
+  let splitInFence = false;
   let current = { title: '', ancestors: [], lines: [] };
   for (const line of lines) {
+    if (/^\s*(?:```|~~~)/.test(line)) {
+      splitInFence = !splitInFence;
+      current.lines.push(line);
+      continue;
+    }
+    if (splitInFence) {
+      current.lines.push(line);
+      continue;
+    }
     const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*$/);
     if (heading) {
       sections.push(current);
@@ -424,7 +483,8 @@ function extractFallbackTargetFiles(specContent) {
           || matchesExcludedHeading(normalizeHeadingTitle(title), FALLBACK_EXCLUDED_TITLES);
         headingStack.push({ level, title });
       }
-      if (excluded) continue;
+      // Heading text is descriptive navigation, never a target declaration.
+      continue;
     }
     if (!excluded && !isDescriptiveEvidenceLine(line)) kept.push(line);
   }
@@ -435,8 +495,9 @@ function extractFallbackTargetFiles(specContent) {
   let cursor = 0;
   for (const match of keptText.matchAll(/`[^`\n]+`/g)) {
     filtered += keptText.slice(cursor, match.index);
+    const prohibited = isProhibitedByClause(keptText, match.index, match.index + match[0].length);
     const proseOnly = isProseOnlyMentionClause(keptText, match.index, match.index + match[0].length);
-    filtered += proseOnly ? ' ' : match[0];
+    filtered += (prohibited || proseOnly) ? ' ' : match[0];
     cursor = match.index + match[0].length;
   }
   filtered += keptText.slice(cursor);
@@ -444,11 +505,15 @@ function extractFallbackTargetFiles(specContent) {
 }
 
 function parseAcceptanceCriteria(specContent) {
-  const matches = [...specContent.matchAll(/^- (AC\d+):\s*(.+)$/gm)];
-  return matches.map(m => ({
-    id: m[1],
-    text: m[2].trim()
-  }));
+  const acs = [];
+  let inFence = false;
+  for (const line of String(specContent || '').split(/\r?\n/)) {
+    if (/^\s*(?:```|~~~)/.test(line)) { inFence = !inFence; continue; }
+    if (inFence) continue;
+    const match = line.match(/^- (AC\d+):\s*(.+)$/);
+    if (match) acs.push({ id: match[1], text: match[2].trim() });
+  }
+  return acs;
 }
 
 // Ordered steps (spec 00176 AC1/AC2): numbered entries under an
@@ -469,12 +534,15 @@ const SITE_ISLAND_ASSET = 'docs/index.html';
 function parseOrderedSteps(specContent) {
   const steps = [];
   let inSection = false;
+  let inFence = false;
   let current = null;
   const flush = () => {
     if (current) steps.push({ number: current.number, text: current.lines.join(' ') });
     current = null;
   };
   for (const line of String(specContent || '').split(/\r?\n/)) {
+    if (/^\s*(?:```|~~~)/.test(line)) { inFence = !inFence; continue; }
+    if (inFence) continue;
     const heading = line.match(/^\s{0,3}#{1,6}\s+(.+?)\s*$/);
     if (heading) {
       flush();
@@ -724,24 +792,75 @@ function extractExactFiles(specContent, options) {
       add(bare[1], source);
     }
   };
-  const HEADING_RE = /^\s{0,3}#{1,6}\s+(.+?)\s*$/;
+  const HEADING_RE = /^\s{0,3}(#{1,6})\s+(.+?)\s*$/;
   const LABEL_RE = /^[ \t]*(?:[-*]\s*)?Exact files and symbols:[ \t]*([^\r\n]*)$/i;
   const LIST_ITEM_RE = /^\s*(?:[-*]|\d+[.)])\s+(.*)$/;
   const lines = text.split(/\r?\n/);
+  // Fenced blocks are illustrative examples, never declarations (mirror the
+  // referenced, fallback, and canonical parsers).
+  const fencedLines = new Array(lines.length).fill(false);
+  {
+    let inFence = false;
+    for (let index = 0; index < lines.length; index += 1) {
+      if (/^\s*(?:```|~~~)/.test(lines[index])) {
+        inFence = !inFence;
+        fencedLines[index] = true;
+        continue;
+      }
+      if (inFence) fencedLines[index] = true;
+    }
+  }
+  // An Exact-files heading nested under a descriptive section is an example,
+  // not a declaration; track the same excluded ancestor chain as the scans.
+  const excludedLines = new Array(lines.length).fill(false);
+  {
+    const stack = [];
+    let excluded = false;
+    for (let index = 0; index < lines.length; index += 1) {
+      if (fencedLines[index]) {
+        excludedLines[index] = excluded;
+        continue;
+      }
+      const heading = lines[index].match(HEADING_RE);
+      if (heading) {
+        const level = heading[1].length;
+        const title = heading[2].trim();
+        while (stack.length > 0 && stack[stack.length - 1].level >= level) stack.pop();
+        if (level === 1) {
+          excluded = false;
+        } else {
+          const excludedByAncestor = stack.some((entry) =>
+            matchesExcludedHeading(normalizeHeadingTitle(entry.title), COMMON_NON_NORMATIVE_TITLES));
+          excluded = excludedByAncestor
+            || matchesExcludedHeading(normalizeHeadingTitle(title), COMMON_NON_NORMATIVE_TITLES);
+          stack.push({ level, title });
+        }
+      }
+      excludedLines[index] = excluded;
+    }
+  }
   for (let i = 0; i < lines.length; i += 1) {
+    if (fencedLines[i]) continue;
     const line = lines[i];
     const heading = line.match(HEADING_RE);
-    if (heading && /^exact files and symbols\b/i.test(heading[1].trim())) {
-      let endedAtNextHeading = false;
-      for (let j = i + 1; j < lines.length; j += 1) {
-        if (HEADING_RE.test(lines[j])) {
-          i = j - 1;
-          endedAtNextHeading = true;
-          break;
+    if (heading) {
+      // A dedicated Exact-files section nested under a descriptive heading is
+      // illustrative, while an explicit label line stays a declaration.
+      if (excludedLines[i]) continue;
+      if (/^exact files and symbols\b/i.test(heading[2].trim())) {
+        let endedAtNextHeading = false;
+        for (let j = i + 1; j < lines.length; j += 1) {
+          if (fencedLines[j]) continue;
+          if (HEADING_RE.test(lines[j])) {
+            i = j - 1;
+            endedAtNextHeading = true;
+            break;
+          }
+          if (excludedLines[j]) continue;
+          if (lines[j].trim()) addFromSegment(lines[j], true, 'section');
         }
-        if (lines[j].trim()) addFromSegment(lines[j], true, 'section');
+        if (!endedAtNextHeading) i = lines.length - 1;
       }
-      if (!endedAtNextHeading) i = lines.length - 1;
       continue;
     }
     const label = line.match(LABEL_RE);
@@ -756,6 +875,7 @@ function extractExactFiles(specContent, options) {
     let j = i + 1;
     let sawItem = false;
     while (j < lines.length) {
+      if (fencedLines[j]) break;
       const candidate = lines[j];
       if (HEADING_RE.test(candidate)) break;
       if (!candidate.trim()) {
@@ -1298,7 +1418,13 @@ function generateDagPlan(specContent, options) {
       if (!sectionExactFiles.has(filePath)) continue;
       if (filePath.startsWith('.sdw/state/') || filePath === `.sdw/specs/${slug}.md`) continue;
       if (segregateTests && isTestFile(filePath, testPatterns)) {
-        const testTask = tasks.find((task) => task.role === 'test_author');
+        let testTask = null;
+        for (const ac of acs) {
+          if (!acNamedFilesById.get(ac.id).has(filePath)) continue;
+          testTask = tasks.find((task) => task.role === 'test_author' && (task.coveredAcs || []).includes(ac.id)) || null;
+          if (testTask) break;
+        }
+        testTask = testTask || tasks.find((task) => task.role === 'test_author');
         if (testTask && !isCoveredByAnyTask(filePath)) {
           const existingTargets = Array.isArray(testTask.targetFiles) ? testTask.targetFiles : [];
           testTask.targetFiles = [...existingTargets, filePath];
