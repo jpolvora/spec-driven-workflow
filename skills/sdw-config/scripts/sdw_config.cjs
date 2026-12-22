@@ -1193,7 +1193,19 @@ const DEFAULT_SCHEMA = {
             "ship": "current",
             "retro": "current",
             "refine": "current"
-          }
+          },
+          "properties": {
+            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+          },
+          "additionalProperties": false
         },
         "opencode": {
           "type": "object",
@@ -1208,7 +1220,19 @@ const DEFAULT_SCHEMA = {
             "ship": { "model": "opencode-go/beam-contributor", "effort": "high" },
             "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
             "refine": { "model": "opencode-go/subq-savant-1.4-free", "effort": "default" }
-          }
+          },
+          "properties": {
+            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+          },
+          "additionalProperties": false
         },
         "antigravity": {
           "type": "object",
@@ -1223,7 +1247,19 @@ const DEFAULT_SCHEMA = {
             "ship": { "model": "gemini-4-hydrogen-low", "effort": "low" },
             "retro": { "model": "gemini-4-hydrogen-low", "effort": "low" },
             "refine": { "model": "gemini-helium-medium", "effort": "medium" }
-          }
+          },
+          "properties": {
+            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": {
@@ -2077,10 +2113,9 @@ function validateConfigSchema(config, projectRoot) {
     } else {
       const activeName = config.activeProfile.trim();
       const hasProfilesObj = config.profiles && typeof config.profiles === 'object' && !Array.isArray(config.profiles);
-      const profileKeys = hasProfilesObj ? Object.keys(config.profiles) : [];
-      if (profileKeys.length > 0 && !Object.prototype.hasOwnProperty.call(config.profiles, activeName)) {
+      if (hasProfilesObj && !Object.prototype.hasOwnProperty.call(config.profiles, activeName)) {
         errors.push(`Property "activeProfile" value "${activeName}" is not defined in "profiles".`);
-      } else if (profileKeys.length === 0 && activeName !== 'default') {
+      } else if (!hasProfilesObj && activeName !== 'default') {
         errors.push(`Property "activeProfile" value "${activeName}" requires "profiles.${activeName}" to be defined.`);
       }
     }
@@ -2737,20 +2772,6 @@ function cmdSync(options) {
 // Spec 00088 AC4-AC6: catalog resolution order is --models file, then
 // config.availableModels, then the host `opencode models` command, then none.
 function parseModelCatalog(text) {
-  const raw = String(text).trim();
-  if (raw.startsWith('[')) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed
-          .filter(entry => typeof entry === 'string')
-          .map(entry => entry.trim())
-          .filter(entry => entry.length > 0);
-      }
-    } catch (_) {
-      // Fall through to newline-delimited parsing if not valid JSON.
-    }
-  }
   return String(text)
     .split(/\r?\n/)
     .map(line => line.trim())
@@ -2850,9 +2871,7 @@ function extractModelName(value) {
 // explicit llmConfig overrides, and legacy model keys while skipping inactive profiles.
 function collectConfiguredModels(config) {
   const entries = [];
-  const activeName = (llmConfigHelper && typeof llmConfigHelper.resolveActiveProfileName === 'function')
-    ? llmConfigHelper.resolveActiveProfileName(config)
-    : (config && typeof config.activeProfile === 'string' && config.activeProfile.trim() ? config.activeProfile.trim() : 'default');
+  const activeName = llmConfigHelper.resolveActiveProfileName(config);
   const profilesSection = (config && config.profiles && typeof config.profiles === 'object' && !Array.isArray(config.profiles))
     ? config.profiles
     : null;
@@ -3259,9 +3278,7 @@ function cmdCheck(options) {
     } catch (_) {
       effectiveConfig = parsedConfig || {};
     }
-    activeProfileName = (llmConfigHelper && typeof llmConfigHelper.resolveActiveProfileName === 'function')
-      ? llmConfigHelper.resolveActiveProfileName(effectiveConfig)
-      : (effectiveConfig && typeof effectiveConfig.activeProfile === 'string' && effectiveConfig.activeProfile.trim() ? effectiveConfig.activeProfile.trim() : 'default');
+    activeProfileName = llmConfigHelper.resolveActiveProfileName(effectiveConfig);
     for (const role of LLM_ROLES) {
       const resolved = resolveLlmConfig(effectiveConfig, role);
       const effortDisplay = resolved.effort || 'low';
@@ -3292,7 +3309,7 @@ function cmdCheck(options) {
     });
     if (llmReportLines.length > 0) {
       console.log(`\nActive LLM profile: ${activeProfileName}`);
-      console.log('Effective LLM configuration (llmConfig > legacy > current):');
+      console.log('Effective LLM configuration (llmConfig override > activeProfile > legacy > current):');
       llmReportLines.forEach(line => console.log(line));
     }
     if (errors.length > 0) {
@@ -3353,6 +3370,11 @@ function cmdParse(options) {
     } else {
       resolved[key] = value;
     }
+  }
+
+  if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles)
+    && llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {
+    resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);
   }
 
   if (options.key) {

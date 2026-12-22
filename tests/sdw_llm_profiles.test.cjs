@@ -412,6 +412,29 @@ test('AC9: validateConfigSchema fails naming activeProfile when empty, non-strin
       `expected error naming activeProfile, got: ${res.errors.join('; ')}`
     );
   }
+
+  // CR-002 regression: activeProfile "default" with explicit empty profiles {} must fail
+  const emptyDefaultRes = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    activeProfile: 'default',
+    profiles: {}
+  });
+  assert.equal(emptyDefaultRes.valid, false, 'activeProfile "default" with explicit empty profiles {} must fail');
+  assert.ok(
+    emptyDefaultRes.errors.some((e) => e.includes('activeProfile') && e.includes('default')),
+    `expected error naming activeProfile and "default", got: ${emptyDefaultRes.errors.join('; ')}`
+  );
+
+  // CR-002 regression: built-in profile schemas in all 3 copies declare 9 role properties and additionalProperties: false
+  for (const [label, schema] of loadAllSchemas()) {
+    for (const presetName of BUILTIN_PROFILE_NAMES) {
+      const presetSchema = schema.properties.profiles.properties[presetName];
+      assert.equal(presetSchema.additionalProperties, false, `${label} profiles.properties.${presetName} must set additionalProperties: false`);
+      for (const role of LLM_ROLES) {
+        assert.ok(presetSchema.properties && presetSchema.properties[role], `${label} profiles.properties.${presetName}.properties must define "${role}"`);
+      }
+    }
+  }
 });
 
 // --------------------------------------------------------------- AC10 ---
@@ -532,10 +555,10 @@ test('AC11: sdw-config check validates catalog membership for active profile, ex
       }
     }, null, 2) + '\n', 'utf8');
 
-    const catalogPath = path.join(tmpDir, 'models.json');
+    const catalogPath = path.join(tmpDir, 'models.txt');
     fs.writeFileSync(
       catalogPath,
-      JSON.stringify(['gemini-helium-low', 'gemini-helium-medium', 'gemini-helium-high', 'gemini-4-hydrogen-low']),
+      '# Test catalog\ngemini-helium-low\ngemini-helium-medium\ngemini-helium-high\ngemini-4-hydrogen-low\n',
       'utf8'
     );
 
@@ -559,6 +582,39 @@ test('AC11: sdw-config check validates catalog membership for active profile, ex
       JSON.stringify(failCheck).includes('profiles.antigravity.implement'),
       `expected failure naming profiles.antigravity.implement, got: ${JSON.stringify(failCheck)}`
     );
+
+    // Case 3 (CR-005 regression): explicit llmConfig override and legacy keys are catalog-checked alongside profiles
+    const cfgOverrideAndLegacy = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    cfgOverrideAndLegacy.profiles.antigravity.implement = { model: 'gemini-helium-medium', effort: 'medium' };
+    cfgOverrideAndLegacy.llmConfig.reviewer = { model: 'gemini-override-missing', effort: 'high' };
+    cfgOverrideAndLegacy.scoring = { judgeModel: 'gemini-legacy-judge-missing' };
+    cfgOverrideAndLegacy.codeReview = { model: 'gemini-legacy-review-missing' };
+    fs.writeFileSync(configPath, JSON.stringify(cfgOverrideAndLegacy, null, 2) + '\n', 'utf8');
+
+    const overrideRes = runSdwConfig(tmpDir, ['check', '--json', '--models', catalogPath]);
+    const overrideJson = JSON.parse(overrideRes.stdout);
+    const overrideCheck = (overrideJson.checks || []).find((c) => c.name === 'llm_models_canonical');
+    assert.ok(overrideCheck, 'check output must include llm_models_canonical');
+    assert.equal(overrideCheck.passed, false, 'unknown override/legacy model must fail llm_models_canonical');
+    const overrideDetail = JSON.stringify(overrideCheck);
+    assert.ok(overrideDetail.includes('llmConfig.reviewer'), `expected failure naming llmConfig.reviewer, got: ${overrideDetail}`);
+    assert.ok(overrideDetail.includes('scoring.judgeModel'), `expected failure naming scoring.judgeModel, got: ${overrideDetail}`);
+    assert.ok(overrideDetail.includes('codeReview.model'), `expected failure naming codeReview.model, got: ${overrideDetail}`);
+
+    // Case 4 (CR-001 regression): sdw-config parse --json emits effective merged resolved.llmConfig
+    const parseCfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    parseCfg.profiles.antigravity.implement = { model: 'gemini-helium-medium', effort: 'medium' };
+    parseCfg.llmConfig.reviewer = 'current';
+    delete parseCfg.scoring;
+    delete parseCfg.codeReview;
+    fs.writeFileSync(configPath, JSON.stringify(parseCfg, null, 2) + '\n', 'utf8');
+
+    const parseRes = runSdwConfig(tmpDir, ['parse', '--json']);
+    assert.equal(parseRes.status, 0, `expected parse --json exit 0, got stderr: ${parseRes.stderr}`);
+    const parseJson = JSON.parse(parseRes.stdout);
+    assert.equal(parseJson.resolved.activeProfile, 'antigravity');
+    assert.deepEqual(parseJson.resolved.llmConfig.implement, { model: 'gemini-helium-medium', effort: 'medium' });
+    assert.deepEqual(parseJson.resolved.llmConfig.reviewer, { model: 'gemini-helium-high', effort: 'high' });
   } finally {
     cleanupDir(tmpDir);
   }
