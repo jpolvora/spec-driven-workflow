@@ -1330,7 +1330,7 @@ test('00133 AC5: antigravity diagnostics name the adapter, the matched marker, a
   assert.equal(diagnostics.dispatch.mode, 'cli', 'antigravity dispatches through its CLI emitter');
   assert.equal(
     diagnostics.dispatch.command,
-    'agy -p "Read .sdw/state/00133-run/task-5-impl.prompt.md and execute it exactly as written, then report back per its report contract." --effort low',
+    'agy -p "Read .sdw/state/00133-run/task-5-impl.prompt.md and execute it exactly as written, then report back per its report contract." --disable-slash-commands --mode accept-edits --effort low',
     `Diagnostics must name the exact command emitted for the task context: ${JSON.stringify(diagnostics.dispatch)}`);
 });
 
@@ -1915,4 +1915,54 @@ test('00199 AC10: formatDispatch for antigravity emits --print-timeout ceil(time
     assert.ok(!d.command.includes('--print-timeout'),
       `Expected no --print-timeout for timeoutMs=${invalid}: ${d.command}`);
   }
+});
+
+test('00199 AC13: non-Antigravity adapters preserve dispatch command shapes and confirmation modalities', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const expected = {
+    dsh: { mode: 'cli', prefix: 'dsh headless ', confirm: 'readline' },
+    'claude-code': { mode: 'cli', prefix: 'claude -p ', confirm: 'readline' },
+    'cursor-sdk': { mode: 'instruction', confirm: 'readline' },
+    cursor: { mode: 'cli', prefix: 'agent -p ', confirm: 'readline' },
+    opencode: { mode: 'cli', prefix: 'opencode run ', confirm: 'readline' },
+    muse: { mode: 'cli', confirm: 'readline' },
+    generic: { mode: 'instruction', confirm: 'readline' }
+  };
+
+  for (const [adapter, spec] of Object.entries(expected)) {
+    const dispatch = harnessAdapters.formatDispatch(adapter, {
+      taskId: 'task-13',
+      role: 'implement',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'test-model',
+      effort: 'low'
+    }, { timeoutMs: 60000 });
+    assert.equal(dispatch.harness, adapter, `Expected harness ${adapter}`);
+    assert.equal(dispatch.mode, spec.mode, `Expected mode ${spec.mode} for ${adapter}`);
+    const text = dispatch.command || dispatch.instruction || '';
+    if (spec.prefix) {
+      assert.ok(text.startsWith(spec.prefix), `Expected ${adapter} command to start with "${spec.prefix}": ${text}`);
+    }
+    assert.ok(!text.includes('--disable-slash-commands'), `${adapter} must not emit --disable-slash-commands: ${text}`);
+    assert.ok(!text.includes('--mode accept-edits'), `${adapter} must not emit --mode accept-edits: ${text}`);
+    assert.ok(!text.includes('--print-timeout'), `${adapter} must not emit --print-timeout: ${text}`);
+    const confirm = harnessAdapters.formatConfirmation(adapter, { question: 'Proceed?' });
+    assert.equal(confirm.modality, spec.confirm, `Expected confirmation modality ${spec.confirm} for ${adapter}`);
+  }
+});
+
+test('00199 AC15: orchestrator_protocol.md documents updated Antigravity session markers and agy -p dispatch contract', () => {
+  const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
+  const content = fs.readFileSync(protocolPath, 'utf8');
+  for (const marker of [
+    'ANTIGRAVITY_CONVERSATION_ID',
+    'ANTIGRAVITY_ROOT_CONVERSATION_ID',
+    'ANTIGRAVITY_TRAJECTORY_ID',
+    'ANTIGRAVITY_AGENT'
+  ]) {
+    assert.ok(content.includes(marker), `orchestrator_protocol.md must document ${marker}`);
+  }
+  assert.ok(content.includes('--disable-slash-commands'), 'orchestrator_protocol.md must document --disable-slash-commands');
+  assert.ok(content.includes('--mode'), 'orchestrator_protocol.md must document --mode');
+  assert.ok(content.includes('--print-timeout'), 'orchestrator_protocol.md must document --print-timeout');
 });

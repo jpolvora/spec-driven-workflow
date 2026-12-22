@@ -231,3 +231,76 @@ test('AC6: a missing catalog warns and does not change the exit code', (t) => {
   assert.match(text, /--models|availableModels/, 'names the remediation');
   assert.doesNotMatch(text, /is not in the catalog/, 'no model is rejected without a catalog');
 });
+
+function makeCatalogBin(t, logFile, { agyStdout = 'gemini-helium-low\ngemini-helium-medium\n', opencodeStdout = 'opencode-go/gpt-5.2\n' } = {}) {
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00199-bin-'));
+  t.after(() => fs.rmSync(binDir, { recursive: true, force: true }));
+  const writeShim = (name, out) => {
+    const file = path.join(binDir, name);
+    const body = `#!/bin/sh\necho "${name} $@" >> "${logFile}"\nprintf '%s' ${JSON.stringify(out)}\n`;
+    fs.writeFileSync(file, body, { mode: 0o755 });
+  };
+  writeShim('agy', agyStdout);
+  writeShim('opencode', opencodeStdout);
+  return binDir;
+}
+
+test('00199 AC11: under active antigravity harness, resolveModelCatalog queries agy models before opencode models', (t) => {
+  const root = makeProject(t);
+  const logFile = path.join(root, 'cli-calls.log');
+  const binDir = makeCatalogBin(t, logFile);
+  writeConfig(root, { llmConfig: { test: 'gemini-helium-low' } });
+
+  const proc = runCheck(root, ['--json'], {
+    PATH: binDir,
+    ANTIGRAVITY_CONVERSATION_ID: 'conv-00199-ac11'
+  });
+  const text = output(proc);
+  assert.equal(proc.status, 0, `expected success with agy models catalog, got ${proc.status}: ${text}`);
+  const data = JSON.parse(proc.stdout);
+  const check = (data.checks || []).find(entry => entry.id === 'llm_models_canonical');
+  assert.ok(check, 'JSON carries llm_models_canonical check');
+  assert.equal(check.source, 'agy models', `expected catalog source "agy models", got ${check.source}`);
+  const calls = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8').trim().split('\n').filter(Boolean) : [];
+  assert.equal(calls[0], 'agy models', `expected first CLI call to be "agy models", got ${JSON.stringify(calls)}`);
+});
+
+test('00199 AC12: --models and non-empty availableModels preserve precedence without invoking agy models', (t) => {
+  const root = makeProject(t);
+  const logFile = path.join(root, 'cli-calls.log');
+  const binDir = makeCatalogBin(t, logFile);
+
+  // Case 1: --models supplied
+  writeConfig(root, { llmConfig: { test: 'opencode-go/gpt-5.2' } });
+  const procFile = runCheck(root, ['--models', MODELS_FIXTURE, '--json'], {
+    PATH: binDir,
+    ANTIGRAVITY_CONVERSATION_ID: 'conv-00199-ac12-file'
+  });
+  assert.equal(procFile.status, 0, `expected success from --models: ${output(procFile)}`);
+  assert.equal(fs.existsSync(logFile), false, 'agy models must not be invoked when --models is supplied');
+
+  // Case 2: non-empty config.availableModels supplied
+  writeConfig(root, {
+    availableModels: ['gemini-helium-low'],
+    llmConfig: { test: 'gemini-helium-low' }
+  });
+  const procAvail = runCheck(root, ['--json'], {
+    PATH: binDir,
+    ANTIGRAVITY_CONVERSATION_ID: 'conv-00199-ac12-avail'
+  });
+  assert.equal(procAvail.status, 0, `expected success from availableModels: ${output(procAvail)}`);
+  assert.equal(fs.existsSync(logFile), false, 'agy models must not be invoked when availableModels is non-empty');
+});
+
+test('00199 AC14: llm_config_migration.md documents Profiles A, B, and C with verified agy models IDs', () => {
+  const refPath = path.resolve(SKILLS_ROOT, 'sdw-config', 'references', 'llm_config_migration.md');
+  const content = fs.readFileSync(refPath, 'utf8');
+  assert.match(content, /Profile A/i, 'documents Profile A');
+  assert.match(content, /Profile B/i, 'documents Profile B');
+  assert.match(content, /Profile C/i, 'documents Profile C');
+  assert.ok(content.includes('gemini-helium-low'), 'includes verified ID gemini-helium-low');
+  assert.ok(content.includes('gemini-helium-medium'), 'includes verified ID gemini-helium-medium');
+  assert.ok(content.includes('gemini-helium-high'), 'includes verified ID gemini-helium-high');
+  assert.ok(content.includes('gemini-4-hydrogen-'), 'includes verified Hydrogen model IDs');
+  assert.ok(content.includes('gemini-pro-orchestrator'), 'includes verified Orchestrator model ID');
+});
