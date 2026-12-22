@@ -237,7 +237,10 @@ function makeCatalogBin(t, logFile, { agyStdout = 'gemini-helium-low\ngemini-hel
   t.after(() => fs.rmSync(binDir, { recursive: true, force: true }));
   const writeShim = (name, out) => {
     const file = path.join(binDir, name);
-    const body = `#!/bin/sh\necho "${name} $@" >> "${logFile}"\nprintf '%s' ${JSON.stringify(out)}\n`;
+    const lines = String(out).split(/\r?\n/).filter(Boolean)
+      .map((line) => `printf '%s\\n' '${line.replace(/'/g, "'\\''")}'`)
+      .join('\n');
+    const body = `#!/bin/sh\necho "${name} $@" >> "${logFile}"\n${lines}\n`;
     fs.writeFileSync(file, body, { mode: 0o755 });
   };
   writeShim('agy', agyStdout);
