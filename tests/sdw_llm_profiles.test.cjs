@@ -1,0 +1,348 @@
+'use strict';
+
+// Spec 00200: Add named LLM configuration profiles (default, opencode, antigravity)
+// and top-level activeProfile selector in config.json.
+// Task 1 (Test Authoring): TDD red tests strictly asserting AC1-AC8.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { spawnSync } = require('node:child_process');
+
+const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const SDW_CONFIG_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+const WORKSPACE_SCHEMA_PATH = path.join(REPO_ROOT, '.sdw', 'config.schema.json');
+const SKILL_SCHEMA_PATH = path.join(REPO_ROOT, 'skills', 'sdw-config', 'references', 'config.schema.json');
+
+const LLM_ROLES = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+const BUILTIN_PROFILE_NAMES = ['default', 'opencode', 'antigravity'];
+
+const EXPECTED_OPENCODE = {
+  orch: { model: 'current', effort: null },
+  implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  test: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  judge: { model: 'opencode-go/subq-savant-1.4-free', effort: 'high' },
+  reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  fixer: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  ship: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  refine: { model: 'opencode-go/subq-savant-1.4-free', effort: 'default' }
+};
+
+const EXPECTED_ANTIGRAVITY = {
+  orch: { model: 'current', effort: null },
+  implement: { model: 'gemini-helium-medium', effort: 'medium' },
+  test: { model: 'gemini-helium-low', effort: 'low' },
+  judge: { model: 'gemini-helium-high', effort: 'high' },
+  reviewer: { model: 'gemini-helium-high', effort: 'high' },
+  fixer: { model: 'gemini-helium-medium', effort: 'medium' },
+  ship: { model: 'gemini-4-hydrogen-low', effort: 'low' },
+  retro: { model: 'gemini-4-hydrogen-low', effort: 'low' },
+  refine: { model: 'gemini-helium-medium', effort: 'medium' }
+};
+
+function loadAllSchemas() {
+  const workspaceSchema = JSON.parse(fs.readFileSync(WORKSPACE_SCHEMA_PATH, 'utf8'));
+  const skillSchema = JSON.parse(fs.readFileSync(SKILL_SCHEMA_PATH, 'utf8'));
+  return [
+    ['.sdw/config.schema.json', workspaceSchema],
+    ['skills/sdw-config/references/config.schema.json', skillSchema],
+    ['DEFAULT_SCHEMA', sdwConfig.DEFAULT_SCHEMA]
+  ];
+}
+
+function makeTempProject() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-llm-profiles-'));
+}
+
+function runSdwConfig(cwd, args) {
+  return spawnSync(process.execPath, [SDW_CONFIG_SCRIPT, ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env }
+  });
+}
+
+function cleanupDir(dir) {
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
+function defaultProfileOf(schema, name) {
+  assert.ok(schema && schema.properties && schema.properties.profiles, 'schema must define properties.profiles');
+  const profilesProps = schema.properties.profiles.properties || {};
+  assert.ok(profilesProps[name], `schema profiles.properties must define "${name}"`);
+  assert.ok(
+    profilesProps[name].default && typeof profilesProps[name].default === 'object',
+    `schema profiles.properties.${name} must define an object default`
+  );
+  return profilesProps[name].default;
+}
+
+// ---------------------------------------------------------------- AC1 ---
+
+test('AC1: activeProfile string property with default "default" exists in all three schemas', () => {
+  for (const [label, schema] of loadAllSchemas()) {
+    assert.ok(schema && schema.properties, `${label} must define properties`);
+    const prop = schema.properties.activeProfile;
+    assert.ok(prop, `${label} must define properties.activeProfile`);
+    assert.equal(prop.type, 'string', `${label} activeProfile must have type "string"`);
+    assert.equal(prop.default, 'default', `${label} activeProfile must default to "default"`);
+  }
+});
+
+// ---------------------------------------------------------------- AC2 ---
+
+test('AC2: profiles object property with default, opencode, antigravity defaults and custom additionalProperties exists in all three schemas', () => {
+  for (const [label, schema] of loadAllSchemas()) {
+    assert.ok(schema && schema.properties, `${label} must define properties`);
+    const profiles = schema.properties.profiles;
+    assert.ok(profiles, `${label} must define properties.profiles`);
+    assert.equal(profiles.type, 'object', `${label} profiles must have type "object"`);
+    for (const presetName of BUILTIN_PROFILE_NAMES) {
+      const presetDefault = defaultProfileOf(schema, presetName);
+      for (const role of LLM_ROLES) {
+        assert.ok(
+          Object.prototype.hasOwnProperty.call(presetDefault, role),
+          `${label} profiles.properties.${presetName}.default must define role "${role}"`
+        );
+      }
+    }
+    const addProps = profiles.additionalProperties;
+    assert.ok(
+      addProps && typeof addProps === 'object',
+      `${label} profiles.additionalProperties must be a schema object accepting custom 9-role profiles`
+    );
+    assert.equal(addProps.type, 'object', `${label} profiles.additionalProperties must have type "object"`);
+    assert.ok(addProps.properties, `${label} profiles.additionalProperties must define role properties`);
+    for (const role of LLM_ROLES) {
+      assert.ok(
+        addProps.properties[role],
+        `${label} profiles.additionalProperties.properties must define role "${role}"`
+      );
+    }
+  }
+});
+
+// ---------------------------------------------------------------- AC3 ---
+
+test('AC3: default profile preset sets all 9 roles to "current" without overrides', () => {
+  const workspaceSchema = JSON.parse(fs.readFileSync(WORKSPACE_SCHEMA_PATH, 'utf8'));
+  const defaultPreset = defaultProfileOf(workspaceSchema, 'default');
+  const config = {
+    activeProfile: 'default',
+    profiles: { default: defaultPreset }
+  };
+  for (const role of LLM_ROLES) {
+    assert.equal(defaultPreset[role], 'current', `default preset role "${role}" must be "current"`);
+    const resolved = llmConfig.resolveLlmConfig(config, role);
+    assert.equal(resolved.model, 'current', `resolveLlmConfig default/${role} model must be "current"`);
+    assert.equal(resolved.effort, null, `resolveLlmConfig default/${role} effort must be null`);
+  }
+});
+
+// ---------------------------------------------------------------- AC4 ---
+
+test('AC4: opencode profile preset resolves expected models and efforts for all 9 roles', () => {
+  const workspaceSchema = JSON.parse(fs.readFileSync(WORKSPACE_SCHEMA_PATH, 'utf8'));
+  const opencodePreset = defaultProfileOf(workspaceSchema, 'opencode');
+  const config = {
+    activeProfile: 'opencode',
+    profiles: { opencode: opencodePreset }
+  };
+  for (const role of LLM_ROLES) {
+    const expected = EXPECTED_OPENCODE[role];
+    const resolved = llmConfig.resolveLlmConfig(config, role);
+    assert.equal(resolved.model, expected.model, `opencode/${role} model mismatch`);
+    assert.equal(resolved.effort, expected.effort, `opencode/${role} effort mismatch`);
+    assert.equal(resolved.source, 'llmConfig', `opencode/${role} source must be "llmConfig"`);
+  }
+});
+
+// ---------------------------------------------------------------- AC5 ---
+
+test('AC5: antigravity profile preset resolves orch to current and verified gemini-helium/gemini-4-hydrogen models', () => {
+  const workspaceSchema = JSON.parse(fs.readFileSync(WORKSPACE_SCHEMA_PATH, 'utf8'));
+  const antigravityPreset = defaultProfileOf(workspaceSchema, 'antigravity');
+  const config = {
+    activeProfile: 'antigravity',
+    profiles: { antigravity: antigravityPreset }
+  };
+  for (const role of LLM_ROLES) {
+    const expected = EXPECTED_ANTIGRAVITY[role];
+    const resolved = llmConfig.resolveLlmConfig(config, role);
+    assert.equal(resolved.model, expected.model, `antigravity/${role} model mismatch`);
+    assert.equal(resolved.effort, expected.effort, `antigravity/${role} effort mismatch`);
+    if (role !== 'orch') {
+      assert.match(
+        resolved.model,
+        /^gemini-(helium|4-hydrogen)-(low|medium|high)$/,
+        `antigravity/${role} must use a verified gemini-helium-* or gemini-4-hydrogen-* model`
+      );
+    }
+  }
+});
+
+// ---------------------------------------------------------------- AC6 ---
+
+test('AC6: sdw-config init materializes activeProfile and built-in profiles from schema defaults', () => {
+  const tmpDir = makeTempProject();
+  try {
+    const res = runSdwConfig(tmpDir, ['init']);
+    assert.equal(res.status, 0, `sdw-config init failed: ${res.stderr || res.stdout}`);
+    const configPath = path.join(tmpDir, '.sdw', 'config.json');
+    assert.ok(fs.existsSync(configPath), 'sdw-config init must create .sdw/config.json');
+    const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    assert.equal(cfg.activeProfile, 'default', 'init must materialize activeProfile as "default"');
+    assert.ok(cfg.profiles && typeof cfg.profiles === 'object', 'init must materialize profiles object');
+    for (const presetName of BUILTIN_PROFILE_NAMES) {
+      assert.ok(
+        cfg.profiles[presetName] && typeof cfg.profiles[presetName] === 'object',
+        `init must materialize profiles.${presetName}`
+      );
+      for (const role of LLM_ROLES) {
+        assert.ok(
+          Object.prototype.hasOwnProperty.call(cfg.profiles[presetName], role),
+          `init profiles.${presetName} must include role "${role}"`
+        );
+      }
+    }
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
+
+test('AC6: sdw-config sync adds missing activeProfile/profiles without overwriting existing operator values', () => {
+  const tmpDir = makeTempProject();
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    fs.copyFileSync(WORKSPACE_SCHEMA_PATH, path.join(sdwDir, 'config.schema.json'));
+    const configPath = path.join(sdwDir, 'config.json');
+    fs.writeFileSync(configPath, JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      activeProfile: 'opencode',
+      profiles: {
+        custom: {
+          orch: 'current',
+          implement: { model: 'custom/model', effort: 'high' },
+          test: 'current',
+          judge: 'current',
+          reviewer: 'current',
+          fixer: 'current',
+          ship: 'current',
+          retro: 'current',
+          refine: 'current'
+        }
+      }
+    }, null, 2) + '\n', 'utf8');
+
+    const res = runSdwConfig(tmpDir, ['sync']);
+    assert.equal(res.status, 0, `sdw-config sync failed: ${res.stderr || res.stdout}`);
+    const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    assert.equal(cfg.activeProfile, 'opencode', 'sync must preserve existing activeProfile');
+    assert.ok(cfg.profiles.custom, 'sync must preserve existing custom profile');
+    assert.deepEqual(cfg.profiles.custom.implement, { model: 'custom/model', effort: 'high' });
+    for (const presetName of BUILTIN_PROFILE_NAMES) {
+      assert.ok(
+        cfg.profiles[presetName] && typeof cfg.profiles[presetName] === 'object',
+        `sync must materialize missing built-in profiles.${presetName}`
+      );
+    }
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
+
+// ---------------------------------------------------------------- AC7 ---
+
+test('AC7: resolveLlmConfig uses profiles[activeProfile][role] when llmConfig.<role> is absent, null, or "current"', () => {
+  const profileEntry = {
+    orch: 'current',
+    implement: { model: 'gemini-helium-medium', effort: 'medium' },
+    test: { model: 'gemini-helium-low', effort: 'low' },
+    judge: { model: 'gemini-helium-high', effort: 'high' },
+    reviewer: { model: 'gemini-helium-high', effort: 'high' },
+    fixer: { model: 'gemini-helium-medium', effort: 'medium' },
+    ship: { model: 'gemini-4-hydrogen-low', effort: 'low' },
+    retro: { model: 'gemini-4-hydrogen-low', effort: 'low' },
+    refine: { model: 'gemini-helium-medium', effort: 'medium' }
+  };
+
+  // Absent llmConfig.<role>
+  const absentCfg = {
+    activeProfile: 'antigravity',
+    profiles: { antigravity: profileEntry },
+    llmConfig: {}
+  };
+  assert.deepEqual(
+    llmConfig.resolveLlmConfig(absentCfg, 'implement'),
+    { model: 'gemini-helium-medium', effort: 'medium', source: 'llmConfig' }
+  );
+
+  // Null llmConfig.<role>
+  const nullCfg = {
+    activeProfile: 'antigravity',
+    profiles: { antigravity: profileEntry },
+    llmConfig: { judge: null }
+  };
+  assert.deepEqual(
+    llmConfig.resolveLlmConfig(nullCfg, 'judge'),
+    { model: 'gemini-helium-high', effort: 'high', source: 'llmConfig' }
+  );
+
+  // Scaffolded "current" string in llmConfig.<role>
+  const currentCfg = {
+    activeProfile: 'antigravity',
+    profiles: { antigravity: profileEntry },
+    llmConfig: { test: 'current' }
+  };
+  assert.deepEqual(
+    llmConfig.resolveLlmConfig(currentCfg, 'test'),
+    { model: 'gemini-helium-low', effort: 'low', source: 'llmConfig' }
+  );
+});
+
+// ---------------------------------------------------------------- AC8 ---
+
+test('AC8: resolveLlmConfig prefers explicit non-"current" llmConfig.<role> override over active profile', () => {
+  const config = {
+    activeProfile: 'antigravity',
+    profiles: {
+      antigravity: {
+        orch: 'current',
+        implement: { model: 'gemini-helium-medium', effort: 'medium' },
+        test: { model: 'gemini-helium-low', effort: 'low' },
+        judge: { model: 'gemini-helium-high', effort: 'high' },
+        reviewer: { model: 'gemini-helium-high', effort: 'high' },
+        fixer: { model: 'gemini-helium-medium', effort: 'medium' },
+        ship: { model: 'gemini-4-hydrogen-low', effort: 'low' },
+        retro: { model: 'gemini-4-hydrogen-low', effort: 'low' },
+        refine: { model: 'gemini-helium-medium', effort: 'medium' }
+      }
+    },
+    llmConfig: {
+      implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
+      judge: 'opencode-go/subq-savant-1.4-free',
+      test: 'current'
+    }
+  };
+
+  assert.deepEqual(
+    llmConfig.resolveLlmConfig(config, 'implement'),
+    { model: 'opencode-go/beam-contributor', effort: 'high', source: 'llmConfig' }
+  );
+  assert.deepEqual(
+    llmConfig.resolveLlmConfig(config, 'judge'),
+    { model: 'opencode-go/subq-savant-1.4-free', effort: null, source: 'llmConfig' }
+  );
+  // Non-overridden "current" still resolves to the active profile entry.
+  assert.deepEqual(
+    llmConfig.resolveLlmConfig(config, 'test'),
+    { model: 'gemini-helium-low', effort: 'low', source: 'llmConfig' }
+  );
+});
