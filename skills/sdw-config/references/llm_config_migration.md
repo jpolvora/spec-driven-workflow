@@ -128,7 +128,21 @@ only on accounts or builds where Helium is unavailable in `agy models`.
 Because verified `agy models` IDs already encode effort in the suffix, omit
 redundant `effort` fields on suffixed `llmConfig` entries. If you keep clamping
 metadata for explicit overrides, map each suffixed ID to its single matching
-level (for example `"gemini-4-carbon-high": ["high"]`).
+level:
+
+```json
+{
+  "harness": {
+    "effortVariants": {
+      "gemini-helium-low": ["low"],
+      "gemini-helium-medium": ["medium"],
+      "gemini-helium-high": ["high"],
+      "gemini-helium-xhigh": ["xhigh"],
+      "gemini-4-carbon-high": ["high"]
+    }
+  }
+}
+```
 
 `sdw-config check` resolves the model catalog in order: `--models <file>`,
 then `config.availableModels`, then host CLI (`agy models` before
