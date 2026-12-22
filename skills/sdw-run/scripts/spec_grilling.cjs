@@ -128,30 +128,66 @@ const EDIT_VERB_PATTERN = '(?:'
   + '|leav(?:e|es|ing)|left'
   + '|alter(?:s|ed|ing)?'
   + '|rewrit(?:e|es|ing|ten)'
+  + '|replac(?:e|es|ed|ing)'
+  + '|overwrit(?:e|es|ing|ten)|overwrote'
+  + '|insert(?:s|ed|ing)?'
+  + '|append(?:s|ed|ing)?'
+  + ')';
+// Prohibition verbs extend the edit set with mention-type verbs a clause can
+// negate ("do not mention `X`", "never reference `X`", "do not list `X`").
+// They stay out of EDIT_VERB_PATTERN so the prose-only affirmative-edit check
+// never treats a mention verb as an edit governing the token.
+const PROHIBITION_VERB_PATTERN = '(?:'
+  + EDIT_VERB_PATTERN
+  + '|mention(?:s|ed|ing)?'
+  + '|referenc(?:e|es|ed|ing)'
+  + '|list(?:s|ed|ing)?'
+  + '|includ(?:e|es|ed|ing)'
+  + '|quot(?:e|es|ed|ing)'
+  + '|cit(?:e|es|ed|ing)'
+  + '|describ(?:e|es|ed|ing)'
+  + '|nam(?:e|es|ed|ing)'
+  + '|discuss(?:es|ed|ing)?'
   + ')';
 // Filler adverbs may sit between a clause separator and the fresh verb that
 // opens the next clause ("and also update", "instead please check"); they do
 // not change which clause a token belongs to.
-const CLAUSE_FILLER_PATTERN = '(?:also|then|instead|please|always|still|again)';
-const IMPERATIVE_NEGATION_RE = new RegExp(`\\b(?:(?:(?:do|does|did)\\s+not|never)\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply)\\s+){0,2}|avoid\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply)\\s+){0,2})${EDIT_VERB_PATTERN}\\b`, 'i');
-const PASSIVE_NEGATION_RE = new RegExp(`\\b(?:is|are|was|were|has|have|had)\\s+(?:not|never)\\s+(?:(?:been|(?:to\\s+)?be)\\s+)?${EDIT_VERB_PATTERN}\\b`, 'i');
-const NEVER_EDIT_RE = new RegExp(`\\bnever\\s+(?:be\\s+)?${EDIT_VERB_PATTERN}\\b`, 'i');
+const CLAUSE_FILLER_PATTERN = '(?:also|then|instead|please|always|still|again|simply|just|now|actually|directly|additionally|subsequently|finally|next|meanwhile|however|likewise|similarly|conversely|thereafter|yet|so)';
+const IMPERATIVE_NEGATION_RE = new RegExp(`\\b(?:(?:(?:do|does|did)\\s+not|(?:don|doesn|didn)['’]t|(?:shall|must|will|should)n['’]t|won['’]t|never)\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply|just)\\s+){0,2}|(?:avoid|refrain\\s+from)\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply|just)\\s+){0,2})${PROHIBITION_VERB_PATTERN}\\b`, 'i');
+const PASSIVE_NEGATION_RE = new RegExp(`\\b(?:(?:is|are|was|were|has|have|had)\\s+(?:not|never)|(?:isn|aren|wasn|weren|hasn|haven|hadn)['’]t)\\s+(?:(?:been|(?:to\\s+)?be)\\s+)?${PROHIBITION_VERB_PATTERN}\\b`, 'i');
+const NEVER_EDIT_RE = new RegExp(`\\bnever\\s+(?:be\\s+)?${PROHIBITION_VERB_PATTERN}\\b`, 'i');
+// "instead of modifying `X`", "rather than modify `X`": the instead-of phrase
+// governs the token even though an affirmative edit precedes it in the clause.
+const INSTEAD_OF_EDIT_RE = new RegExp(`\\b(?:instead\\s+of|rather\\s+than)\\s+(?:(?:the\\s+system\\s+)?${PROHIBITION_VERB_PATTERN}\\s*)?$`, 'i');
 // Exclusion verbs (skip/exclude/omit/avoid) govern their object directly:
 // "Skip `X`", "and exclude `X`", "Avoid `X`" leave the token out even without
 // a do-not/never negation. A negated exclusion ("do not skip `X`") keeps it.
-const NEGATED_OBJECT_PREFIX_RE = /\b(?:(?:and|but)\s*,?\s*(?:(?:also|then|instead|please|always|still|again)\s+)*)?(?:not|never|without(?:\s+(?:any\s+)?(?:[A-Za-z]+ing|changes?|edits?|modifications?|updates?|writes?|removal))?(?:\s+to)?|except|excluding|besides|other\s+than|save\s+for|skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|avoid(?:s|ed|ing)?)\s*$/i;
-const NEGATED_EXCLUSION_RE = new RegExp(`\\b(?:do|does|did)\\s+not\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply)\\s+){0,2}(?:skip|exclud|omit)\\w*(?:\\s+${EDIT_VERB_PATTERN})?\\s*$`, 'i');
+const NEGATED_OBJECT_PREFIX_RE = /\b(?:(?:and|but|yet|so)\s*,?\s*(?:(?:also|then|instead|please|always|still|again|simply|just|now|actually|directly)\s+)*)?(?:not|never|without(?:\s+(?:any\s+)?(?:[A-Za-z]+ing|changes?|edits?|modifications?|updates?|writes?|removal))?(?:\s+to)?|except|excluding|besides|other\s+than|save\s+for|skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|avoid(?:s|ed|ing)?|ignor(?:e|es|ed|ing))\s*$/i;
+const NEGATED_EXCLUSION_RE = new RegExp(`\\b(?:(?:do|does|did)\\s+not|(?:don|doesn|didn)['’]t|never)\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply)\\s+){0,2}(?:skip|exclud|omit|ignor)\\w*(?:\\s+${PROHIBITION_VERB_PATTERN})?\\s*$`, 'i');
 // "Skip updating `X`" still governs `X` with the exclusion verb; the gerund
 // between the exclusion verb and the token does not make it a declaration.
-const EXCLUSION_GERUND_PREFIX_RE = new RegExp(`\\b(?:skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?)\\s+${EDIT_VERB_PATTERN}\\s*$`, 'i');
+const EXCLUSION_GERUND_PREFIX_RE = new RegExp(`\\b(?:skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|ignor(?:e|es|ed|ing))\\s+${PROHIBITION_VERB_PATTERN}\\s*$`, 'i');
 const NO_CHANGES_TO_RE = /\bno\s+(?:changes?|edits?|modifications?|updates?|writes?)\s+(?:to|in|of)\s*$/i;
+const AVOID_CHANGES_TO_RE = /\b(?:avoid|refrain\s+from)\s+(?:all\s+|any\s+)?(?:making\s+)?(?:changes?|edits?|modifications?|updates?|writes?|removal)\s+(?:to|in|of)\s*$/i;
 const NOTHING_IN_RE = /\b(?:nothing|no\s+thing)\s+(?:in|of|about)\s*$/i;
 // A fronted subject whose own predicate says it stays unchanged or excluded
 // ("`X` remains unchanged", "`X` should stay unchanged", "`X` is excluded")
 // is governed by that predicate: anchored to the start of the remainder so
 // "update `Y` so the guide remains unchanged" cannot taint `Y`.
-const UNCHANGED_AFTER_RE = /^\s*,?\s*(?:(?:shall|must|will|should|is|are|was|were)\s+(?:to\s+)?)?(?:(?:remains?|stays?)\s+(?:unchanged|untouched|the\s+same|as\s+is|as\s+it\s+is)|unchanged|untouched)\b/i;
-const EXCLUDED_AFTER_RE = /^\s*,?\s*(?:(?:shall|must|will|should|is|are|was|were|has|have|had)\s+(?:be\s+)?)?(?:excluded|skipped|omitted)\b/i;
+const UNCHANGED_AFTER_RE = /^\s*,?\s*(?:(?:shall|must|will|should|is|are|was|were|has|have|had)\s+(?:to\s+)?)?(?:(?:remains?|stays?|be\s+left|is\s+left|are\s+left|was\s+left|were\s+left|left)\s+)?(?:unchanged|untouched|the\s+same|as[- ]is|as\s+it\s+is)\b|^\s*,?\s*(?:(?:is|are|was|were|shall|must|will|should)\s+)?(?:out[- ]of[- ]scope|outside\s+(?:the\s+)?scope|not\s+in\s+scope)\b/i;
+const EXCLUDED_AFTER_RE = /^\s*,?\s*(?:(?:shall|must|will|should|is|are|was|were|has|have|had)\s+(?:be\s+)?)?(?:excluded|skipped|omitted|ignored)\b/i;
+
+// A newline opens a fresh clause unless the previous line ends mid-phrase
+// (comma/semicolon/colon or a conjunction/preposition/article awaiting its
+// object), in which case the wrapped line continues the same clause.
+function isLineContinuationBefore(text, index) {
+  const before = String(text.slice(0, index)).replace(/\s+$/, '');
+  if (!before) return false;
+  if (/[,;:]$/.test(before)) return true;
+  const lastWord = (before.match(/([A-Za-z]+)$/) || [])[1];
+  if (!lastWord) return false;
+  return ['and', 'or', 'but', 'yet', 'so', 'of', 'to', 'in', 'for', 'with', 'the', 'a', 'an', 'as', 'by', 'on', 'at', 'from', 'into', 'than', 'then', 'while', 'when', 'nor'].includes(lastWord.toLowerCase());
+}
 
 /**
  * True when the clause governing the token negates the edit, before or after it.
@@ -166,7 +202,21 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   // Requiring trailing whitespace keeps the dot in a `README.md` token from
   // opening a clause.
   for (const match of text.matchAll(/\.\s+/g)) boundaries.push(match.index + match[0].length);
-  for (const match of text.matchAll(new RegExp(`\\b(?:and|but)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?:the\\s+system\\s+)?(?:shall|must|will|should)\\b`, 'gi'))) {
+  // Newline, blank-line, and list-item boundaries mirror the prose-only guard:
+  // a prohibition on one line or bullet never leaks into the next. A generic
+  // newline before a capital/backtick opener counts unless the previous line
+  // ends mid-phrase (see isLineContinuationBefore); a newline before a fresh
+  // clause starter counts unconditionally.
+  for (const match of text.matchAll(/\r?\n[ \t]*(?:[-*+]|\d+[.)])[ \t]+|\r?\n[ \t]*\r?\n/g)) {
+    boundaries.push(match.index + match[0].length);
+  }
+  for (const match of text.matchAll(new RegExp(`\\r?\\n[ \\t]*(?:${CLAUSE_FILLER_PATTERN}[ \\t]+)*(?:the\\s+system\\s+)?(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'))) {
+    boundaries.push(match.index + match[0].length);
+  }
+  for (const match of text.matchAll(/\r?\n[ \t]*(?=[A-Z`*_(])/g)) {
+    if (!isLineContinuationBefore(text, match.index)) boundaries.push(match.index + match[0].length);
+  }
+  for (const match of text.matchAll(new RegExp(`\\b(?:and|but|yet|so)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?:the\\s+system\\s+)?(?:shall|must|will|should)\\b`, 'gi'))) {
     boundaries.push(match.index);
   }
   const priorModal = (index) => {
@@ -176,7 +226,7 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   for (const match of text.matchAll(new RegExp(`,\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?:the\\s+system\\s+)?(?:shall|must|will|should)\\b`, 'gi'))) {
     if (priorModal(match.index)) boundaries.push(match.index);
   }
-  for (const match of text.matchAll(new RegExp(`\\b(?:and|but)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*\`[^\`\\n]+\`\\s+(?:the\\s+system\\s+)?(?:shall|must|will|should)\\b`, 'gi'))) {
+  for (const match of text.matchAll(new RegExp(`\\b(?:and|but|yet|so)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*\`[^\`\\n]+\`\\s+(?:the\\s+system\\s+)?(?:shall|must|will|should)\\b`, 'gi'))) {
     if (priorModal(match.index)) boundaries.push(match.index);
   }
   // A conjunction followed by a fresh verb or clause starter opens a new
@@ -185,7 +235,7 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   // conjunction and stays in one clause. Filler adverbs between the
   // separator and the fresh verb ("and also update", "instead please
   // check") belong to the fresh clause, not the negated one.
-  for (const match of text.matchAll(new RegExp(`\\b(?:and|but)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'))) {
+  for (const match of text.matchAll(new RegExp(`\\b(?:and|but|yet|so)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'))) {
     boundaries.push(match.index);
   }
   for (const match of text.matchAll(new RegExp(`,\\s*(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'))) {
@@ -203,10 +253,12 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   // Only a directly negated modal prohibits the token. A bare negation
   // negating another phrase ("shall, without exposing secrets, update
   // `README.md`") leaves the token's own edit mandated.
-  if (/\b(?:shall|must|will|should)\s+(?:not|never)\b/i.test(before)) return true;
+  if (/\b(?:(?:shall|must|will|should)\s+(?:not|never)|(?:shall|must|will|should)n['’]t|won['’]t)\b/i.test(before)) return true;
   if (IMPERATIVE_NEGATION_RE.test(before)) return true;
+  if (INSTEAD_OF_EDIT_RE.test(before)) return true;
   if (!NEGATED_EXCLUSION_RE.test(before) && (NEGATED_OBJECT_PREFIX_RE.test(before) || EXCLUSION_GERUND_PREFIX_RE.test(before))) return true;
   if (NO_CHANGES_TO_RE.test(before)) return true;
+  if (AVOID_CHANGES_TO_RE.test(before)) return true;
   if (NOTHING_IN_RE.test(before)) return true;
   if (tokenEnd === undefined) return false;
 
@@ -214,10 +266,11 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   // after the token, so inspect the rest of its clause.
   const after = text.slice(tokenEnd, end);
   if (/^\s*,?\s*(?:the\s+system\s+)?(?:shall|must|will|should)\s+(?:not|never)\b/i.test(after)) return true;
-  if (/^\s*,?\s*(?:is|are|was|were|has|have|had)\s+(?:not|never)\s+(?:been\s+|(?:to\s+)?be\s+)?/i.test(after)) return true;
+  if (/^\s*,?\s*(?:the\s+system\s+)?(?:(?:shall|must|will|should)n['’]t|won['’]t)\b/i.test(after)) return true;
+  if (/^\s*,?\s*(?:(?:is|are|was|were|has|have|had)\s+(?:not|never)|(?:isn|aren|wasn|weren|hasn|haven|hadn)['’]t)\s+(?:been\s+|(?:to\s+)?be\s+)?/i.test(after)) return true;
   if (UNCHANGED_AFTER_RE.test(after)) return true;
   if (EXCLUDED_AFTER_RE.test(after)) return true;
-  if (/^\s*,?\s*(?:unchanged|untouched|alone|intact|as\s+it\s+is|as\s+is)\b/i.test(after)
+  if (/^\s*,?\s*(?:unchanged|untouched|alone|intact|as\s+it\s+is|as[- ]is)\b/i.test(after)
     && /\b(?:leave|leaves|leaving|keep|keeps|keeping|kept|hold|holds)\b/i.test(before)) return true;
   // Without a modal before the token it is a fronted subject, so a later
   // "not be" or passive "is never updated" negates it; an object token is
@@ -237,8 +290,13 @@ const PROSE_CLAUSE_STARTERS = '(?:prose(?:[- ]only)?|historical|prior|earlier|pr
   + '|sync(?:s|ed|ing)?|refresh(?:es|ed|ing)?|preserv(?:e|es|ed|ing)|keep(?:s|ing)?|kept|leav(?:e|es|ing)'
   + '|ensure(?:s|d|ing)?|fix(?:es|ed|ing)?|generat(?:e|es|ed|ing)|implement(?:s|ed|ing)?|refactor(?:s|ed|ing)?'
   + '|migrat(?:e|es|ed|ing)|maintain(?:s|ed|ing)?|alter(?:s|ed|ing)?|rewrit(?:e|es|ing|ten)'
-  + '|check(?:s|ed|ing)?|inspect(?:s|ed|ing)?|review(?:s|ed|ing)?|verif(?:y|ies|ied|ying)|confirm(?:s|ed|ing)?'
-  + '|skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?)';
+  + '|check(?:s|ed|ing)?(?![ \\t]+of\\b)|inspect(?:s|ed|ing)?(?![ \\t]+of\\b)|review(?:s|ed|ing)?(?![ \\t]+of\\b)|verif(?:y|ies|ied|ying)|confirm(?:s|ed|ing)?(?![ \\t]+of\\b)'
+  + '|skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?'
+  // "review of `X`" stays inside a shared noun phrase ("mentions of `A` and
+  // review of `B`"); the lookahead above keeps the of-phrase in its clause
+  // while a direct-object "review `B`" still opens a fresh clause.
+  + '|mention(?:s|ed|ing)?|referenc(?:e|es|ed|ing)|list(?:s|ed|ing)?|includ(?:e|es|ed|ing)|ignor(?:e|es|ed|ing)'
+  + '|replac(?:e|es|ed|ing)|insert(?:s|ed|ing)?|append(?:s|ed|ing)?|overwrit(?:e|es|ing|ten)|quot(?:e|es|ed|ing)|cit(?:e|es|ed|ing))';
 
 function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   const source = String(text || '');
@@ -254,7 +312,7 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
       at = masked.indexOf(boundary, at + boundary.length);
     }
   }
-  for (const match of masked.matchAll(/\r?\n\r?\n/g)) {
+  for (const match of masked.matchAll(/\r?\n[ \t]*\r?\n/g)) {
     boundaries.push({ start: match.index, end: match.index + match[0].length });
   }
   // Independent list items, clause-leading markers, and conjunctions/comma
@@ -263,12 +321,20 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   // update") split too, while a shared list ("and `README.md`") stays whole.
   const clauseBoundaryPatterns = [
     /\r?\n[ \t]*(?:[-*+]|\d+[.)])[ \t]+/g,
-    new RegExp(`\\r?\\n[ \\t]*(?:${CLAUSE_FILLER_PATTERN}[ \\t]+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
-    new RegExp(`\\b(?:and|but)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
-    new RegExp(`,\\s*(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'g')
+    new RegExp(`\\r?\\n[ \\t]*(?:${CLAUSE_FILLER_PATTERN}[ \\t]+)*(?:the\\s+system\\s+)?(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
+    new RegExp(`\\b(?:and|but|yet|so)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
+    new RegExp(`,\\s*(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi')
   ];
   for (const pattern of clauseBoundaryPatterns) {
     for (const match of masked.matchAll(pattern)) {
+      boundaries.push({ start: match.index, end: match.index + match[0].length });
+    }
+  }
+  // Generic newline before a capital/backtick opener, unless the previous
+  // line ends mid-phrase; mirrors the prohibition guard so both agree on
+  // where a clause starts.
+  for (const match of masked.matchAll(/\r?\n[ \t]*(?=[A-Z`*_(])/g)) {
+    if (!isLineContinuationBefore(masked, match.index)) {
       boundaries.push({ start: match.index, end: match.index + match[0].length });
     }
   }
@@ -301,18 +367,34 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   );
   if (markerAdjectiveGoverns.test(beforeToken) || mentionNounPhraseGoverns.test(beforeToken)) return true;
   if (/\b(?:for\s+reference\s+only|informational(?:\s+only)?|context\s+only|only\s+as\s+context|prose[- ]only|in\s+passing|incidental(?:ly)?)\s*:?\s*$/i.test(beforeToken)) return true;
+  // An affirmative edit verb governing this token ("Update `README.md` for
+  // context ...") keeps it a declaration: trailing context/passing phrases
+  // describe the edit, they do not reclassify its object. A mention-type verb
+  // after the last edit verb that directly governs the token ("update the
+  // guide to mention `X`") governs instead, so it does not count.
+  const editMatches = [...beforeToken.matchAll(new RegExp(`\\b${EDIT_VERB_PATTERN}\\b`, 'gi'))];
+  let affirmativeEditBefore = editMatches.length > 0;
+  if (affirmativeEditBefore) {
+    const lastEdit = editMatches[editMatches.length - 1];
+    const tailAfterEdit = beforeToken.slice(lastEdit.index + lastEdit[0].length);
+    const mentionVerbs = [...tailAfterEdit.matchAll(/\b(?:mention(?:s|ed|ing)?|referenc(?:e|es|ed|ing)|list(?:s|ed|ing)?|note(?:s|d)?|cit(?:e|es|ed|ing)|quot(?:e|es|ed|ing))\b/gi)];
+    if (mentionVerbs.length > 0) {
+      const lastMention = mentionVerbs[mentionVerbs.length - 1];
+      const afterMention = tailAfterEdit.slice(lastMention.index + lastMention[0].length);
+      if (new RegExp(`^\\s*(?:of|to)?\\s*${listTail}$`, 'i').test(afterMention)) affirmativeEditBefore = false;
+    }
+  }
   const afterHead = afterToken.split('`')[0].slice(0, 80);
-  if (/^\s*,?\s*(?:only\s+as\s+context|context\s+only|incidental(?:ly)?\b|in\s+passing\b|in\s+prose\s+only\b|for\s+context\b|for\s+reference\s+only\b)/i.test(afterToken)) return true;
-  if (/^\s*,?\s*(?:(?:is|are|was|were|be|been|being|shall|must|will|should)\s+)?(?:mentioned|referenced|noted|cited)\b/i.test(afterToken)
+  if (!affirmativeEditBefore && /^\s*,?\s*(?:only\s+as\s+context|context\s+only|incidental(?:ly)?\b|in\s+passing\b|in\s+prose\s+only\b|for\s+context\b|for\s+reference\s+only\b)/i.test(afterToken)) return true;
+  if (!affirmativeEditBefore && /^\s*,?\s*(?:(?:is|are|was|were|be|been|being|shall|must|will|should)\s+)?(?:mentioned|referenced|noted|cited)\b/i.test(afterToken)
     && /\b(?:only|incidental(?:ly)?|passing|context|informational|prose|not\s+(?:to\s+be\s+)?(?:edited|updated|modified|changed|touched))\b/i.test(afterHead)) return true;
-  if (/^\s*,?\s*(?:appears?|seems?)\s+only\b/i.test(afterToken)) return true;
-  if (/^\s*,?\s*(?:is|are|was|were|be|been)\s+(?:for\s+)?(?:context|reference)\s+only\b/i.test(afterToken)) return true;
-  if (/^\s*,?\s*stays?\s+out\b/i.test(afterToken)) return true;
+  if (!affirmativeEditBefore && /^\s*,?\s*(?:appears?|seems?)\s+only\b/i.test(afterToken)) return true;
+  if (!affirmativeEditBefore && /^\s*,?\s*(?:is|are|was|were|be|been)\s+(?:for\s+)?(?:context|reference)\s+only\b/i.test(afterToken)) return true;
+  if (!affirmativeEditBefore && /^\s*,?\s*stays?\s+out\b/i.test(afterToken)) return true;
   if (matches(NEVER_EDIT_RE)) return true;
   // Clause-wide markers are a fallback for shapes whose marker does not sit
   // beside the token. They never override an affirmative edit verb that
   // governs this token ("shall update `README.md`", "Add ... in `README.md`").
-  const affirmativeEditBefore = new RegExp(`\\b${EDIT_VERB_PATTERN}\\b`, 'i').test(beforeToken);
   if (affirmativeEditBefore) return false;
   if (matches(/\bprose[- ]only\b/i)) return true;
   if (matches(/\bprose\b/i) && matches(/\bmention/i)) return true;
