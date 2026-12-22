@@ -197,13 +197,13 @@ const INSTEAD_OF_EDIT_RE = new RegExp(`\\b(?:instead\\s+of|rather\\s+than)\\s+(?
 // Exclusion verbs (skip/exclude/omit/avoid) govern their object directly:
 // "Skip `X`", "and exclude `X`", "Avoid `X`" leave the token out even without
 // a do-not/never negation. A negated exclusion ("do not skip `X`") keeps it.
-const NEGATED_OBJECT_PREFIX_RE = /\b(?:(?:and|but|yet|so)\s*,?\s*(?:(?:also|then|instead|please|always|still|again|simply|just|now|actually|directly)\s+)*)?(?:not|never|without(?:\s+(?:any\s+)?(?:[A-Za-z]+ing|changes?|edits?|modifications?|updates?|writes?|removal))?(?:\s+to)?|except|excluding|besides|other\s+than|save\s+for|skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|avoid(?:s|ed|ing)?|ignor(?:e|es|ed|ing))\s*$/i;
+const NEGATED_OBJECT_PREFIX_RE = /\b(?:(?:and|but|yet|so)\s*,?\s*(?:(?:also|then|instead|please|always|still|again|simply|just|now|actually|directly)\s+)*)?(?:not|never|without(?:\s+(?:(?:all|any|both)\s+)?(?:[A-Za-z]+ing|changes?|edits?|modifications?|updates?|writes?|removal))?(?:\s+to)?|except|excluding|besides|other\s+than|save\s+for|skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|avoid(?:s|ed|ing)?|ignor(?:e|es|ed|ing))\s*(?:(?:all|any|both|also|then)\s*)?$/i;
 const NEGATED_EXCLUSION_RE = new RegExp(`\\b(?:(?:do|does|did)\\s+not|(?:don|doesn|didn|couldn|wouldn|can)['’]t|(?:can|could)\\s+not|cannot|(?:shall|must|will|should)\\s+(?:not|never)|(?:shall|must|will|should)n['’]t|won['’]t|never)\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply)\\s+){0,2}(?:skip|exclud|omit|ignor)\\w*(?:\\s+${PROHIBITION_VERB_PATTERN})?\\s*$`, 'i');
 // "Skip updating `X`" still governs `X` with the exclusion verb; the gerund
 // between the exclusion verb and the token does not make it a declaration.
-const EXCLUSION_GERUND_PREFIX_RE = new RegExp(`\\b(?:skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|ignor(?:e|es|ed|ing))\\s+${PROHIBITION_VERB_PATTERN}\\s*$`, 'i');
+const EXCLUSION_GERUND_PREFIX_RE = new RegExp(`\\b(?:skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|ignor(?:e|es|ed|ing))\\s+(?:(?:all|any|both)\\s+)?${PROHIBITION_VERB_PATTERN}\\s*$`, 'i');
 const NO_CHANGES_TO_RE = /\bno\s+(?:changes?|edits?|modifications?|updates?|writes?)\s+(?:to|in|of)\s*$/i;
-const AVOID_CHANGES_TO_RE = /\b(?:avoid|refrain\s+from)\s+(?:all\s+|any\s+)?(?:making\s+)?(?:changes?|edits?|modifications?|updates?|writes?|removal)\s+(?:to|in|of)\s*$/i;
+const AVOID_CHANGES_TO_RE = /\b(?:avoid|refrain\s+from)\s+(?:(?:all|any|both)\s+)?(?:making\s+)?(?:(?:all|any|both)\s+)?(?:changes?|edits?|modifications?|updates?|writes?|removal)\s+(?:to|in|of)\s*$/i;
 const NOTHING_IN_RE = /\b(?:nothing|no\s+thing)\s+(?:in|of|about)\s*$/i;
 // A fronted subject whose own predicate says it stays unchanged or excluded
 // ("`X` remains unchanged", "`X` should stay unchanged", "`X` is excluded")
@@ -261,12 +261,17 @@ function maskPathsForVerbSearch(text) {
   return backticked.replace(/[A-Za-z0-9_.\-]+(?:\/[A-Za-z0-9_.\-]+)+/g, (token) => ' '.repeat(token.length));
 }
 
-const SHARED_LIST_TAIL_RE = /^\s*(?:`[^`\n]*`\s*(?:,\s*(?:and\s+|or\s+|&\s*)?|\band\b\s*|\bor\b\s*|&\s*|\r?\n[ \t]*(?:[-*+]|\d+[.)])[ \t]+)?)*$/i;
+// Separators may carry filler/quantifier tokens between the conjunction and
+// the next item ("and also `B`", ", and then `B`", "`A` as well as `B`")
+// without ending the governor's shared list (CR-708).
+const SHARED_LIST_FILLER = '(?:(?:also|then|both|any|all|either)\\s+)*';
+const SHARED_LIST_TAIL_RE = new RegExp(`^\\s*(?:\`[^\`\\n]*\`\\s*(?:,\\s*(?:(?:and|or)\\s+)?${SHARED_LIST_FILLER}|\\b(?:and|or)\\b\\s*${SHARED_LIST_FILLER}|\\b(?:also|then|both|any|all|either)\\s+(?:and|or)\\b\\s*${SHARED_LIST_FILLER}|&\\s*${SHARED_LIST_FILLER}|\\bas\\s+well\\s+as\\b\\s*${SHARED_LIST_FILLER}|\\r?\\n[ \\t]*(?:[-*+]|\\d+[.)])[ \\t]+)?)*$`, 'i');
 
 function remainderIsSharedList(remainder) {
   if (!/`/.test(remainder)) return false;
-  // Allow a lead-in phrase before the first item ("the following files:\n-").
-  const preamble = remainder.match(/^\s*(?:(?:the|following|these|those|this|that|files?|items?|paths?|names?)[ \t]+)*(?:the|following|these|those|this|that|files?|items?|paths?|names?)?[ \t]*:?\s*(?:(?:[-*+]|\d+[.)])[ \t]+)?/i);
+  // Allow a lead-in phrase before the first item ("the following files:\n-"),
+  // quantifiers before it ("both `A`"), and a change phrase ("any changes to").
+  const preamble = remainder.match(/^\s*(?:(?:make|making)[ \t]+)?(?:(?:all|any|both)[ \t]+)?(?:(?:changes?|edits?|modifications?|updates?|writes?|removal)[ \t]+(?:to|in|of)[ \t]+)?(?:(?:the|following|these|those|this|that|files?|items?|paths?|names?|both|any|all|either|also|then)[ \t]+)*(?:the|following|these|those|this|that|files?|items?|paths?|names?|both|any|all|either|also|then)?[ \t]*:?\s*(?:(?:[-*+]|\d+[.)])[ \t]+)?/i);
   return SHARED_LIST_TAIL_RE.test(remainder.slice(preamble[0].length));
 }
 
@@ -276,7 +281,9 @@ function negationBeforeGovernor(text, index) {
 }
 
 function exclusionGovernorPattern() {
-  return new RegExp(`\\b(?:skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|avoid(?:s|ed|ing)?|ignor(?:e|es|ed|ing))\\b\\s*(?:(?:changes?|edits?|modifications?|updates?|writes?|removal)\\s+(?:to|in|of)\\s+|${PROHIBITION_VERB_PATTERN}\\b\\s*)?`, 'gi');
+  // A quantifier may sit between the exclusion verb and its object or change
+  // noun ("Skip both `A`", "Avoid any changes to `A` and `B`", CR-708).
+  return new RegExp(`\\b(?:skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|avoid(?:s|ed|ing)?|ignor(?:e|es|ed|ing))\\b\\s*(?:(?:all|any|both)\\s+)?(?:(?:making\\s+)?(?:(?:all|any|both)\\s+)?(?:changes?|edits?|modifications?|updates?|writes?|removal)\\s+(?:to|in|of)\\s+|${PROHIBITION_VERB_PATTERN}\\b\\s*)?`, 'gi');
 }
 
 // A negated exclusion governing this token, directly ("do not skip `X`",
@@ -299,9 +306,10 @@ function sharedListProhibited(before, tokenText = '') {
   const patterns = [
     new RegExp(`\\b(?:instead\\s+of|rather\\s+than)\\s+(?:(?:the\\s+system\\s+)?${PROHIBITION_VERB_PATTERN}\\b\\s*)?`, 'gi'),
     exclusionGovernorPattern(),
-    /\bno\s+(?:changes?|edits?|modifications?|updates?|writes?)\s+(?:to|in|of)\s*/gi,
+    /\bno\s+(?:(?:all|any|both)\s+)?(?:changes?|edits?|modifications?|updates?|writes?)\s+(?:to|in|of)\s*/gi,
+    /\b(?:avoid|refrain\s+from)\s+(?:(?:all|any|both)\s+)?(?:making\s+)?(?:(?:all|any|both)\s+)?(?:changes?|edits?|modifications?|updates?|writes?|removal)\s+(?:to|in|of)\s*/gi,
     /\b(?:nothing|no\s+thing)\s+(?:in|of|about)\s*/gi,
-    /\bwithout\b\s*(?:(?:any\s+)?(?:[A-Za-z]+ing|changes?|edits?|modifications?|updates?|writes?|removal)\s+)?(?:to\s+)?/gi,
+    /\bwithout\b\s*(?:(?:(?:all|any|both)\s+)?(?:[A-Za-z]+ing|changes?|edits?|modifications?|updates?|writes?|removal)\s+)?(?:to\s+)?/gi,
     /\b(?:not|never|except|excluding|besides|other\s+than|save\s+for)\b\s*/gi
   ];
   for (let patternIndex = 0; patternIndex < patterns.length; patternIndex += 1) {
@@ -457,6 +465,55 @@ const PROSE_CLAUSE_STARTERS = '(?:prose(?:[- ]only)?|historical|prior|earlier|pr
   + '|mention(?:s|ed|ing)?|referenc(?:e|es|ed|ing)|list(?:s|ed|ing)?|includ(?:e|es|ed|ing)|ignor(?:e|es|ed|ing)'
   + '|replac(?:e|es|ed|ing)|insert(?:s|ed|ing)?|append(?:s|ed|ing)?|overwrit(?:e|es|ing|ten)|quot(?:e|es|ed|ing)|cit(?:e|es|ed|ing))';
 
+// A mention word governs a token only as a verb. The same spelling as a noun
+// ("Add a note to `X`", "Update the reference in `X`", CR-706) is preceded by
+// a determiner/adjective and followed by a prepositional phrase, so the edit
+// verb before it ("add", "update") is the governor and the token stays a
+// declaration. A demonstrative subject pronoun with the 3sg verb form ("that
+// notes `X`") is a verb, not a determiner-noun pair.
+function mentionMatchIsNounHomograph(maskedBeforeToken, mentionMatch) {
+  const prevWords = String(maskedBeforeToken.slice(0, mentionMatch.index)).match(/[A-Za-z]+/g) || [];
+  if (prevWords.length === 0) return false;
+  const immediatePrev = prevWords[prevWords.length - 1].toLowerCase();
+  const strongDeterminers = new Set(['a', 'an', 'the', 'any', 'each', 'every']);
+  const demonstratives = new Set(['this', 'that', 'these', 'those']);
+  const adjectives = new Set([
+    'new', 'brief', 'short', 'passing', 'incidental', 'historical', 'prior',
+    'earlier', 'previous', 'contextual', 'background', 'prose', 'informational',
+    'quick', 'final', 'existing', 'old'
+  ]);
+  if (strongDeterminers.has(immediatePrev)) return true;
+  if (adjectives.has(immediatePrev)) return true;
+  if (demonstratives.has(immediatePrev)) {
+    const singularVerb = (immediatePrev === 'this' || immediatePrev === 'that')
+      && /s$/i.test(String(mentionMatch[0] || ''));
+    return !singularVerb;
+  }
+  return false;
+}
+
+// The masked tail between a mention verb and the token must be only the
+// complementizer/adverb/article bridge or shared-list separators (masked
+// sibling paths, commas, conjunctions with fillers, "as well as", list
+// markers). An intervening preposition ("to `X`", "in `X`", "about `X`")
+// makes the mention word a noun whose object is the token, so the token
+// belongs to the earlier edit verb (CR-706); "that" keeps "notes that `X`"
+// mention-governed (CR-707).
+function mentionVerbGovernsBeforeToken(maskedBeforeToken, mentionMatch) {
+  if (mentionMatchIsNounHomograph(maskedBeforeToken, mentionMatch)) return false;
+  const tail = String(maskedBeforeToken.slice(mentionMatch.index + mentionMatch[0].length));
+  const filler = '(?:(?:also|then|both|any|all|either|just|simply)\\s+)*';
+  const separator = `(?:,\\s*(?:(?:and|or)\\s*)?${filler}|\\b(?:and|or)\\b\\s*${filler}|\\b(?:also|then|both|any|all|either)\\s+(?:and|or)\\b\\s*${filler}|&\\s*${filler}|\\bas\\s+well\\s+as\\b\\s*${filler}|\\r?\\n[ \\t]*(?:[-*+]|\\d+[.)])[ \\t]+)`;
+  const shared = `(?:\`[^\`\\n]*\`\\s*(?:${separator})?)*`;
+  const pattern = new RegExp(
+    `^[\\s:,]*(?:(?:that|briefly|also|just|simply|please|again|only|directly|merely|actually)\\s+)*[\\s:,]*`
+    + `(?:(?:the|a|an|this|that|these|those)\\s+(?:[A-Za-z]+\\s+)?)?${filler}${shared}`
+    + `(?:(?:[-*+]|\\d+[.)])[ \\t]+)*[\\s:,]*$`,
+    'i'
+  );
+  return pattern.test(tail);
+}
+
 function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   const source = String(text || '');
   // Mask sentence punctuation inside backticked paths (`README.md`,
@@ -538,7 +595,11 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   // their governing object elsewhere, so the token stays a declaration.
   const beforeToken = tokenEnd === undefined ? '' : source.slice(start, tokenIndex);
   const afterToken = tokenEnd === undefined ? '' : source.slice(tokenEnd, end);
-  const listTail = '(?:`[^`\\n]*`\\s*(?:,\\s*(?:and\\s+)?|and\\s+|&\\s*))*';
+  // Verb searches run over text with backticked spans and bare slash paths
+  // masked, so a verb substring inside a path token (`update.cjs`) never
+  // counts as governing this token (CR-702).
+  const maskedBeforeToken = maskPathsForVerbSearch(beforeToken);
+  const listTail = '(?:`[^`\\n]*`\\s*(?:,\\s*(?:(?:and|or)\\s*)?(?:(?:also|then|both|any|all|either)\\s+)*|\\b(?:and|or)\\b\\s*(?:(?:also|then|both|any|all|either)\\s+)*|\\b(?:also|then|both|any|all|either)\\s+(?:and|or)\\b\\s*(?:(?:also|then|both|any|all|either)\\s+)*|&\\s*(?:(?:also|then|both|any|all|either)\\s+)*|\\bas\\s+well\\s+as\\b\\s*(?:(?:also|then|both|any|all|either)\\s+)*))*';
   const markerAdjectiveGoverns = new RegExp(
     `(?:prose[- ]only|prose|historical|prior|earlier|previous|contextual|background|incidental|passing|informational)(?:\\s+(?:prose|historical|prior|earlier|previous|contextual|background|incidental|passing|informational|only))*\\s+(?:mentions?|references?|noted?|notes?)\\s*(?:(?:of|to)\\s*)?:?\\s*${listTail}$`,
     'i'
@@ -547,12 +608,18 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
     `\\b(?:mentions?|references?)\\s+(?:of|to)\\s*:?\\s*${listTail}$`,
     'i'
   );
-  if (markerAdjectiveGoverns.test(beforeToken) || mentionNounPhraseGoverns.test(beforeToken)) return true;
+  // An edit verb directly governing the mention noun as its object, with
+  // the token as the reference destination ("Add a reference to `X`",
+  // CR-706), edited the token's file; a mention noun buried after another
+  // object ("Update the guide with a mention of `X`") is still a prose
+  // mention of the token. The topic preposition "of" never suppresses.
+  const editGovernedReferenceDestination = new RegExp(
+    `\\b(?:${AFFIRMATIVE_EDIT_VERB_PATTERN}|includ(?:e|es|ed|ing))\\b\\s*(?:(?:a|an|the|this|that|any|each|every|its|their|new|brief|short|passing|incidental|historical|prior|earlier|previous|contextual|background|prose|informational|quick|final|existing|old|also)\\s+){0,4}(?:mentions?|references?)\\s+to\\s*:?\\s*${listTail}$`,
+    'i'
+  ).test(maskedBeforeToken);
+  if ((markerAdjectiveGoverns.test(beforeToken) || mentionNounPhraseGoverns.test(beforeToken))
+    && !editGovernedReferenceDestination) return true;
   if (/\b(?:for\s+reference\s+only|informational(?:\s+only)?|context\s+only|only\s+as\s+context|prose[- ]only|in\s+passing|incidental(?:ly)?)\s*:?\s*$/i.test(beforeToken)) return true;
-  // Verb searches run over text with backticked spans and bare slash paths
-  // masked, so a verb substring inside a path token (`update.cjs`) never
-  // counts as governing this token (CR-702).
-  const maskedBeforeToken = maskPathsForVerbSearch(beforeToken);
   // A plain mention verb governing the token ("Mention `X` in the guide",
   // "Update the guide to mention `X`") classifies it prose-only: the edited
   // object is elsewhere and no later edit verb governs this token (CR-705).
@@ -562,12 +629,9 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   if (combinedVerbs.length > 0 && tokenEnd !== undefined) {
     const lastVerb = combinedVerbs[combinedVerbs.length - 1];
     const lastIsMention = new RegExp(`^${MENTION_VERB_PATTERN}$`, 'i').test(lastVerb[0]);
-    if (lastIsMention) {
-      const tailAfterMention = maskedBeforeToken.slice(lastVerb.index + lastVerb[0].length);
-      const tailWordsOnly = (tailAfterMention.match(/[A-Za-z]+/g) || [])
-        .every((word) => /^(?:the|a|an|of|to|in|for|with|by|about|as|on|at|from|among|into|over|under|within|between|and|or|only|briefly|also|just|simply|please|again)$/i.test(word));
+    if (lastIsMention && mentionVerbGovernsBeforeToken(maskedBeforeToken, lastVerb)) {
       const normativeAfter = /^\s*,?\s*(?:(?:shall|must|will|should|is|are|was|were)\b(?!\s+(?:not|never))|(?:can|could)\b)/i.test(afterToken);
-      if (tailWordsOnly && !normativeAfter) return true;
+      if (!normativeAfter) return true;
     }
   }
   // An affirmative edit verb governing this token ("Update `README.md` for
@@ -585,13 +649,23 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
     if (mentionVerbs.length > 0) {
       const lastMention = mentionVerbs[mentionVerbs.length - 1];
       const afterMention = tailAfterEdit.slice(lastMention.index + lastMention[0].length);
-      if (new RegExp(`^\\s*(?:of|to)?\\s*${listTail}$`, 'i').test(afterMention)) affirmativeEditBefore = false;
+      const absoluteMention = { index: lastEdit.index + lastEdit[0].length + lastMention.index, 0: lastMention[0] };
+      // A mention noun after the edit verb ("Add a note to `X`") does not
+      // cancel the edit; only a verb governing the token does (CR-706).
+      if (mentionVerbGovernsBeforeToken(maskedBeforeToken, absoluteMention)
+        || (!mentionMatchIsNounHomograph(maskedBeforeToken, absoluteMention)
+          && new RegExp(`^\\s*(?:of|to)?\\s*${listTail}$`, 'i').test(afterMention))) {
+        affirmativeEditBefore = false;
+      }
     }
   }
-  const afterHead = afterToken.split('`')[0].slice(0, 80);
   if (!affirmativeEditBefore && /^\s*,?\s*(?:only\s+as\s+context|context\s+only|incidental(?:ly)?\b|in\s+passing\b|in\s+prose\s+only\b|for\s+context\b|for\s+reference\s+only\b)/i.test(afterToken)) return true;
-  if (!affirmativeEditBefore && /^\s*,?\s*(?:(?:is|are|was|were|be|been|being|shall|must|will|should)\s+)?(?:mentioned|referenced|noted|cited)\b/i.test(afterToken)
-    && /\b(?:only|incidental(?:ly)?|passing|context|informational|prose|not\s+(?:to\s+be\s+)?(?:edited|updated|modified|changed|touched))\b/i.test(afterHead)) return true;
+  // Passive mention predicates classify the fronted token prose-only on
+  // their own ("`X` is mentioned in the guide", CR-707); no extra qualifier
+  // is required. An affirmative edit governing the token, handled above,
+  // still wins, and a passive edit participle ("is updated") is not a
+  // mention verb, so "Note that `X` is updated" stays declared.
+  if (!affirmativeEditBefore && /^\s*,?\s*(?:(?:(?:is|are|was|were|be|been|being|has|have|had|shall|must|will|should|can|could)\s+(?:(?:only|briefly|also|just|simply|merely|incidentally)\s+)?)?(?:(?:to\s+be|be|been|being)\s+)?)?(?:mentioned|referenced|noted|cited|listed|quoted)\b/i.test(afterToken)) return true;
   if (!affirmativeEditBefore && /^\s*,?\s*(?:appears?|seems?)\s+only\b/i.test(afterToken)) return true;
   if (!affirmativeEditBefore && /^\s*,?\s*(?:is|are|was|were|be|been)\s+(?:for\s+)?(?:context|reference)\s+only\b/i.test(afterToken)) return true;
   if (!affirmativeEditBefore && /^\s*,?\s*stays?\s+out\b/i.test(afterToken)) return true;
