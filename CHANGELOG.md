@@ -1,5 +1,20 @@
 # Changelog
 
+### [2026-12-22 12:45] Agent: antigravity/gemini-carbon
+- **Prompt**: Create spec 00200 for named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json
+- **Done**: Authored canonical spec 00200-add-named-llm-configuration-profiles-def covering activeProfile, profiles (default/opencode/antigravity), schema/init/sync integration, active-only catalog validation, and mid-session dispatch refresh; validated, audited, and synced index.specs.md
+- **Result**: PASS (15 ACs, audit-spec zero findings, status draft, index synced)
+
+### [2026-12-22 12:39] Agent: antigravity/gemini-helium
+- **Prompt**: Fetch canonical agy/Google model IDs, update .sdw/config.json availableModels and llmConfig, and update spec 00199
+- **Done**: Added 17 verified Google/Gemini IDs from live agy models to .sdw/config.json availableModels, set llmConfig to Profile A (Helium-first frugal with matched effort), and updated spec 00199 with effort-suffix deduplication (AC6) and live catalog data
+- **Result**: PASS (spec 00199: 15 ACs, audit-spec zero findings; sdw-config llm_models_canonical PASS)
+
+### [2026-12-22 12:30] Agent: antigravity/gemini-helium
+- **Prompt**: Create spec 00199 evaluating Gemini Helium/Hydrogen models for SDW compatibility, agy CLI/auto-detection improvements, and low-cost high-benefit llmConfig profiles
+- **Done**: Authored canonical spec 00199-evaluate-gemini-helium-and-hydrogen-mode with verified agy v1.5.27 findings, harness_adapters/sdw_config improvements, and Profiles A/B/C; validated and synced index.specs.md
+- **Result**: PASS (14 ACs, status draft, index synced)
+
 ### [2026-12-21 06:05] Agent: deepseek-v4.1-flash
 - **Prompt**: release v0.16.6: import issue #317 and deliver spec 00197 via sdw-batch, then bump and release
 - **Done**: Delivered spec 00197 (issue #317, PR #320 merged): sdw-run Step 8 forwards sdw-ship-pr stderr live and announces the pollable ship-pr-<identity>.log path plus elapsed completion; ship-pr tees log/warn lines to the state-dir log file, scopes the implementation test-file prohibition to spec-declared regression tests, and adds finished/failed-after elapsed lines for long test-gate, review-fix, and fixer commands. Added backfill tests for 00194/00195 and new 00197 live-progress coverage; fixed the CI review newline defect (1cef38b). Bumped package.json/package-lock to 0.16.6, refreshed README version and tag example, regenerated docs site.

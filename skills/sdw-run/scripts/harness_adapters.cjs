@@ -6,6 +6,21 @@ const os = require('os');
 const sandbox = require('./sandbox.cjs');
 
 const VALID_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'default'];
+const AGY_VALID_EFFORTS = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+const AGY_EFFORT_SUFFIX_RE = /-(?:none|low|medium|high|xhigh|max)$/;
+const AGY_ROLE_MODES = {
+  judge: 'plan',
+  reviewer: 'plan',
+  implement: 'accept-edits',
+  test: 'accept-edits',
+  fixer: 'accept-edits'
+};
+const AGY_SESSION_ENV_VARS = new Set([
+  'ANTIGRAVITY_CONVERSATION_ID',
+  'ANTIGRAVITY_ROOT_CONVERSATION_ID',
+  'ANTIGRAVITY_TRAJECTORY_ID',
+  'ANTIGRAVITY_AGENT'
+]);
 const EFFORT_RANK = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 // One declarative adapter registry (spec 00133): canonical ids in precedence
@@ -63,7 +78,7 @@ function fsExists(targetPath) {
 // evidence of the harness running this session. Ambient env markers and
 // filesystem markers only show that a harness is installed.
 function isSessionEvidence(marker) {
-  return /^[A-Z][A-Z0-9_]*SESSION_ID$/.test(marker);
+  return /^[A-Z][A-Z0-9_]*SESSION_ID$/.test(marker) || AGY_SESSION_ENV_VARS.has(marker);
 }
 
 // Collects every adapter whose markers match, ordered by evidence strength:
@@ -331,7 +346,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
   const promptText = promptFile
     ? `Read ${promptFile} and execute it exactly as written, then report back per its report contract.`
     : (taskContext.promptContent || '');
-  const { model, effort, requestedEffort, effectiveEffort } = resolveDispatchModel(taskContext, options);
+  const { model, effort, requestedEffort, effectiveEffort, llmRole } = resolveDispatchModel(taskContext, options);
   // Escape order matters: backslash first, then the characters that stay
   // shell-active inside double quotes (" $ `), so the quoted argument is inert.
   const escapedPromptText = promptText
@@ -346,9 +361,17 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
 
   switch (target) {
     case 'antigravity': {
+      const modelHasEffortSuffix = Boolean(modelFlagValue && AGY_EFFORT_SUFFIX_RE.test(modelFlagValue));
+      const agyEffortFlagValue = !modelHasEffortSuffix && AGY_VALID_EFFORTS.includes(effort) ? effort : null;
+      const agyModeFlagValue = llmRole && AGY_ROLE_MODES[llmRole] ? AGY_ROLE_MODES[llmRole] : null;
+      const hasTimeout = typeof options.timeoutMs === 'number' && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0;
+      const printTimeoutFlag = hasTimeout ? ` --print-timeout ${Math.ceil(options.timeoutMs / 1000)}s` : '';
       const command = `agy -p "${escapedPromptText}"`
+        + ' --disable-slash-commands'
+        + (agyModeFlagValue ? ` --mode ${agyModeFlagValue}` : '')
         + (modelFlagValue ? ` --model ${modelFlagValue}` : '')
-        + (effortFlagValue ? ` --effort ${effortFlagValue}` : '');
+        + (agyEffortFlagValue ? ` --effort ${agyEffortFlagValue}` : '')
+        + printTimeoutFlag;
       return {
         harness: 'antigravity',
         mode: 'cli',
@@ -517,6 +540,7 @@ module.exports = {
   resolveCanonicalAdapter,
   resolveEffectiveEffort,
   resolveDispatchModel,
+  isSessionEvidence,
   detectHarness,
   diagnoseHarness,
   formatDispatch,

@@ -22,13 +22,15 @@ const VALID_LLM_EFFORTS = (llmConfigHelper && llmConfigHelper.VALID_EFFORTS) || 
 // registry in sdw-run (VALID_ADAPTERS: 'auto' sentinel, canonical ids, then
 // aliases, all in registry order). The literal fallback only covers a
 // standalone sdw-config install without its sibling sdw-run skill.
+let harnessAdaptersModule = null;
 let harnessAdaptersFromRegistry = null;
 try {
-  const harnessAdapters = require('../../sdw-run/scripts/harness_adapters.cjs');
-  if (harnessAdapters && Array.isArray(harnessAdapters.VALID_ADAPTERS) && harnessAdapters.VALID_ADAPTERS.length > 0) {
-    harnessAdaptersFromRegistry = [...harnessAdapters.VALID_ADAPTERS];
+  harnessAdaptersModule = require('../../sdw-run/scripts/harness_adapters.cjs');
+  if (harnessAdaptersModule && Array.isArray(harnessAdaptersModule.VALID_ADAPTERS) && harnessAdaptersModule.VALID_ADAPTERS.length > 0) {
+    harnessAdaptersFromRegistry = [...harnessAdaptersModule.VALID_ADAPTERS];
   }
 } catch (_) {
+  harnessAdaptersModule = null;
   harnessAdaptersFromRegistry = null;
 }
 const HARNESS_ADAPTERS = harnessAdaptersFromRegistry || [
@@ -2581,6 +2583,44 @@ function readExplicitCatalog(options) {
   }
 }
 
+function detectActiveHarnessForCatalog(config, env) {
+  const configured = config && config.harness && typeof config.harness.adapter === 'string'
+    ? config.harness.adapter.trim().toLowerCase()
+    : '';
+  if (configured && configured !== 'auto') {
+    if (harnessAdaptersModule && typeof harnessAdaptersModule.resolveCanonicalAdapter === 'function') {
+      return harnessAdaptersModule.resolveCanonicalAdapter(configured) || configured;
+    }
+    return configured === 'agy' ? 'antigravity' : configured;
+  }
+  const activeEnv = env || process.env;
+  if (harnessAdaptersModule && typeof harnessAdaptersModule.detectHarness === 'function') {
+    return harnessAdaptersModule.detectHarness(activeEnv);
+  }
+  if (activeEnv.ANTIGRAVITY_CONVERSATION_ID || activeEnv.ANTIGRAVITY_ROOT_CONVERSATION_ID
+    || activeEnv.ANTIGRAVITY_TRAJECTORY_ID || activeEnv.ANTIGRAVITY_AGENT) {
+    return 'antigravity';
+  }
+  return null;
+}
+
+function queryCliModelCatalog(command, runExec, filterFn) {
+  try {
+    const stdout = runExec(command, {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 15000,
+      windowsHide: true
+    });
+    const parsed = parseModelCatalog(stdout);
+    const models = filterFn ? parsed.filter(filterFn) : parsed;
+    if (models.length > 0) return { source: command, models };
+  } catch (_) {
+    // No host catalog: try the next candidate or downgrade to a warning (AC6).
+  }
+  return null;
+}
+
 function resolveModelCatalog(options, config) {
   const explicit = readExplicitCatalog(options);
   if (explicit) return explicit;
@@ -2590,17 +2630,22 @@ function resolveModelCatalog(options, config) {
       .map(model => model.trim());
     if (models.length > 0) return { source: 'availableModels', models };
   }
-  try {
-    const stdout = execSync('opencode models', {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 15000,
-      windowsHide: true
-    });
-    const models = parseModelCatalog(stdout).filter(line => /^[^\s/]+\/[^\s]+$/.test(line));
-    if (models.length > 0) return { source: 'opencode models', models };
-  } catch (_) {
-    // No host catalog: the caller downgrades this to a warning (AC6).
+  const runExec = (options && typeof options.execSync === 'function') ? options.execSync : execSync;
+  const env = (options && options.env && typeof options.env === 'object') ? options.env : process.env;
+  const activeHarness = detectActiveHarnessForCatalog(config, env);
+  const opencodeFilter = line => /^[^\s/]+\/[^\s]+$/.test(line);
+  const candidates = activeHarness === 'antigravity'
+    ? [
+        { command: 'agy models', filter: null },
+        { command: 'opencode models', filter: opencodeFilter }
+      ]
+    : [
+        { command: 'opencode models', filter: opencodeFilter },
+        { command: 'agy models', filter: null }
+      ];
+  for (const candidate of candidates) {
+    const result = queryCliModelCatalog(candidate.command, runExec, candidate.filter);
+    if (result) return result;
   }
   return null;
 }

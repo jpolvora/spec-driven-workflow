@@ -222,10 +222,17 @@ test('AC2: judge/reviewer/fixer/implement/test dispatch reaches every harness ad
         `opencode/${llmRole} command must carry --variant ${effort}: ${opencode.command}`
       );
       const antigravity = harnessAdapters.formatDispatch('antigravity', taskContext, { config });
-      assert.ok(
-        antigravity.command.includes(`--effort ${effort}`),
-        `antigravity/${llmRole} command must carry --effort ${effort}: ${antigravity.command}`
-      );
+      if (effort === 'default') {
+        assert.ok(
+          !antigravity.command.includes('--effort'),
+          `antigravity/${llmRole} command must omit --effort for sentinel "default" (spec 00199 AC4): ${antigravity.command}`
+        );
+      } else {
+        assert.ok(
+          antigravity.command.includes(`--effort ${effort}`),
+          `antigravity/${llmRole} command must carry --effort ${effort}: ${antigravity.command}`
+        );
+      }
     }
   }
 });
