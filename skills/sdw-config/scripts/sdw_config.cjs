@@ -1497,6 +1497,46 @@ function resolveTurboGuardrailLimits(config) {
   };
 }
 
+function validateLlmRoleMap(roleMap, prefix, errors) {
+  const allowedRoles = LLM_ROLES;
+  for (const key of Object.keys(roleMap)) {
+    if (!allowedRoles.includes(key)) {
+      errors.push(`Property "${prefix}.${key}" is not a recognized role. Expected one of: ${allowedRoles.join(', ')}.`);
+      continue;
+    }
+    const value = roleMap[key];
+    if (value === null || value === undefined) {
+      continue;
+    }
+    if (typeof value === 'string') {
+      if (value.trim().length === 0) {
+        errors.push(`Property "${prefix}.${key}" must be a non-empty string model ID, "current", or { model, effort }.`);
+      }
+      continue;
+    }
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const objKeys = Object.keys(value);
+      if (!('model' in value)) {
+        errors.push(`Property "${prefix}.${key}.model" must be a non-empty string.`);
+      } else if (typeof value.model !== 'string' || value.model.trim().length === 0) {
+        errors.push(`Property "${prefix}.${key}.model" must be a non-empty string.`);
+      }
+      if ('effort' in value && value.effort !== null && value.effort !== undefined) {
+        if (typeof value.effort !== 'string' || !VALID_LLM_EFFORTS.includes(value.effort)) {
+          errors.push(`Property "${prefix}.${key}.effort" with value "${value.effort}" must be one of: ${VALID_LLM_EFFORTS.join(', ')}.`);
+        }
+      }
+      for (const sub of objKeys) {
+        if (sub !== 'model' && sub !== 'effort') {
+          errors.push(`Property "${prefix}.${key}.${sub}" is not a recognized key. Expected one of: model, effort.`);
+        }
+      }
+      continue;
+    }
+    errors.push(`Property "${prefix}.${key}" must be a non-empty string model ID, "current", null, or { model, effort }.`);
+  }
+}
+
 function validateConfigSchema(config, projectRoot) {
   const errors = [];
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
@@ -2012,6 +2052,40 @@ function validateConfigSchema(config, projectRoot) {
     }
   }
 
+  // activeProfile / profiles (spec 00200 AC9, AC10): named per-role LLM profiles.
+  if ('profiles' in config) {
+    if (!config.profiles || typeof config.profiles !== 'object' || Array.isArray(config.profiles)) {
+      errors.push('Property "profiles" must be an object.');
+    } else {
+      for (const [profileName, profileValue] of Object.entries(config.profiles)) {
+        if (!profileName.trim()) {
+          errors.push('Property "profiles" keys must be non-empty profile names.');
+          continue;
+        }
+        if (!profileValue || typeof profileValue !== 'object' || Array.isArray(profileValue)) {
+          errors.push(`Property "profiles.${profileName}" must be an object.`);
+          continue;
+        }
+        validateLlmRoleMap(profileValue, `profiles.${profileName}`, errors);
+      }
+    }
+  }
+
+  if ('activeProfile' in config) {
+    if (typeof config.activeProfile !== 'string' || config.activeProfile.trim().length === 0) {
+      errors.push('Property "activeProfile" must be a non-empty string.');
+    } else {
+      const activeName = config.activeProfile.trim();
+      const hasProfilesObj = config.profiles && typeof config.profiles === 'object' && !Array.isArray(config.profiles);
+      const profileKeys = hasProfilesObj ? Object.keys(config.profiles) : [];
+      if (profileKeys.length > 0 && !Object.prototype.hasOwnProperty.call(config.profiles, activeName)) {
+        errors.push(`Property "activeProfile" value "${activeName}" is not defined in "profiles".`);
+      } else if (profileKeys.length === 0 && activeName !== 'default') {
+        errors.push(`Property "activeProfile" value "${activeName}" requires "profiles.${activeName}" to be defined.`);
+      }
+    }
+  }
+
   // llmConfig (spec 00080 AC1): per-role model configuration.
   // Legacy knobs (scoring.judgeModel, codeReview.model, harness.subagent.defaultModel)
   // remain supported overrides below an explicit llmConfig value.
@@ -2019,43 +2093,7 @@ function validateConfigSchema(config, projectRoot) {
     if (!config.llmConfig || typeof config.llmConfig !== 'object' || Array.isArray(config.llmConfig)) {
       errors.push('Property "llmConfig" must be an object.');
     } else {
-      const allowedRoles = ['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
-      for (const key of Object.keys(config.llmConfig)) {
-        if (!allowedRoles.includes(key)) {
-          errors.push(`Property "llmConfig.${key}" is not a recognized role. Expected one of: ${allowedRoles.join(', ')}.`);
-          continue;
-        }
-        const value = config.llmConfig[key];
-        if (value === null || value === undefined) {
-          continue;
-        }
-        if (typeof value === 'string') {
-          if (value.trim().length === 0) {
-            errors.push(`Property "llmConfig.${key}" must be a non-empty string model ID, "current", or { model, effort }.`);
-          }
-          continue;
-        }
-        if (value && typeof value === 'object' && !Array.isArray(value)) {
-          const objKeys = Object.keys(value);
-          if (!('model' in value)) {
-            errors.push(`Property "llmConfig.${key}.model" must be a non-empty string.`);
-          } else if (typeof value.model !== 'string' || value.model.trim().length === 0) {
-            errors.push(`Property "llmConfig.${key}.model" must be a non-empty string.`);
-          }
-          if ('effort' in value && value.effort !== null && value.effort !== undefined) {
-            if (typeof value.effort !== 'string' || !VALID_LLM_EFFORTS.includes(value.effort)) {
-              errors.push(`Property "llmConfig.${key}.effort" with value "${value.effort}" must be one of: ${VALID_LLM_EFFORTS.join(', ')}.`);
-            }
-          }
-          for (const sub of objKeys) {
-            if (sub !== 'model' && sub !== 'effort') {
-              errors.push(`Property "llmConfig.${key}.${sub}" is not a recognized key. Expected one of: model, effort.`);
-            }
-          }
-          continue;
-        }
-        errors.push(`Property "llmConfig.${key}" must be a non-empty string model ID, "current", null, or { model, effort }.`);
-      }
+      validateLlmRoleMap(config.llmConfig, 'llmConfig', errors);
     }
   }
 
@@ -2699,6 +2737,20 @@ function cmdSync(options) {
 // Spec 00088 AC4-AC6: catalog resolution order is --models file, then
 // config.availableModels, then the host `opencode models` command, then none.
 function parseModelCatalog(text) {
+  const raw = String(text).trim();
+  if (raw.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter(entry => typeof entry === 'string')
+          .map(entry => entry.trim())
+          .filter(entry => entry.length > 0);
+      }
+    } catch (_) {
+      // Fall through to newline-delimited parsing if not valid JSON.
+    }
+  }
   return String(text)
     .split(/\r?\n/)
     .map(line => line.trim())
@@ -2784,22 +2836,44 @@ function resolveModelCatalog(options, config) {
   return null;
 }
 
-// Spec 00088 AC1/AC3: every configured non-current model key is validated
-// against the catalog, including the legacy model knobs.
+function extractModelName(value) {
+  if (typeof value === 'string') {
+    return value.trim();
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.model === 'string') {
+    return value.model.trim();
+  }
+  return null;
+}
+
+// Spec 00088 AC1/AC3, Spec 00200 AC11: validate models from the active profile,
+// explicit llmConfig overrides, and legacy model keys while skipping inactive profiles.
 function collectConfiguredModels(config) {
   const entries = [];
+  const activeName = (llmConfigHelper && typeof llmConfigHelper.resolveActiveProfileName === 'function')
+    ? llmConfigHelper.resolveActiveProfileName(config)
+    : (config && typeof config.activeProfile === 'string' && config.activeProfile.trim() ? config.activeProfile.trim() : 'default');
+  const profilesSection = (config && config.profiles && typeof config.profiles === 'object' && !Array.isArray(config.profiles))
+    ? config.profiles
+    : null;
+  const activeProfile = (profilesSection && Object.prototype.hasOwnProperty.call(profilesSection, activeName) && profilesSection[activeName] && typeof profilesSection[activeName] === 'object' && !Array.isArray(profilesSection[activeName]))
+    ? profilesSection[activeName]
+    : null;
+
+  if (activeProfile) {
+    for (const role of LLM_ROLES) {
+      if (!Object.prototype.hasOwnProperty.call(activeProfile, role)) continue;
+      const model = extractModelName(activeProfile[role]);
+      if (model && model !== 'current') entries.push({ key: `profiles.${activeName}.${role}`, model });
+    }
+  }
+
   const llmSection = (config && config.llmConfig && typeof config.llmConfig === 'object' && !Array.isArray(config.llmConfig))
     ? config.llmConfig
     : {};
   for (const role of LLM_ROLES) {
     if (!Object.prototype.hasOwnProperty.call(llmSection, role)) continue;
-    const value = llmSection[role];
-    let model = null;
-    if (typeof value === 'string') {
-      model = value.trim();
-    } else if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.model === 'string') {
-      model = value.model.trim();
-    }
+    const model = extractModelName(llmSection[role]);
     if (model && model !== 'current') entries.push({ key: `llmConfig.${role}`, model });
   }
   const legacy = [
@@ -3177,6 +3251,7 @@ function cmdCheck(options) {
   // Resolve the same merged config sdw-run uses (DEFAULT_CONFIG + file) so
   // legacy defaults are reported; fall back to the raw file if that throws.
   let llmReportLines = [];
+  let activeProfileName = 'default';
   try {
     let effectiveConfig = parsedConfig || {};
     try {
@@ -3184,11 +3259,15 @@ function cmdCheck(options) {
     } catch (_) {
       effectiveConfig = parsedConfig || {};
     }
+    activeProfileName = (llmConfigHelper && typeof llmConfigHelper.resolveActiveProfileName === 'function')
+      ? llmConfigHelper.resolveActiveProfileName(effectiveConfig)
+      : (effectiveConfig && typeof effectiveConfig.activeProfile === 'string' && effectiveConfig.activeProfile.trim() ? effectiveConfig.activeProfile.trim() : 'default');
     for (const role of LLM_ROLES) {
       const resolved = resolveLlmConfig(effectiveConfig, role);
       const effortDisplay = resolved.effort || 'low';
       llmReportLines.push(`  - ${role}: model=${resolved.model} effort=${effortDisplay} source=${resolved.source}`);
     }
+    result.activeProfile = activeProfileName;
     result.llmConfig = {};
     for (const role of LLM_ROLES) {
       result.llmConfig[role] = resolveLlmConfig(effectiveConfig, role);
@@ -3212,7 +3291,8 @@ function cmdCheck(options) {
       if (c.detail) console.log(`         Detail: ${c.detail}`);
     });
     if (llmReportLines.length > 0) {
-      console.log('\nEffective LLM configuration (llmConfig > legacy > current):');
+      console.log(`\nActive LLM profile: ${activeProfileName}`);
+      console.log('Effective LLM configuration (llmConfig > legacy > current):');
       llmReportLines.forEach(line => console.log(line));
     }
     if (errors.length > 0) {
