@@ -85,6 +85,22 @@ function readDeclaredNewFiles(opts, specContent) {
 }
 
 /**
+ * Strict candidate-path test (spec 00202 AC1): a standalone project-relative
+ * path token never carries whitespace, parentheses, or quotes. Inline code
+ * fragments such as `console.log(require('./x.cjs').diagnose(process.env)`
+ * fail this test even though the path extractor's trailing-extension check
+ * would otherwise accept the fragment as a path ending in `.env`.
+ */
+function isValidCandidatePath(candidate) {
+  return typeof candidate === 'string' && candidate !== ''
+    && !/\s/.test(candidate) && !/[()'"`]/.test(candidate);
+}
+
+function validCandidatePaths(files) {
+  return (files || []).filter((file) => isValidCandidatePath(file));
+}
+
+/**
  * Files an acceptance criterion names outright: slash paths named inside a
  * criterion, plus root-level documentation files named by one. Slash paths
  * elsewhere in the specification (Evidence, examples, fenced blocks) never
@@ -100,12 +116,13 @@ function extractSpecNamedTargetFiles(specContent, targetRoot) {
   for (const ac of parseAcceptanceCriteria(text)) {
     for (const match of ac.text.matchAll(/`([^`\n]+)`/g)) {
       if (isProhibitedByClause(ac.text, match.index, match.index + match[0].length)) continue;
-      for (const candidate of specGrilling.extractTargetFiles(match[0])) files.add(candidate);
+      for (const candidate of validCandidatePaths(specGrilling.extractTargetFiles(match[0]))) files.add(candidate);
       for (const token of match[1].trim().split(/\s+/)) {
         const candidate = token.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
         // A bare `.md` name is ambiguous: it names a root doc only when that doc
         // exists and the clause mandates updating it.
-        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)
+        if (isValidCandidatePath(candidate)
+          && /^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)
           && fs.existsSync(path.join(targetRoot, candidate))) files.add(candidate);
       }
     }
@@ -189,7 +206,7 @@ function resolveDeclaredTargetFiles(specContent, options) {
   const resolved = [];
   const add = (file) => {
     const normalized = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
-    if (!normalized || seen.has(normalized)) return;
+    if (!normalized || !isValidCandidatePath(normalized) || seen.has(normalized)) return;
     seen.add(normalized);
     resolved.push(normalized);
   };
@@ -270,13 +287,14 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
     // Scan backticks with clause-level prohibition handling.
     for (const match of sectionText.matchAll(/\`([^\`\n]+)\`/g)) {
       if (isProhibitedByClause(sectionText, match.index, match.index + match[0].length)) continue;
-      for (const candidate of specGrilling.extractTargetFiles(match[0])) {
+      for (const candidate of validCandidatePaths(specGrilling.extractTargetFiles(match[0]))) {
         if (/^\.sdw\/state\//.test(candidate)) continue;
         files.add(candidate);
       }
       for (const token of match[1].trim().split(/\s+/)) {
         const candidate = token.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
-        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)
+        if (isValidCandidatePath(candidate)
+          && /^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)
           && fs.existsSync(path.join(root, candidate))) files.add(candidate);
       }
     }
@@ -352,7 +370,7 @@ function extractOrderedStepFiles(step, options) {
     const span = match[1].trim();
     const tokens = span.split(/\s+/);
     const isCommand = ORDERED_STEP_COMMAND_STARTERS.has((tokens[0] || '').toLowerCase()) || /\s--/.test(span);
-    const paths = specGrilling.extractTargetFiles(match[0]);
+    const paths = validCandidatePaths(specGrilling.extractTargetFiles(match[0]));
     for (const filePath of paths) namedFiles.add(filePath);
     // `extractTargetFiles` excludes command arguments and specification
     // paths from assignable targets (spec 00176 AC5); coverage still needs
@@ -361,7 +379,7 @@ function extractOrderedStepFiles(step, options) {
     // pathless step, so record the span's path tokens as named only.
     for (const token of tokens) {
       const named = specGrilling.looksLikeProjectPath(token);
-      if (named) namedFiles.add(named);
+      if (named && isValidCandidatePath(named)) namedFiles.add(named);
     }
     if (isCommand) continue;
     for (const filePath of paths) targetFiles.add(filePath);
@@ -369,7 +387,8 @@ function extractOrderedStepFiles(step, options) {
     // extractor; it is assignable only when the repository has that file.
     for (const token of tokens) {
       const candidate = token.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
-      if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z0-9]{1,6}$/.test(candidate)
+      if (isValidCandidatePath(candidate)
+        && /^[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z0-9]{1,6}$/.test(candidate)
         && fs.existsSync(path.join(targetRoot, candidate))) {
         targetFiles.add(candidate);
         namedFiles.add(candidate);
@@ -531,9 +550,15 @@ function normalizeExactFilePath(raw) {
 function extractExactFiles(specContent, options) {
   const text = String(specContent || '');
   const targetRoot = path.resolve((options && options.targetRoot) || '.');
+  // `headingOnly` (spec 00202 AC2) restricts the result to paths declared in
+  // a dedicated Exact-files section: the `### Exact files and symbols`
+  // heading or the canonical label-plus-list shape. Inline-label paths keep
+  // the pre-existing fail-closed coverage behaviour (spec 00169).
+  const headingOnly = Boolean(options && options.headingOnly);
   const seen = new Set();
   const files = [];
-  const add = (raw) => {
+  const add = (raw, source) => {
+    if (headingOnly && source !== 'section') return;
     const normalized = normalizeExactFilePath(raw);
     if (!normalized || seen.has(normalized)) return;
     seen.add(normalized);
@@ -550,17 +575,17 @@ function extractExactFiles(specContent, options) {
     return /^[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z0-9]{1,6}$/.test(candidate)
       && fs.existsSync(path.join(targetRoot, candidate));
   };
-  const addFromSegment = (segment, fileLikeOnly) => {
+  const addFromSegment = (segment, fileLikeOnly, source) => {
     const stripped = String(segment || '').replace(/\([^)]*\)/g, ' ');
     const withoutBackticks = stripped.replace(/`([^`\n]+)`/g, (full, token) => {
       // A heading paragraph also names symbols ("— `DEFAULT_SCHEMA.retro`"),
       // so only backticked spans that look like project paths are files there.
       // The inline line keeps its original, more permissive handling.
-      if (!fileLikeOnly || specGrilling.looksLikeProjectPath(token) || looksLikeRootFile(token)) add(token);
+      if (!fileLikeOnly || specGrilling.looksLikeProjectPath(token) || looksLikeRootFile(token)) add(token, source);
       return ' ';
     });
     for (const bare of withoutBackticks.matchAll(/(?:^|[\s,;:])((?:\.{0,2}\/)?(?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+\.[A-Za-z0-9]+)(?=$|[\s,;:.])/g)) {
-      add(bare[1]);
+      add(bare[1], source);
     }
   };
   const HEADING_RE = /^\s{0,3}#{1,6}\s+(.+?)\s*$/;
@@ -578,7 +603,7 @@ function extractExactFiles(specContent, options) {
           endedAtNextHeading = true;
           break;
         }
-        if (lines[j].trim()) addFromSegment(lines[j], true);
+        if (lines[j].trim()) addFromSegment(lines[j], true, 'section');
       }
       if (!endedAtNextHeading) i = lines.length - 1;
       continue;
@@ -603,7 +628,7 @@ function extractExactFiles(specContent, options) {
       }
       const item = candidate.match(LIST_ITEM_RE);
       if (!item) break;
-      addFromSegment(item[1], true);
+      addFromSegment(item[1], true, 'section');
       sawItem = true;
       j += 1;
     }
@@ -688,14 +713,14 @@ function generateDagPlan(specContent, options) {
   let defaultTargetFiles = [];
   let architecturalApproach = null;
   let testPlan = null;
-  const declaredNewFiles = readDeclaredNewFiles(opts, specContent);
+  const declaredNewFiles = validCandidatePaths(readDeclaredNewFiles(opts, specContent));
 
   if (opts.blueprint && Array.isArray(opts.blueprint.targetFiles) && opts.blueprint.targetFiles.length > 0) {
-    defaultTargetFiles = opts.blueprint.targetFiles.slice();
+    defaultTargetFiles = validCandidatePaths(opts.blueprint.targetFiles.slice());
     architecturalApproach = opts.blueprint.architecturalApproach;
     testPlan = opts.blueprint.testPlan;
   } else if (Array.isArray(opts.targetFiles) && opts.targetFiles.length > 0) {
-    defaultTargetFiles = opts.targetFiles.slice();
+    defaultTargetFiles = validCandidatePaths(opts.targetFiles.slice());
   } else {
     // Missing blueprint or pathless specification: fall back to the paths the
     // specification names, then to a known real-file bucket used only when every
@@ -722,7 +747,7 @@ function generateDagPlan(specContent, options) {
       // The specification's own named paths (or the files it declares new) are
       // still its promise, so a path-naming specification is planned instead of
       // being refused as pathless.
-      const namedFiles = specGrilling.extractTargetFiles(specContent || '', { includeCommandSpans: true });
+      const namedFiles = validCandidatePaths(specGrilling.extractTargetFiles(specContent || '', { includeCommandSpans: true }));
       defaultTargetFiles = [...new Set([...namedFiles, ...declaredNewFiles])];
     }
   }
@@ -1075,6 +1100,104 @@ function generateDagPlan(specContent, options) {
     previousTaskId = id;
   }
 
+  // Exact-files assignment completeness (spec 00202 AC2/AC3): every path
+  // declared in a dedicated Exact-files section lands in its matching task
+  // (the ordered-step task that names it, else the acceptance-criterion
+  // unit whose criterion names it) or, when no task matches, in one
+  // dedicated overflow task within `dag.maxUnits`. Inline-label declarations
+  // keep the spec 00169 fail-closed refusal below, and a section-declared
+  // path that still exceeds the unit cap refuses as `split-required`
+  // instead of being reported uncovered.
+  let exactOverflowRefusal = null;
+  {
+    const declaredExactFiles = extractExactFiles(specContent || '', { targetRoot });
+    const sectionExactFiles = new Set(
+      extractExactFiles(specContent || '', { targetRoot, headingOnly: true })
+    );
+    const acNamedFilesById = new Map(acs.map((ac) => [
+      ac.id,
+      new Set(
+        extractSpecNamedTargetFiles(`- ${ac.id}: ${ac.text}`, targetRoot)
+          .map((file) => normalizeCoveragePath(file))
+          .filter((file) => isValidCandidatePath(file))
+      )
+    ]));
+    const carriesFile = (task, filePath) => (task.targetFiles || [])
+      .some((entry) => normalizeCoveragePath(entry) === filePath);
+    const isCoveredByAnyTask = (filePath) => tasks.some((task) => carriesFile(task, filePath));
+    const overflowFiles = [];
+    for (const filePath of declaredExactFiles) {
+      if (!sectionExactFiles.has(filePath)) continue;
+      if (filePath.startsWith('.sdw/state/') || filePath === `.sdw/specs/${slug}.md`) continue;
+      if (segregateTests && isTestFile(filePath, testPatterns)) {
+        const testTask = tasks.find((task) => task.role === 'test_author');
+        if (testTask && !isCoveredByAnyTask(filePath)) {
+          if (!Array.isArray(testTask.targetFiles)) testTask.targetFiles = [];
+          testTask.targetFiles.push(filePath);
+        }
+        continue;
+      }
+      const orderedInfo = orderedStepInfos.find((info) => (info.targetFiles || [])
+        .some((entry) => normalizeCoveragePath(entry) === filePath));
+      let preferredTask = orderedInfo
+        ? (tasks.find((task) => task.orderedStepNumber === orderedInfo.number) || null)
+        : null;
+      if (!preferredTask) {
+        for (const ac of acs) {
+          if (!acNamedFilesById.get(ac.id).has(filePath)) continue;
+          preferredTask = tasks.find((task) => task.role !== 'test_author'
+            && !task.orderedStepNumber
+            && (task.coveredAcs || []).includes(ac.id)) || null;
+          if (preferredTask) break;
+        }
+      }
+      if (preferredTask) {
+        if (!carriesFile(preferredTask, filePath)) {
+          if (complexity.level === 'complex') {
+            for (const task of tasks) {
+              if (task === preferredTask || task.role === 'test_author' || !Array.isArray(task.targetFiles)) continue;
+              for (let i = task.targetFiles.length - 1; i >= 0; i -= 1) {
+                if (normalizeCoveragePath(task.targetFiles[i]) === filePath) task.targetFiles.splice(i, 1);
+              }
+            }
+          }
+          if (!Array.isArray(preferredTask.targetFiles)) preferredTask.targetFiles = [];
+          preferredTask.targetFiles.push(filePath);
+        }
+        continue;
+      }
+      if (!isCoveredByAnyTask(filePath)) overflowFiles.push(filePath);
+    }
+    if (overflowFiles.length > 0) {
+      const neededUnits = units.length + orderedStepUnits.length + 1;
+      if (neededUnits > maxUnits) {
+        exactOverflowRefusal = { overflowExactFiles: overflowFiles.slice(), tasksNeeded: neededUnits };
+      } else {
+        const overflowNumber = neededUnits;
+        const id = segregateTests ? `task-${overflowNumber}-impl` : `task-${overflowNumber}`;
+        const prompt = `You are implementing the declared Exact files assigned to the overflow task for "${slug}": ${overflowFiles.join(', ')}`;
+        tasks.push({
+          id,
+          ...(segregateTests ? { role: 'implementation' } : {}),
+          title: `${slug} — Exact Files Overflow`,
+          description: 'Execute the declared Exact files assigned to this overflow task unit.',
+          coveredAcs: [],
+          level: waveLevels.length,
+          parallelizable: false,
+          dependencies: previousTaskId ? [previousTaskId] : [],
+          status: 'pending',
+          targetFiles: overflowFiles.slice(),
+          ...(segregateTests ? { testPatterns } : {}),
+          architecturalApproach: architecturalApproach || undefined,
+          testPlan: testPlan || undefined,
+          contextPrompt: withBlueprint(prompt)
+        });
+        waveLevels.push([id]);
+        previousTaskId = id;
+      }
+    }
+  }
+
   // File disjointness across unit pairs (spec 00097 AC15): standard units
   // share the production files, complex units slice them disjointly.
   // Execution stays sequential unless enableParallelDAG admitted a wave.
@@ -1145,6 +1268,25 @@ function generateDagPlan(specContent, options) {
     ...(exactFiles.length === 0 ? { note: 'n/a: no Exact files declared' } : {})
   };
   const orderedStepCoverage = orderedCoverageFromTasks(orderedStepInfos, tasks);
+  if (exactOverflowRefusal) {
+    return {
+      refused: true,
+      reason: 'cap-exceeded',
+      error: `split-required tasks-needed=${exactOverflowRefusal.tasksNeeded} cap=${maxUnits}: declared Exact files exceed the ${maxUnits}-unit cap after overflow assignment: ${exactOverflowRefusal.overflowExactFiles.join(', ')}; split the specification`,
+      declaration: `split the specification into focused specifications within the ${maxUnits}-unit cap`,
+      missingExactFiles: exactOverflowRefusal.overflowExactFiles,
+      overflowExactFiles: exactOverflowRefusal.overflowExactFiles,
+      exactFileCoverage,
+      orderedStepCoverage,
+      specSlug: slug,
+      complexity,
+      tasksNeeded: exactOverflowRefusal.tasksNeeded,
+      cap: maxUnits,
+      taskCount: units.length,
+      totalTasks: 0,
+      tasks: []
+    };
+  }
   if (uncoveredExactFiles.length > 0) {
     return {
       refused: true,
