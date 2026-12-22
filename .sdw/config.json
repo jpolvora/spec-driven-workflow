@@ -127,7 +127,7 @@
         "effort": "max"
       },
       "reviewer": {
-        "model": "opencode-go/deepseek-v4.1-flash",
+        "model": "opencode-go/beam-contributor",
         "effort": "high"
       },
       "fixer": {
