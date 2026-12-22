@@ -43,7 +43,7 @@
   "useWorktrees": false,
   "enableParallelDAG": true,
   "parallelDagMinAcs": 6,
-  "turboBatch": "auto",
+  "turboBatch": "off",
   "turboGuardrailMaxAcs": 20,
   "turboGuardrailMaxTargetFiles": 12,
   "useFeatureBranches": true,

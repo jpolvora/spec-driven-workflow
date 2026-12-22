@@ -22,7 +22,7 @@ The remaining gaps are naming, seeding, and catalog freshness, not mechanism. Th
 
 ### User-visible change
 
-`sdw-config init` seeds `profiles` with `default`, `opencode-cheaper`, `opencode-max`, and `antigravity`; `sdw-config sync` adds the two new builtins to consumer configs that lack them without overwriting present values; this repository's `.sdw/config.json` gains the same entries with `activeProfile` unchanged (`antigravity`). Switching profiles stays the 00200 flow: edit `activeProfile`, validate with `sdw-config check`, and the next dispatch (including mid-session in `sdw-run`) resolves the new recipe. The two recipes are:
+`sdw-config init` seeds `profiles` with `default`, `opencode-cheaper`, `opencode-max`, and `antigravity`; `sdw-config sync` adds the two new builtins to consumer configs that lack them without overwriting present values; this repository's `.sdw/config.json` gains the `opencode-cheaper` and `opencode-max` entries while its rebalanced custom `profiles.opencode` key stays in place and `activeProfile` stays `opencode` (maintainer decision 2026-12-22). Switching profiles stays the 00200 flow: edit `activeProfile`, validate with `sdw-config check`, and the next dispatch (including mid-session in `sdw-run`) resolves the new recipe. The two recipes are:
 
 `opencode-cheaper` is the current `opencode` builtin verbatim: `orch` `current`; `implement`, `test`, `reviewer`, `fixer`, `ship`, `retro` → `opencode-go/beam-contributor`/`high`; `judge` → `opencode-go/subq-savant-1.4-free`/`high`; `refine` → `opencode-go/subq-savant-1.4-free`/`default`.
 
@@ -30,7 +30,7 @@ The remaining gaps are naming, seeding, and catalog freshness, not mechanism. Th
 
 ### Scope
 
-- Rename the `opencode` builtin to `opencode-cheaper` (values unchanged) and add the `opencode-max` builtin in `BUILTIN_PROFILES`, all three schema copies, this repository's `.sdw/config.json`, and documentation.
+- Rename the `opencode` builtin to `opencode-cheaper` (values unchanged) and add the `opencode-max` builtin in `BUILTIN_PROFILES`, all three schema copies, and documentation; this repository's `.sdw/config.json` gains both builtin entries beside its kept custom `profiles.opencode` key.
 - Sync the `opencode-go/*` subset of this repository's `availableModels` to the live OpenCode catalog.
 - Pin the already-working custom-profile behavior with tests, including a novel user-defined key.
 
@@ -47,6 +47,7 @@ The remaining gaps are naming, seeding, and catalog freshness, not mechanism. Th
 - `orch` stays `current` in `opencode-max`, preserving the invariant shared by every builtin (the orchestrator is the host session model; subagent roles carry the recipe).
 - `opencode-max` assigns `judge` to a different model family than `implement` (`kimi-k3.1-pro-fast` vs `muse-ember-1.1`) to keep gate independence; the maintainer may reassign any max-profile cell during grilling before `ready-to-implement`, and the cells above are the proposed defaults, not measurements of intelligence scores.
 - `opencode-go/hy4` (non-flash) is not used anywhere: it is absent from the live catalog, so the max profile uses `hy4-flash` and stale `availableModels` entries are removed rather than kept as aliases.
+- This repository keeps its custom `profiles.opencode` key with its rebalanced values (maintainer decision 2026-12-22): the rename applies to the builtin seed in code and schema, while this repo's hand-tuned `opencode` recipe remains user data under the 00200 custom-key rule, and `activeProfile` stays `opencode`.
 
 ## Implementation Plan
 
@@ -56,7 +57,7 @@ The remaining gaps are naming, seeding, and catalog freshness, not mechanism. Th
 - Catalog validation keeps 00200 scoping: schema shape is validated for every profile, canonical catalog membership only for the active profile plus explicit `llmConfig` overrides. An unavailable model inside an inactive `opencode-max` therefore does not fail `check` until the profile is activated.
 - Efforts stay within the closed enum (`low`, `medium`, `high`, `xhigh`, `max`, `default`), and where `harness.effortVariants` declares variants for a model the profile effort must be one of them (verified pairings: `muse-ember-1.1` allows `max`; `deepseek-v4.1-flash` allows `max`; `hy4-flash` allows `high`).
 - The three schema copies (`.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `DEFAULT_SCHEMA` in `skills/sdw-config/scripts/sdw_config.cjs`) stay structurally aligned; the two published files stay byte-identical.
-- This repository's `activeProfile` stays `antigravity`; adding builtins must not silently switch the development harness recipe.
+- This repository's `activeProfile` stays `opencode`, resolving its custom rebalanced `profiles.opencode` key; adding the builtin seeds to this repo's config must not switch the development harness away from that recipe.
 
 ### Ordered steps
 
@@ -66,8 +67,8 @@ The remaining gaps are naming, seeding, and catalog freshness, not mechanism. Th
    Done when: `node -e` require of `llm_config.cjs` shows both keys with the pinned values, and the two published schema files are byte-identical (`cmp .sdw/config.schema.json skills/sdw-config/references/config.schema.json` exits 0).
 
 2. **Update this repository's `.sdw/config.json`.**
-   Rename `profiles.opencode` to `profiles["opencode-cheaper"]` (values unchanged), add `profiles["opencode-max"]` with the pinned table, and sync the `opencode-go/*` subset of `availableModels` to the live 16-ID catalog from `opencode models` (add `glm-5.3-fast`, `kimi-k3.1-pro-fast`, `kimi-k3.2-flash`; remove `hy4`); leave the Gemini entries and `activeProfile: "antigravity"` untouched. Before applying the model edits, validate canonical names through `sdw-config check` per `sdw-rules` directive 10: run `check` on temporary copies with `activeProfile` set to `opencode-cheaper` and then `opencode-max`, and require `llm_models_canonical` PASS for both.
-   Done when: both temporary activations pass `sdw-config check` (`Active LLM profile:` line names each), and the committed `.sdw/config.json` passes `check` with `activeProfile` still `antigravity`.
+   Keep the custom `profiles.opencode` object in this repository's config byte-unchanged (its rebalanced values are this repo's hand-tuned recipe), add `profiles["opencode-cheaper"]` with the former builtin table verbatim and `profiles["opencode-max"]` with the pinned table, and sync the `opencode-go/*` subset of `availableModels` to the live 16-ID catalog from `opencode models` (add `glm-5.3-fast`, `kimi-k3.1-pro-fast`, `kimi-k3.2-flash`; remove `hy4`); leave the Gemini entries and `activeProfile: "opencode"` untouched. Before applying the model edits, validate canonical names through `sdw-config check` per `sdw-rules` directive 10: run `check` on temporary copies with `activeProfile` set to `opencode-cheaper` and then `opencode-max`, and require `llm_models_canonical` PASS for both.
+   Done when: both temporary activations pass `sdw-config check` (`Active LLM profile:` line names each), and the committed `.sdw/config.json` passes `check` with `activeProfile` still `opencode` and the custom `profiles.opencode` values unchanged.
 
 3. **Sync documentation and site.**
    Update `skills/sdw-config/SKILL.md` (profile list), `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/references/llm_config_migration.md` (cheap/max recipes, including the custom-key example), `FEATURES.md`, `GLOSSARY.md` (Active profile row), `README.md` where profiles are listed, and `docs/index.html` copy; regenerate the skills-data island with `node scripts/build-site.cjs` (never hand-edit the island).
@@ -95,7 +96,7 @@ The remaining gaps are naming, seeding, and catalog freshness, not mechanism. Th
 - AC5: If `activeProfile` names `opencode` and no custom `profiles.opencode` key exists, then the system shall fail `sdw-config check` validation naming the unknown profile and shall leave no `opencode` builtin in `BUILTIN_PROFILES` or any schema copy.
 - AC6: While `opencode-cheaper` or `opencode-max` is the active profile, the system shall pass canonical validation in `sdw-config check` for every non-`current` model in it against the live `opencode models` catalog and `availableModels`.
 - AC7: The system shall reject any profile effort outside the closed enum, and for models declared in `harness.effortVariants` (`deepseek-v4.1-flash`, `hy4-flash`, `muse-ember-1.1`) the builtin efforts shall be members of the declared variants.
-- AC8: The system shall carry `opencode-cheaper` and `opencode-max` in this repository's `.sdw/config.json`, keep the `opencode-go/*` subset of `availableModels` equal to the live catalog (no `hy4`), and leave `activeProfile` at `antigravity`.
+- AC8: The system shall carry `opencode-cheaper` and `opencode-max` in this repository's `.sdw/config.json`, keep the `opencode-go/*` subset of `availableModels` equal to the live catalog (no `hy4`), keep this repository's custom `profiles.opencode` object with its rebalanced values unchanged, and leave `activeProfile` at `opencode`.
 - AC9: The system shall state the cheap/max/custom profile recipes consistently in `sdw-config` skill docs, `FEATURES.md`, `GLOSSARY.md`, and the regenerated site, with the site tests passing.
 - AC10: While a profile is inactive, the system shall preserve 00200 behavior: schema shape validated for every profile, catalog membership checked only for the active profile plus explicit `llmConfig` overrides, and a mid-session `activeProfile` edit applying from the next dispatch; `npm test` shall pass.
 
@@ -110,7 +111,7 @@ The remaining gaps are naming, seeding, and catalog freshness, not mechanism. Th
 ### Validation commands
 
 - `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00201-opencode-cheaper-and-opencode-max-llm-profiles.md`
-- `node skills/sdw-config/scripts/sdw_config.cjs check` (this repository, `activeProfile` `antigravity`) and the same command on temporary copies activated to `opencode-cheaper` and `opencode-max`
+- `node skills/sdw-config/scripts/sdw_config.cjs check` (this repository, `activeProfile` `opencode`) and the same command on temporary copies activated to `opencode-cheaper` and `opencode-max`
 - `node --test tests/sdw_llm_profiles.test.cjs`
 - `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`
 - `npm test`
@@ -137,6 +138,7 @@ The remaining gaps are naming, seeding, and catalog freshness, not mechanism. Th
 | Live OpenCode Go catalog contents | 16 `opencode-go/*` IDs identical via `opencode models` and `opencode2 models`; `hy4` absent, `hy4-flash` present | Direct catalog reads on 2026-12-22; max profile and `availableModels` sync use only live IDs | y |
 | `opencode-max` role cells | `implement`/`reviewer`/`refine` on `muse-ember-1.1`, `judge`/`fixer` on `kimi-k3.1-pro-fast`, `test` on `deepseek-v4.1-flash`/`max`, `ship` on `hy4-flash`, `retro` on `beam-contributor`, `orch` `current` | No intelligence-score dataset exists in-repo; assignments follow tier naming (flagship/pro/flash), verified effort variants, gate independence for `judge`, and allowance/volume fit per role | n |
 | Builtin rename `opencode` → `opencode-cheaper` | Replace in `BUILTIN_PROFILES` and all schema copies; no alias shim | Repository breaking-change phase policy; consumers with `activeProfile: "opencode"` and no custom key fail loudly at `check` | n |
+| This repository's custom `profiles.opencode` | Keep the key and its rebalanced values; add builtin `opencode-cheaper`/`opencode-max` entries beside it; `activeProfile` stays `opencode` | Maintainer decision 2026-12-22; custom keys are user data under the 00200 rule and this repo's recipe was rebalanced the same day | y |
 
 ## Definition of Ready (DoR)
 
