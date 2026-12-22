@@ -1820,3 +1820,99 @@ test('00199 AC5: formatDispatch for antigravity emits --effort for valid efforts
       `Expected --effort ${effort} with omitted model: ${withoutModel.command}`);
   }
 });
+
+test('00199 AC6: formatDispatch for antigravity omits --effort when model ID ends in effort suffix', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const suffixes = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+  for (const suffix of suffixes) {
+    const model = `gemini-helium-${suffix}`;
+    const dispatch = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-2',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model,
+      effort: 'high'
+    }, {});
+    assert.equal(dispatch.harness, 'antigravity');
+    assert.ok(dispatch.command.includes(`--model ${model}`),
+      `Command must keep --model ${model}: ${dispatch.command}`);
+    assert.ok(!dispatch.command.includes('--effort'),
+      `Command must omit --effort for suffixed model ${model}: ${dispatch.command}`);
+  }
+});
+
+test('00199 AC7: formatDispatch for antigravity includes --disable-slash-commands', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const dispatch = harnessAdapters.formatDispatch('antigravity', {
+    taskId: 'task-2',
+    promptFile: '.sdw/state/00199/task.prompt.md',
+    model: 'gemini-helium',
+    effort: 'low'
+  }, {});
+  assert.equal(dispatch.harness, 'antigravity');
+  assert.ok(dispatch.command.includes('--disable-slash-commands'),
+    `Command must include --disable-slash-commands: ${dispatch.command}`);
+});
+
+test('00199 AC8: formatDispatch for antigravity maps read-only roles (judge, reviewer) to --mode plan', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  for (const role of ['judge', 'reviewer']) {
+    const dispatch = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-2',
+      role,
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'gemini-helium',
+      effort: 'low'
+    }, {});
+    assert.equal(dispatch.harness, 'antigravity');
+    assert.ok(dispatch.command.includes('--mode plan'),
+      `Role ${role} must map to --mode plan: ${dispatch.command}`);
+  }
+});
+
+test('00199 AC9: formatDispatch for antigravity maps writer roles (implement, test, fixer) to --mode accept-edits', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  for (const role of ['implement', 'test', 'fixer']) {
+    const dispatch = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-2',
+      role,
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'gemini-helium',
+      effort: 'low'
+    }, {});
+    assert.equal(dispatch.harness, 'antigravity');
+    assert.ok(dispatch.command.includes('--mode accept-edits'),
+      `Role ${role} must map to --mode accept-edits: ${dispatch.command}`);
+  }
+});
+
+test('00199 AC10: formatDispatch for antigravity emits --print-timeout ceil(timeoutMs/1000)s for positive timeoutMs', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const d1 = harnessAdapters.formatDispatch('antigravity', {
+    taskId: 'task-2',
+    promptFile: '.sdw/state/00199/task.prompt.md',
+    model: 'gemini-helium',
+    effort: 'low'
+  }, { timeoutMs: 120000 });
+  assert.ok(d1.command.includes('--print-timeout 120s'),
+    `Expected --print-timeout 120s: ${d1.command}`);
+
+  const d2 = harnessAdapters.formatDispatch('antigravity', {
+    taskId: 'task-2',
+    promptFile: '.sdw/state/00199/task.prompt.md',
+    model: 'gemini-helium',
+    effort: 'low'
+  }, { timeoutMs: 1501 });
+  assert.ok(d2.command.includes('--print-timeout 2s'),
+    `Expected --print-timeout 2s (ceil(1501/1000)): ${d2.command}`);
+
+  for (const invalid of [0, -1000, undefined, null]) {
+    const d = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-2',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'gemini-helium',
+      effort: 'low'
+    }, { timeoutMs: invalid });
+    assert.ok(!d.command.includes('--print-timeout'),
+      `Expected no --print-timeout for timeoutMs=${invalid}: ${d.command}`);
+  }
+});
