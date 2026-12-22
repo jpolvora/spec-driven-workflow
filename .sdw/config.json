@@ -98,42 +98,59 @@
   "maxPreemptions": 10,
   "llmConfig": {
     "orch": {
-      "model": "current"     
+      "model": "current"
     },
     "implement": {
-      "model": "opencode-go/beam-contributor",
-      "effort": "high"
+      "model": "gemini-helium-medium",
+      "effort": "medium"
     },
     "test": {
-      "model": "opencode-go/beam-contributor",
-      "effort": "high"
+      "model": "gemini-helium-low",
+      "effort": "low"
     },
     "judge": {
-      "model": "opencode-go/subq-savant-1.4-free",
+      "model": "gemini-helium-high",
       "effort": "high"
     },
     "reviewer": {
-      "model": "opencode-go/beam-contributor",
+      "model": "gemini-helium-high",
       "effort": "high"
     },
     "fixer": {
-      "model": "opencode-go/beam-contributor",
-      "effort": "high"
+      "model": "gemini-helium-medium",
+      "effort": "medium"
     },
     "ship": {
-      "model": "opencode-go/beam-contributor",
-      "effort": "high"
+      "model": "gemini-helium-low",
+      "effort": "low"
     },
     "retro": {
-      "model": "opencode-go/beam-contributor",
-      "effort": "high"
+      "model": "gemini-helium-low",
+      "effort": "low"
     },
     "refine": {
-      "model": "opencode-go/subq-savant-1.4-free",
-      "effort": "default"
+      "model": "gemini-helium-medium",
+      "effort": "medium"
     }
   },
   "availableModels": [
+    "gemini-4-carbon-high",
+    "gemini-4-carbon-low",
+    "gemini-4-carbon-medium",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-low",
+    "gemini-4-hydrogen-medium",
+    "gemini-4-hydrogen-xhigh",
+    "gemini-4-neon-high",
+    "gemini-4-neon-low",
+    "gemini-4-neon-medium",
+    "gemini-4-neon-xhigh",
+    "gemini-helium-high",
+    "gemini-helium-low",
+    "gemini-helium-medium",
+    "gemini-helium-xhigh",
+    "gemini-pro-orchestrator",
+    "gemini-pro-orchestrator-neon",
     "opencode-go/beam-contributor",
     "opencode-go/claude-haiku-5-5",
     "opencode-go/deepseek-v4.1-flash",
