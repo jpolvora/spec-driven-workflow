@@ -1688,3 +1688,50 @@ test('00198 AC3: every topic link resolves to an existing heading id with no bro
   // No broken anchors: every heading id referenced must exist (already checked above).
   // Negative: an empty fragment would be broken; asserted via length check.
 });
+
+// ---------------------------------------------------------------------------
+// 00198-task-2-test: left menu with topics on constitution page (AC4-AC6).
+// ---------------------------------------------------------------------------
+test('00198 AC4: main-page constitution link and constitution back-to-main-page link keep working with relative URLs', () => {
+  const indexHtml = readRequired(indexPath, 'docs/index.html (00198 AC4 main page)');
+  const constitutionHtml = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC4 constitution page)');
+  const forwardHref = relativeAnchorHref(indexHtml, docsDir, constitutionPagePath);
+  assert.ok(forwardHref !== null, 'docs/index.html must carry a visible anchor resolving to docs/constitution.html');
+  assert.match(forwardHref, /^\.\/?constitution\.html$/, 'main-page constitution link must stay the relative URL constitution.html (or ./constitution.html)');
+  assert.ok(fs.existsSync(path.resolve(docsDir, forwardHref)), 'main-page constitution link must resolve to an existing file');
+  const backHref = relativeAnchorHref(constitutionHtml, docsDir, indexPath);
+  assert.ok(backHref !== null, 'docs/constitution.html must carry a visible anchor resolving back to docs/index.html');
+  assert.match(backHref, /^\.\/?index\.html$/, 'constitution-page back link must stay the relative URL index.html (or ./index.html)');
+  assert.ok(fs.existsSync(path.resolve(docsDir, backHref)), 'constitution-page back link must resolve to an existing file');
+});
+
+test('00198 AC5: no new runtime npm dependencies are added', () => {
+  const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  const deps = pkg.dependencies && typeof pkg.dependencies === 'object' ? Object.keys(pkg.dependencies) : [];
+  assert.deepEqual(deps, [], 'package.json must declare no runtime dependencies (dependencies must be empty or absent)');
+});
+
+test('00198 AC6: committed docs/constitution.html is byte-identical to a fresh render of the current sources', (t) => {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-site-constitution-freshness-00198-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.mkdirSync(path.join(specsDir, 'constitution'), { recursive: true });
+  fs.mkdirSync(path.join(fixtureRoot, 'skills'), { recursive: true });
+  for (const dirName of skillsOnDisk()) {
+    const targetDir = path.join(fixtureRoot, 'skills', dirName);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(path.join(skillsDir, dirName, 'SKILL.md'), path.join(targetDir, 'SKILL.md'));
+  }
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.copyFileSync(indexPath, path.join(fixtureRoot, 'docs', 'index.html'));
+  fs.copyFileSync(packageJsonPath, path.join(fixtureRoot, 'package.json'));
+  fs.copyFileSync(constitutionPath, path.join(specsDir, 'constitution.md'));
+  for (const name of fs.readdirSync(constitutionAreasDir).filter((n) => /^area-.*\.md$/.test(n)).sort()) {
+    fs.copyFileSync(path.join(constitutionAreasDir, name), path.join(specsDir, 'constitution', name));
+  }
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the current sources: ${proc.stdout}${proc.stderr}`);
+  const fresh = fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8');
+  const committed = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC6 freshness)');
+  assert.equal(committed, fresh, 'committed docs/constitution.html must equal a fresh render of the current constitution sources byte-for-byte');
+});
