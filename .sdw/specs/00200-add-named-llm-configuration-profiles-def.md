@@ -4,10 +4,9 @@ slug: 00200-add-named-llm-configuration-profiles-def
 title: "Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-22
 ---
-
 # Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json
 
 ### Goal
@@ -133,12 +132,16 @@ Verified against `skills/sdw-config/scripts/llm_config.cjs`, `skills/sdw-config/
    In `skills/sdw-run/scripts/sdw_run.cjs` (`resolveDispatchConfig`), copy `activeProfile: fresh.activeProfile` and `profiles: fresh.profiles` alongside `llmConfig: fresh.llmConfig` and `availableModels: fresh.availableModels` so mid-session `activeProfile` edits take effect at the next dispatch (Spec 00184 invariant).
    Done when: a mid-run edit of `activeProfile` from `"default"` to `"antigravity"` updates the very next dispatched task/judge/reviewer envelope without restarting the run.
 
-4. **Update `.sdw/config.json` and synchronize documentation.**
+4. **Update `.sdw/config.json` and `sdw-config` docs.**
    - Update `.sdw/config.json` to define `"activeProfile": "antigravity"`, `"profiles"` (`default`, `opencode`, `antigravity`), and `"llmConfig"` with all 9 roles set to `"current"` (clean override table with zero drift against `config_defaults`).
-   - Update `skills/sdw-config/SKILL.md` (staying ≤ 120 lines), `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/references/llm_config_migration.md`, `GLOSSARY.md` (`Active Profile` / `LLM Profile`), `README.md`, `FEATURES.md`, and `docs/index.html`, then regenerate the skills island via `node scripts/build-site.cjs`.
-   Done when: `sdw-rules doctor`, `sdw-config check` (excluding unrelated host `gh` auth), and site tests pass.
+   - Update `skills/sdw-config/SKILL.md` (staying ≤ 120 lines), `skills/sdw-config/references/config_spec.md`, and `skills/sdw-config/references/llm_config_migration.md`.
+   Done when: `sdw-rules doctor` and `sdw-config check` (excluding unrelated host `gh` auth) pass.
 
-5. **Author dedicated tests and run full test suite.**
+5. **Synchronize root documentation and website.**
+   - Update `GLOSSARY.md` (`Active Profile` / `LLM Profile`), `README.md`, `FEATURES.md`, and `docs/index.html`, then regenerate the skills island via `node scripts/build-site.cjs`.
+   Done when: site tests pass (`tests/sdw_site.test.cjs`, `tests/sdw_site_interactions.test.cjs`).
+
+6. **Author dedicated tests and run full test suite.**
    Create `tests/sdw_llm_profiles.test.cjs` covering ACs 1-15 and negative scenarios (`activeProfile` pointing to unknown profile, typo role or bad effort inside an inactive profile failing schema check, unavailable model inside an inactive profile NOT failing catalog check, mid-session `activeProfile` switch, `init`/`sync` round-trip).
    Done when: `node --test tests/sdw_llm_profiles.test.cjs`, `tests/sdw_site.test.cjs`, `tests/sdw_site_interactions.test.cjs`, and `npm test` pass with 0 failures.
 
@@ -153,7 +156,10 @@ Verified against `skills/sdw-config/scripts/llm_config.cjs`, `skills/sdw-config/
 - `skills/sdw-config/SKILL.md`: `activeProfile` and `profiles` summary
 - `skills/sdw-config/references/config_spec.md`: `activeProfile` and `profiles` schema and properties table
 - `skills/sdw-config/references/llm_config_migration.md`: multi-profile configuration recipes
-- `GLOSSARY.md`, `README.md`, `FEATURES.md`, `docs/index.html` (plus `node scripts/build-site.cjs` output)
+- `GLOSSARY.md`: `Active Profile` / `LLM Profile` definitions
+- `README.md`: `activeProfile` and `profiles` overview
+- `FEATURES.md`: `activeProfile` and `profiles` capability entry
+- `docs/index.html`: copy update (plus `node scripts/build-site.cjs` output)
 - `tests/sdw_llm_profiles.test.cjs`: new profile resolution, validation, catalog scoping, and mid-session refresh tests
 
 ### Acceptance Criteria
