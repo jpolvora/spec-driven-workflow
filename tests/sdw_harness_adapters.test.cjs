@@ -1734,3 +1734,89 @@ test('00187 AC4: an explicit configured adapter overrides session-based detectio
   assert.ok(explicitOpencode.command.startsWith('opencode run'),
     `Explicit opencode must keep its CLI command: ${explicitOpencode.command}`);
 });
+
+// --- Spec 00199: Evaluate Gemini Helium and Hydrogen models on Antigravity ---
+
+test('00199 AC1: isSessionEvidence classifies Antigravity session env vars as session evidence', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  assert.equal(typeof harnessAdapters.isSessionEvidence, 'function',
+    'harness_adapters must export isSessionEvidence');
+
+  const agySessionVars = [
+    'ANTIGRAVITY_CONVERSATION_ID',
+    'ANTIGRAVITY_ROOT_CONVERSATION_ID',
+    'ANTIGRAVITY_TRAJECTORY_ID',
+    'ANTIGRAVITY_AGENT'
+  ];
+  for (const key of agySessionVars) {
+    assert.equal(harnessAdapters.isSessionEvidence(key), true,
+      `Expected ${key} to be classified as session evidence`);
+  }
+
+  // Negative check: filesystem marker is not session evidence
+  assert.equal(harnessAdapters.isSessionEvidence('~/.gemini/antigravity'), false,
+    'Filesystem marker ~/.gemini/antigravity must not be classified as session evidence');
+});
+
+test('00199 AC2: detectHarness prefers antigravity over opencode when ANTIGRAVITY_CONVERSATION_ID and OPENCODE_SESSION_ID are both set', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = isolatedHome('sdw-00199-ac2-home-');
+  const env = {
+    HOME: home,
+    ANTIGRAVITY_CONVERSATION_ID: 'conv-123',
+    OPENCODE_SESSION_ID: 'oc-456'
+  };
+  assert.equal(harnessAdapters.detectHarness(env), 'antigravity',
+    'ANTIGRAVITY_CONVERSATION_ID must beat OPENCODE_SESSION_ID in registry precedence order');
+});
+
+test('00199 AC3: detectHarness prefers opencode over ~/.gemini/antigravity install marker when OPENCODE_SESSION_ID is set', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = isolatedHome('sdw-00199-ac3-home-');
+  fs.mkdirSync(path.join(home, '.gemini', 'antigravity'), { recursive: true });
+  const env = {
+    HOME: home,
+    OPENCODE_SESSION_ID: 'oc-789'
+  };
+  assert.equal(harnessAdapters.detectHarness(env), 'opencode',
+    'Install marker ~/.gemini/antigravity must never beat foreign OPENCODE_SESSION_ID');
+});
+
+test('00199 AC4: formatDispatch for antigravity omits --effort when effort is default or invalid', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const invalidEfforts = ['default', 'turbo', 'ultra', ''];
+  for (const effort of invalidEfforts) {
+    const dispatch = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-1',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'gemini-helium',
+      effort
+    }, {});
+    assert.equal(dispatch.harness, 'antigravity');
+    assert.ok(!dispatch.command.includes('--effort'),
+      `Command must omit --effort for effort=${JSON.stringify(effort)}: ${dispatch.command}`);
+  }
+});
+
+test('00199 AC5: formatDispatch for antigravity emits --effort for valid efforts with unsuffixed or omitted model', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const validEfforts = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+  for (const effort of validEfforts) {
+    const withModel = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-1',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'gemini-helium',
+      effort
+    }, {});
+    assert.ok(withModel.command.includes(`--effort ${effort}`),
+      `Expected --effort ${effort} with unsuffixed model: ${withModel.command}`);
+
+    const withoutModel = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-1',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      effort
+    }, {});
+    assert.ok(withoutModel.command.includes(`--effort ${effort}`),
+      `Expected --effort ${effort} with omitted model: ${withoutModel.command}`);
+  }
+});
