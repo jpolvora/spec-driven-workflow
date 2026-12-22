@@ -1642,3 +1642,49 @@ test('00174 AC6: role brief bodies do not restate acceptance criteria, scope fen
     assert.ok(!/\bshall\b/i.test(body), `the "${role}" brief must not restate EARS "shall" criteria text; got: ${body}`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00198-task-1-test: left menu with topics on constitution page (AC1-AC3).
+// TDD red: build-site currently renders headings without ids and no nav menu,
+// so these assertions fail until the implementation lands.
+// ---------------------------------------------------------------------------
+test('00198 AC1: committed docs/constitution.html carries a left navigation menu of topic anchor links', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC1 left menu)');
+  const navMatch = page.match(/<(?:nav|aside)\b[\s\S]*?<\/(?:nav|aside)>/i);
+  assert.ok(navMatch, 'docs/constitution.html must contain a <nav> or <aside> topic menu');
+  const links = [...navMatch[0].matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)]
+    .map((match) => match[1] ?? match[2]);
+  assert.ok(links.length > 0, 'topic menu must list at least one anchor link');
+  assert.ok(links.every((href) => /^#[^\s]+$/.test(href)), 'every topic link must be an in-page anchor (href="#...")');
+});
+
+test('00198 AC2: every heading rendered from constitution sources carries a stable id attribute', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC2 heading ids)');
+  const headings = [...page.matchAll(/<h([1-6])(?=[\s>])[^>]*>/gi)];
+  assert.ok(headings.length > 0, 'constitution page must render at least one heading');
+  for (const heading of headings) {
+    assert.match(
+      heading[0],
+      /\bid\s*=\s*(?:"[^"]+"|'[^']+')/i,
+      `heading ${heading[0]} must carry a stable id attribute`
+    );
+  }
+});
+
+test('00198 AC3: every topic link resolves to an existing heading id with no broken or duplicate anchors', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC3 anchor resolution)');
+  const navMatch = page.match(/<(?:nav|aside)\b[\s\S]*?<\/(?:nav|aside)>/i);
+  assert.ok(navMatch, 'docs/constitution.html must contain a topic menu for anchor resolution');
+  const fragments = [...navMatch[0].matchAll(/href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)]
+    .map((match) => (match[1] ?? match[2]).replace(/^#/, ''));
+  const headingIds = [...page.matchAll(/<h[1-6][^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)]
+    .map((match) => match[1] ?? match[2]);
+  assert.equal(headingIds.length, new Set(headingIds).size, 'heading ids must be unique (no duplicate anchors)');
+  assert.ok(fragments.length > 0, 'topic menu must contain at least one link');
+  for (const fragment of fragments) {
+    assert.ok(fragment.length > 0, 'topic link fragment must not be empty');
+    assert.ok(new Set(headingIds).has(fragment), `topic link #${fragment} must resolve to an existing heading id`);
+  }
+  // No broken anchors: every heading id referenced must exist (already checked above).
+  // Negative: an empty fragment would be broken; asserted via length check.
+});
