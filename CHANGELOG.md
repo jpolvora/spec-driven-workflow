@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-22 12:45] Agent: antigravity/gemini-carbon
+- **Prompt**: Create spec 00200 for named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json
+- **Done**: Authored canonical spec 00200-add-named-llm-configuration-profiles-def covering activeProfile, profiles (default/opencode/antigravity), schema/init/sync integration, active-only catalog validation, and mid-session dispatch refresh; validated, audited, and synced index.specs.md
+- **Result**: PASS (15 ACs, audit-spec zero findings, status draft, index synced)
+
 ### [2026-12-22 12:39] Agent: antigravity/gemini-helium
 - **Prompt**: Fetch canonical agy/Google model IDs, update .sdw/config.json availableModels and llmConfig, and update spec 00199
 - **Done**: Added 17 verified Google/Gemini IDs from live agy models to .sdw/config.json availableModels, set llmConfig to Profile A (Helium-first frugal with matched effort), and updated spec 00199 with effort-suffix deduplication (AC6) and live catalog data
