@@ -346,3 +346,277 @@ test('AC8: resolveLlmConfig prefers explicit non-"current" llmConfig.<role> over
     { model: 'gemini-helium-low', effort: 'low', source: 'llmConfig' }
   );
 });
+
+// ---------------------------------------------------------------- AC9 ---
+
+test('AC9: validateConfigSchema fails naming activeProfile when empty, non-string, or absent from profiles', () => {
+  const baseProfile = {
+    orch: 'current',
+    implement: 'current',
+    test: 'current',
+    judge: 'current',
+    reviewer: 'current',
+    fixer: 'current',
+    ship: 'current',
+    retro: 'current',
+    refine: 'current'
+  };
+
+  // Empty string
+  const emptyRes = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    activeProfile: '',
+    profiles: { default: baseProfile }
+  });
+  assert.equal(emptyRes.valid, false, 'empty activeProfile must fail validation');
+  assert.ok(
+    emptyRes.errors.some((e) => e.includes('activeProfile')),
+    `expected error naming activeProfile, got: ${emptyRes.errors.join('; ')}`
+  );
+
+  // Non-string
+  const nonStringRes = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    activeProfile: 123,
+    profiles: { default: baseProfile }
+  });
+  assert.equal(nonStringRes.valid, false, 'non-string activeProfile must fail validation');
+  assert.ok(
+    nonStringRes.errors.some((e) => e.includes('activeProfile')),
+    `expected error naming activeProfile, got: ${nonStringRes.errors.join('; ')}`
+  );
+
+  // Unknown profile key absent from profiles
+  const missingKeyRes = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    activeProfile: 'nonexistent',
+    profiles: { default: baseProfile }
+  });
+  assert.equal(missingKeyRes.valid, false, 'activeProfile absent from profiles must fail validation');
+  assert.ok(
+    missingKeyRes.errors.some((e) => e.includes('activeProfile') && e.includes('nonexistent')),
+    `expected error naming activeProfile and "nonexistent", got: ${missingKeyRes.errors.join('; ')}`
+  );
+
+  // Non-default activeProfile when profiles is omitted or empty
+  for (const profilesVal of [undefined, {}]) {
+    const cfg = {
+      specsDir: '{projectRoot}/.sdw/specs',
+      activeProfile: 'opencode'
+    };
+    if (profilesVal !== undefined) cfg.profiles = profilesVal;
+    const res = sdwConfig.validateConfigSchema(cfg);
+    assert.equal(res.valid, false, 'non-default activeProfile with missing/empty profiles must fail');
+    assert.ok(
+      res.errors.some((e) => e.includes('activeProfile')),
+      `expected error naming activeProfile, got: ${res.errors.join('; ')}`
+    );
+  }
+});
+
+// --------------------------------------------------------------- AC10 ---
+
+test('AC10: validateConfigSchema fails naming profiles.<profileName>.<role> for unknown role, empty model, or invalid effort even in inactive profile', () => {
+  const validProfile = {
+    orch: 'current',
+    implement: 'current',
+    test: 'current',
+    judge: 'current',
+    reviewer: 'current',
+    fixer: 'current',
+    ship: 'current',
+    retro: 'current',
+    refine: 'current'
+  };
+
+  // Unknown role key in inactive profile
+  const unknownRoleRes = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    activeProfile: 'default',
+    profiles: {
+      default: validProfile,
+      opencode: {
+        ...validProfile,
+        reviewr: 'opencode-go/beam-contributor'
+      }
+    }
+  });
+  assert.equal(unknownRoleRes.valid, false, 'unknown role key in inactive profile must fail');
+  assert.ok(
+    unknownRoleRes.errors.some((e) => e.includes('profiles.opencode.reviewr')),
+    `expected error naming profiles.opencode.reviewr, got: ${unknownRoleRes.errors.join('; ')}`
+  );
+
+  // Empty model string in inactive profile
+  const emptyModelRes = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    activeProfile: 'default',
+    profiles: {
+      default: validProfile,
+      opencode: {
+        ...validProfile,
+        implement: ''
+      }
+    }
+  });
+  assert.equal(emptyModelRes.valid, false, 'empty model string in profile must fail');
+  assert.ok(
+    emptyModelRes.errors.some((e) => e.includes('profiles.opencode.implement')),
+    `expected error naming profiles.opencode.implement, got: ${emptyModelRes.errors.join('; ')}`
+  );
+
+  // Invalid effort in inactive profile
+  const badEffortRes = sdwConfig.validateConfigSchema({
+    specsDir: '{projectRoot}/.sdw/specs',
+    activeProfile: 'default',
+    profiles: {
+      default: validProfile,
+      opencode: {
+        ...validProfile,
+        judge: { model: 'opencode-go/subq-savant-1.4-free', effort: 'ultra' }
+      }
+    }
+  });
+  assert.equal(badEffortRes.valid, false, 'invalid effort in inactive profile must fail');
+  assert.ok(
+    badEffortRes.errors.some((e) => e.includes('profiles.opencode.judge')),
+    `expected error naming profiles.opencode.judge, got: ${badEffortRes.errors.join('; ')}`
+  );
+});
+
+// --------------------------------------------------------------- AC11 ---
+
+test('AC11: sdw-config check validates catalog membership for active profile, explicit llmConfig overrides, and legacy keys while skipping inactive profiles', () => {
+  const tmpDir = makeTempProject();
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    fs.copyFileSync(WORKSPACE_SCHEMA_PATH, path.join(sdwDir, 'config.schema.json'));
+    const configPath = path.join(sdwDir, 'config.json');
+
+    // Case 1: inactive profile opencode has opencode-go/* models absent from --models catalog -> PASS
+    fs.writeFileSync(configPath, JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      activeProfile: 'antigravity',
+      profiles: {
+        default: {
+          orch: 'current', implement: 'current', test: 'current', judge: 'current',
+          reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
+        },
+        opencode: {
+          orch: 'current',
+          implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          test: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          judge: { model: 'opencode-go/subq-savant-1.4-free', effort: 'high' },
+          reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          fixer: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          ship: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          refine: { model: 'opencode-go/subq-savant-1.4-free', effort: 'default' }
+        },
+        antigravity: {
+          orch: 'current',
+          implement: { model: 'gemini-helium-medium', effort: 'medium' },
+          test: { model: 'gemini-helium-low', effort: 'low' },
+          judge: { model: 'gemini-helium-high', effort: 'high' },
+          reviewer: { model: 'gemini-helium-high', effort: 'high' },
+          fixer: { model: 'gemini-helium-medium', effort: 'medium' },
+          ship: { model: 'gemini-4-hydrogen-low', effort: 'low' },
+          retro: { model: 'gemini-4-hydrogen-low', effort: 'low' },
+          refine: { model: 'gemini-helium-medium', effort: 'medium' }
+        }
+      },
+      llmConfig: {
+        orch: 'current', implement: 'current', test: 'current', judge: 'current',
+        reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
+      }
+    }, null, 2) + '\n', 'utf8');
+
+    const catalogPath = path.join(tmpDir, 'models.json');
+    fs.writeFileSync(
+      catalogPath,
+      JSON.stringify(['gemini-helium-low', 'gemini-helium-medium', 'gemini-helium-high', 'gemini-4-hydrogen-low']),
+      'utf8'
+    );
+
+    const passRes = runSdwConfig(tmpDir, ['check', '--json', '--models', catalogPath]);
+    const passJson = JSON.parse(passRes.stdout);
+    const passCheck = (passJson.checks || []).find((c) => c.name === 'llm_models_canonical');
+    assert.ok(passCheck, 'check output must include llm_models_canonical');
+    assert.equal(passCheck.passed, true, `expected inactive opencode profile to be skipped, got: ${JSON.stringify(passCheck)}`);
+
+    // Case 2: active profile antigravity has an unknown model ID -> FAIL naming profiles.antigravity.implement
+    const cfgUnknownActive = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    cfgUnknownActive.profiles.antigravity.implement = { model: 'gemini-nonexistent-99', effort: 'medium' };
+    fs.writeFileSync(configPath, JSON.stringify(cfgUnknownActive, null, 2) + '\n', 'utf8');
+
+    const failRes = runSdwConfig(tmpDir, ['check', '--json', '--models', catalogPath]);
+    const failJson = JSON.parse(failRes.stdout);
+    const failCheck = (failJson.checks || []).find((c) => c.name === 'llm_models_canonical');
+    assert.ok(failCheck, 'check output must include llm_models_canonical');
+    assert.equal(failCheck.passed, false, 'unknown model in active profile must fail llm_models_canonical');
+    assert.ok(
+      JSON.stringify(failCheck).includes('profiles.antigravity.implement'),
+      `expected failure naming profiles.antigravity.implement, got: ${JSON.stringify(failCheck)}`
+    );
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
+
+// --------------------------------------------------------------- AC12 ---
+
+test('AC12: resolveDispatchConfig refreshes activeProfile and profiles mid-session when config.json changes', () => {
+  const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+  const tmpDir = makeTempProject();
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    fs.copyFileSync(WORKSPACE_SCHEMA_PATH, path.join(sdwDir, 'config.schema.json'));
+    const configPath = path.join(sdwDir, 'config.json');
+
+    const baseConfig = {
+      specsDir: '{projectRoot}/.sdw/specs',
+      activeProfile: 'default',
+      profiles: {
+        default: {
+          orch: 'current', implement: 'current', test: 'current', judge: 'current',
+          reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
+        },
+        antigravity: {
+          orch: 'current',
+          implement: { model: 'gemini-helium-medium', effort: 'medium' },
+          test: { model: 'gemini-helium-low', effort: 'low' },
+          judge: { model: 'gemini-helium-high', effort: 'high' },
+          reviewer: { model: 'gemini-helium-high', effort: 'high' },
+          fixer: { model: 'gemini-helium-medium', effort: 'medium' },
+          ship: { model: 'gemini-4-hydrogen-low', effort: 'low' },
+          retro: { model: 'gemini-4-hydrogen-low', effort: 'low' },
+          refine: { model: 'gemini-helium-medium', effort: 'medium' }
+        }
+      },
+      llmConfig: {
+        orch: 'current', implement: 'current', test: 'current', judge: 'current',
+        reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
+      }
+    };
+
+    fs.writeFileSync(configPath, JSON.stringify(baseConfig, null, 2) + '\n', 'utf8');
+    const first = sdwRun.resolveDispatchConfig(tmpDir, {}, baseConfig);
+    assert.equal(first.activeProfile, 'default');
+    assert.equal(llmConfig.resolveLlmConfig(first, 'implement').model, 'current');
+
+    // Mid-session switch in .sdw/config.json
+    const updatedConfig = { ...baseConfig, activeProfile: 'antigravity' };
+    fs.writeFileSync(configPath, JSON.stringify(updatedConfig, null, 2) + '\n', 'utf8');
+
+    const second = sdwRun.resolveDispatchConfig(tmpDir, {}, baseConfig);
+    assert.equal(second.activeProfile, 'antigravity', 'resolveDispatchConfig must refresh activeProfile');
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(second, 'implement'),
+      { model: 'gemini-helium-medium', effort: 'medium', source: 'llmConfig' }
+    );
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
