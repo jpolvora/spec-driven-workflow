@@ -116,6 +116,7 @@ function extractSpecNamedTargetFiles(specContent, targetRoot) {
   for (const ac of parseAcceptanceCriteria(text)) {
     for (const match of ac.text.matchAll(/`([^`\n]+)`/g)) {
       if (isProhibitedByClause(ac.text, match.index, match.index + match[0].length)) continue;
+      if (isProseOnlyMentionClause(ac.text, match.index, match.index + match[0].length)) continue;
       for (const candidate of validCandidatePaths(specGrilling.extractTargetFiles(match[0]))) files.add(candidate);
       for (const token of match[1].trim().split(/\s+/)) {
         const candidate = token.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
@@ -234,16 +235,27 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   // Mask sentence punctuation inside backticked paths (`README.md`,
   // `a/b.cjs`) so a period or semicolon in a sibling path never opens a new
   // clause; the slice itself keeps the original text.
-  const masked = source.replace(/`[^`\n]*`/g, (span) => span.replace(/[.;]/g, ' '));
-  let start = 0;
+  const masked = source.replace(/`[^`\n]*`/g, (span) => span.replace(/[.;,]/g, ' '));
+  const boundaries = [];
   for (const boundary of ['.', ';', '\n\n']) {
-    const at = masked.lastIndexOf(boundary, Math.max(0, tokenIndex - 1));
-    if (at >= start) start = at + boundary.length;
+    let at = masked.indexOf(boundary);
+    while (at !== -1) {
+      boundaries.push({ start: at, end: at + boundary.length });
+      at = masked.indexOf(boundary, at + boundary.length);
+    }
   }
+  // A comma opens a segment when it introduces a prose-only marker or a fresh
+  // imperative/modal clause, so a marker governs only its own segment. Plain
+  // list commas stay inside a segment, letting a trailing "stay out" govern
+  // the whole fronted list.
+  for (const match of masked.matchAll(/,\s+(?=(?:(?:and|but)\s+)?(?:prose(?:[- ]only)?|historical|update|modify|edit|touch|change|delete|write|never|do|shall|must|will|should)\b)/gi)) {
+    boundaries.push({ start: match.index, end: match.index + 1 });
+  }
+  let start = 0;
   let end = source.length;
-  for (const boundary of ['.', ';', '\n\n']) {
-    const at = masked.indexOf(boundary, tokenEnd);
-    if (at !== -1 && at < end) end = at;
+  for (const boundary of boundaries) {
+    if (boundary.end <= tokenIndex && boundary.end > start) start = boundary.end;
+    if (boundary.start >= tokenEnd && boundary.start < end) end = boundary.start;
   }
   const clause = source.slice(start, end);
   const matches = (pattern) => pattern.test(clause);
@@ -276,7 +288,7 @@ function matchesExcludedHeading(normalized, titles) {
     normalized === title || normalized.startsWith(title + ' ') || normalized.startsWith(title + ':'));
 }
 
-const isDescriptiveEvidenceLine = (line) => /^\s*(?:[-*+]\s+)?evidence sources?:/i.test(line);
+const isDescriptiveEvidenceLine = (line) => /^\s*(?:[-*+]\s+)?\*{0,2}evidence sources?\*{0,2}:\*{0,2}/i.test(line);
 
 /**
  * Normative-section scan (spec 00194 AC1/AC2): every project-relative path the
@@ -319,8 +331,14 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
       const level = heading[1].length;
       const title = heading[2].trim();
       while (headingStack.length > 0 && headingStack[headingStack.length - 1].level >= level) headingStack.pop();
-      current = { title, ancestors: headingStack.map((entry) => entry.title), lines: [] };
-      headingStack.push({ level, title });
+      // The H1 document title is not a section: it never enters the ancestor
+      // chain or an excluded-title check for its own leading content.
+      current = {
+        title: level > 1 ? title : '',
+        ancestors: headingStack.map((entry) => entry.title),
+        lines: []
+      };
+      if (level > 1) headingStack.push({ level, title });
       continue;
     }
     current.lines.push(line);
@@ -334,7 +352,7 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
     const cleanedLines = [];
     let inFence = false;
     for (const line of section.lines) {
-      if (/^\s*```/.test(line)) { inFence = !inFence; continue; }
+      if (/^\s*(?:```|~~~)/.test(line)) { inFence = !inFence; continue; }
       if (inFence) continue;
       if (/^\s*(?:[-*]\s*)?Exact files and symbols:/i.test(line)) continue;
       if (isDescriptiveEvidenceLine(line)) continue;
@@ -385,17 +403,27 @@ function extractFallbackTargetFiles(specContent) {
   const kept = [];
   const headingStack = [];
   let excluded = false;
+  let inFence = false;
   for (const line of text.split(/\r?\n/)) {
+    // Fenced blocks are illustrative examples, never target declarations.
+    if (/^\s*(?:```|~~~)/.test(line)) { inFence = !inFence; continue; }
+    if (inFence) continue;
     const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*$/);
     if (heading) {
       const level = heading[1].length;
       const title = heading[2].trim();
       while (headingStack.length > 0 && headingStack[headingStack.length - 1].level >= level) headingStack.pop();
-      const excludedByAncestor = headingStack.some((entry) =>
-        matchesExcludedHeading(normalizeHeadingTitle(entry.title), FALLBACK_EXCLUDED_TITLES));
-      excluded = excludedByAncestor
-        || matchesExcludedHeading(normalizeHeadingTitle(title), FALLBACK_EXCLUDED_TITLES);
-      headingStack.push({ level, title });
+      if (level === 1) {
+        // The H1 document title is not a section and never enters the
+        // ancestor chain.
+        excluded = false;
+      } else {
+        const excludedByAncestor = headingStack.some((entry) =>
+          matchesExcludedHeading(normalizeHeadingTitle(entry.title), FALLBACK_EXCLUDED_TITLES));
+        excluded = excludedByAncestor
+          || matchesExcludedHeading(normalizeHeadingTitle(title), FALLBACK_EXCLUDED_TITLES);
+        headingStack.push({ level, title });
+      }
       if (excluded) continue;
     }
     if (!excluded && !isDescriptiveEvidenceLine(line)) kept.push(line);
@@ -474,6 +502,7 @@ function extractOrderedStepFiles(step, options) {
   const targetFiles = new Set();
   for (const match of mainText.matchAll(/`([^`\n]+)`/g)) {
     if (isProhibitedByClause(mainText, match.index, match.index + match[0].length)) continue;
+    if (isProseOnlyMentionClause(mainText, match.index, match.index + match[0].length)) continue;
     const span = match[1].trim();
     const tokens = span.split(/\s+/);
     const isCommand = ORDERED_STEP_COMMAND_STARTERS.has((tokens[0] || '').toLowerCase()) || /\s--/.test(span);
