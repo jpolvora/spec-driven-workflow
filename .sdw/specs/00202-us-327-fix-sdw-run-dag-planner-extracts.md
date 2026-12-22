@@ -7,10 +7,9 @@ sourceIssue: 327
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/327
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-22
 ---
-
 # fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets
 
 ### Goal

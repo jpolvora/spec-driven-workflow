@@ -199,7 +199,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00199 | 00199-evaluate-gemini-helium-and-hydrogen-mode | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles | completed | medium | local | 2026-12-22 | PASS | - |
 | 00200 | 00200-add-named-llm-configuration-profiles-def | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json | completed | medium | local | 2026-12-22 | PASS | - |
 | 00201 | 00201-opencode-cheaper-and-opencode-max-llm-profiles | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) | pending | medium | local | 2026-12-22 | PASS | - |
-| 00202 | 00202-us-327-fix-sdw-run-dag-planner-extracts | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets | pending | medium | github | 2026-12-22 | PASS | - |
+| 00202 | 00202-us-327-fix-sdw-run-dag-planner-extracts | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets | completed | medium | github | 2026-12-22 | PASS | - |
 | 00203 | 00203-us-322-bin-review-dry-run-cjs-sync-loca | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow | pending | medium | github | 2026-12-22 | PASS | - |
 
 ## Lean-Core Cut (2026-10-25)
