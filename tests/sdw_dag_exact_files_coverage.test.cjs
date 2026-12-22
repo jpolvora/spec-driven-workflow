@@ -382,3 +382,289 @@ test('AC3: dag preview keeps 00200-shaped Exact files covered in their matching 
     'sdw_config.cjs stays in its matching AC2 task write set'
   );
 });
+
+// ------------------------------------------------------------------ AC4 ---
+
+function buildInlineExactSpec({ slug, criteria, inlineExactFiles }) {
+  return [
+    '---',
+    `slug: ${slug}`,
+    `title: "${slug}"`,
+    '---',
+    '# Specification',
+    '',
+    '### Acceptance Criteria',
+    ...criteria,
+    '',
+    `Exact files and symbols: ${inlineExactFiles.map((file) => `\`${file}\``).join(', ')}.`,
+    ''
+  ].join('\n');
+}
+
+test('AC4: an unassignable inline-declared Exact file refuses exact-files-uncovered naming the path', () => {
+  const slug = '00999-ac4-inline-uncovered';
+  const target = 'skills/sdw-config/scripts/sdw_config.cjs';
+  const uncovered = '.sdw/config.json';
+  const content = buildInlineExactSpec({
+    slug,
+    criteria: [`- AC1: The system shall update \`${target}\`.`],
+    inlineExactFiles: [target, uncovered]
+  });
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug,
+    blueprint: { targetFiles: [target] },
+    targetRoot: REPO_ROOT,
+    segregateTests: false,
+    quiet: true
+  });
+
+  assert.equal(plan.refused, true, 'an unassigned, unwaived Exact path refuses the plan');
+  assert.equal(plan.reason, 'exact-files-uncovered', 'the refusal preserves the 00169 coverage reason');
+  assert.equal(plan.error, `Exact files in no task write set: ${uncovered}`, 'the refusal names the Exact path');
+  assert.deepEqual(plan.missingExactFiles, [uncovered], 'missingExactFiles pins the uncovered path');
+  assert.deepEqual(plan.exactFileCoverage.uncovered, [uncovered], 'coverage records the uncovered path');
+  assert.deepEqual(plan.tasks, [], 'no task is dispatched from a refused coverage plan');
+  assert.equal(
+    plan.declaration,
+    'assign each Exact path to a task write set or split the specification',
+    'the refusal keeps the 00169 assign-or-split declaration'
+  );
+
+  const undiscovered = plan.exactFileCoverage.entries.find((entry) => entry.path === uncovered);
+  assert.ok(undiscovered, 'coverage table carries a row for the uncovered path');
+  assert.equal(undiscovered.status, 'uncovered', 'the row status is uncovered');
+  assert.deepEqual(undiscovered.tasks, [], 'the uncovered path names no assigning task');
+  assert.equal('waiverReason' in undiscovered, false, 'no waiver applies to the refused path');
+  assert.equal('advisories' in plan.exactFileCoverage, false, 'no advisory replaces the fail-closed refusal');
+});
+
+test('AC4: section-declared own-spec and state Exact paths stay unassignable and refuse exact-files-uncovered', () => {
+  const slug = '00999-ac4-own-spec';
+  const target = 'skills/sdw-config/scripts/sdw_config.cjs';
+  const ownSpec = `.sdw/specs/${slug}.md`;
+  const statePath = '.sdw/state/00999-ac4-own-spec.state.json';
+  const content = buildSpec({
+    slug,
+    criteria: [`- AC1: The system shall update \`${target}\`.`],
+    exactFiles: [target, ownSpec, statePath]
+  });
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug,
+    blueprint: { targetFiles: [target] },
+    targetRoot: REPO_ROOT,
+    segregateTests: false,
+    quiet: true
+  });
+
+  assert.equal(plan.refused, true, 'genuinely unassignable paths cannot be covered by an overflow task');
+  assert.equal(plan.reason, 'exact-files-uncovered', 'the refusal reports exact-files-uncovered');
+  assert.deepEqual(plan.missingExactFiles, [ownSpec, statePath], 'the refusal names both unassignable paths in order');
+  assert.equal(
+    plan.error,
+    `Exact files in no task write set: ${ownSpec}, ${statePath}`,
+    'the refusal message pins both paths'
+  );
+  assert.deepEqual(plan.exactFileCoverage.uncovered, [ownSpec, statePath], 'coverage records both uncovered paths');
+  assert.deepEqual(plan.tasks, [], 'no task is dispatched when an unassignable Exact path remains');
+
+  const targetEntry = plan.exactFileCoverage.entries.find((entry) => entry.path === target);
+  assert.ok(targetEntry, 'the assignable declared path still has a coverage row');
+  assert.equal(targetEntry.status, 'assigned', 'the assignable path is assigned');
+  assert.ok(targetEntry.tasks.length > 0, 'the assignable path names its task');
+  for (const uncoveredPath of [ownSpec, statePath]) {
+    const entry = plan.exactFileCoverage.entries.find((candidate) => candidate.path === uncoveredPath);
+    assert.ok(entry, `coverage row exists for ${uncoveredPath}`);
+    assert.equal(entry.status, 'uncovered', `${uncoveredPath} is uncovered`);
+    assert.equal('waiverReason' in entry, false, `${uncoveredPath} carries no waiver`);
+  }
+});
+
+// ------------------------------------------------------------------ AC5 ---
+
+function ac5Content({ slug, withDeclarations = false }) {
+  const target = 'skills/sdw-config/scripts/sdw_config.cjs';
+  if (withDeclarations) {
+    return buildSpec({
+      slug,
+      criteria: [`- AC1: The system shall update \`${target}\`.`],
+      exactFiles: [target, 'AGENTS.md'],
+      body: [
+        '## Notes',
+        '',
+        'Prose-only mentions of `README.md` and `skills/sdw-spec/scripts/validate_spec.cjs` stay out of write sets.',
+        ''
+      ]
+    });
+  }
+  return buildSpec({
+    slug,
+    criteria: [`- AC1: The system shall update \`${target}\`.`],
+    body: [
+      '## Architectural Design',
+      '',
+      `The diagnostic probe \`${CODE_EXPRESSION})\` is prose only.`,
+      'Historical prose mentions `AGENTS.md`, `README.md`, and `skills/sdw-retro/scripts/find_session_transcript.cjs`.',
+      '',
+      '### Validation commands',
+      '',
+      '- `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`',
+      ''
+    ]
+  });
+}
+
+test('AC5: prose-only and validation-only mentions never enter any task write set', () => {
+  const slug = '00999-ac5-prose-exclusion';
+  const target = 'skills/sdw-config/scripts/sdw_config.cjs';
+  const forbidden = [
+    'AGENTS.md',
+    'README.md',
+    'skills/sdw-retro/scripts/find_session_transcript.cjs',
+    'skills/sdw-rules/scripts/sdw_rules.cjs'
+  ];
+  const content = ac5Content({ slug });
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug,
+    blueprint: { targetFiles: [target] },
+    targetRoot: REPO_ROOT,
+    segregateTests: false,
+    quiet: true
+  });
+
+  assert.notEqual(plan.refused, true, `declared target must keep the plan runnable: ${plan.error || ''}`);
+  const files = allWriteSets(plan);
+  assert.ok(files.includes(target), 'the AC-declared path stays in a write set');
+  for (const pathEntry of forbidden) {
+    assert.ok(!files.includes(pathEntry), `prose/validation-only path must stay out of write sets: ${pathEntry}`);
+  }
+  assertValidWriteSets(plan);
+});
+
+test('AC5: dag preview excludes prose-only and validation-only mentions from write sets', () => {
+  const slug = '00999-ac5-preview-exclusion';
+  const target = 'skills/sdw-config/scripts/sdw_config.cjs';
+  const forbidden = [
+    'AGENTS.md',
+    'README.md',
+    'skills/sdw-retro/scripts/find_session_transcript.cjs',
+    'skills/sdw-rules/scripts/sdw_rules.cjs'
+  ];
+  const plan = runPreview(ac5Content({ slug }), slug);
+
+  assert.ok(!plan.refused, `preview must plan the prose-only fixture: ${plan.error || ''}`);
+  const files = allWriteSets(plan);
+  assert.ok(files.includes(target), 'the AC-declared path stays in the preview write sets');
+  for (const pathEntry of forbidden) {
+    assert.ok(!files.includes(pathEntry), `preview write sets must exclude prose/validation-only path: ${pathEntry}`);
+  }
+  assertValidWriteSets(plan);
+});
+
+test('AC5: a path declared under Exact files stays in its covering task while prose-only paths stay out', () => {
+  const slug = '00999-ac5-declared-exact';
+  const target = 'skills/sdw-config/scripts/sdw_config.cjs';
+  const content = ac5Content({ slug, withDeclarations: true });
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug,
+    blueprint: { targetFiles: [target] },
+    targetRoot: REPO_ROOT,
+    segregateTests: false,
+    quiet: true
+  });
+
+  assert.notEqual(plan.refused, true, `declared Exact paths must plan: ${plan.error || ''}`);
+  const files = allWriteSets(plan);
+  assert.ok(files.includes('AGENTS.md'), 'declared AGENTS.md lands in a covering task write set');
+  assert.ok(!files.includes('README.md'), 'prose-only README.md stays out');
+  assert.ok(!files.includes('skills/sdw-spec/scripts/validate_spec.cjs'), 'prose-only validate_spec.cjs stays out');
+  assertValidWriteSets(plan);
+
+  const entry = plan.exactFileCoverage.entries.find((candidate) => candidate.path === 'AGENTS.md');
+  assert.ok(entry, 'AGENTS.md has an Exact-files coverage row');
+  assert.equal(entry.status, 'assigned', 'declared AGENTS.md is assigned');
+  assert.ok(Array.isArray(entry.tasks) && entry.tasks.length > 0, 'AGENTS.md names its assigning task');
+  for (const taskId of entry.tasks) {
+    const task = plan.tasks.find((candidate) => candidate.id === taskId);
+    assert.ok(task, `assigning task ${taskId} exists`);
+    assert.ok((task.targetFiles || []).includes('AGENTS.md'), `${taskId} carries AGENTS.md`);
+  }
+});
+
+test('AC5: a path declared in an ordered step stays in its ordered-step task while prose-only paths stay out', () => {
+  const slug = '00999-ac5-declared-ordered';
+  const target = 'skills/sdw-config/scripts/sdw_config.cjs';
+  const content = buildSpec({
+    slug,
+    criteria: [`- AC1: The system shall update \`${target}\`.`],
+    orderedSteps: [
+      '1. **Document the contract.** Update `AGENTS.md` with the widget contract. Done when: docs match the contract.'
+    ],
+    body: ['## Notes', '', 'Prose-only mention of `README.md` stays out of write sets.', '']
+  });
+
+  const plan = dagPlanner.generateDagPlan(content, {
+    slug,
+    blueprint: { targetFiles: [target] },
+    targetRoot: REPO_ROOT,
+    segregateTests: false,
+    quiet: true
+  });
+
+  assert.notEqual(plan.refused, true, `ordered-step deliverable must plan: ${plan.error || ''}`);
+  const files = allWriteSets(plan);
+  assert.ok(files.includes('AGENTS.md'), 'ordered-step AGENTS.md lands in its task write set');
+  assert.ok(!files.includes('README.md'), 'prose-only README.md stays out');
+  assertValidWriteSets(plan);
+
+  const orderedTask = (plan.tasks || []).find((task) => task.orderedStepNumber === 1);
+  assert.ok(orderedTask, 'the ordered-step task exists');
+  assert.ok((orderedTask.targetFiles || []).includes('AGENTS.md'), 'the ordered-step task owns AGENTS.md');
+});
+
+// ------------------------------------------------------------------ AC6 ---
+
+test('AC6: planner defaults stay exactly maxUnits 5, maxAcsPerUnit 5, and maxFilesPerUnit 3', () => {
+  assert.deepEqual(
+    dagPlanner.DEFAULT_DAG_THRESHOLDS,
+    { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 },
+    'DEFAULT_DAG_THRESHOLDS pins the unmodified default caps'
+  );
+  assert.deepEqual(
+    dagPlanner.resolveDagThresholds({}),
+    { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 },
+    'absent dag config resolves to the exact default caps'
+  );
+  assert.deepEqual(
+    dagPlanner.resolveDagThresholds({ dag: {} }),
+    { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 },
+    'an empty dag object preserves every default cap'
+  );
+});
+
+test('AC6: the 00200-shaped fixture plans at unmodified default caps without raising them', () => {
+  const slug = '00999-00200-shaped-dag-preview';
+  const before = { ...dagPlanner.DEFAULT_DAG_THRESHOLDS };
+  const plan = dagPlanner.generateDagPlan(build200ShapedFixture(), {
+    slug,
+    targetRoot: REPO_ROOT,
+    segregateTests: false,
+    quiet: true
+  });
+
+  assert.notEqual(plan.refused, true, `00200-shaped fixture must plan at defaults: ${plan.error || ''}`);
+  assertCoverageAssigned(plan);
+  assert.ok(
+    (plan.tasks || []).length <= dagPlanner.DEFAULT_DAG_THRESHOLDS.maxUnits,
+    'the default plan stays within the default maxUnits cap'
+  );
+  assert.deepEqual(
+    dagPlanner.DEFAULT_DAG_THRESHOLDS,
+    before,
+    'planning never mutates the default cap values'
+  );
+  assert.deepEqual(before, { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 }, 'default caps are pinned');
+});
