@@ -221,6 +221,42 @@ function resolveDeclaredTargetFiles(specContent, options) {
 }
 
 /**
+ * True when the sentence governing a token marks the mention itself as
+ * prose-only (spec 00202 AC5): "Prose-only mentions of `README.md` ...
+ * stay out of write sets", "Historical prose mentions `AGENTS.md` ...".
+ * A path so marked is mentioned, never declared, so no scan may fence a
+ * task to edit it. The governing sentence is bounded by sentence ends;
+ * a token later in a comma list still sees the trailing "stay out".
+ */
+function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
+  const source = String(text || '');
+  let start = 0;
+  for (const boundary of ['.', ';', '\n\n']) {
+    const at = source.lastIndexOf(boundary, Math.max(0, tokenIndex - 1));
+    if (at >= start) start = at + boundary.length;
+  }
+  let end = source.length;
+  for (const boundary of ['.', ';', '\n\n']) {
+    const at = source.indexOf(boundary, tokenEnd);
+    if (at !== -1 && at < end) end = at;
+  }
+  const clause = source.slice(start, end);
+  // A marker can sit on the token's own line before a period inside an
+  // earlier backticked sibling ("(never load `AGENTS.md`, `README.md`)"),
+  // so the whole line is a second haystack for the same patterns.
+  const lineStart = source.lastIndexOf('\n', Math.max(0, tokenIndex - 1)) + 1;
+  const lineEndAt = source.indexOf('\n', tokenEnd);
+  const line = source.slice(lineStart, lineEndAt === -1 ? source.length : lineEndAt);
+  const haystacks = [clause, line];
+  const matches = (pattern) => haystacks.some((text) => pattern.test(text));
+  if (matches(/\bprose[- ]only\b/i)) return true;
+  if (matches(/\bprose\b/i) && matches(/\bmention/i)) return true;
+  if (matches(/\bnever\s+(?:load|update|modify|edit|touch|change|delete|write|duplicate|read)\b/i)) return true;
+  return matches(/\bstays?\s+out\b/i)
+    && matches(/\b(?:prose|mention|write sets?)\b/i);
+}
+
+/**
  * Normative-section scan (spec 00194 AC1/AC2): every project-relative path the
  * specification names in a normative section, including endpoint, schema, and
  * test-file references, enters the resolved target-file union. Acceptance
@@ -241,7 +277,14 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
   const NON_NORMATIVE = new Set([
     'evidence', 'why', 'description', 'out of scope', 'negative scenarios',
     'negative scenario', 'memory reconciliation', 'validation commands',
-    'validation command', 'out of scope'
+    'validation command', 'out of scope',
+    // Spec 00202 AC5: the architectural-design section is descriptive
+    // prose that only mentions paths; a path named there enters a write
+    // set only when an acceptance criterion, an Exact-files declaration,
+    // or an ordered step also declares it. Notes sections stay normative
+    // (legacy specifications declare surfaces there); clauses that mark
+    // their own mentions prose-only are filtered per token below.
+    'architectural design'
   ]);
   const isNonNormativeHeading = (title) => {
     const normalized = String(title || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -287,6 +330,7 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
     // Scan backticks with clause-level prohibition handling.
     for (const match of sectionText.matchAll(/\`([^\`\n]+)\`/g)) {
       if (isProhibitedByClause(sectionText, match.index, match.index + match[0].length)) continue;
+      if (isProseOnlyMentionClause(sectionText, match.index, match.index + match[0].length)) continue;
       for (const candidate of validCandidatePaths(specGrilling.extractTargetFiles(match[0]))) {
         if (/^\.sdw\/state\//.test(candidate)) continue;
         files.add(candidate);
@@ -307,6 +351,38 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
     if (exactSet.has(f)) files.delete(f);
   }
   return [...files];
+}
+
+/**
+ * Fallback target scan for a specification with no blueprint (spec 00202
+ * AC5): paths named in descriptive prose or validation sections are not
+ * deliverables, and command spans name paths to execute, not to edit, so
+ * this scan reads the specification without those sections and without
+ * command spans. Sections that declare work (acceptance criteria, Goal,
+ * ordered steps, Exact files, notes listing implementation surfaces)
+ * still seed the plan, preserving the pathless-specification fallback.
+ */
+const FALLBACK_EXCLUDED_TITLES = [
+  'evidence', 'why', 'description', 'out of scope', 'negative scenarios',
+  'negative scenario', 'memory reconciliation', 'validation commands',
+  'validation command', 'architectural design'
+];
+
+function extractFallbackTargetFiles(specContent) {
+  const text = String(specContent || '');
+  const kept = [];
+  let excluded = false;
+  for (const line of text.split(/\r?\n/)) {
+    const heading = line.match(/^\s{0,3}#{1,6}\s+(.+?)\s*$/);
+    if (heading) {
+      const normalized = heading[1].toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+      excluded = FALLBACK_EXCLUDED_TITLES.some((title) =>
+        normalized === title || normalized.startsWith(title + ' ') || normalized.startsWith(title + ':'));
+      if (excluded) continue;
+    }
+    if (!excluded && !isProseOnlyMentionClause(line, 0, 0)) kept.push(line);
+  }
+  return validCandidatePaths(specGrilling.extractTargetFiles(kept.join('\n')));
 }
 
 function parseAcceptanceCriteria(specContent) {
@@ -747,7 +823,7 @@ function generateDagPlan(specContent, options) {
       // The specification's own named paths (or the files it declares new) are
       // still its promise, so a path-naming specification is planned instead of
       // being refused as pathless.
-      const namedFiles = validCandidatePaths(specGrilling.extractTargetFiles(specContent || '', { includeCommandSpans: true }));
+      const namedFiles = extractFallbackTargetFiles(specContent || '');
       defaultTargetFiles = [...new Set([...namedFiles, ...declaredNewFiles])];
     }
   }

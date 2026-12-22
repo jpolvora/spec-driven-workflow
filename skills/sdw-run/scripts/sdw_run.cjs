@@ -6132,10 +6132,11 @@ function cmdDagPreview(options) {
   const specContent = fs.readFileSync(specAbs, 'utf8');
   const slugMatch = specContent.match(/slug:\s*([^\r\n]+)/);
   const slug = slugMatch ? slugMatch[1].trim() : path.basename(specAbs, path.extname(specAbs));
-  const namedFiles = [...new Set([
-    ...specGrilling.extractTargetFiles(specContent, { includeCommandSpans: true }),
-    ...specGrilling.extractDeclaredNewFiles(specContent)
-  ])];
+  // Spec 00202 AC5: preview plans from declared targets only (acceptance-
+  // criterion names, Exact files, ordered-step deliverables, normative
+  // references, declared new files). A whole-specification scan would seed
+  // prose-only and validation-command mentions into the preview write sets.
+  const namedFiles = dagPlanner.resolveDeclaredTargetFiles(specContent, { slug, targetRoot });
   // Preview must print the plan the configured run would execute, so derive
   // segregation and test patterns exactly as cmdRun does (spec 00097 AC19/AC20).
   const config = loadProjectConfig(targetRoot, options);
