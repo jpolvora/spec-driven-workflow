@@ -111,39 +111,40 @@
     },
     "opencode": {
       "orch": {
-        "model": "current"
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max"
       },
       "implement": {
-        "model": "opencode-go/beam-contributor",
+        "model": "opencode-go/muse-ember-1.1",
         "effort": "high"
       },
       "test": {
-        "model": "opencode-go/beam-contributor",
+        "model": "opencode-go/deepseek-v4.1-flash",
         "effort": "high"
       },
       "judge": {
-        "model": "opencode-go/subq-savant-1.4-free",
-        "effort": "high"
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max"
       },
       "reviewer": {
-        "model": "opencode-go/beam-contributor",
+        "model": "opencode-go/muse-ember-1.1",
         "effort": "high"
       },
       "fixer": {
-        "model": "opencode-go/beam-contributor",
-        "effort": "high"
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "effort": "max"
       },
       "ship": {
-        "model": "opencode-go/beam-contributor",
+        "model": "opencode-go/hy4-flash",
         "effort": "high"
       },
       "retro": {
-        "model": "opencode-go/beam-contributor",
+        "model": "opencode-go/hy4-flash",
         "effort": "high"
       },
       "refine": {
-        "model": "opencode-go/subq-savant-1.4-free",
-        "effort": "default"
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "high"
       }
     },
     "antigravity": {
