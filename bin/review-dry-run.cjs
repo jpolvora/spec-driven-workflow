@@ -37,6 +37,7 @@ function resolveReviewerConfig(env = process.env) {
   const variant = String(env.AGENTIC_CODE_REVIEWERS_VARIANT || DEFAULT_VARIANT).trim() || DEFAULT_VARIANT;
   const targetBranch =
     String(env.AGENTIC_CODE_REVIEWERS_TARGET_BRANCH || DEFAULT_TARGET_BRANCH).trim() || DEFAULT_TARGET_BRANCH;
+  const sourceBranch = String(env.AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH || '').trim();
   const ref = String(env.AGENTIC_CODE_REVIEWERS_REF || REVIEWER_DEFAULT_REF).trim() || REVIEWER_DEFAULT_REF;
   if (!/^[A-Za-z0-9._/-]+$/.test(ref) || ref.includes('..')) {
     throw new Error(`Invalid AGENTIC_CODE_REVIEWERS_REF: "${ref}".`);
@@ -46,7 +47,7 @@ function resolveReviewerConfig(env = process.env) {
   if (!String(env[credential] || '').trim()) {
     throw new Error(`${credential} is required for reviewer engine ${engine}`);
   }
-  return { requestedEngine, engine, model, variant, targetBranch, ref, sha256 };
+  return { requestedEngine, engine, model, variant, targetBranch, sourceBranch, ref, sha256 };
 }
 
 function resolveReviewerUrl(config) {
@@ -54,7 +55,7 @@ function resolveReviewerUrl(config) {
 }
 
 function buildReviewerArgs(config) {
-  return [
+  const args = [
     '--engine', config.engine,
     '--model', config.model,
     '--variant', config.variant,
@@ -65,6 +66,10 @@ function buildReviewerArgs(config) {
     '--score-min', SCORE_MIN,
     '--include-patterns', INCLUDE_PATTERNS,
   ];
+  if (config.sourceBranch) {
+    args.push('--source-branch', config.sourceBranch);
+  }
+  return args;
 }
 
 function readVersion(binary) {
@@ -137,6 +142,8 @@ function buildReviewerEnv(config, pinned, env = process.env) {
       String(env.AGENTIC_CODE_REVIEWERS_TIMEOUT_MS || '').trim() || DEFAULT_TIMEOUT_MS,
     AGENTIC_CODE_REVIEWERS_MAX_ROUNDS:
       String(env.AGENTIC_CODE_REVIEWERS_MAX_ROUNDS || '').trim() || DEFAULT_MAX_ROUNDS,
+    AGENTIC_CODE_REVIEWERS_VERBOSE:
+      String(env.AGENTIC_CODE_REVIEWERS_VERBOSE || '').trim() || 'true',
   };
   if (pinned) {
     next.AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN = pinned.bin;

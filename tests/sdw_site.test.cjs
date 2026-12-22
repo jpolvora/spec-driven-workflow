@@ -1642,3 +1642,96 @@ test('00174 AC6: role brief bodies do not restate acceptance criteria, scope fen
     assert.ok(!/\bshall\b/i.test(body), `the "${role}" brief must not restate EARS "shall" criteria text; got: ${body}`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00198-task-1-test: left menu with topics on constitution page (AC1-AC3).
+// TDD red: build-site currently renders headings without ids and no nav menu,
+// so these assertions fail until the implementation lands.
+// ---------------------------------------------------------------------------
+test('00198 AC1: committed docs/constitution.html carries a left navigation menu of topic anchor links', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC1 left menu)');
+  const navMatch = page.match(/<(?:nav|aside)\b[\s\S]*?<\/(?:nav|aside)>/i);
+  assert.ok(navMatch, 'docs/constitution.html must contain a <nav> or <aside> topic menu');
+  const links = [...navMatch[0].matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)]
+    .map((match) => match[1] ?? match[2]);
+  assert.ok(links.length > 0, 'topic menu must list at least one anchor link');
+  assert.ok(links.every((href) => /^#[^\s]+$/.test(href)), 'every topic link must be an in-page anchor (href="#...")');
+});
+
+test('00198 AC2: every heading rendered from constitution sources carries a stable id attribute', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC2 heading ids)');
+  const headings = [...page.matchAll(/<h([1-6])(?=[\s>])[^>]*>/gi)];
+  assert.ok(headings.length > 0, 'constitution page must render at least one heading');
+  for (const heading of headings) {
+    assert.match(
+      heading[0],
+      /\bid\s*=\s*(?:"[^"]+"|'[^']+')/i,
+      `heading ${heading[0]} must carry a stable id attribute`
+    );
+  }
+});
+
+test('00198 AC3: every topic link resolves to an existing heading id with no broken or duplicate anchors', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC3 anchor resolution)');
+  const navMatch = page.match(/<(?:nav|aside)\b[\s\S]*?<\/(?:nav|aside)>/i);
+  assert.ok(navMatch, 'docs/constitution.html must contain a topic menu for anchor resolution');
+  const fragments = [...navMatch[0].matchAll(/href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)]
+    .map((match) => (match[1] ?? match[2]).replace(/^#/, ''));
+  const headingIds = [...page.matchAll(/<h[1-6][^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)]
+    .map((match) => match[1] ?? match[2]);
+  assert.equal(headingIds.length, new Set(headingIds).size, 'heading ids must be unique (no duplicate anchors)');
+  assert.ok(fragments.length > 0, 'topic menu must contain at least one link');
+  for (const fragment of fragments) {
+    assert.ok(fragment.length > 0, 'topic link fragment must not be empty');
+    assert.ok(new Set(headingIds).has(fragment), `topic link #${fragment} must resolve to an existing heading id`);
+  }
+  // No broken anchors: every heading id referenced must exist (already checked above).
+  // Negative: an empty fragment would be broken; asserted via length check.
+});
+
+// ---------------------------------------------------------------------------
+// 00198-task-2-test: left menu with topics on constitution page (AC4-AC6).
+// ---------------------------------------------------------------------------
+test('00198 AC4: main-page constitution link and constitution back-to-main-page link keep working with relative URLs', () => {
+  const indexHtml = readRequired(indexPath, 'docs/index.html (00198 AC4 main page)');
+  const constitutionHtml = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC4 constitution page)');
+  const forwardHref = relativeAnchorHref(indexHtml, docsDir, constitutionPagePath);
+  assert.ok(forwardHref !== null, 'docs/index.html must carry a visible anchor resolving to docs/constitution.html');
+  assert.match(forwardHref, /^\.\/?constitution\.html$/, 'main-page constitution link must stay the relative URL constitution.html (or ./constitution.html)');
+  assert.ok(fs.existsSync(path.resolve(docsDir, forwardHref)), 'main-page constitution link must resolve to an existing file');
+  const backHref = relativeAnchorHref(constitutionHtml, docsDir, indexPath);
+  assert.ok(backHref !== null, 'docs/constitution.html must carry a visible anchor resolving back to docs/index.html');
+  assert.match(backHref, /^\.\/?index\.html$/, 'constitution-page back link must stay the relative URL index.html (or ./index.html)');
+  assert.ok(fs.existsSync(path.resolve(docsDir, backHref)), 'constitution-page back link must resolve to an existing file');
+});
+
+test('00198 AC5: no new runtime npm dependencies are added', () => {
+  const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  const deps = pkg.dependencies && typeof pkg.dependencies === 'object' ? Object.keys(pkg.dependencies) : [];
+  assert.deepEqual(deps, [], 'package.json must declare no runtime dependencies (dependencies must be empty or absent)');
+});
+
+test('00198 AC6: committed docs/constitution.html is byte-identical to a fresh render of the current sources', (t) => {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-site-constitution-freshness-00198-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.mkdirSync(path.join(specsDir, 'constitution'), { recursive: true });
+  fs.mkdirSync(path.join(fixtureRoot, 'skills'), { recursive: true });
+  for (const dirName of skillsOnDisk()) {
+    const targetDir = path.join(fixtureRoot, 'skills', dirName);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(path.join(skillsDir, dirName, 'SKILL.md'), path.join(targetDir, 'SKILL.md'));
+  }
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.copyFileSync(indexPath, path.join(fixtureRoot, 'docs', 'index.html'));
+  fs.copyFileSync(packageJsonPath, path.join(fixtureRoot, 'package.json'));
+  fs.copyFileSync(constitutionPath, path.join(specsDir, 'constitution.md'));
+  for (const name of fs.readdirSync(constitutionAreasDir).filter((n) => /^area-.*\.md$/.test(n)).sort()) {
+    fs.copyFileSync(path.join(constitutionAreasDir, name), path.join(specsDir, 'constitution', name));
+  }
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the current sources: ${proc.stdout}${proc.stderr}`);
+  const fresh = fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8');
+  const committed = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC6 freshness)');
+  assert.equal(committed, fresh, 'committed docs/constitution.html must equal a fresh render of the current constitution sources byte-for-byte');
+});

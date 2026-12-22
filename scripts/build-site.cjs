@@ -209,7 +209,29 @@ function isTableStart(lines, index) {
     && isTableSeparator(lines[index + 1]);
 }
 
-function markdownToHtml(markdown) {
+function inlinePlainText(value) {
+  const text = String(value)
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/\\([|\\`])/g, '$1');
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function slugifyHeading(text) {
+  const slug = String(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug;
+}
+
+function markdownToHtml(markdown, usedIds, topics) {
+  if (!(usedIds instanceof Set)) usedIds = new Set();
+  const topicList = Array.isArray(topics) ? topics : null;
   const lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
   const out = [];
   const headingRe = /^(#{1,6})\s+(.*)$/;
@@ -253,7 +275,21 @@ function markdownToHtml(markdown) {
     const heading = trimmed.match(headingRe);
     if (heading) {
       const level = heading[1].length;
-      out.push(`<h${level}>${inlineText(heading[2].trim())}</h${level}>`);
+      const rawText = heading[2].trim();
+      const plain = inlinePlainText(rawText);
+      let baseId = slugifyHeading(plain);
+      if (!baseId) baseId = 'section';
+      let id = baseId;
+      let suffix = 2;
+      while (usedIds.has(id)) {
+        id = `${baseId}-${suffix}`;
+        suffix++;
+      }
+      usedIds.add(id);
+      out.push(`<h${level} id="${escapeHtml(id)}">${inlineText(rawText)}</h${level}>`);
+      if (topicList && plain && level <= 2) {
+        topicList.push({ text: plain, id });
+      }
       i++;
       continue;
     }
@@ -329,7 +365,12 @@ function writeConstitutionPage(root) {
       sourcePaths.push(path.join(areasDir, name));
     }
   }
-  const body = sourcePaths.map((sourcePath) => markdownToHtml(fs.readFileSync(sourcePath, 'utf8'))).join('\n');
+  const usedIds = new Set();
+  const topics = [];
+  const body = sourcePaths.map((sourcePath) => markdownToHtml(fs.readFileSync(sourcePath, 'utf8'), usedIds, topics)).join('\n');
+  const navItems = topics
+    .map((topic) => `      <a href="#${escapeHtml(topic.id)}">${escapeHtml(topic.text)}</a>`)
+    .join('\n');
   const page = [
     '<!DOCTYPE html>',
     '<html lang="en-US">',
@@ -339,18 +380,30 @@ function writeConstitutionPage(root) {
     '  <title>Product Constitution — Spec-Driven Workflow</title>',
     '  <link rel="stylesheet" href="assets/css/style.css">',
     '  <style>',
-    '    main { max-width: var(--content-width, 1120px); margin: 0 auto; padding: 2rem 1rem 4rem; }',
+    '    .constitution-layout { display: grid; grid-template-columns: 220px 1fr; gap: 2rem; max-width: var(--content-width, 1120px); margin: 0 auto; padding: 2rem 1rem 4rem; }',
+    '    .constitution-sidebar { position: sticky; top: 1rem; align-self: start; }',
+    '    .constitution-sidebar nav a { display: block; margin: 0.25rem 0; }',
+    '    .constitution-sidebar nav a { text-decoration: none; }',
+    '    main { min-width: 0; }',
     '    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }',
     '    th, td { border: 1px solid var(--border-default, #94a3b8); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }',
     '    pre { overflow-x: auto; padding: 1rem; }',
+    '    @media (max-width: 768px) { .constitution-layout { grid-template-columns: 1fr; } .constitution-sidebar { position: static; } }',
     '  </style>',
     '</head>',
     '<body>',
-    '<main>',
-    '<p><a href="./index.html">Back to main page</a></p>',
+    '<div class="constitution-layout">',
+    '  <aside class="constitution-sidebar">',
+    '    <nav aria-label="Constitution topics">',
+    navItems,
+    '    </nav>',
+    '  </aside>',
+    '  <main>',
+    '    <p><a href="./index.html">Back to main page</a></p>',
     body,
-    '<p><a href="./index.html">Back to main page</a></p>',
-    '</main>',
+    '    <p><a href="./index.html">Back to main page</a></p>',
+    '  </main>',
+    '</div>',
     '</body>',
     '</html>',
     ''
