@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-22 13:54] Agent: antigravity/gemini-helium
+- **Prompt**: Deliver specs 00199 and 00200 via sdw-batch (full, ship, PR, converge, merge), update docs/website, and release v0.16.8
+- **Done**: Merged PR #325 (00199: Gemini Helium/Hydrogen evaluation, agy CLI flags/effort-suffix dedup, Antigravity session evidence, agy models catalog fallback) and PR #326 (00200: activeProfile + default/opencode/antigravity profiles, active-only catalog validation, cmdParse effective merge, docs/website sync). Bumped package.json to 0.16.8 and regenerated docs site.
+- **Result**: PASS (00199 10/10 PR #325 MERGED; 00200 10/10 PR #326 MERGED; released v0.16.8)
+
 ### [2026-12-22 12:45] Agent: antigravity/gemini-carbon
 - **Prompt**: Create spec 00200 for named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json
 - **Done**: Authored canonical spec 00200-add-named-llm-configuration-profiles-def covering activeProfile, profiles (default/opencode/antigravity), schema/init/sync integration, active-only catalog validation, and mid-session dispatch refresh; validated, audited, and synced index.specs.md
