@@ -4,6 +4,16 @@ const fs = require('fs');
 const path = require('path');
 const specGrilling = require('./spec_grilling.cjs');
 const { isTestFile, DEFAULT_TEST_PATTERNS } = require('./evidence_validator.cjs');
+const {
+  COMMON_NON_NORMATIVE_TITLES,
+  normalizeHeadingTitle,
+  matchesExcludedHeading,
+  createFenceState,
+  trackFenceLine,
+  isIndentedCodeLine,
+  isProhibitedByClause,
+  isProseOnlyMentionClause
+} = specGrilling;
 
 // A plan that resolves no target file promises nothing, so it is refused and
 // the author is told the declaration the specification must add.
@@ -71,17 +81,43 @@ function findMissingFallbackFiles(fallback, targetRoot) {
   return fallback.targetFiles.filter((file) => !fs.existsSync(path.join(targetRoot, file)));
 }
 
+function rawMentionsPath(specContent, normalizedPath) {
+  const text = String(specContent || '');
+  if (!text || !normalizedPath) return false;
+  const pattern = String(normalizedPath).split('/')
+    .map((segment) => segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('[\\\\/]');
+  return new RegExp(`(?<![A-Za-z0-9_.\\-/])${pattern}(?![A-Za-z0-9_.\\-/])`).test(text);
+}
+
+/**
+ * A declared-new-files entry is accepted only when it is declared in a clean
+ * normative context (outside fences, descriptive sections, and prohibited or
+ * prose-only clauses), or when an explicit caller supplies a path the
+ * specification never mentions (legacy trusted caller contract).
+ */
+function declaredNewIngressAllowed(specContent, file) {
+  const normalized = normalizeCoveragePath(file);
+  if (!rawMentionsPath(specContent, normalized)) return true;
+  const clean = new Set(specGrilling.extractDeclaredNewFiles(specContent).map(normalizeCoveragePath));
+  return clean.has(normalized);
+}
+
 /**
  * The declared new files reach the plan through the Step 2 blueprint; a caller
  * that already resolved them passes them directly, and a caller that passes
  * neither gets the specification's own declaration.
  */
 function readDeclaredNewFiles(opts, specContent) {
+  let files;
   if (opts.blueprint && Array.isArray(opts.blueprint.declaredNewFiles)) {
-    return opts.blueprint.declaredNewFiles.slice();
+    files = opts.blueprint.declaredNewFiles.slice();
+  } else if (Array.isArray(opts.declaredNewFiles)) {
+    files = opts.declaredNewFiles.slice();
+  } else {
+    files = specGrilling.extractDeclaredNewFiles(specContent);
   }
-  if (Array.isArray(opts.declaredNewFiles)) return opts.declaredNewFiles.slice();
-  return specGrilling.extractDeclaredNewFiles(specContent);
+  return files.filter((file) => declaredNewIngressAllowed(specContent, file));
 }
 
 /**
@@ -92,8 +128,12 @@ function readDeclaredNewFiles(opts, specContent) {
  * would otherwise accept the fragment as a path ending in `.env`.
  */
 function isValidCandidatePath(candidate) {
-  return typeof candidate === 'string' && candidate !== ''
-    && !/\s/.test(candidate) && !/[()'"`]/.test(candidate);
+  if (typeof candidate !== 'string' || candidate === '') return false;
+  if (/\s/.test(candidate) || /[()'"`<>]/.test(candidate)) return false;
+  if (candidate.includes('*') || candidate.includes('{') || candidate.includes('}')) return false;
+  if (candidate.startsWith('/') || candidate.startsWith('~') || /^[A-Za-z]:[\\/]/.test(candidate)) return false;
+  if (candidate.replace(/\\/g, '/').split('/').includes('..')) return false;
+  return true;
 }
 
 function validCandidatePaths(files) {
@@ -131,88 +171,6 @@ function extractSpecNamedTargetFiles(specContent, targetRoot) {
   return [...files];
 }
 
-// Action verbs that edit a file. Inflections cover passive, gerund, and noun
-// phrasings ("never updated", "do not create", "missing removal") so clause
-// prohibition and prose-only detection share one vocabulary.
-const EDIT_VERB_PATTERN = '(?:'
-  + 'load(?:s|ed|ing)?'
-  + '|updat(?:e|es|ed|ing)'
-  + '|modify|modifies|modified|modifying'
-  + '|edit(?:s|ed|ing)?'
-  + '|touch(?:es|ed|ing)?'
-  + '|chang(?:e|es|ed|ing)'
-  + '|delet(?:e|es|ed|ing)'
-  + '|writ(?:e|es|ing|ten)|wrote'
-  + '|duplicat(?:e|es|ed|ing)'
-  + '|read'
-  + '|add(?:s|ed|ing)?'
-  + '|creat(?:e|es|ed|ing|ion)'
-  + '|document(?:s|ed|ing|ation)?'
-  + '|remov(?:e|es|ed|ing|al)'
-  + '|renam(?:e|es|ed|ing)'
-  + '|extend(?:s|ed|ing)?'
-  + ')';
-const IMPERATIVE_NEGATION_RE = new RegExp(`\\b(?:(?:do|does|did)\\s+not|never)\\s+${EDIT_VERB_PATTERN}\\b`, 'i');
-const PASSIVE_NEGATION_RE = new RegExp(`\\b(?:is|are|was|were)\\s+(?:not|never)\\s+(?:be\\s+)?${EDIT_VERB_PATTERN}\\b`, 'i');
-const NEVER_EDIT_RE = new RegExp(`\\bnever\\s+(?:be\\s+)?${EDIT_VERB_PATTERN}\\b`, 'i');
-
-/**
- * True when the clause governing the token negates the edit, before or after it.
- * Commas do not open a clause, so a negated list ("shall not update `AGENTS.md`,
- * `README.md`") governs every item; semicolons, sentence periods, and coordinating
- * modal clauses ("and shall update ...", also ", and shall ...") reset it. A
- * comma or fronted file ("and `README.md` shall ...") opens a new clause only
- * when the clause so far already carries a modal, otherwise it continues the
- * current one (a fronted list's shared predicate, "`README.md`, shall not ..."
- * after a fronted subject).
- */
-function isProhibitedByClause(text, tokenIndex, tokenEnd) {
-  const modal = /\b(?:shall|must|will|should)\b/i;
-  const boundaries = [0];
-  for (const match of text.matchAll(/;/g)) boundaries.push(match.index + 1);
-  // Requiring trailing whitespace keeps the dot in a `README.md` token from
-  // opening a clause.
-  for (const match of text.matchAll(/\.\s+/g)) boundaries.push(match.index + match[0].length);
-  for (const match of text.matchAll(/\b(?:and|but)\s*,?\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
-    boundaries.push(match.index);
-  }
-  const priorModal = (index) => {
-    const prior = Math.max(...boundaries.filter((boundary) => boundary <= index));
-    return modal.test(text.slice(prior, index));
-  };
-  for (const match of text.matchAll(/,\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
-    if (priorModal(match.index)) boundaries.push(match.index);
-  }
-  for (const match of text.matchAll(/\b(?:and|but)\s*,?\s+`[^`\n]+`\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
-    if (priorModal(match.index)) boundaries.push(match.index);
-  }
-  boundaries.sort((a, b) => a - b);
-  let start = 0;
-  let end = text.length;
-  for (const boundary of boundaries) {
-    if (boundary <= tokenIndex) start = boundary;
-    else { end = boundary; break; }
-  }
-
-  const before = text.slice(start, tokenIndex);
-  // Only a directly negated modal prohibits the token. A bare negation
-  // negating another phrase ("shall, without exposing secrets, update
-  // `README.md`") leaves the token's own edit mandated.
-  if (/\b(?:shall|must|will|should)\s+(?:not|never)\b/i.test(before)) return true;
-  if (IMPERATIVE_NEGATION_RE.test(before)) return true;
-  if (tokenEnd === undefined) return false;
-
-  // A fronted subject ("`README.md` shall not be updated") carries its negation
-  // after the token, so inspect the rest of its clause.
-  const after = text.slice(tokenEnd, end);
-  if (/^\s*,?\s*(?:the\s+system\s+)?(?:shall|must|will|should)\s+(?:not|never)\b/i.test(after)) return true;
-  // Without a modal before the token it is a fronted subject, so a later
-  // "not be" or passive "is never updated" negates it; an object token is
-  // already governed by its own modal.
-  return !modal.test(before)
-    && (/\b(?:not|never)\s+be\b/i.test(after) || PASSIVE_NEGATION_RE.test(after));
-}
-
 /**
  * Declared target resolution for the turbo synthetic task (spec 00142,
  * narrowed by spec 00176 AC4): only files the specification declares as
@@ -245,93 +203,10 @@ function resolveDeclaredTargetFiles(specContent, options) {
   for (const step of parseOrderedSteps(text)) {
     extractOrderedStepFiles(step, { slug, targetRoot }).targetFiles.forEach(add);
   }
-  readDeclaredNewFiles(opts, text).forEach(add);
+  readDeclaredNewFiles(opts, text)
+    .filter((file) => declaredNewIngressAllowed(text, file))
+    .forEach(add);
   return resolved;
-}
-
-/**
- * True when the sentence governing a token marks the mention itself as
- * prose-only (spec 00202 AC5): "Prose-only mentions of `README.md` ...
- * stay out of write sets", "Historical prose mentions `AGENTS.md` ...".
- * A path so marked is mentioned, never declared, so no scan may fence a
- * task to edit it. The governing sentence is bounded by sentence ends;
- * a token later in a comma list still sees the trailing "stay out".
- */
-// Starter words that open a fresh clause after a conjunction, comma, list
-// marker, or newline: a prose-only or negation marker there governs only its
-// own segment, leaving an affirmative sibling on the same line intact.
-const PROSE_CLAUSE_STARTERS = '(?:prose(?:[- ]only)?|historical|prior|never|do|shall|must|will|should|load|update|modify|edit|touch|change|delete|write|add|create|document|remove|rename|extend|read|duplicate)';
-
-function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
-  const source = String(text || '');
-  // Mask sentence punctuation inside backticked paths (`README.md`,
-  // `a/b.cjs`) so a period or semicolon in a sibling path never opens a new
-  // clause; the slice itself keeps the original text.
-  const masked = source.replace(/`[^`\n]*`/g, (span) => span.replace(/[.;,]/g, ' '));
-  const boundaries = [];
-  for (const boundary of ['.', ';']) {
-    let at = masked.indexOf(boundary);
-    while (at !== -1) {
-      boundaries.push({ start: at, end: at + boundary.length });
-      at = masked.indexOf(boundary, at + boundary.length);
-    }
-  }
-  for (const match of masked.matchAll(/\r?\n\r?\n/g)) {
-    boundaries.push({ start: match.index, end: match.index + match[0].length });
-  }
-  // Independent list items, clause-leading markers, and conjunctions/comma
-  // starters each open a new clause, so a marker in one clause never drops a
-  // declaration in its sibling. Conjunctions without a comma ("and never
-  // update") split too, while a shared list ("and `README.md`") stays whole.
-  const clauseBoundaryPatterns = [
-    /\r?\n[ \t]*(?:[-*+]|\d+[.)])[ \t]+/g,
-    new RegExp(`\\r?\\n[ \\t]*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
-    new RegExp(`\\b(?:and|but)\\s*,?\\s+(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
-    new RegExp(`,\\s*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'g')
-  ];
-  for (const pattern of clauseBoundaryPatterns) {
-    for (const match of masked.matchAll(pattern)) {
-      boundaries.push({ start: match.index, end: match.index + match[0].length });
-    }
-  }
-  let start = 0;
-  let end = source.length;
-  for (const boundary of boundaries) {
-    if (boundary.end <= tokenIndex && boundary.end > start) start = boundary.end;
-    if (boundary.start >= tokenEnd && boundary.start < end) end = boundary.start;
-  }
-  const clause = source.slice(start, end);
-  const matches = (pattern) => pattern.test(clause);
-  if (matches(/\bprose[- ]only\b/i)) return true;
-  if (matches(/\bprose\b/i) && matches(/\bmention/i)) return true;
-  if (matches(/\b(?:historical|prior)\b/i) && matches(/\b(?:mentions?|references?)\b/i)) return true;
-  if (matches(/\bmention/i) && matches(/\bcontext[- ]only\b|\bfor context\b/i)) return true;
-  if (matches(NEVER_EDIT_RE)) return true;
-  return matches(/\bstays?\s+out\b/i)
-    && matches(/\b(?:prose|mention|write sets?)\b/i);
-}
-
-const COMMON_NON_NORMATIVE_TITLES = [
-  'evidence', 'why', 'description', 'out of scope', 'negative scenarios',
-  'negative scenario', 'negative failing test scenarios', 'negative test scenarios',
-  'memory reconciliation', 'validation commands',
-  'validation command', 'prior work sweep', 'prior work', 'background',
-  // Spec 00202 AC5: descriptive prose sections mention paths without declaring
-  // work. Notes sections stay normative (legacy specifications declare
-  // surfaces there); clauses that mark their own mentions prose-only are
-  // filtered per token below.
-  'architectural design', 'assumptions open questions', 'definition of ready',
-  'invariants edge cases', 'validation observation notes', 'model evaluation',
-  'compatibility analysis'
-];
-
-const normalizeHeadingTitle = (title) => String(title || '')
-  .toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
-
-function matchesExcludedHeading(normalized, titles) {
-  if (!normalized) return false;
-  return titles.some((title) =>
-    normalized === title || normalized.startsWith(title + ' ') || normalized.startsWith(title + ':'));
 }
 
 const isDescriptiveEvidenceLine = (line) => /^\s*(?:[-*+]\s+|>\s*)?\*{0,2}evidence(?:\s+sources?)?(?:\s*\*{0,2}\s*:\s*\*{0,2}|\s*\*{0,2}\s+[-\u2013\u2014]\s*\*{0,2})/i.test(line);
@@ -372,15 +247,10 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
   // Mirror the fallback scan and canonical parser: fence state spans heading
   // candidates, so a heading-like line inside a fenced example never splits a
   // section or reverses the fence toggle for the lines after the fence.
-  let splitInFence = false;
+  const splitFence = createFenceState();
   let current = { title: '', ancestors: [], lines: [] };
   for (const line of lines) {
-    if (/^\s*(?:```|~~~)/.test(line)) {
-      splitInFence = !splitInFence;
-      current.lines.push(line);
-      continue;
-    }
-    if (splitInFence) {
+    if (trackFenceLine(splitFence, line).inFence) {
       current.lines.push(line);
       continue;
     }
@@ -409,10 +279,10 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
       || section.ancestors.some((ancestor) => isNonNormativeHeading(ancestor))) continue;
     // Remove fenced code blocks (illustrative examples) before scanning.
     const cleanedLines = [];
-    let inFence = false;
+    const cleanFence = createFenceState();
     for (const line of section.lines) {
-      if (/^\s*(?:```|~~~)/.test(line)) { inFence = !inFence; continue; }
-      if (inFence) continue;
+      if (trackFenceLine(cleanFence, line).inFence) continue;
+      if (isIndentedCodeLine(line)) continue;
       if (/^\s*(?:[-*]\s*)?Exact files and symbols:/i.test(line)) continue;
       if (isDescriptiveEvidenceLine(line)) continue;
       cleanedLines.push(line);
@@ -462,11 +332,11 @@ function extractFallbackTargetFiles(specContent) {
   const kept = [];
   const headingStack = [];
   let excluded = false;
-  let inFence = false;
+  const fenceState = createFenceState();
   for (const line of text.split(/\r?\n/)) {
-    // Fenced blocks are illustrative examples, never target declarations.
-    if (/^\s*(?:```|~~~)/.test(line)) { inFence = !inFence; continue; }
-    if (inFence) continue;
+    // Fenced blocks and indented code are illustrative examples, never targets.
+    if (trackFenceLine(fenceState, line).inFence) continue;
+    if (isIndentedCodeLine(line)) continue;
     const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*$/);
     if (heading) {
       const level = heading[1].length;
@@ -506,10 +376,10 @@ function extractFallbackTargetFiles(specContent) {
 
 function parseAcceptanceCriteria(specContent) {
   const acs = [];
-  let inFence = false;
+  const fenceState = createFenceState();
   for (const line of String(specContent || '').split(/\r?\n/)) {
-    if (/^\s*(?:```|~~~)/.test(line)) { inFence = !inFence; continue; }
-    if (inFence) continue;
+    if (trackFenceLine(fenceState, line).inFence) continue;
+    if (isIndentedCodeLine(line)) continue;
     const match = line.match(/^- (AC\d+):\s*(.+)$/);
     if (match) acs.push({ id: match[1], text: match[2].trim() });
   }
@@ -534,15 +404,15 @@ const SITE_ISLAND_ASSET = 'docs/index.html';
 function parseOrderedSteps(specContent) {
   const steps = [];
   let inSection = false;
-  let inFence = false;
+  const fenceState = createFenceState();
   let current = null;
   const flush = () => {
     if (current) steps.push({ number: current.number, text: current.lines.join(' ') });
     current = null;
   };
   for (const line of String(specContent || '').split(/\r?\n/)) {
-    if (/^\s*(?:```|~~~)/.test(line)) { inFence = !inFence; continue; }
-    if (inFence) continue;
+    if (trackFenceLine(fenceState, line).inFence) continue;
+    if (isIndentedCodeLine(line) && !/^\s{4,}Done when:/i.test(line)) continue;
     const heading = line.match(/^\s{0,3}#{1,6}\s+(.+?)\s*$/);
     if (heading) {
       flush();
@@ -731,9 +601,11 @@ function normalizeExactFilePath(raw) {
   const trimmed = String(raw || '').trim()
     .replace(/^[("'`\[]+/, '')
     .replace(/[)"'`\],.;:]+$/, '');
-  if (!trimmed || /\s/.test(trimmed) || /[()<>"']/.test(trimmed)) return '';
+  if (!trimmed || /\s/.test(trimmed) || /[()<>"'{*}]/.test(trimmed)) return '';
+  if (trimmed.startsWith('/') || trimmed.startsWith('~') || /^[A-Za-z]:[\\/]/.test(trimmed)) return '';
   const normalized = trimmed.replace(/\\/g, '/').replace(/^\.\//, '');
   if (!normalized) return '';
+  if (normalized.startsWith('/') || normalized.split('/').includes('..')) return '';
   if (!normalized.includes('/') && !/\.[A-Za-z0-9]+$/.test(normalized)) return '';
   return normalized;
 }
@@ -800,25 +672,28 @@ function extractExactFiles(specContent, options) {
   // referenced, fallback, and canonical parsers).
   const fencedLines = new Array(lines.length).fill(false);
   {
-    let inFence = false;
+    const fenceState = createFenceState();
     for (let index = 0; index < lines.length; index += 1) {
-      if (/^\s*(?:```|~~~)/.test(lines[index])) {
-        inFence = !inFence;
-        fencedLines[index] = true;
-        continue;
-      }
-      if (inFence) fencedLines[index] = true;
+      if (trackFenceLine(fenceState, lines[index]).inFence) fencedLines[index] = true;
     }
   }
   // An Exact-files heading nested under a descriptive section is an example,
   // not a declaration; track the same excluded ancestor chain as the scans.
+  // Explicit label lines share the descriptive gate, except the legacy
+  // Validation commands section where a standalone declaration label remains
+  // a declaration (spec 00196 AC3).
+  const labelExcludedTitles = COMMON_NON_NORMATIVE_TITLES
+    .filter((title) => title !== 'validation commands' && title !== 'validation command');
   const excludedLines = new Array(lines.length).fill(false);
+  const labelExcludedLines = new Array(lines.length).fill(false);
   {
     const stack = [];
     let excluded = false;
+    let labelExcluded = false;
     for (let index = 0; index < lines.length; index += 1) {
       if (fencedLines[index]) {
         excludedLines[index] = excluded;
+        labelExcludedLines[index] = labelExcluded;
         continue;
       }
       const heading = lines[index].match(HEADING_RE);
@@ -828,24 +703,31 @@ function extractExactFiles(specContent, options) {
         while (stack.length > 0 && stack[stack.length - 1].level >= level) stack.pop();
         if (level === 1) {
           excluded = false;
+          labelExcluded = false;
         } else {
+          const normalizedTitle = normalizeHeadingTitle(title);
           const excludedByAncestor = stack.some((entry) =>
             matchesExcludedHeading(normalizeHeadingTitle(entry.title), COMMON_NON_NORMATIVE_TITLES));
           excluded = excludedByAncestor
-            || matchesExcludedHeading(normalizeHeadingTitle(title), COMMON_NON_NORMATIVE_TITLES);
+            || matchesExcludedHeading(normalizedTitle, COMMON_NON_NORMATIVE_TITLES);
+          const labelExcludedByAncestor = stack.some((entry) =>
+            matchesExcludedHeading(normalizeHeadingTitle(entry.title), labelExcludedTitles));
+          labelExcluded = labelExcludedByAncestor
+            || matchesExcludedHeading(normalizedTitle, labelExcludedTitles);
           stack.push({ level, title });
         }
       }
       excludedLines[index] = excluded;
+      labelExcludedLines[index] = labelExcluded;
     }
   }
   for (let i = 0; i < lines.length; i += 1) {
-    if (fencedLines[i]) continue;
+    if (fencedLines[i] || isIndentedCodeLine(lines[i])) continue;
     const line = lines[i];
     const heading = line.match(HEADING_RE);
     if (heading) {
-      // A dedicated Exact-files section nested under a descriptive heading is
-      // illustrative, while an explicit label line stays a declaration.
+      // A dedicated Exact-files section or label under a descriptive heading
+      // is illustrative, never a declaration.
       if (excludedLines[i]) continue;
       if (/^exact files and symbols\b/i.test(heading[2].trim())) {
         let endedAtNextHeading = false;
@@ -865,6 +747,7 @@ function extractExactFiles(specContent, options) {
     }
     const label = line.match(LABEL_RE);
     if (!label) continue;
+    if (labelExcludedLines[i]) continue;
     const remainder = (label[1] || '').trim();
     if (remainder) {
       addFromSegment(remainder);
@@ -876,6 +759,7 @@ function extractExactFiles(specContent, options) {
     let sawItem = false;
     while (j < lines.length) {
       if (fencedLines[j]) break;
+      if (labelExcludedLines[j]) break;
       const candidate = lines[j];
       if (HEADING_RE.test(candidate)) break;
       if (!candidate.trim()) {
@@ -969,7 +853,8 @@ function generateDagPlan(specContent, options) {
   let defaultTargetFiles = [];
   let architecturalApproach = null;
   let testPlan = null;
-  const declaredNewFiles = validCandidatePaths(readDeclaredNewFiles(opts, specContent));
+  const declaredNewFiles = validCandidatePaths(readDeclaredNewFiles(opts, specContent))
+    .filter((file) => declaredNewIngressAllowed(specContent, file));
 
   // Spec 00202 AC5 ingress gate: a blueprint entry the specification mentions
   // only in prose/validation/descriptive text must not reach a write set. The
@@ -992,7 +877,10 @@ function generateDagPlan(specContent, options) {
   for (const match of String(specContent || '').matchAll(/`([^`\n]+)`/g)) {
     for (const token of match[1].trim().split(/\s+/)) {
       const candidate = token.replace(/^[("'`\[]+/, '').replace(/[)"'`\],.;:]+$/, '');
-      if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)) {
+      const normalized = specGrilling.looksLikeProjectPath(candidate);
+      if (normalized) {
+        mentionedTargetFiles.add(normalizeCoveragePath(normalized));
+      } else if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/i.test(candidate)) {
         mentionedTargetFiles.add(normalizeCoveragePath(candidate));
       }
     }
@@ -1425,9 +1313,15 @@ function generateDagPlan(specContent, options) {
           if (testTask) break;
         }
         testTask = testTask || tasks.find((task) => task.role === 'test_author');
-        if (testTask && !isCoveredByAnyTask(filePath)) {
-          const existingTargets = Array.isArray(testTask.targetFiles) ? testTask.targetFiles : [];
-          testTask.targetFiles = [...existingTargets, filePath];
+        if (testTask) {
+          for (const task of tasks) {
+            if (task === testTask || task.role !== 'test_author' || !Array.isArray(task.targetFiles)) continue;
+            task.targetFiles = task.targetFiles.filter((entry) => normalizeCoveragePath(entry) !== filePath);
+          }
+          if (!carriesFile(testTask, filePath)) {
+            const existingTargets = Array.isArray(testTask.targetFiles) ? testTask.targetFiles : [];
+            testTask.targetFiles = [...existingTargets, filePath];
+          }
         }
         continue;
       }
@@ -1446,13 +1340,13 @@ function generateDagPlan(specContent, options) {
         }
       }
       if (preferredTask) {
-        if (!carriesFile(preferredTask, filePath)) {
-          if (complexity.level === 'complex') {
-            for (const task of tasks) {
-              if (task === preferredTask || task.role === 'test_author' || !Array.isArray(task.targetFiles)) continue;
-              task.targetFiles = task.targetFiles.filter((entry) => normalizeCoveragePath(entry) !== filePath);
-            }
+        if (complexity.level === 'complex') {
+          for (const task of tasks) {
+            if (task === preferredTask || task.role === 'test_author' || !Array.isArray(task.targetFiles)) continue;
+            task.targetFiles = task.targetFiles.filter((entry) => normalizeCoveragePath(entry) !== filePath);
           }
+        }
+        if (!carriesFile(preferredTask, filePath)) {
           const existingTargets = Array.isArray(preferredTask.targetFiles) ? preferredTask.targetFiles : [];
           preferredTask.targetFiles = [...existingTargets, filePath];
         }

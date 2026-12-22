@@ -5,6 +5,243 @@ const path = require('path');
 const { isTestFile } = require('./evidence_validator.cjs');
 const { splitCanonical } = require('../../sdw-spec/scripts/validate_spec.cjs');
 
+// Shared section/fence/code helpers used by every specification scan in both
+// this module and dag_planner.cjs, so all ingress parsers agree on what is a
+// fenced or indented example and which headings are descriptive.
+const COMMON_NON_NORMATIVE_TITLES = [
+  'evidence', 'why', 'description', 'out of scope', 'negative scenarios',
+  'negative scenario', 'negative failing test scenarios', 'negative test scenarios',
+  'memory reconciliation', 'validation commands',
+  'validation command', 'prior work sweep', 'prior work', 'background',
+  // Spec 00202 AC5: descriptive prose sections mention paths without declaring
+  // work. Notes sections stay normative (legacy specifications declare
+  // surfaces there); clauses that mark their own mentions prose-only are
+  // filtered per token below.
+  'architectural design', 'assumptions open questions', 'definition of ready',
+  'invariants edge cases', 'validation observation notes', 'model evaluation',
+  'compatibility analysis'
+];
+
+const normalizeHeadingTitle = (title) => String(title || '')
+  .toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+function matchesExcludedHeading(normalized, titles) {
+  if (!normalized) return false;
+  return titles.some((title) =>
+    normalized === title || normalized.startsWith(title + ' ') || normalized.startsWith(title + ':'));
+}
+
+// A fence marker is three or more backticks or tildes, optionally inside a
+// blockquote prefix. Opening stores char and length so a mismatched marker or
+// a shorter nested marker never closes an open fence.
+function parseFenceMarker(line) {
+  const match = String(line || '').match(/^[ \t]*(?:>[ \t]*)*(`{3,}|~{3,})([\s\S]*)$/);
+  if (!match) return null;
+  const run = match[1];
+  const char = run[0];
+  const info = match[2] || '';
+  // CommonMark: a backtick fence's info string may not contain a backtick.
+  if (char === '`' && info.includes('`')) return null;
+  return { char, length: run.length, info };
+}
+
+function createFenceState() {
+  return { open: null };
+}
+
+function trackFenceLine(state, line) {
+  const marker = parseFenceMarker(line);
+  if (state.open) {
+    if (marker && marker.char === state.open.char
+      && marker.length >= state.open.length
+      && /^[ \t]*$/.test(marker.info)) {
+      state.open = null;
+    }
+    return { inFence: true, fenceLine: true };
+  }
+  if (marker) {
+    state.open = { char: marker.char, length: marker.length };
+    return { inFence: true, fenceLine: true };
+  }
+  return { inFence: false, fenceLine: false };
+}
+
+// Markdown indented code block: a non-list line indented four or more spaces
+// (or a tab) is illustrative, not a declaration or a heading.
+function isIndentedCodeLine(line) {
+  const raw = String(line || '');
+  if (!/^(?: {4,}|\t)/.test(raw)) return false;
+  if (/^(?: {4,}|\t)*(?:[-*+]|\d+[.)])[ \t]+/.test(raw)) return false;
+  return true;
+}
+
+// Action verbs that edit a file. Inflections cover passive, gerund, and noun
+// phrasings ("never updated", "do not create", "missing removal") so clause
+// prohibition and prose-only detection share one vocabulary.
+const EDIT_VERB_PATTERN = '(?:'
+  + 'load(?:s|ed|ing)?'
+  + '|updat(?:e|es|ed|ing)'
+  + '|modify|modifies|modified|modifying'
+  + '|edit(?:s|ed|ing)?'
+  + '|touch(?:es|ed|ing)?'
+  + '|chang(?:e|es|ed|ing)'
+  + '|delet(?:e|es|ed|ing)'
+  + '|writ(?:e|es|ing|ten)|wrote'
+  + '|duplicat(?:e|es|ed|ing)'
+  + '|read(?:s|ing)?'
+  + '|add(?:s|ed|ing)?'
+  + '|creat(?:e|es|ed|ing|ion)'
+  + '|document(?:s|ed|ing|ation)?'
+  + '|remov(?:e|es|ed|ing|al)'
+  + '|renam(?:e|es|ed|ing)'
+  + '|extend(?:s|ed|ing)?'
+  + '|synchroniz(?:e|es|ed|ing|ation)'
+  + '|synchronis(?:e|es|ed|ing|ation)'
+  + '|sync(?:s|ed|ing)?'
+  + '|refresh(?:es|ed|ing)?'
+  + '|preserv(?:e|es|ed|ing)'
+  + '|maintain(?:s|ed|ing)?'
+  + '|keep(?:s|ing)?|kept'
+  + '|leav(?:e|es|ing)|left'
+  + ')';
+const IMPERATIVE_NEGATION_RE = new RegExp(`\\b(?:(?:do|does|did)\\s+not|never)\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply)\\s+){0,2}${EDIT_VERB_PATTERN}\\b`, 'i');
+const PASSIVE_NEGATION_RE = new RegExp(`\\b(?:is|are|was|were|has|have|had)\\s+(?:not|never)\\s+(?:(?:been|(?:to\\s+)?be)\\s+)?${EDIT_VERB_PATTERN}\\b`, 'i');
+const NEVER_EDIT_RE = new RegExp(`\\bnever\\s+(?:be\\s+)?${EDIT_VERB_PATTERN}\\b`, 'i');
+const NEGATED_OBJECT_PREFIX_RE = /\b(?:(?:and|but)\s*,?\s*)?(?:not|never|without(?:\s+(?:any\s+)?(?:[A-Za-z]+ing|changes?|edits?|modifications?|updates?|writes?|removal))?(?:\s+to)?|except|excluding|besides|other\s+than|save\s+for)\s*$/i;
+const NO_CHANGES_TO_RE = /\bno\s+(?:changes?|edits?|modifications?|updates?|writes?)\s+to\s*$/i;
+
+/**
+ * True when the clause governing the token negates the edit, before or after it.
+ * Commas do not open a clause for a shared list ("shall not update `AGENTS.md`,
+ * `README.md`") unless a fresh verb follows; semicolons, sentence periods, and
+ * fresh conjunction clauses ("and update ...", "but preserve ...") reset it.
+ */
+function isProhibitedByClause(text, tokenIndex, tokenEnd) {
+  const modal = /\b(?:shall|must|will|should)\b/i;
+  const boundaries = [0];
+  for (const match of text.matchAll(/;/g)) boundaries.push(match.index + 1);
+  // Requiring trailing whitespace keeps the dot in a `README.md` token from
+  // opening a clause.
+  for (const match of text.matchAll(/\.\s+/g)) boundaries.push(match.index + match[0].length);
+  for (const match of text.matchAll(/\b(?:and|but)\s*,?\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
+    boundaries.push(match.index);
+  }
+  const priorModal = (index) => {
+    const prior = Math.max(...boundaries.filter((boundary) => boundary <= index));
+    return modal.test(text.slice(prior, index));
+  };
+  for (const match of text.matchAll(/,\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
+    if (priorModal(match.index)) boundaries.push(match.index);
+  }
+  for (const match of text.matchAll(/\b(?:and|but)\s*,?\s+`[^`\n]+`\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
+    if (priorModal(match.index)) boundaries.push(match.index);
+  }
+  // A conjunction followed by a fresh verb or clause starter opens a new
+  // clause even without a second modal ("shall not update A and update B",
+  // "Never update A, but preserve B"). A shared list has no verb after the
+  // conjunction and stays in one clause.
+  for (const match of text.matchAll(new RegExp(`\\b(?:and|but)\\s*,?\\s+(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'))) {
+    boundaries.push(match.index);
+  }
+  for (const match of text.matchAll(new RegExp(`,\\s*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'))) {
+    boundaries.push(match.index);
+  }
+  boundaries.sort((a, b) => a - b);
+  let start = 0;
+  let end = text.length;
+  for (const boundary of boundaries) {
+    if (boundary <= tokenIndex) start = boundary;
+    else { end = boundary; break; }
+  }
+
+  const before = text.slice(start, tokenIndex);
+  // Only a directly negated modal prohibits the token. A bare negation
+  // negating another phrase ("shall, without exposing secrets, update
+  // `README.md`") leaves the token's own edit mandated.
+  if (/\b(?:shall|must|will|should)\s+(?:not|never)\b/i.test(before)) return true;
+  if (IMPERATIVE_NEGATION_RE.test(before)) return true;
+  if (NEGATED_OBJECT_PREFIX_RE.test(before)) return true;
+  if (NO_CHANGES_TO_RE.test(before)) return true;
+  if (tokenEnd === undefined) return false;
+
+  // A fronted subject ("`README.md` shall not be updated") carries its negation
+  // after the token, so inspect the rest of its clause.
+  const after = text.slice(tokenEnd, end);
+  if (/^\s*,?\s*(?:the\s+system\s+)?(?:shall|must|will|should)\s+(?:not|never)\b/i.test(after)) return true;
+  if (/^\s*,?\s*(?:is|are|was|were|has|have|had)\s+(?:not|never)\s+(?:been\s+|(?:to\s+)?be\s+)?/i.test(after)) return true;
+  if (/^\s*,?\s*(?:unchanged|untouched|alone|intact|as\s+it\s+is)\b/i.test(after)
+    && /\b(?:leave|leaves|leaving|keep|keeps|keeping|hold|holds)\b/i.test(before)) return true;
+  // Without a modal before the token it is a fronted subject, so a later
+  // "not be" or passive "is never updated" negates it; an object token is
+  // already governed by its own modal.
+  return !modal.test(before)
+    && (/\b(?:not|never)\s+(?:to\s+)?be\b/i.test(after) || PASSIVE_NEGATION_RE.test(after));
+}
+
+// Starter words that open a fresh clause after a conjunction, comma, list
+// marker, or newline: a prose-only or negation marker there governs only its
+// own segment, leaving an affirmative sibling on the same line intact.
+const PROSE_CLAUSE_STARTERS = '(?:prose(?:[- ]only)?|historical|prior|earlier|previous|background|contextual|never|do|does|did|shall|must|will|should'
+  + '|load(?:s|ed|ing)?|updat(?:e|es|ed|ing)|modif(?:y|ies|ied|ying)|edit(?:s|ed|ing)?|touch(?:es|ed|ing)?'
+  + '|chang(?:e|es|ed|ing)|delet(?:e|es|ed|ing)|writ(?:e|es|ing|ten)|wrote|duplicat(?:e|es|ed|ing)|read(?:s|ing)?'
+  + '|add(?:s|ed|ing)?|creat(?:e|es|ed|ing|ion)|document(?:s|ed|ing|ation)?|remov(?:e|es|ed|ing|al)'
+  + '|renam(?:e|es|ed|ing)|extend(?:s|ed|ing)?|synchroniz(?:e|es|ed|ing)|synchronis(?:e|es|ed|ing)'
+  + '|sync(?:s|ed|ing)?|refresh(?:es|ed|ing)?|preserv(?:e|es|ed|ing)|keep(?:s|ing)?|kept|leav(?:e|es|ing)'
+  + '|ensure(?:s|d|ing)?|fix(?:es|ed|ing)?|generat(?:e|es|ed|ing)|implement(?:s|ed|ing)?|refactor(?:s|ed|ing)?'
+  + '|migrat(?:e|es|ed|ing)|maintain(?:s|ed|ing)?)';
+
+function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
+  const source = String(text || '');
+  // Mask sentence punctuation inside backticked paths (`README.md`,
+  // `a/b.cjs`) so a period or semicolon in a sibling path never opens a new
+  // clause; the slice itself keeps the original text.
+  const masked = source.replace(/`[^`\n]*`/g, (span) => span.replace(/[.;,]/g, ' '));
+  const boundaries = [];
+  for (const boundary of ['.', ';']) {
+    let at = masked.indexOf(boundary);
+    while (at !== -1) {
+      boundaries.push({ start: at, end: at + boundary.length });
+      at = masked.indexOf(boundary, at + boundary.length);
+    }
+  }
+  for (const match of masked.matchAll(/\r?\n\r?\n/g)) {
+    boundaries.push({ start: match.index, end: match.index + match[0].length });
+  }
+  // Independent list items, clause-leading markers, and conjunctions/comma
+  // starters each open a new clause, so a marker in one clause never drops a
+  // declaration in its sibling. Conjunctions without a comma ("and never
+  // update") split too, while a shared list ("and `README.md`") stays whole.
+  const clauseBoundaryPatterns = [
+    /\r?\n[ \t]*(?:[-*+]|\d+[.)])[ \t]+/g,
+    new RegExp(`\\r?\\n[ \\t]*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
+    new RegExp(`\\b(?:and|but)\\s*,?\\s+(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
+    new RegExp(`,\\s*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'g')
+  ];
+  for (const pattern of clauseBoundaryPatterns) {
+    for (const match of masked.matchAll(pattern)) {
+      boundaries.push({ start: match.index, end: match.index + match[0].length });
+    }
+  }
+  let start = 0;
+  let end = source.length;
+  for (const boundary of boundaries) {
+    if (boundary.end <= tokenIndex && boundary.end > start) start = boundary.end;
+    if (boundary.start >= tokenEnd && boundary.start < end) end = boundary.start;
+  }
+  const clause = source.slice(start, end);
+  const matches = (pattern) => pattern.test(clause);
+  if (matches(/\bprose[- ]only\b/i)) return true;
+  if (matches(/\bprose\b/i) && matches(/\bmention/i)) return true;
+  if (matches(/\b(?:historical|prior|earlier|previous|contextual|background)\b/i)
+    && matches(/\b(?:mention(?:s|ed|ing)?|references?|referenced|noted|noting)\b/i)) return true;
+  if (matches(/\b(?:for\s+reference\s+only|only\s+in\s+passing|in\s+passing)\b/i)) return true;
+  if (matches(/\bappears?\s+only\b|\bonly\s+in\s+(?:this|the)\s+narrative\b/i)) return true;
+  if (matches(/\bmention/i) && matches(/\bcontext[- ]only\b|\bfor context\b/i)) return true;
+  if (matches(NEVER_EDIT_RE)) return true;
+  return matches(/\bstays?\s+out\b/i)
+    && matches(/\b(?:prose|mention|write sets?)\b/i);
+}
+
 const DECISION_DIMENSIONS = [
   {
     name: 'input_validation',
@@ -83,11 +320,12 @@ function isSpecFilePath(candidate) {
 }
 
 /**
- * Extracts project-relative file paths named in backticked spans or fenced
- * blocks. Command-like spans are skipped by default (spec 00176 AC5: their
- * arguments are executed, not edited), so declared-target consumers count
- * only the paths a specification declares. Planning surfaces that resolve the
- * files a step or blueprint names pass includeCommandSpans: true.
+ * Extracts project-relative file paths named in backticked spans outside
+ * fenced examples and indented code blocks. Command-like spans are skipped by
+ * default (spec 00176 AC5: their arguments are executed, not edited), so
+ * declared-target consumers count only the paths a specification declares.
+ * Planning surfaces that resolve the files a step or blueprint names pass
+ * includeCommandSpans: true.
  */
 function extractTargetFiles(specContent, options = {}) {
   if (!specContent) return [];
@@ -97,19 +335,21 @@ function extractTargetFiles(specContent, options = {}) {
     const candidate = looksLikeProjectPath(raw);
     if (candidate && !isSpecFilePath(candidate)) files.add(candidate);
   };
-
-  // Backticked spans hold either one path or a command line that names paths.
-  // Command-like spans are skipped whole unless the planning scan asks for
-  // them: their arguments are validation or regeneration inputs.
-  for (const match of specContent.matchAll(/`([^`\n]+)`/g)) {
-    const span = match[1].trim();
-    if (!includeCommandSpans && isCommandLikeSpan(span)) continue;
-    push(span);
-    for (const token of span.split(/\s+/)) push(token);
-  }
-  // Fenced code blocks hold CLI contracts and path templates.
-  for (const match of specContent.matchAll(/```[^\n]*\n([\s\S]*?)```/g)) {
-    for (const token of match[1].split(/\s+/)) push(token);
+  // Fenced examples (including blockquote and four-backtick fences) and
+  // indented code blocks are illustrative, never declarations.
+  const fenceState = createFenceState();
+  for (const line of String(specContent).split(/\r?\n/)) {
+    if (trackFenceLine(fenceState, line).inFence) continue;
+    if (isIndentedCodeLine(line)) continue;
+    // Backticked spans hold either one path or a command line that names paths.
+    // Command-like spans are skipped whole unless the planning scan asks for
+    // them: their arguments are validation or regeneration inputs.
+    for (const match of line.matchAll(/`([^`\n]+)`/g)) {
+      const span = match[1].trim();
+      if (!includeCommandSpans && isCommandLikeSpan(span)) continue;
+      push(span);
+      for (const token of span.split(/\s+/)) push(token);
+    }
   }
   return Array.from(files);
 }
@@ -117,12 +357,17 @@ function extractTargetFiles(specContent, options = {}) {
 /**
  * A `New files` note declares paths the author intends to create. The
  * declaration is a promise, not a check: the path is carried into the plan even
- * though it does not exist yet.
+ * though it does not exist yet. Fenced examples, indented code, descriptive
+ * sections (with their ancestors), and prohibited/prose-only clauses never
+ * declare a new file.
  */
 function extractDeclaredNewFiles(specContent) {
   const files = new Set();
   const collect = (text) => {
-    for (const match of String(text || '').matchAll(/`([^`\n]+)`/g)) {
+    const source = String(text || '');
+    for (const match of source.matchAll(/`([^`\n]+)`/g)) {
+      if (isProhibitedByClause(source, match.index, match.index + match[0].length)) continue;
+      if (isProseOnlyMentionClause(source, match.index, match.index + match[0].length)) continue;
       for (const token of match[1].trim().split(/\s+/)) {
         const candidate = looksLikeProjectPath(token);
         if (candidate) files.add(candidate);
@@ -130,11 +375,38 @@ function extractDeclaredNewFiles(specContent) {
     }
   };
   let mode = null;
+  const headingStack = [];
+  let excluded = false;
+  const fenceState = createFenceState();
   for (const line of String(specContent || '').split(/\r?\n/)) {
-    const heading = line.match(/^\s{0,3}#{1,6}\s+(.+)$/);
+    if (trackFenceLine(fenceState, line).inFence) continue;
+    if (isIndentedCodeLine(line)) continue;
+    const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*$/);
     if (heading) {
-      mode = /^new files\b/i.test(heading[1].trim()) ? 'section' : null;
-      if (mode) collect(line);
+      const level = heading[1].length;
+      const title = heading[2].trim();
+      while (headingStack.length > 0 && headingStack[headingStack.length - 1].level >= level) headingStack.pop();
+      if (level === 1) {
+        excluded = false;
+      } else {
+        const excludedByAncestor = headingStack.some((entry) =>
+          matchesExcludedHeading(normalizeHeadingTitle(entry.title), COMMON_NON_NORMATIVE_TITLES));
+        excluded = excludedByAncestor
+          || matchesExcludedHeading(normalizeHeadingTitle(title), COMMON_NON_NORMATIVE_TITLES);
+        headingStack.push({ level, title });
+      }
+      if (excluded) {
+        mode = null;
+      } else if (/^new files\b/i.test(title.trim())) {
+        mode = 'section';
+        collect(line);
+      } else {
+        mode = null;
+      }
+      continue;
+    }
+    if (excluded) {
+      mode = null;
       continue;
     }
     if (/^\s*(?:[-*+]\s+)?New files\b/i.test(line)) {
@@ -316,5 +588,14 @@ module.exports = {
   extractDeclaredNewFiles,
   extractTargetFiles,
   loadProjectInstructions,
-  looksLikeProjectPath
+  looksLikeProjectPath,
+  COMMON_NON_NORMATIVE_TITLES,
+  normalizeHeadingTitle,
+  matchesExcludedHeading,
+  parseFenceMarker,
+  createFenceState,
+  trackFenceLine,
+  isIndentedCodeLine,
+  isProhibitedByClause,
+  isProseOnlyMentionClause
 };
