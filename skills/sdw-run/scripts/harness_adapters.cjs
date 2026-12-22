@@ -6,6 +6,13 @@ const os = require('os');
 const sandbox = require('./sandbox.cjs');
 
 const VALID_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'default'];
+const AGY_VALID_EFFORTS = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+const AGY_SESSION_ENV_VARS = new Set([
+  'ANTIGRAVITY_CONVERSATION_ID',
+  'ANTIGRAVITY_ROOT_CONVERSATION_ID',
+  'ANTIGRAVITY_TRAJECTORY_ID',
+  'ANTIGRAVITY_AGENT'
+]);
 const EFFORT_RANK = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 // One declarative adapter registry (spec 00133): canonical ids in precedence
@@ -63,7 +70,7 @@ function fsExists(targetPath) {
 // evidence of the harness running this session. Ambient env markers and
 // filesystem markers only show that a harness is installed.
 function isSessionEvidence(marker) {
-  return /^[A-Z][A-Z0-9_]*SESSION_ID$/.test(marker);
+  return /^[A-Z][A-Z0-9_]*SESSION_ID$/.test(marker) || AGY_SESSION_ENV_VARS.has(marker);
 }
 
 // Collects every adapter whose markers match, ordered by evidence strength:
@@ -290,11 +297,11 @@ function resolveDispatchModel(taskContext = {}, options = {}) {
   // Precedence: explicit taskContext value > resolved llmConfig/legacy/current > harness defaults > built-in.
   // Legacy knobs remain supported overrides below an explicit llmConfig value.
   const model = taskContext.model || resolvedModel || subagentDefaults.defaultModel || 'flash';
-  const requestedEffort = taskContext.requestedEffort
-    || taskContext.effort
-    || resolvedEffort
-    || subagentDefaults.defaultEffort
-    || 'low';
+  const requestedEffort = taskContext.requestedEffort !== undefined && taskContext.requestedEffort !== null
+    ? taskContext.requestedEffort
+    : (taskContext.effort !== undefined && taskContext.effort !== null
+      ? taskContext.effort
+      : (resolvedEffort || subagentDefaults.defaultEffort || 'low'));
   const resolved = resolveEffectiveEffort(requestedEffort, model, options.config || {});
   return {
     model,
@@ -346,9 +353,10 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
 
   switch (target) {
     case 'antigravity': {
+      const agyEffortFlagValue = AGY_VALID_EFFORTS.includes(effort) ? effort : null;
       const command = `agy -p "${escapedPromptText}"`
         + (modelFlagValue ? ` --model ${modelFlagValue}` : '')
-        + (effortFlagValue ? ` --effort ${effortFlagValue}` : '');
+        + (agyEffortFlagValue ? ` --effort ${agyEffortFlagValue}` : '');
       return {
         harness: 'antigravity',
         mode: 'cli',
@@ -517,6 +525,7 @@ module.exports = {
   resolveCanonicalAdapter,
   resolveEffectiveEffort,
   resolveDispatchModel,
+  isSessionEvidence,
   detectHarness,
   diagnoseHarness,
   formatDispatch,
