@@ -305,11 +305,11 @@ function resolveDispatchModel(taskContext = {}, options = {}) {
   // Precedence: explicit taskContext value > resolved llmConfig/legacy/current > harness defaults > built-in.
   // Legacy knobs remain supported overrides below an explicit llmConfig value.
   const model = taskContext.model || resolvedModel || subagentDefaults.defaultModel || 'flash';
-  const requestedEffort = taskContext.requestedEffort !== undefined && taskContext.requestedEffort !== null
-    ? taskContext.requestedEffort
-    : (taskContext.effort !== undefined && taskContext.effort !== null
-      ? taskContext.effort
-      : (resolvedEffort || subagentDefaults.defaultEffort || 'low'));
+  const requestedEffort = taskContext.requestedEffort
+    || taskContext.effort
+    || resolvedEffort
+    || subagentDefaults.defaultEffort
+    || 'low';
   const resolved = resolveEffectiveEffort(requestedEffort, model, options.config || {});
   return {
     model,

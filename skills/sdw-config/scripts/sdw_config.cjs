@@ -2588,8 +2588,8 @@ function detectActiveHarnessForCatalog(config, env) {
     ? config.harness.adapter.trim().toLowerCase()
     : '';
   if (configured && configured !== 'auto') {
-    if (harnessAdaptersModule && typeof harnessAdaptersModule.normalizeAdapter === 'function') {
-      return harnessAdaptersModule.normalizeAdapter(configured) || configured;
+    if (harnessAdaptersModule && typeof harnessAdaptersModule.resolveCanonicalAdapter === 'function') {
+      return harnessAdaptersModule.resolveCanonicalAdapter(configured) || configured;
     }
     return configured === 'agy' ? 'antigravity' : configured;
   }

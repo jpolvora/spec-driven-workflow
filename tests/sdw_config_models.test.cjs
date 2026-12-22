@@ -268,6 +268,28 @@ test('00199 AC11: under active antigravity harness, resolveModelCatalog queries 
   assert.equal(calls[0], 'agy models', `expected first CLI call to be "agy models", got ${JSON.stringify(calls)}`);
 });
 
+test('00199 CR-002: harness.adapter alias "agy" resolves through resolveCanonicalAdapter to query agy models', (t) => {
+  const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+  assert.equal(typeof harnessAdapters.resolveCanonicalAdapter, 'function', 'resolveCanonicalAdapter must be exported');
+  assert.equal(harnessAdapters.normalizeAdapter, undefined, 'legacy normalizeAdapter export must not exist');
+
+  const root = makeProject(t);
+  const logFile = path.join(root, 'cli-calls.log');
+  const binDir = makeCatalogBin(t, logFile);
+  writeConfig(root, {
+    harness: { adapter: 'agy' },
+    llmConfig: { test: 'gemini-helium-low' }
+  });
+
+  const proc = runCheck(root, ['--json'], { PATH: binDir });
+  const text = output(proc);
+  assert.equal(proc.status, 0, `expected success with harness.adapter=agy, got ${proc.status}: ${text}`);
+  const data = JSON.parse(proc.stdout);
+  const check = (data.checks || []).find(entry => entry.id === 'llm_models_canonical');
+  assert.ok(check, 'JSON carries llm_models_canonical check');
+  assert.equal(check.source, 'agy models', `expected catalog source "agy models", got ${check.source}`);
+});
+
 test('00199 AC12: --models and non-empty availableModels preserve precedence without invoking agy models', (t) => {
   const root = makeProject(t);
   const logFile = path.join(root, 'cli-calls.log');

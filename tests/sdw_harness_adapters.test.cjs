@@ -1784,7 +1784,7 @@ test('00199 AC3: detectHarness prefers opencode over ~/.gemini/antigravity insta
 
 test('00199 AC4: formatDispatch for antigravity omits --effort when effort is default or invalid', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
-  const invalidEfforts = ['default', 'turbo', 'ultra', ''];
+  const invalidEfforts = ['default', 'turbo', 'ultra'];
   for (const effort of invalidEfforts) {
     const dispatch = harnessAdapters.formatDispatch('antigravity', {
       taskId: 'task-1',
@@ -1948,6 +1948,49 @@ test('00199 AC13: non-Antigravity adapters preserve dispatch command shapes and 
     assert.ok(!text.includes('--print-timeout'), `${adapter} must not emit --print-timeout: ${text}`);
     const confirm = harnessAdapters.formatConfirmation(adapter, { question: 'Proceed?' });
     assert.equal(confirm.modality, spec.confirm, `Expected confirmation modality ${spec.confirm} for ${adapter}`);
+  }
+});
+
+test('00199 CR-001: empty-string effort/requestedEffort falls through to llmConfig, subagent default, and low', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const configHigh = { llmConfig: { implement: { model: 'm', effort: 'high' } } };
+  const configDefault = { harness: { subagent: { defaultEffort: 'medium' } } };
+
+  for (const field of ['effort', 'requestedEffort']) {
+    const opencode = harnessAdapters.formatDispatch('opencode', {
+      role: 'implement',
+      promptFile: 'p.md',
+      model: 'm',
+      [field]: ''
+    }, { config: configHigh });
+    assert.equal(opencode.effort, 'high', `opencode must fall through for empty ${field}`);
+    assert.ok(opencode.command.includes('--variant high'), `opencode command missing --variant high for empty ${field}: ${opencode.command}`);
+
+    const muse = harnessAdapters.formatDispatch('muse', {
+      role: 'implement',
+      promptFile: 'p.md',
+      model: 'm',
+      [field]: ''
+    }, { config: configHigh });
+    assert.equal(muse.effort, 'high', `muse must fall through for empty ${field}`);
+    assert.ok(muse.command.includes('--reasoning-effort high'), `muse command missing --reasoning-effort high for empty ${field}: ${muse.command}`);
+
+    const antigravity = harnessAdapters.formatDispatch('antigravity', {
+      role: 'implement',
+      promptFile: 'p.md',
+      model: 'gemini-helium',
+      [field]: ''
+    }, { config: configDefault });
+    assert.equal(antigravity.effort, 'medium', `antigravity must fall through to subagent defaultEffort for empty ${field}`);
+    assert.ok(antigravity.command.includes('--effort medium'), `antigravity command missing --effort medium for empty ${field}: ${antigravity.command}`);
+
+    const fallback = harnessAdapters.formatDispatch('opencode', {
+      role: 'implement',
+      promptFile: 'p.md',
+      model: 'm',
+      [field]: ''
+    }, {});
+    assert.equal(fallback.effort, 'low', `empty ${field} must fall back to 'low' when no config effort is set`);
   }
 });
 
