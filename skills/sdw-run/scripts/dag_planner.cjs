@@ -8,6 +8,7 @@ const {
   COMMON_NON_NORMATIVE_TITLES,
   normalizeHeadingTitle,
   matchesExcludedHeading,
+  implementationPlanLineIndex,
   createFenceState,
   trackFenceLine,
   isIndentedCodeLine,
@@ -274,7 +275,15 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
   }
   sections.push(current);
 
-  for (const section of sections) {
+  // Canonical human area: sections before `## Implementation Plan` are plain
+  // prose, whatever their heading. Acceptance criteria named there still
+  // count above via extractSpecNamedTargetFiles (legacy ordering safety);
+  // every other mention before the plan heading declares no target.
+  const planSectionIndex = sections.findIndex((section) =>
+    normalizeHeadingTitle(section.title) === 'implementation plan');
+  for (let sectionIndex = 0; sectionIndex < sections.length; sectionIndex += 1) {
+    const section = sections[sectionIndex];
+    if (planSectionIndex >= 0 && sectionIndex < planSectionIndex) continue;
     if (isNonNormativeHeading(section.title)
       || section.ancestors.some((ancestor) => isNonNormativeHeading(ancestor))) continue;
     // Remove fenced code blocks (illustrative examples) before scanning.
@@ -333,9 +342,14 @@ function extractFallbackTargetFiles(specContent) {
   const headingStack = [];
   let excluded = false;
   const fenceState = createFenceState();
-  for (const line of text.split(/\r?\n/)) {
+  const fallbackLines = text.split(/\r?\n/);
+  const fallbackPlanIndex = implementationPlanLineIndex(fallbackLines);
+  for (let lineIndex = 0; lineIndex < fallbackLines.length; lineIndex += 1) {
+    const line = fallbackLines[lineIndex];
     // Fenced blocks and indented code are illustrative examples, never targets.
     if (trackFenceLine(fenceState, line).inFence) continue;
+    // Canonical human area before `## Implementation Plan` declares nothing.
+    if (fallbackPlanIndex >= 0 && lineIndex < fallbackPlanIndex) continue;
     if (isIndentedCodeLine(line)) continue;
     const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*$/);
     if (heading) {
@@ -683,9 +697,10 @@ function extractExactFiles(specContent, options) {
   // Validation commands section where a standalone declaration label remains
   // a declaration (spec 00196 AC3).
   const labelExcludedTitles = COMMON_NON_NORMATIVE_TITLES
-    .filter((title) => title !== 'validation commands' && title !== 'validation command');
+    .filter((title) => title !== 'validation commands' && title !== 'validation command' && title !== 'validation');
   const excludedLines = new Array(lines.length).fill(false);
   const labelExcludedLines = new Array(lines.length).fill(false);
+  const exactPlanIndex = implementationPlanLineIndex(lines);
   {
     const stack = [];
     let excluded = false;
@@ -694,6 +709,14 @@ function extractExactFiles(specContent, options) {
       if (fencedLines[index]) {
         excludedLines[index] = excluded;
         labelExcludedLines[index] = labelExcluded;
+        continue;
+      }
+      // Canonical human area before `## Implementation Plan` declares no
+      // Exact files, by heading or by label (legacy specs without the
+      // heading keep the previous behaviour).
+      if (exactPlanIndex >= 0 && index < exactPlanIndex) {
+        excludedLines[index] = true;
+        labelExcludedLines[index] = true;
         continue;
       }
       const heading = lines[index].match(HEADING_RE);
@@ -739,6 +762,7 @@ function extractExactFiles(specContent, options) {
             break;
           }
           if (excludedLines[j]) continue;
+          if (isIndentedCodeLine(lines[j])) continue;
           if (lines[j].trim()) addFromSegment(lines[j], true, 'section');
         }
         if (!endedAtNextHeading) i = lines.length - 1;
@@ -1315,7 +1339,7 @@ function generateDagPlan(specContent, options) {
         testTask = testTask || tasks.find((task) => task.role === 'test_author');
         if (testTask) {
           for (const task of tasks) {
-            if (task === testTask || task.role !== 'test_author' || !Array.isArray(task.targetFiles)) continue;
+            if (task === testTask || !Array.isArray(task.targetFiles)) continue;
             task.targetFiles = task.targetFiles.filter((entry) => normalizeCoveragePath(entry) !== filePath);
           }
           if (!carriesFile(testTask, filePath)) {

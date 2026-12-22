@@ -16,10 +16,15 @@ const COMMON_NON_NORMATIVE_TITLES = [
   // Spec 00202 AC5: descriptive prose sections mention paths without declaring
   // work. Notes sections stay normative (legacy specifications declare
   // surfaces there); clauses that mark their own mentions prose-only are
-  // filtered per token below.
+  // filtered per token below. The last group names the canonical human-area
+  // headings (spec_standard: between the H1 title and `## Implementation
+  // Plan` is plain human prose) and the validation/verification headings,
+  // which likewise only describe or check work another section declares.
   'architectural design', 'assumptions open questions', 'definition of ready',
   'invariants edge cases', 'validation observation notes', 'model evaluation',
-  'compatibility analysis'
+  'compatibility analysis', 'design intent', 'user visible change', 'scope',
+  'human owned decisions', 'summary', 'context', 'problem', 'proposed fix',
+  'suggested fix', 'validation', 'validation notes', 'verification', 'test plan'
 ];
 
 const normalizeHeadingTitle = (title) => String(title || '')
@@ -29,6 +34,24 @@ function matchesExcludedHeading(normalized, titles) {
   if (!normalized) return false;
   return titles.some((title) =>
     normalized === title || normalized.startsWith(title + ' ') || normalized.startsWith(title + ':'));
+}
+
+// Canonical specs (spec_standard) split at the single level-2
+// `## Implementation Plan` heading: everything before it is the human area,
+// plain prose with no normative statement, whatever heading (or none) names
+// the paragraph. Scans that only run on legacy specs without that heading
+// keep their previous behaviour (-1), so the boundary is a shared gate
+// rather than another per-title lexicon entry.
+function implementationPlanLineIndex(lines) {
+  const fenceState = createFenceState();
+  for (let index = 0; index < lines.length; index += 1) {
+    if (trackFenceLine(fenceState, lines[index]).inFence) continue;
+    const heading = String(lines[index] || '').match(/^\s{0,3}(#{1,6})\s+(.+?)\s*$/);
+    if (heading && heading[1].length === 2 && normalizeHeadingTitle(heading[2]) === 'implementation plan') {
+      return index;
+    }
+  }
+  return -1;
 }
 
 // A fence marker is three or more backticks or tildes, optionally inside a
@@ -103,12 +126,32 @@ const EDIT_VERB_PATTERN = '(?:'
   + '|maintain(?:s|ed|ing)?'
   + '|keep(?:s|ing)?|kept'
   + '|leav(?:e|es|ing)|left'
+  + '|alter(?:s|ed|ing)?'
+  + '|rewrit(?:e|es|ing|ten)'
   + ')';
-const IMPERATIVE_NEGATION_RE = new RegExp(`\\b(?:(?:do|does|did)\\s+not|never)\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply)\\s+){0,2}${EDIT_VERB_PATTERN}\\b`, 'i');
+// Filler adverbs may sit between a clause separator and the fresh verb that
+// opens the next clause ("and also update", "instead please check"); they do
+// not change which clause a token belongs to.
+const CLAUSE_FILLER_PATTERN = '(?:also|then|instead|please|always|still|again)';
+const IMPERATIVE_NEGATION_RE = new RegExp(`\\b(?:(?:(?:do|does|did)\\s+not|never)\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply)\\s+){0,2}|avoid\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply)\\s+){0,2})${EDIT_VERB_PATTERN}\\b`, 'i');
 const PASSIVE_NEGATION_RE = new RegExp(`\\b(?:is|are|was|were|has|have|had)\\s+(?:not|never)\\s+(?:(?:been|(?:to\\s+)?be)\\s+)?${EDIT_VERB_PATTERN}\\b`, 'i');
 const NEVER_EDIT_RE = new RegExp(`\\bnever\\s+(?:be\\s+)?${EDIT_VERB_PATTERN}\\b`, 'i');
-const NEGATED_OBJECT_PREFIX_RE = /\b(?:(?:and|but)\s*,?\s*)?(?:not|never|without(?:\s+(?:any\s+)?(?:[A-Za-z]+ing|changes?|edits?|modifications?|updates?|writes?|removal))?(?:\s+to)?|except|excluding|besides|other\s+than|save\s+for)\s*$/i;
-const NO_CHANGES_TO_RE = /\bno\s+(?:changes?|edits?|modifications?|updates?|writes?)\s+to\s*$/i;
+// Exclusion verbs (skip/exclude/omit/avoid) govern their object directly:
+// "Skip `X`", "and exclude `X`", "Avoid `X`" leave the token out even without
+// a do-not/never negation. A negated exclusion ("do not skip `X`") keeps it.
+const NEGATED_OBJECT_PREFIX_RE = /\b(?:(?:and|but)\s*,?\s*(?:(?:also|then|instead|please|always|still|again)\s+)*)?(?:not|never|without(?:\s+(?:any\s+)?(?:[A-Za-z]+ing|changes?|edits?|modifications?|updates?|writes?|removal))?(?:\s+to)?|except|excluding|besides|other\s+than|save\s+for|skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|avoid(?:s|ed|ing)?)\s*$/i;
+const NEGATED_EXCLUSION_RE = new RegExp(`\\b(?:do|does|did)\\s+not\\s+(?:(?:ever|again|also|directly|actually|manually|normally|usually|simply)\\s+){0,2}(?:skip|exclud|omit)\\w*(?:\\s+${EDIT_VERB_PATTERN})?\\s*$`, 'i');
+// "Skip updating `X`" still governs `X` with the exclusion verb; the gerund
+// between the exclusion verb and the token does not make it a declaration.
+const EXCLUSION_GERUND_PREFIX_RE = new RegExp(`\\b(?:skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?)\\s+${EDIT_VERB_PATTERN}\\s*$`, 'i');
+const NO_CHANGES_TO_RE = /\bno\s+(?:changes?|edits?|modifications?|updates?|writes?)\s+(?:to|in|of)\s*$/i;
+const NOTHING_IN_RE = /\b(?:nothing|no\s+thing)\s+(?:in|of|about)\s*$/i;
+// A fronted subject whose own predicate says it stays unchanged or excluded
+// ("`X` remains unchanged", "`X` should stay unchanged", "`X` is excluded")
+// is governed by that predicate: anchored to the start of the remainder so
+// "update `Y` so the guide remains unchanged" cannot taint `Y`.
+const UNCHANGED_AFTER_RE = /^\s*,?\s*(?:(?:shall|must|will|should|is|are|was|were)\s+(?:to\s+)?)?(?:(?:remains?|stays?)\s+(?:unchanged|untouched|the\s+same|as\s+is|as\s+it\s+is)|unchanged|untouched)\b/i;
+const EXCLUDED_AFTER_RE = /^\s*,?\s*(?:(?:shall|must|will|should|is|are|was|were|has|have|had)\s+(?:be\s+)?)?(?:excluded|skipped|omitted)\b/i;
 
 /**
  * True when the clause governing the token negates the edit, before or after it.
@@ -123,27 +166,29 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   // Requiring trailing whitespace keeps the dot in a `README.md` token from
   // opening a clause.
   for (const match of text.matchAll(/\.\s+/g)) boundaries.push(match.index + match[0].length);
-  for (const match of text.matchAll(/\b(?:and|but)\s*,?\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
+  for (const match of text.matchAll(new RegExp(`\\b(?:and|but)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?:the\\s+system\\s+)?(?:shall|must|will|should)\\b`, 'gi'))) {
     boundaries.push(match.index);
   }
   const priorModal = (index) => {
     const prior = Math.max(...boundaries.filter((boundary) => boundary <= index));
     return modal.test(text.slice(prior, index));
   };
-  for (const match of text.matchAll(/,\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
+  for (const match of text.matchAll(new RegExp(`,\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?:the\\s+system\\s+)?(?:shall|must|will|should)\\b`, 'gi'))) {
     if (priorModal(match.index)) boundaries.push(match.index);
   }
-  for (const match of text.matchAll(/\b(?:and|but)\s*,?\s+`[^`\n]+`\s+(?:the\s+system\s+)?(?:shall|must|will|should)\b/gi)) {
+  for (const match of text.matchAll(new RegExp(`\\b(?:and|but)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*\`[^\`\\n]+\`\\s+(?:the\\s+system\\s+)?(?:shall|must|will|should)\\b`, 'gi'))) {
     if (priorModal(match.index)) boundaries.push(match.index);
   }
   // A conjunction followed by a fresh verb or clause starter opens a new
   // clause even without a second modal ("shall not update A and update B",
   // "Never update A, but preserve B"). A shared list has no verb after the
-  // conjunction and stays in one clause.
-  for (const match of text.matchAll(new RegExp(`\\b(?:and|but)\\s*,?\\s+(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'))) {
+  // conjunction and stays in one clause. Filler adverbs between the
+  // separator and the fresh verb ("and also update", "instead please
+  // check") belong to the fresh clause, not the negated one.
+  for (const match of text.matchAll(new RegExp(`\\b(?:and|but)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'))) {
     boundaries.push(match.index);
   }
-  for (const match of text.matchAll(new RegExp(`,\\s*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'))) {
+  for (const match of text.matchAll(new RegExp(`,\\s*(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'))) {
     boundaries.push(match.index);
   }
   boundaries.sort((a, b) => a - b);
@@ -160,8 +205,9 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   // `README.md`") leaves the token's own edit mandated.
   if (/\b(?:shall|must|will|should)\s+(?:not|never)\b/i.test(before)) return true;
   if (IMPERATIVE_NEGATION_RE.test(before)) return true;
-  if (NEGATED_OBJECT_PREFIX_RE.test(before)) return true;
+  if (!NEGATED_EXCLUSION_RE.test(before) && (NEGATED_OBJECT_PREFIX_RE.test(before) || EXCLUSION_GERUND_PREFIX_RE.test(before))) return true;
   if (NO_CHANGES_TO_RE.test(before)) return true;
+  if (NOTHING_IN_RE.test(before)) return true;
   if (tokenEnd === undefined) return false;
 
   // A fronted subject ("`README.md` shall not be updated") carries its negation
@@ -169,8 +215,10 @@ function isProhibitedByClause(text, tokenIndex, tokenEnd) {
   const after = text.slice(tokenEnd, end);
   if (/^\s*,?\s*(?:the\s+system\s+)?(?:shall|must|will|should)\s+(?:not|never)\b/i.test(after)) return true;
   if (/^\s*,?\s*(?:is|are|was|were|has|have|had)\s+(?:not|never)\s+(?:been\s+|(?:to\s+)?be\s+)?/i.test(after)) return true;
-  if (/^\s*,?\s*(?:unchanged|untouched|alone|intact|as\s+it\s+is)\b/i.test(after)
-    && /\b(?:leave|leaves|leaving|keep|keeps|keeping|hold|holds)\b/i.test(before)) return true;
+  if (UNCHANGED_AFTER_RE.test(after)) return true;
+  if (EXCLUDED_AFTER_RE.test(after)) return true;
+  if (/^\s*,?\s*(?:unchanged|untouched|alone|intact|as\s+it\s+is|as\s+is)\b/i.test(after)
+    && /\b(?:leave|leaves|leaving|keep|keeps|keeping|kept|hold|holds)\b/i.test(before)) return true;
   // Without a modal before the token it is a fronted subject, so a later
   // "not be" or passive "is never updated" negates it; an object token is
   // already governed by its own modal.
@@ -188,7 +236,9 @@ const PROSE_CLAUSE_STARTERS = '(?:prose(?:[- ]only)?|historical|prior|earlier|pr
   + '|renam(?:e|es|ed|ing)|extend(?:s|ed|ing)?|synchroniz(?:e|es|ed|ing)|synchronis(?:e|es|ed|ing)'
   + '|sync(?:s|ed|ing)?|refresh(?:es|ed|ing)?|preserv(?:e|es|ed|ing)|keep(?:s|ing)?|kept|leav(?:e|es|ing)'
   + '|ensure(?:s|d|ing)?|fix(?:es|ed|ing)?|generat(?:e|es|ed|ing)|implement(?:s|ed|ing)?|refactor(?:s|ed|ing)?'
-  + '|migrat(?:e|es|ed|ing)|maintain(?:s|ed|ing)?)';
+  + '|migrat(?:e|es|ed|ing)|maintain(?:s|ed|ing)?|alter(?:s|ed|ing)?|rewrit(?:e|es|ing|ten)'
+  + '|check(?:s|ed|ing)?|inspect(?:s|ed|ing)?|review(?:s|ed|ing)?|verif(?:y|ies|ied|ying)|confirm(?:s|ed|ing)?'
+  + '|skip(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?)';
 
 function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   const source = String(text || '');
@@ -213,9 +263,9 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   // update") split too, while a shared list ("and `README.md`") stays whole.
   const clauseBoundaryPatterns = [
     /\r?\n[ \t]*(?:[-*+]|\d+[.)])[ \t]+/g,
-    new RegExp(`\\r?\\n[ \\t]*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
-    new RegExp(`\\b(?:and|but)\\s*,?\\s+(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
-    new RegExp(`,\\s*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'g')
+    new RegExp(`\\r?\\n[ \\t]*(?:${CLAUSE_FILLER_PATTERN}[ \\t]+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
+    new RegExp(`\\b(?:and|but)\\s*,?\\s+(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'gi'),
+    new RegExp(`,\\s*(?:${CLAUSE_FILLER_PATTERN}\\s+)*(?=${PROSE_CLAUSE_STARTERS}\\b)`, 'g')
   ];
   for (const pattern of clauseBoundaryPatterns) {
     for (const match of masked.matchAll(pattern)) {
@@ -230,6 +280,40 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   }
   const clause = source.slice(start, end);
   const matches = (pattern) => pattern.test(clause);
+  // A marker classifies only the token it governs. A marker directly before
+  // the token ("prose mention of `X`", "historical reference to `X`", a
+  // shared list under one marker) or directly predicated of it after the
+  // token ("`X` is referenced incidentally", "`X` was mentioned, not
+  // edited") is prose-only even when an edit verb elsewhere in the clause
+  // governs a different object. Markers that merely co-occur in the clause
+  // ("Update `README.md` with a prose mention of the flag") already have
+  // their governing object elsewhere, so the token stays a declaration.
+  const beforeToken = tokenEnd === undefined ? '' : source.slice(start, tokenIndex);
+  const afterToken = tokenEnd === undefined ? '' : source.slice(tokenEnd, end);
+  const listTail = '(?:`[^`\\n]*`\\s*(?:,\\s*(?:and\\s+)?|and\\s+|&\\s*))*';
+  const markerAdjectiveGoverns = new RegExp(
+    `(?:prose[- ]only|prose|historical|prior|earlier|previous|contextual|background|incidental|passing|informational)(?:\\s+(?:prose|historical|prior|earlier|previous|contextual|background|incidental|passing|informational|only))*\\s+(?:mentions?|references?|noted?|notes?)\\s*(?:(?:of|to)\\s*)?:?\\s*${listTail}$`,
+    'i'
+  );
+  const mentionNounPhraseGoverns = new RegExp(
+    `\\b(?:mentions?|references?)\\s+(?:of|to)\\s*:?\\s*${listTail}$`,
+    'i'
+  );
+  if (markerAdjectiveGoverns.test(beforeToken) || mentionNounPhraseGoverns.test(beforeToken)) return true;
+  if (/\b(?:for\s+reference\s+only|informational(?:\s+only)?|context\s+only|only\s+as\s+context|prose[- ]only|in\s+passing|incidental(?:ly)?)\s*:?\s*$/i.test(beforeToken)) return true;
+  const afterHead = afterToken.split('`')[0].slice(0, 80);
+  if (/^\s*,?\s*(?:only\s+as\s+context|context\s+only|incidental(?:ly)?\b|in\s+passing\b|in\s+prose\s+only\b|for\s+context\b|for\s+reference\s+only\b)/i.test(afterToken)) return true;
+  if (/^\s*,?\s*(?:(?:is|are|was|were|be|been|being|shall|must|will|should)\s+)?(?:mentioned|referenced|noted|cited)\b/i.test(afterToken)
+    && /\b(?:only|incidental(?:ly)?|passing|context|informational|prose|not\s+(?:to\s+be\s+)?(?:edited|updated|modified|changed|touched))\b/i.test(afterHead)) return true;
+  if (/^\s*,?\s*(?:appears?|seems?)\s+only\b/i.test(afterToken)) return true;
+  if (/^\s*,?\s*(?:is|are|was|were|be|been)\s+(?:for\s+)?(?:context|reference)\s+only\b/i.test(afterToken)) return true;
+  if (/^\s*,?\s*stays?\s+out\b/i.test(afterToken)) return true;
+  if (matches(NEVER_EDIT_RE)) return true;
+  // Clause-wide markers are a fallback for shapes whose marker does not sit
+  // beside the token. They never override an affirmative edit verb that
+  // governs this token ("shall update `README.md`", "Add ... in `README.md`").
+  const affirmativeEditBefore = new RegExp(`\\b${EDIT_VERB_PATTERN}\\b`, 'i').test(beforeToken);
+  if (affirmativeEditBefore) return false;
   if (matches(/\bprose[- ]only\b/i)) return true;
   if (matches(/\bprose\b/i) && matches(/\bmention/i)) return true;
   if (matches(/\b(?:historical|prior|earlier|previous|contextual|background)\b/i)
@@ -237,7 +321,7 @@ function isProseOnlyMentionClause(text, tokenIndex, tokenEnd) {
   if (matches(/\b(?:for\s+reference\s+only|only\s+in\s+passing|in\s+passing)\b/i)) return true;
   if (matches(/\bappears?\s+only\b|\bonly\s+in\s+(?:this|the)\s+narrative\b/i)) return true;
   if (matches(/\bmention/i) && matches(/\bcontext[- ]only\b|\bfor context\b/i)) return true;
-  if (matches(NEVER_EDIT_RE)) return true;
+  if (matches(/\b(?:only\s+as\s+context|context\s+only|incidental(?:ly)?|passing\s+mention|informational(?:\s+only)?|mentioned\s*,?\s+not\s+(?:edited|updated|modified|changed))\b/i)) return true;
   return matches(/\bstays?\s+out\b/i)
     && matches(/\b(?:prose|mention|write sets?)\b/i);
 }
@@ -378,8 +462,13 @@ function extractDeclaredNewFiles(specContent) {
   const headingStack = [];
   let excluded = false;
   const fenceState = createFenceState();
-  for (const line of String(specContent || '').split(/\r?\n/)) {
+  const declaredLines = String(specContent || '').split(/\r?\n/);
+  const planLineIndex = implementationPlanLineIndex(declaredLines);
+  for (let lineIndex = 0; lineIndex < declaredLines.length; lineIndex += 1) {
+    const line = declaredLines[lineIndex];
     if (trackFenceLine(fenceState, line).inFence) continue;
+    // Canonical human area before `## Implementation Plan` declares nothing.
+    if (planLineIndex >= 0 && lineIndex < planLineIndex) continue;
     if (isIndentedCodeLine(line)) continue;
     const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*$/);
     if (heading) {
@@ -592,6 +681,7 @@ module.exports = {
   COMMON_NON_NORMATIVE_TITLES,
   normalizeHeadingTitle,
   matchesExcludedHeading,
+  implementationPlanLineIndex,
   parseFenceMarker,
   createFenceState,
   trackFenceLine,
