@@ -6,122 +6,103 @@ source: github
 sourceIssue: 352
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/352
-type: feature
+type: bugfix
 status: draft
 specDate: 2026-12-23
 ---
 
 # fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback
 
-Goal: Deliver fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback as described in this specification.
-Why: fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback needs a clear specification that a reviewer can decide on quickly.
-User-visible change: Reviewers read the human prose first; implementers follow the Implementation Plan below.
-Scope: The work described in ## Description and the Implementation Plan steps below.
-Out of scope: topics outside 00221-us-352-fix-sdw-run-sdw-config-validate.
-Human-owned decisions: Confirm the scope boundaries and any open questions marked for a human decision below.
+Goal: A dispatch shall not silently request a model the executing harness cannot run, and any model fallback shall be recorded in run and judge attribution instead of reporting the unavailable configured model as the model that produced the result.
 
-## Description
+Why: In run `run-1798023891108-00218-feat-sdw-yolo-add-sdw-yo`, every prompt declared `Harness: antigravity` while resolved models used the `opencode-go/*` provider (for example judge `opencode-go/subq-savant-1.4-free`) because shared `.sdw/config.json` had `activeProfile: opencode`. `steps.5.output.judge.notes` states the requested judge model was unavailable in Antigravity CLI and the run used the inherited session model; the 10/10 score was attributed to the unavailable configured model. The later AGENTS.md rule tells each harness to set its matching `activeProfile`, but there is no runtime validation or fallback attribution and concurrent harness sessions can race on shared config.
 
-# fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback
+User-visible change: `sdw-config check` and `sdw-run` warn or fail before dispatch when the active profile's resolved models cannot run on the detected harness, naming the profile, role, model, and harness. If a configured model falls back because it is unavailable, run state and judge metadata record the requested model, actual fallback model, and fallback flag.
 
-## Goal
+Scope: `skills/sdw-config` profile/harness compatibility validation and `check` reporting, `sdw-run` pre-run and pre-dispatch validation, judge fallback attribution in run state/step 5 metadata/envelopes, focused tests, and protocol/config reference updates. Existing profiles and explicit `llmConfig` overrides remain source-of-truth inputs; no new config keys.
 
-A dispatch shall not silently request a model the executing harness cannot run, and any host-substituted session model shall be recorded in run/judge attribution instead of reporting the unavailable configured model.
+Out of scope: Automatically switching `activeProfile` based on harness, changing profile model catalogs, changing effort clamping, guessing host-side billing plans, or querying unavailable model catalogs over the network.
 
-## Evidence (run 00218)
-
-- Run: `run-1798023891108-00218-feat-sdw-yolo-add-sdw-yo`, spec `00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip`.
-- Every prompt in the run declares `Harness: antigravity` while resolved models use the `opencode-go/*` provider (for example `opencode-go/muse-ember-1.1`, judge `opencode-go/subq-savant-1.4-free`).
-- `steps.5.output.judge.notes` states: `Requested judge model opencode-go/subq-savant-1.4-free was unavailable in Antigravity CLI; ran on inherited session model.` The 10/10 score was therefore produced by an unrecorded substituted model while prompt metadata claims the configured model.
-- Shared workspace `.sdw/config.json` had `activeProfile: opencode` (changed by commit `f09986c8`) while the run executed under Antigravity. A new `AGENTS.md` rule from commit `93828cb5` now instructs each harness to set `activeProfile` manually, but no runtime validation or fallback attribution exists and concurrent harness sessions can race on shared config.
-
-## Expected change
-
-1. Validate resolved profile models against the detected executing harness before dispatch, with an actionable warning/error naming the mismatched profile, model, and harness.
-2. Preserve explicit overrides and existing profiles; any profile/config mutation must pass `node skills/sdw-config/scripts/sdw_config.cjs check`.
-3. When the host falls back to an inherited session model, record the actual model/fallback in run state and judge metadata rather than attributing the result to the requested unavailable model.
-4. Add regression tests for same-harness profiles, mismatched profiles, explicit overrides, and fallback recording.
-
-Scope: `skills/sdw-config/scripts/sdw_config.cjs`, `skills/sdw-run/scripts/harness_adapters.cjs`, `skills/sdw-run/scripts/prompt_templates.cjs`, `skills/sdw-run/scripts/score_evaluator.cjs`, config/run tests.
-
-
-### Design Intent
-
-Establish deterministic architectural standards, test criteria, and automated verification boundaries for fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback.
+Human-owned decisions: Validation is fail-closed for known incompatible harness/profile/model combinations and skips when the harness is generic or undetected. It never mutates profiles or activeProfile; operators fix config (or the existing AGENTS.md rule sets the matching profile).
 
 ## Implementation Plan
 
+### Design Intent
+
+Centralize profile-to-harness compatibility in one deterministic helper in `llm_config.cjs` (called by `sdw-config check` and `sdw-run` dispatch preflights), using the existing adapter detection and effective profile resolution. Known harness-specific profiles (`opencode`, `opencode-*`, `antigravity`) may only resolve their compatible model families on the matching harness; unknown/custom profiles and generic harnesses are never guessed. Keep explicit role overrides authoritative by evaluating the resolved per-role model. Record fallback provenance whenever fallback changes a resolved model so reports state what actually ran.
+
 ### Prior Work Sweep
 
-Reviewed existing workspace implementations and tracker references prior to specification formulation.
+- Shared config before run 00218 had `activeProfile: opencode` (commit `f09986c8`), while prompts show `Harness: antigravity`; `.sdw/config.json` profiles include `default`, `opencode`, `opencode-cheaper`, `opencode-max`, and `antigravity` using `opencode-go/*` versus slashless `gemini-*` models.
+- `skills/sdw-config/scripts/llm_config.cjs:98-124` `buildEffectiveLlmConfig()` merges explicit non-`current` `llmConfig` overrides over `profiles[activeProfile]`; `:156-188` `resolveLlmConfig()` returns `{model, effort, source}`; `:221-235` `applyModelFallback()` falls back to `current` when an available-models list lacks the requested model and logs a warning but returns no requested-model/fallback metadata.
+- `skills/sdw-config/scripts/sdw_config.cjs:2943-3260` `cmdCheck()` validates schema, canonical model catalog, and SCM provider; `:2826-2845` `detectActiveHarnessForCatalog()` resolves explicit `harness.adapter` or `harness_adapters.detectHarness(env)`; it does not validate profile models against the detected harness.
+- `skills/sdw-run/scripts/harness_adapters.cjs:26-59` owns the adapter registry and `resolveCanonicalAdapter`; `:171-197` exposes `diagnoseHarness()`/`detectHarness()`; `:331-400` `formatDispatch()` passes model IDs straight to `agy`/`opencode` commands.
+- `skills/sdw-run/scripts/sdw_run.cjs:1433-1447` `resolveDispatchConfig()` re-resolves profile/llmConfig for dispatch; `:3030-3345` Step 5 builds `judgeConfig`/`judgeMeta` and persists `state.steps[5].output.judge`; `:6545-6618` review submit resolves reviewer config.
+- `skills/sdw-run/scripts/score_evaluator.cjs:59-136` `resolveJudgeConfig()` calls `applyJudgeFallback()` and returns only `model`, `effort`, `llmSource`; `:190-267` `buildJudgeEnvelope()` performs another availability fallback but drops requested-model metadata.
+- Existing tests: `tests/sdw_llm_profiles.test.cjs` covers profile resolution; `tests/sdw_harness_adapters.test.cjs` covers adapter detection; `tests/sdw_llm_config_workflows.test.cjs` and `tests/sdw_fresh_context_judge.test.cjs` cover config workflows; none covers profile/harness mismatch or fallback provenance.
+- Memory consult (2026-12-23): `sdw-memory query "activeProfile harness model mismatch fallback attribution llmConfig"` returned general/sdw-run constitution areas and LLM config history; no active trap conflicts.
 
-### Steps
+### Ordered Steps
 
-1. Author the Area 1 prose and Area 2 brief from the Acceptance sketch below, keeping normative criteria only in Area 2.
-   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` passes after refine authoring.
-2. Replace the Acceptance sketch with EARS criteria under ## Acceptance Criteria.
-   Done when: authoring validation passes with the authored criteria in place.
+1. **Add centralized profile/harness compatibility validation.** In `skills/sdw-config/scripts/llm_config.cjs`, export a read-only helper (for example `validateProfileHarnessCompatibility(config, harness, options)`) returning structured mismatches `{profile, role, model, harness, reason}`. Resolve the effective per-role model through `buildEffectiveLlmConfig`/`resolveLlmConfig` so explicit overrides win; skip `current`, empty/absent roles, `generic`/undetected harnesses, and unknown custom profiles. Apply known compatibility rules: harness-specific profiles (`opencode`, `opencode-*`) require the `opencode` harness; `antigravity` requires `antigravity`; and slash-prefixed `opencode-go/*` models are incompatible with `antigravity` while slashless `gemini-*` models are incompatible with `opencode`. Provide an actionable message naming profile, role, model, and harness. Do not switch activeProfile automatically or change profile model catalogs.
+   Done when: unit fixtures report mismatch for `activeProfile: opencode` under `antigravity` and for `activeProfile: antigravity` under `opencode`, report no mismatch for matching harnesses or `generic`, and honor explicit `llmConfig` role overrides.
 
-Exact files and symbols: skills/sdw-spec/scripts/validate_spec.cjs `validate()`, skills/sdw-spec/scripts/spec_creator.cjs `synthesizeCanonicalSpec()`, skills/sdw-spec/references/spec_standard.md section 3.
+2. **Expose the check in `sdw-config check`.** In `skills/sdw-config/scripts/sdw_config.cjs` `cmdCheck()`, call the helper with the resolved active harness (reuse `detectActiveHarnessForCatalog(parsedConfig, options.env || process.env)`) and add an `llm_profile_harness` check entry. On mismatches set `valid = false` and push the actionable errors; skip with a passing check when no active harness is detected. Keep `check` read-only and preserve profiles/llmConfig unchanged. Do not exceed this step's scope.
+   Done when: `node skills/sdw-config/scripts/sdw_config.cjs check --json` fails with named mismatch under a simulated antigravity env with activeProfile opencode, passes under matching env, and leaves `.sdw/config.json` bytes unchanged.
 
-Invariants & Edge Cases: cover producers, consumers, ordering keys, legacy data, and multi-attempt sequences in the sections below, or state n/a because <reason> where a topic does not apply.
-Negative scenarios: cover failing and rejected cases under ## Validation & Observation Notes below.
-Validation commands:
+3. **Preflight `sdw-run` dispatches.** In `skills/sdw-run/scripts/sdw_run.cjs`, call the same helper before creating branch/run state in `cmdRun()` and before building each dispatch that uses resolved profile models (task dispatch, Step 5 judge dispatch, Step 7 reviewer/fixer dispatch). On mismatch print every mismatch naming profile, role, model, and harness to stderr and exit non-zero without writing prompt files, applying branch changes, or mutating run state. Do not bypass validation for explicit role overrides; evaluate the overridden resolved model. Skip when harness is generic/undetected.
+   Done when: a fixture run under simulated antigravity env with opencode profile exits non-zero before run state/branch/prompt creation; matching profile or explicit compatible override proceeds; `tests/sdw_run_dispatch_sandbox_root.test.cjs` and related dispatch tests stay green.
 
-- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`
+4. **Record fallback provenance in judge metadata and run state.** Update `score_evaluator.resolveJudgeConfig()`, `applyJudgeFallback()`, `buildJudgeEnvelope()`, and `sdw_run.cjs` Step 5 metadata persistence so judge config/envelope/output `judge` objects carry `requestedModel` (configured model before fallback), actual `model`, and `fallback` boolean (plus existing `llmSource`/source where present). When `availableModels` lacks the requested model and fallback applies, record `fallback: true` and the actual model (`current` or catalog fallback) instead of reporting only the unavailable requested model; when no fallback occurs, record `fallback: false` and preserve existing fields. Preserve reviewer/fixer envelope behavior and keep fallback non-throwing. Do not mutate profiles or report the unavailable requested model as the executed model.
+   Done when: fixture judge config with unavailable requested model yields `fallback: true`, `requestedModel` set, actual `model` recorded in `steps.5.output.judge`; available model yields `fallback: false`; existing judge submission tests pass.
 
-## Acceptance sketch
+5. **Add regression tests and docs.** Add `tests/sdw_profile_harness_validation.test.cjs` covering same-harness pass, mismatched built-in profiles under simulated env, generic-harness skip, explicit compatible override pass, profile preservation, and pre-dispatch refusal; extend judge/config workflow tests for fallback provenance. Update `skills/sdw-config/references/config_spec.md` (profile harness compatibility and check behavior) and `skills/sdw-run/references/orchestrator_protocol.md` (pre-dispatch mismatch refusal and fallback metadata fields). Do not weaken existing profile/harness tests.
+   Done when: targeted tests pass under Node 22, `node skills/sdw-config/scripts/sdw_config.cjs check` passes in this OpenCode environment, and `npm test` passes.
 
+### Exact files and symbols
 
-## Acceptance Criteria
+- `skills/sdw-config/scripts/llm_config.cjs` (`buildEffectiveLlmConfig()`:98, `resolveLlmConfig()`:156, `applyModelFallback()`:221, new compatibility helper export)
+- `skills/sdw-config/scripts/sdw_config.cjs` (`cmdCheck()`:2943, `detectActiveHarnessForCatalog()`:2826)
+- `skills/sdw-run/scripts/sdw_run.cjs` (`resolveDispatchConfig()`:1433, `cmdRun()`, Step 5 judge config/metadata around `:3030-3345`, Step 7 reviewer/fixer config dispatch, `cmdReviewSubmit()`:6545)
+- `skills/sdw-run/scripts/score_evaluator.cjs` (`resolveJudgeConfig()`:59, `applyJudgeFallback()`:116, `buildJudgeEnvelope()`:190)
+- `skills/sdw-run/scripts/harness_adapters.cjs` (`detectHarness()`:194, `resolveCanonicalAdapter()`:51, `formatDispatch()`:331, verified unchanged unless a shared compatibility helper belongs here)
+- `skills/sdw-config/references/config_spec.md`, `skills/sdw-run/references/orchestrator_protocol.md`
+- `tests/sdw_profile_harness_validation.test.cjs` (new), `tests/sdw_llm_profiles.test.cjs`, `tests/sdw_llm_config_workflows.test.cjs`, `tests/sdw_fresh_context_judge.test.cjs`, `tests/sdw_harness_adapters.test.cjs`
+
+### Acceptance Criteria
+
+- AC1: When the active profile resolves a role model incompatible with a specific detected or configured harness, the system shall report a failure naming the profile, role, model, and harness in `sdw-config check` output.
+- AC2: When `sdw-run` starts or prepares a model-bound dispatch with incompatible active profile models, the system shall exit non-zero with the same actionable mismatch before writing run state, branch state, or prompt artifacts.
+- AC3: Where the harness is `generic` or undetected, the role model is `current`, or an explicit `llmConfig` role override resolves a compatible model, the system shall not block dispatch.
+- AC4: When a configured judge model is unavailable and falls back, the system shall persist `requestedModel`, the actual fallback `model`, and `fallback: true` in judge metadata and run state; when no fallback occurs it shall record `fallback: false`.
+- AC5: The compatibility validation shall be read-only, shall preserve all entries under `profiles` and explicit overrides, and changing `activeProfile` to the matching harness profile shall pass `sdw-config check`.
 
 ## Invariants & Edge Cases
 
-<!-- sdw-spec-import-scaffold: replace each prompt below with filled facts, or state n/a because <reason> -->
-- Producers: name every known producer of each touched field, symbol, or state file (including other skills), or state `n/a because ...` when none applies.
-- Consumers: name every known consumer of each touched field, symbol, or state file (including other skills), or state `n/a because ...` when none applies.
-- Ordering keys: name the ordering keys selection logic depends on (timestamps, mtimes, sequence fields) and how ties or stale values are handled, or state `n/a because ...`.
-- Legacy data: describe legacy on-disk data written before this change and how it is read or handled, or state `n/a because ...`.
-- Multi-attempt and failure-after-success sequences: describe multi-attempt sequences, failure after success/completion, and read-only inputs, or state `n/a because ...`.
+- Producers: `llm_config.cjs` resolves effective role configs and compatibility mismatches; `sdw_config.cjs` exposes the check; `sdw_run.cjs` and `score_evaluator.cjs` produce dispatch/judge metadata; `harness_adapters.cjs` owns harness detection.
+- Consumers: `sdw-config check` JSON/CLI operators, `sdw-run` dispatch gating, judge verdict metadata and retro/readers of `steps.5.output.judge`, and `sdw-ship-pr` model attribution.
+- Ordering keys: effective model resolution follows existing precedence (explicit non-`current` `llmConfig` override > active profile role > legacy > `current`); harness resolution follows explicit `harness.adapter` (non-`auto`) > environment detection; validation runs before state/prompt writes.
+- Legacy data: configs without `profiles` or `activeProfile` default to `default`/`current` and pass; run states without new judge fields remain readable; no config or historical state is rewritten.
+- Multi-attempt and failure-after-success sequences: validation failures write nothing; a compatible override or config fix makes the next retry pass; fallback metadata is recorded once per judge resolution and remains stable across resume/reuse; concurrent harness sessions never get silent model attribution.
 
-## Notes
+### Negative scenarios
 
-- Imported from github as item #352.
-- All helper scripts and tooling anchors must use Node.js CommonJS (.cjs) using standard library modules only.
-- Adhere strictly to the 3-Tier skill authoring standard and EARS acceptance criteria conventions.
+- If `activeProfile: opencode` runs under antigravity and `sdw-run` dispatches `opencode-go/*` models without failing, then AC1/AC2 verification fails.
+- If a generic harness with no markers blocks a profile, then AC3 verification fails.
+- If an explicit compatible role override is rejected because the profile default is incompatible for another role, then AC3 verification fails for the overridden role.
+- If fallback to `current` is recorded as the requested model without `fallback: true`/`requestedModel`, then AC4 verification fails.
+- If validation mutates `.sdw/config.json` or removes profile entries, then AC5 verification fails.
 
-## Out of Scope
+### Validation commands
 
-| Feature | Reason |
-|---------|--------|
-| Unrelated architecture refactoring | Scope is strictly bounded to the requirements of 00221-us-352-fix-sdw-run-sdw-config-validate |
-
-## Assumptions & Open Questions
-
-| Assumption | Chosen default | Rationale | Confirmed |
-|------------|----------------|-----------|-----------|
-| Workspace directory standards | Follow canonical .sdw workspace guidelines | Consistent developer ergonomics across projects | y |
-
-## Definition of Ready (DoR)
-
-| Readiness Item | Requirement | Verification Method |
-|----------------|-------------|---------------------|
-| Specification schema | YAML frontmatter and EARS acceptance criteria valid | Run validate_spec.cjs in authoring mode |
-| Directory layout | Target workspace directories exist and are writable | File system check |
-
-## Validation & Observation Notes
-
-### Telemetry & Observable Signals
-
-- Deterministic command execution logs and structured console progress reports.
-- Non-zero exit codes returned upon validation or verification failures.
-
-### Negative & Failing Test Scenarios
-
-- Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.
+- `node --test tests/sdw_profile_harness_validation.test.cjs tests/sdw_llm_profiles.test.cjs tests/sdw_llm_config_workflows.test.cjs tests/sdw_fresh_context_judge.test.cjs tests/sdw_harness_adapters.test.cjs`
+- `node skills/sdw-config/scripts/sdw_config.cjs check`
+- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00221-us-352-fix-sdw-run-sdw-config-validate.md`
+- `node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec .sdw/specs/00221-us-352-fix-sdw-run-sdw-config-validate.md`
+- `npm test`
 
 ## Memory Reconciliation
 
-- Consulted: name the memory traps consulted while authoring this specification, or state `n/a because <reason>` when none applies.
-- Fixed by this spec: name each consulted trap this specification fixes and will forget at delivery on run evidence, or state `n/a because <reason>` when none applies.
-- Not fixed: name each consulted trap this specification does not fix, or state `n/a because <reason>` when none applies.
+- Consulted: `sdw-memory query "activeProfile harness model mismatch fallback attribution llmConfig"` returned general/sdw-run constitution areas and LLM config history hints; no active trap conflicts.
+- Fixed by this spec: silent profile/harness model mismatch and fallback attribution gap observed in run 00218.
+- Not fixed: manual AGENTS.md rule remains the operator workflow for setting activeProfile; automatic profile selection and host subscription plan detection remain out of scope.
