@@ -1346,3 +1346,464 @@ test('00201 AC7: builtin efforts for harness.effortVariants models are members o
     );
   }
 });
+
+// ============================================================ Spec 00201 (AC8-AC10)
+
+const EXPECTED_REPO_CUSTOM_OPENCODE = {
+  orch: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
+  implement: { model: 'opencode-go/muse-ember-1.1', effort: 'high' },
+  test: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' },
+  judge: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
+  reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  fixer: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
+  ship: { model: 'opencode-go/hy4-flash', effort: 'high' },
+  retro: { model: 'opencode-go/hy4-flash', effort: 'high' },
+  refine: { model: 'opencode-go/muse-ember-1.1', effort: 'high' }
+};
+
+const EXPECTED_REPO_OPENCODE_GO_MODELS = [
+  'opencode-go/beam-contributor',
+  'opencode-go/claude-haiku-5-5',
+  'opencode-go/deepseek-v4.1-flash',
+  'opencode-go/glm-5.3-fast',
+  'opencode-go/glm-5.3-flash',
+  'opencode-go/gpt-6-luna',
+  'opencode-go/hy4-flash',
+  'opencode-go/iceman-contributor-free',
+  'opencode-go/kimi-k3.1-pro-fast',
+  'opencode-go/kimi-k3.2-flash',
+  'opencode-go/longcat-2.5',
+  'opencode-go/mimo-v2.6-flash',
+  'opencode-go/minimax-m3.1-flash',
+  'opencode-go/muse-ember-1.1',
+  'opencode-go/step-5',
+  'opencode-go/subq-savant-1.4-free'
+];
+
+const EXPECTED_REPO_GEMINI_MODELS = [
+  'gemini-4-carbon-high',
+  'gemini-4-carbon-low',
+  'gemini-4-carbon-medium',
+  'gemini-4-hydrogen-high',
+  'gemini-4-hydrogen-low',
+  'gemini-4-hydrogen-medium',
+  'gemini-4-hydrogen-xhigh',
+  'gemini-4-neon-high',
+  'gemini-4-neon-low',
+  'gemini-4-neon-medium',
+  'gemini-4-neon-xhigh',
+  'gemini-helium-high',
+  'gemini-helium-low',
+  'gemini-helium-medium',
+  'gemini-helium-xhigh',
+  'gemini-pro-orchestrator',
+  'gemini-pro-orchestrator-neon'
+];
+
+// --------------------------------------------------------------- AC8 ---
+
+test('00201 AC8: repository .sdw/config.json carries pinned opencode-cheaper and opencode-max beside unchanged custom profiles.opencode and activeProfile opencode', () => {
+  const config = readRepoConfig();
+  assert.equal(config.activeProfile, 'opencode', 'repository activeProfile must stay "opencode"');
+  assert.ok(config.profiles && typeof config.profiles === 'object', 'repository config must define profiles');
+  assert.deepEqual(
+    config.profiles.opencode,
+    EXPECTED_REPO_CUSTOM_OPENCODE,
+    'repository custom profiles.opencode rebalanced values must stay unchanged'
+  );
+  for (const [name, expected] of [
+    ['opencode-cheaper', EXPECTED_OPENCODE_CHEAPER],
+    ['opencode-max', EXPECTED_OPENCODE_MAX]
+  ]) {
+    assert.ok(
+      Object.prototype.hasOwnProperty.call(config.profiles, name),
+      `repository .sdw/config.json must carry profiles.${name}`
+    );
+    const withProfile = { ...config, activeProfile: name };
+    for (const role of LLM_ROLES) {
+      assert.deepEqual(
+        llmConfig.resolveLlmConfig(withProfile, role),
+        { model: expected[role].model, effort: expected[role].effort, source: 'llmConfig' },
+        `repository profiles.${name}.${role} must resolve to the pinned model and effort`
+      );
+    }
+  }
+  const validation = sdwConfig.validateConfigSchema(config);
+  assert.equal(
+    validation.valid,
+    true,
+    `repository .sdw/config.json must stay schema-valid, got: ${validation.errors.join('; ')}`
+  );
+});
+
+test('00201 AC8: repository availableModels opencode-go subset matches the live catalog (no hy4) and keeps Gemini entries', () => {
+  const config = readRepoConfig();
+  assert.ok(
+    Array.isArray(config.availableModels) && config.availableModels.length > 0,
+    'repository .sdw/config.json must declare a non-empty availableModels catalog'
+  );
+  const models = config.availableModels;
+  assert.equal(
+    new Set(models).size,
+    models.length,
+    'availableModels must not contain duplicate entries'
+  );
+  const opencodeGo = models.filter((m) => typeof m === 'string' && m.startsWith('opencode-go/'));
+  assert.equal(
+    opencodeGo.includes('opencode-go/hy4'),
+    false,
+    'stale opencode-go/hy4 must be removed from repository availableModels'
+  );
+  assert.deepEqual(
+    [...opencodeGo].sort(),
+    EXPECTED_REPO_OPENCODE_GO_MODELS,
+    'opencode-go/* subset of availableModels must equal the 16-ID live catalog (adds glm-5.3-fast, kimi-k3.1-pro-fast, kimi-k3.2-flash; drops hy4)'
+  );
+  const gemini = models.filter((m) => typeof m === 'string' && !m.startsWith('opencode-go/'));
+  assert.deepEqual(
+    [...gemini].sort(),
+    EXPECTED_REPO_GEMINI_MODELS,
+    'non-opencode-go (Gemini) availableModels entries must stay unchanged'
+  );
+  const liveCatalog = getLiveOpencodeModelsCatalog();
+  if (liveCatalog) {
+    const liveGo = liveCatalog
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith('opencode-go/'))
+      .sort();
+    assert.deepEqual(
+      [...opencodeGo].sort(),
+      liveGo,
+      'opencode-go/* subset of availableModels must equal the live "opencode models" catalog'
+    );
+  }
+});
+
+// --------------------------------------------------------------- AC9 ---
+
+const AC9_SKILL_DOC_PATHS = [
+  'skills/sdw-config/SKILL.md',
+  'skills/sdw-config/references/config_spec.md',
+  'skills/sdw-config/references/llm_config_migration.md'
+];
+const AC9_PROFILE_DOC_SURFACES = [...AC9_SKILL_DOC_PATHS, 'FEATURES.md', 'GLOSSARY.md'];
+const STALE_OPENCODE_BUILTIN_LIST = /(?:`default`|"default"|\bdefault\b)[^\n]{0,100}(?:`opencode`|"opencode"|\bopencode\b)(?![-A-Za-z0-9_])[^\n]{0,100}(?:`antigravity`|"antigravity"|\bantigravity\b)/;
+
+function readRepoDoc(relPath) {
+  return fs.readFileSync(path.join(REPO_ROOT, relPath), 'utf8');
+}
+
+function visibleSiteCopy(indexHtml) {
+  return indexHtml
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ');
+}
+
+function assertProfileDocsConsistent(text, label) {
+  assert.match(text, /opencode-cheaper/, `${label} must name the opencode-cheaper builtin`);
+  assert.match(text, /opencode-max/, `${label} must name the opencode-max builtin`);
+  assert.match(
+    text,
+    /custom\s+(?:key|profile)s?|opencode-power/i,
+    `${label} must describe custom profiles (for example opencode-power)`
+  );
+  assert.ok(
+    !STALE_OPENCODE_BUILTIN_LIST.test(text),
+    `${label} must not list the removed builtin triple default/opencode/antigravity`
+  );
+}
+
+test('00201 AC9: sdw-config docs, FEATURES, GLOSSARY, and regenerated site state opencode-cheaper, opencode-max, custom profiles, and no stale opencode builtin', () => {
+  for (const relPath of AC9_PROFILE_DOC_SURFACES) {
+    assertProfileDocsConsistent(readRepoDoc(relPath), relPath);
+  }
+
+  const indexHtml = readRepoDoc('docs/index.html');
+  const visibleCopy = visibleSiteCopy(indexHtml);
+  assertProfileDocsConsistent(visibleCopy, 'docs/index.html visible copy');
+
+  const islandMatch = indexHtml.match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must contain the embedded skills-data island');
+  const island = JSON.parse(islandMatch[1].trim());
+  const skillDoc = readRepoDoc('skills/sdw-config/SKILL.md');
+  assert.equal(
+    island['sdw-config'],
+    skillDoc,
+    'regenerated skills-data island must embed the current skills/sdw-config/SKILL.md verbatim (rerun scripts/build-site.cjs)'
+  );
+  assertProfileDocsConsistent(island['sdw-config'], 'docs/index.html skills-data island sdw-config entry');
+});
+
+test('00201 AC9: cheap/max/custom recipes in sdw-config docs agree with the pinned builtin model families and custom-key example', () => {
+  const migration = readRepoDoc('skills/sdw-config/references/llm_config_migration.md');
+  const cheapStart = migration.indexOf('**`opencode-cheaper`**');
+  const maxStart = migration.indexOf('**`opencode-max`**');
+  const antiStart = migration.indexOf('**`antigravity`**');
+  assert.ok(cheapStart >= 0, 'llm_config_migration.md must define the opencode-cheaper recipe');
+  assert.ok(maxStart > cheapStart, 'llm_config_migration.md must define the opencode-max recipe after opencode-cheaper');
+  assert.ok(antiStart > maxStart, 'llm_config_migration.md must keep antigravity after the new builtins');
+  const cheapSection = migration.slice(cheapStart, maxStart);
+  const maxSection = migration.slice(maxStart, antiStart);
+  for (const token of ['opencode-go/beam-contributor', 'opencode-go/subq-savant-1.4-free', '`high`', '`default`']) {
+    assert.ok(
+      cheapSection.includes(token),
+      `opencode-cheaper recipe must state ${token}`
+    );
+  }
+  for (const token of [
+    'opencode-go/muse-ember-1.1',
+    'opencode-go/deepseek-v4.1-flash',
+    'opencode-go/kimi-k3.1-pro-fast',
+    'opencode-go/hy4-flash',
+    'opencode-go/beam-contributor',
+    '`max`',
+    '`high`'
+  ]) {
+    assert.ok(
+      maxSection.includes(token),
+      `opencode-max recipe must state ${token}`
+    );
+  }
+  assert.match(migration, /opencode-power/, 'llm_config_migration.md must keep the opencode-power custom-key example');
+  for (const relPath of AC9_SKILL_DOC_PATHS) {
+    const text = readRepoDoc(relPath);
+    assert.match(text, /opencode-cheaper/);
+    assert.match(text, /opencode-max/);
+  }
+});
+
+// --------------------------------------------------------------- AC10 ---
+
+test('00201 AC10: inactive opencode-max schema shape is validated even when another profile is active', () => {
+  const cfg = configWithActiveBuiltin('opencode-cheaper', {
+    availableModels: EXPECTED_REPO_OPENCODE_GO_MODELS
+  });
+  cfg.profiles['opencode-max'].implement.effort = 'ultra';
+
+  const schemaResult = sdwConfig.validateConfigSchema(cfg);
+  assert.equal(schemaResult.valid, false, 'invalid effort in inactive opencode-max must fail schema validation');
+  assert.ok(
+    schemaResult.errors.some((e) => e.includes('profiles.opencode-max.implement.effort') && e.includes('ultra')),
+    `expected error naming profiles.opencode-max.implement.effort and "ultra", got: ${schemaResult.errors.join('; ')}`
+  );
+
+  const tmpDir = makeCheckableProject();
+  try {
+    writeCheckConfig(tmpDir, cfg);
+    const { res, data } = runCheckJson(tmpDir);
+    assert.ok(data, `check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
+    assert.equal(res.status, 1, 'check must fail for invalid schema in inactive opencode-max');
+    const schemaCheck = (data.checks || []).find((c) => c.name === 'config_schema_validation');
+    assert.ok(schemaCheck, 'check output must include config_schema_validation');
+    assert.equal(schemaCheck.passed, false, 'config_schema_validation must fail');
+    assert.ok(
+      (data.errors || []).some((e) => e.includes('profiles.opencode-max.implement.effort') && e.includes('ultra')),
+      `expected check error naming profiles.opencode-max.implement.effort and "ultra", got: ${JSON.stringify(data.errors)}`
+    );
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
+
+test('00201 AC10: catalog membership checks only active profile plus explicit llmConfig overrides across check sequences', () => {
+  const tmpDir = makeCheckableProject();
+  try {
+    const catalogPath = path.join(tmpDir, 'models.txt');
+    fs.writeFileSync(
+      catalogPath,
+      '# Cheap-only catalog\nopencode-go/beam-contributor\nopencode-go/subq-savant-1.4-free\n',
+      'utf8'
+    );
+
+    // Attempt 1 (success): inactive opencode-max has models absent from the catalog but is skipped.
+    const cheapCfg = configWithActiveBuiltin('opencode-cheaper');
+    writeCheckConfig(tmpDir, cheapCfg);
+    const first = runCheckJson(tmpDir, ['--models', catalogPath]);
+    assert.ok(first.data, `check --json must emit JSON, got: ${first.res.stdout}${first.res.stderr}`);
+    assert.equal(first.res.status, 0, `active opencode-cheaper must pass with cheap-only catalog, got: ${JSON.stringify(first.data.errors)}`);
+    const firstLlm = (first.data.checks || []).find((c) => c.name === 'llm_models_canonical');
+    assert.ok(firstLlm, 'check output must include llm_models_canonical');
+    assert.equal(firstLlm.passed, true, 'inactive opencode-max catalog entries must be skipped');
+    assert.deepEqual(firstLlm.errors, [], 'inactive profiles must contribute no catalog errors');
+
+    // Attempt 2 (failure-after-success): activating opencode-max checks its catalog membership and fails naming the role/model.
+    const maxCfg = configWithActiveBuiltin('opencode-max');
+    writeCheckConfig(tmpDir, maxCfg);
+    const second = runCheckJson(tmpDir, ['--models', catalogPath]);
+    assert.ok(second.data, `check --json must emit JSON, got: ${second.res.stdout}${second.res.stderr}`);
+    assert.equal(second.res.status, 1, 'active opencode-max with models absent from catalog must fail check');
+    const secondLlm = (second.data.checks || []).find((c) => c.name === 'llm_models_canonical');
+    assert.ok(secondLlm, 'check output must include llm_models_canonical');
+    assert.equal(secondLlm.passed, false, 'llm_models_canonical must fail for active opencode-max');
+    const secondDetail = JSON.stringify(secondLlm);
+    assert.ok(
+      secondDetail.includes('profiles.opencode-max.implement') && secondDetail.includes('opencode-go/muse-ember-1.1'),
+      `expected failure naming profiles.opencode-max.implement and its model, got: ${secondDetail}`
+    );
+
+    // Attempt 3 (distinct failure): explicit non-current llmConfig override is checked even under the cheap profile.
+    const overrideCfg = configWithActiveBuiltin('opencode-cheaper', {
+      llmConfig: {
+        reviewer: { model: 'opencode-go/not-in-catalog', effort: 'high' },
+        ship: 'current'
+      }
+    });
+    writeCheckConfig(tmpDir, overrideCfg);
+    const third = runCheckJson(tmpDir, ['--models', catalogPath]);
+    assert.ok(third.data, `check --json must emit JSON, got: ${third.res.stdout}${third.res.stderr}`);
+    assert.equal(third.res.status, 1, 'explicit non-current llmConfig override absent from catalog must fail check');
+    const thirdLlm = (third.data.checks || []).find((c) => c.name === 'llm_models_canonical');
+    assert.ok(thirdLlm, 'check output must include llm_models_canonical');
+    assert.equal(thirdLlm.passed, false, 'llm_models_canonical must fail for explicit override');
+    const thirdDetail = JSON.stringify(thirdLlm);
+    assert.ok(
+      thirdDetail.includes('llmConfig.reviewer') && thirdDetail.includes('opencode-go/not-in-catalog'),
+      `expected failure naming llmConfig.reviewer and its model, got: ${thirdDetail}`
+    );
+    assert.ok(
+      !thirdDetail.includes('llmConfig.ship'),
+      `explicit "current" override must not be catalog-checked, got: ${thirdDetail}`
+    );
+
+    // Attempt 4 (recovery): returning to the cheap config passes again on the same project files.
+    writeCheckConfig(tmpDir, cheapCfg);
+    const fourth = runCheckJson(tmpDir, ['--models', catalogPath]);
+    assert.ok(fourth.data, `check --json must emit JSON, got: ${fourth.res.stdout}${fourth.res.stderr}`);
+    assert.equal(fourth.res.status, 0, `recovered opencode-cheaper config must pass, got: ${JSON.stringify(fourth.data.errors)}`);
+    const fourthLlm = (fourth.data.checks || []).find((c) => c.name === 'llm_models_canonical');
+    assert.equal(fourthLlm && fourthLlm.passed, true, 'recovered cheap config must pass llm_models_canonical');
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
+
+test('00201 AC10: mid-session activeProfile edits between opencode-cheaper and opencode-max apply from the next dispatch without mutating the base config', () => {
+  const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+  const tmpDir = makeTempProject();
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    fs.copyFileSync(WORKSPACE_SCHEMA_PATH, path.join(sdwDir, 'config.schema.json'));
+    const configPath = path.join(sdwDir, 'config.json');
+
+    const profiles = {};
+    for (const [name, profile] of Object.entries(llmConfig.BUILTIN_PROFILES)) {
+      profiles[name] = JSON.parse(JSON.stringify(profile));
+    }
+    const baseConfig = {
+      specsDir: '{projectRoot}/.sdw/specs',
+      activeProfile: 'opencode-cheaper',
+      profiles,
+      llmConfig: {
+        orch: 'current', implement: 'current', test: 'current', judge: 'current',
+        reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
+      }
+    };
+    const baseSnapshot = JSON.stringify(baseConfig);
+    fs.writeFileSync(configPath, JSON.stringify(baseConfig, null, 2) + '\n', 'utf8');
+
+    const first = sdwRun.resolveDispatchConfig(tmpDir, {}, baseConfig);
+    assert.equal(first.activeProfile, 'opencode-cheaper', 'first dispatch must resolve opencode-cheaper');
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(first, 'implement'),
+      { model: 'opencode-go/beam-contributor', effort: 'high', source: 'llmConfig' },
+      'first dispatch implement must resolve the cheap recipe'
+    );
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(first, 'judge'),
+      { model: 'opencode-go/subq-savant-1.4-free', effort: 'high', source: 'llmConfig' }
+    );
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(first, 'refine'),
+      { model: 'opencode-go/subq-savant-1.4-free', effort: 'default', source: 'llmConfig' }
+    );
+    assert.equal(JSON.stringify(baseConfig), baseSnapshot, 'resolveDispatchConfig must not mutate its read-only baseConfig input');
+
+    // Mid-session edit to opencode-max applies from the next dispatch.
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify({ ...baseConfig, activeProfile: 'opencode-max' }, null, 2) + '\n',
+      'utf8'
+    );
+    const second = sdwRun.resolveDispatchConfig(tmpDir, {}, baseConfig);
+    assert.equal(second.activeProfile, 'opencode-max', 'second dispatch must pick up the mid-session opencode-max edit');
+    assert.equal(first.activeProfile, 'opencode-cheaper', 'earlier dispatch result must stay unchanged');
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(second, 'implement'),
+      { model: 'opencode-go/muse-ember-1.1', effort: 'max', source: 'llmConfig' },
+      'second dispatch implement must resolve the max recipe'
+    );
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(second, 'test'),
+      { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max', source: 'llmConfig' }
+    );
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(second, 'ship'),
+      { model: 'opencode-go/hy4-flash', effort: 'high', source: 'llmConfig' }
+    );
+    assert.equal(JSON.stringify(baseConfig), baseSnapshot, 'baseConfig must stay unchanged after the max switch');
+
+    // Repeated switch back to opencode-cheaper resolves the cheap recipe on the following dispatch.
+    fs.writeFileSync(configPath, JSON.stringify(baseConfig, null, 2) + '\n', 'utf8');
+    const third = sdwRun.resolveDispatchConfig(tmpDir, {}, baseConfig);
+    assert.equal(third.activeProfile, 'opencode-cheaper', 'third dispatch must pick up the switch back to opencode-cheaper');
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(third, 'implement'),
+      { model: 'opencode-go/beam-contributor', effort: 'high', source: 'llmConfig' },
+      'third dispatch implement must resolve the cheap recipe again'
+    );
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(third, 'ship'),
+      { model: 'opencode-go/beam-contributor', effort: 'high', source: 'llmConfig' }
+    );
+    assert.equal(JSON.stringify(baseConfig), baseSnapshot, 'baseConfig must stay unchanged after repeated switches');
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
+
+test('00201 AC10: legacy 00200 consumer config with a custom profiles.opencode active key keeps dispatching unchanged', () => {
+  const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+  const tmpDir = makeTempProject();
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    fs.copyFileSync(WORKSPACE_SCHEMA_PATH, path.join(sdwDir, 'config.schema.json'));
+    const configPath = path.join(sdwDir, 'config.json');
+    const legacyConfig = {
+      specsDir: '{projectRoot}/.sdw/specs',
+      activeProfile: 'opencode',
+      profiles: {
+        opencode: JSON.parse(JSON.stringify(EXPECTED_REPO_CUSTOM_OPENCODE))
+      },
+      llmConfig: {
+        orch: 'current', implement: 'current', test: 'current', judge: 'current',
+        reviewer: 'current', fixer: 'current', ship: 'current', retro: 'current', refine: 'current'
+      }
+    };
+    fs.writeFileSync(configPath, JSON.stringify(legacyConfig, null, 2) + '\n', 'utf8');
+
+    const dispatch = sdwRun.resolveDispatchConfig(tmpDir, {}, legacyConfig);
+    assert.equal(dispatch.activeProfile, 'opencode', 'legacy activeProfile opencode must stay selectable when profiles.opencode exists');
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(dispatch, 'implement'),
+      { model: 'opencode-go/muse-ember-1.1', effort: 'high', source: 'llmConfig' }
+    );
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(dispatch, 'judge'),
+      { model: 'opencode-go/muse-ember-1.1', effort: 'max', source: 'llmConfig' }
+    );
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(dispatch, 'reviewer'),
+      { model: 'opencode-go/beam-contributor', effort: 'high', source: 'llmConfig' }
+    );
+    assert.deepEqual(
+      Object.keys(dispatch.profiles),
+      ['opencode'],
+      'dispatch must not seed new builtins into or rewrite a legacy custom-key config'
+    );
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
