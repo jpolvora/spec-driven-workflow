@@ -24,11 +24,15 @@ node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs [options]
 node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs list-threads --pr <number>
 node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs resolve-thread --pr <number> --thread <id> --comment "<text>" [--model <canonical-id>]
 node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs check-status --pr <number>
+node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs --help
 ```
+
+`--help` / `-h` prints usage (subcommands and options) and exits `0` with no git mutation, run-state write, gate execution, or provider call. Unknown flags and options missing their value print an error naming the offending argument and exit non-zero before any dispatch.
 
 `list-threads` prints each thread's resolution status, identifier, `path:line`, and comment count, then every comment in full with its author and timestamp; the default fixer findings carry every comment body verbatim, in chronological order.
 
 Parameters:
+- `--help` / `-h`: Print usage naming the subcommands and options, then exit `0` with no side effects.
 - `--run-id <id>`: Active orchestrator run identifier (validates run-state evidence; updates `.sdw/state/{runId}.state.json`).
 - `--ack-prepare "<note>"`: Acknowledge discovered prepare obligations and record `prepareAck` in the report.
 - `--spec <slug>`: Specification slug (derives default PR title/body).
