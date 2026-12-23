@@ -78,6 +78,26 @@ test('AC2, AC3, AC4 & AC5: Continuous Integration workflow specification (ci.yml
   assert.match(setupBlock, /node-version:\s*['"]?\$\{\{\s*matrix\.node-version\s*\}\}['"]?/, 'setup-node must consume matrix.node-version');
 });
 
+test('AC5 (00147): repository rulesets require the Node matrix test check contexts', () => {
+  const rulesetDir = path.join(githubDir, 'rulesets');
+  const contextsFor = (file) => {
+    const ruleset = JSON.parse(fs.readFileSync(path.join(rulesetDir, file), 'utf8'));
+    const rule = ruleset.rules.find((entry) => entry.type === 'required_status_checks');
+    assert.ok(rule, `${file} must declare required_status_checks`);
+    return rule.parameters.required_status_checks.map((entry) => entry.context).sort();
+  };
+  assert.deepEqual(
+    contextsFor('develop.json'),
+    ['review', 'test (22)', 'test (24)', 'test (26)'],
+    'develop ruleset must require each matrix test check and review'
+  );
+  assert.deepEqual(
+    contextsFor('master.json'),
+    ['promotion-guard', 'review', 'test (22)', 'test (24)', 'test (26)'],
+    'master ruleset must require each matrix test check, review, and promotion-guard'
+  );
+});
+
 test('AC4 (00147): operational workflows keep the supported recommended default Node 22 without a test matrix', () => {
   const operational = [
     path.join(workflowsDir, 'release.yml'),
