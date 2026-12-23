@@ -402,14 +402,38 @@ function readConfiguredEvents(root) {
   }
 }
 
+let redactHistorySecretsFn = null;
+try {
+  const sdwMemory = require(path.join(__dirname, '..', '..', 'sdw-memory', 'scripts', 'sdw_memory.cjs'));
+  if (sdwMemory && typeof sdwMemory.redactHistorySecrets === 'function') {
+    redactHistorySecretsFn = sdwMemory.redactHistorySecrets;
+  }
+} catch (error) {
+  redactHistorySecretsFn = null;
+}
+
+function normalizeEventField(value) {
+  if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+    return 'unknown';
+  }
+  if (typeof value === 'number' && !Number.isFinite(value)) {
+    return 'unknown';
+  }
+  const cleaned = String(value).replace(/[\x00-\x1f\x7f]/g, ' ').trim();
+  if (!cleaned) return 'unknown';
+  return redactHistorySecretsFn ? redactHistorySecretsFn(cleaned) : cleaned;
+}
+
 function resolveEventPath(root, declared) {
-  const expanded = String(declared).trim().replace(/\{projectRoot\}/g, normalizePath(root));
-  const isAbs = path.isAbsolute(expanded);
-  const absolute = isAbs ? path.normalize(expanded) : path.resolve(root, expanded);
+  const raw = String(declared).trim();
+  const usesProjectRootToken = /\{projectRoot\}/.test(raw);
+  const expanded = raw.replace(/\{projectRoot\}/g, normalizePath(root));
+  const isLiteralAbsolute = !usesProjectRootToken && path.isAbsolute(expanded);
+  const absolute = isLiteralAbsolute ? path.normalize(expanded) : path.resolve(root, expanded);
   const inside = isInside(root, absolute);
   return {
     absolute,
-    isAbsolute: isAbs,
+    isAbsolute: isLiteralAbsolute,
     inside,
     reported: inside ? normalizePath(path.relative(root, absolute)) : normalizePath(expanded)
   };
@@ -427,6 +451,20 @@ function collectEventLogs(root, declaredPaths) {
     if (!resolved.isAbsolute && !resolved.inside) {
       warnings.push({ path: resolved.reported, reason: 'outside-project-root' });
       continue;
+    }
+    if (!resolved.isAbsolute) {
+      let realRoot = null;
+      let realTarget = null;
+      try {
+        realRoot = fs.realpathSync(root);
+        realTarget = fs.realpathSync(resolved.absolute);
+      } catch (error) {
+        realTarget = null;
+      }
+      if (realRoot !== null && realTarget !== null && !isInside(realRoot, realTarget)) {
+        warnings.push({ path: resolved.reported, reason: 'outside-project-root' });
+        continue;
+      }
     }
     let content = null;
     try {
@@ -454,19 +492,11 @@ function collectEventLogs(root, declaredPaths) {
         warnings.push({ path: resolved.reported, line: index + 1, reason: 'malformed-json' });
         continue;
       }
-      const skill = record.skill !== undefined && record.skill !== null && String(record.skill).trim() !== ''
-        ? String(record.skill).trim()
-        : 'unknown';
-      const category = record.category !== undefined && record.category !== null && String(record.category).trim() !== ''
-        ? String(record.category).trim()
-        : 'unknown';
-      const step = record.step !== undefined && record.step !== null && String(record.step).trim() !== ''
-        ? String(record.step).trim()
-        : 'unknown';
-      const runId = record.runId !== undefined && record.runId !== null && String(record.runId).trim() !== ''
-        ? String(record.runId).trim()
-        : 'unknown';
-      const key = `${skill}\0${category}\0${step}\0${runId}`;
+      const skill = normalizeEventField(record.skill);
+      const category = normalizeEventField(record.category);
+      const step = normalizeEventField(record.step);
+      const runId = normalizeEventField(record.runId);
+      const key = JSON.stringify([skill, category, step, runId]);
       let group = groups.get(key);
       if (!group) {
         group = { skill, category, step, runId, count: 0, citations: new Map() };
@@ -986,6 +1016,14 @@ function buildReport(options) {
   };
 }
 
+function escapeMarkdownCell(value) {
+  return String(value).replace(/[\r\n]+/g, ' ').replace(/\|/g, '\\|').replace(/`/g, '\\`');
+}
+
+function escapeCodeSpan(value) {
+  return String(value).replace(/[\r\n]+/g, ' ').replace(/`/g, '\\`');
+}
+
 function renderMarkdown(report) {
   const lines = [];
   const signals = report.signals;
@@ -1116,16 +1154,16 @@ function renderMarkdown(report) {
   } else {
     for (const warning of eventWarnings) {
       const lineRef = warning.line !== undefined ? `:${warning.line}` : '';
-      lines.push(`- \`${warning.path}${lineRef}\`: event log warning (${warning.reason}).`);
+      lines.push(`- \`${escapeCodeSpan(warning.path)}${lineRef}\`: event log warning (${escapeMarkdownCell(warning.reason)}).`);
     }
     if (eventSignals.length > 0) {
       lines.push('| Skill | Category | Step | Run ID | Count | Citations |');
       lines.push('|---|---|---|---|---|---|');
       for (const item of eventSignals) {
         const cites = toArray(item.citations)
-          .map((c) => `\`${c.path}:${toArray(c.lines).join(',')}\``)
+          .map((c) => `\`${escapeMarkdownCell(c.path)}:${toArray(c.lines).join(',')}\``)
           .join('; ');
-        lines.push(`| ${item.skill} | ${item.category} | ${item.step} | ${item.runId} | ${item.count} | ${cites} |`);
+        lines.push(`| ${escapeMarkdownCell(item.skill)} | ${escapeMarkdownCell(item.category)} | ${escapeMarkdownCell(item.step)} | ${escapeMarkdownCell(item.runId)} | ${item.count} | ${cites} |`);
       }
     }
   }

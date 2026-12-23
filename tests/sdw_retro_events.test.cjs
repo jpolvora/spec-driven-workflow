@@ -432,3 +432,178 @@ test('AC7: retro.events (default []) is defined consistently across all 5 config
   assert.deepEqual(sdwConfig.DEFAULT_CONFIG.retro.events, [], 'sdw_config.cjs DEFAULT_CONFIG.retro.events must default to []');
   assert.match(sdwConfigSrc, /"events":\s*\{[\s\S]*?"default":\s*\[\]/, 'sdw_config.cjs DEFAULT_SCHEMA must define retro.events with default []');
 });
+
+test('CR-001: {projectRoot}/../, relative ../, and symlink escapes emit outside-project-root without reading external content', (t) => {
+  const root = makeProject(t);
+  const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-retro-outside-'));
+  t.after(() => fs.rmSync(outsideDir, { recursive: true, force: true }));
+
+  const outsideFile = path.join(outsideDir, 'outside.ndjson');
+  writeNdjson(outsideFile, [
+    {
+      ts: '2026-12-23T00:01:00.000Z',
+      skill: 'sdw-run',
+      category: 'outside-secret-sentinel',
+      step: '4',
+      runId: 'run-cr001'
+    }
+  ]);
+
+  const relEscape = path.posix.join('..', path.basename(outsideDir), 'outside.ndjson');
+  const tokenEscape = `{projectRoot}/${relEscape}`;
+  const linkRelPath = '.sdw/state/monitor-events/escape-link.ndjson';
+  const linkFullPath = path.join(root, linkRelPath);
+  fs.mkdirSync(path.dirname(linkFullPath), { recursive: true });
+  fs.symlinkSync(outsideFile, linkFullPath);
+
+  const run = writeMinimalRun(root, { runId: 'run-cr001' });
+  const result = runRetro(root, [
+    '--run-id', run.runId,
+    '--events', relEscape,
+    '--events', tokenEscape,
+    '--events', linkRelPath
+  ]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const reportJson = readJson(run.retroJsonPath);
+  const serialized = JSON.stringify(reportJson);
+  assert.doesNotMatch(serialized, /outside-secret-sentinel/);
+  assert.deepEqual(reportJson.signals.events, []);
+
+  const warnings = reportJson.signals.event_warnings;
+  assert.equal(warnings.length, 2, `expected 2 outside-project-root warnings (deduped traversal + symlink), got ${JSON.stringify(warnings)}`);
+  assert.ok(warnings.every((w) => w.reason === 'outside-project-root'));
+  assert.ok(warnings.some((w) => w.path === linkRelPath));
+});
+
+test('CR-002: grouping keys redact secrets, reject non-primitives, strip control chars, and avoid NUL collisions', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-cr002' });
+  const dynamicAuth = ['Bearer', ['tok', '9876543210abcdef'].join('-')].join(' ');
+  const dynamicToken = ['ghp', 'B'.repeat(36)].join('_');
+  const eventsRelPath = '.sdw/state/monitor-events/cr002.ndjson';
+
+  writeNdjson(path.join(root, eventsRelPath), [
+    {
+      skill: 'sdw-run',
+      category: dynamicAuth,
+      step: ['array-secret', dynamicToken],
+      runId: { nested: dynamicToken }
+    },
+    {
+      skill: 'a\u0000b',
+      category: 'c',
+      step: '1',
+      runId: run.runId
+    },
+    {
+      skill: 'a',
+      category: 'b\u0000c',
+      step: '1',
+      runId: run.runId
+    }
+  ]);
+
+  const result = runRetro(root, ['--run-id', run.runId, '--events', eventsRelPath]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const reportJson = readJson(run.retroJsonPath);
+  const reportMd = fs.readFileSync(run.retroMdPath, 'utf8');
+  const serialized = JSON.stringify(reportJson);
+
+  assert.doesNotMatch(serialized, /9876543210abcdef/);
+  assert.doesNotMatch(serialized, new RegExp(dynamicToken));
+  assert.doesNotMatch(serialized, /\[object Object\]/);
+  assert.doesNotMatch(reportMd, /9876543210abcdef/);
+  assert.doesNotMatch(reportMd, new RegExp(dynamicToken));
+
+  const events = reportJson.signals.events;
+  assert.equal(events.length, 3, 'distinct tuples containing embedded NUL bytes must not collide');
+  const redactedEvent = events.find((e) => e.skill === 'sdw-run');
+  assert.ok(redactedEvent, 'expected event for sdw-run');
+  assert.equal(redactedEvent.category, 'Bearer [redacted]');
+  assert.equal(redactedEvent.step, 'unknown');
+  assert.equal(redactedEvent.runId, 'unknown');
+});
+
+test('CR-003: renderMarkdown escapes pipes, newlines, and backticks in event fields and warning paths', (t) => {
+  const retro = require(RETRO_SCRIPT);
+  const report = {
+    runId: 'run-cr003',
+    specSlug: 'spec-cr003',
+    status: 'completed',
+    statePath: '.sdw/state/run-cr003.state.json',
+    artifactsDir: '.sdw/state/spec-cr003/run-cr003',
+    generatedAt: '2026-12-23T00:00:00.000Z',
+    inputs: [],
+    transcripts: [],
+    excludedInputs: [],
+    candidates: [],
+    candidateContract: retro.candidateContract(),
+    signals: {
+      timestamps: { steps: [] },
+      retries: { scoreIterations: 0, reviewIterations: 0, reviewRounds: 0, dispatchAbandonments: 0 },
+      abandonedDispatches: [],
+      scoreIterations: { score: null, minScore: null, passed: null, iteration: 0 },
+      gateRepairs: [],
+      reviewFindings: { total: 0, open: 0, findings: [] },
+      unresolvedThreads: { available: false, pending: [] },
+      missingArtifacts: [],
+      repeated_run_invocation: [],
+      transcript_unreadable: [],
+      leftover_run: [],
+      events: [
+        {
+          skill: 'sdw|run',
+          category: 'cat`tick',
+          step: '4 | evil\n## Injected Heading',
+          runId: 'run-cr003',
+          count: 1,
+          citations: [{ path: 'events/a`b|c.ndjson', lines: [2] }]
+        }
+      ],
+      event_warnings: [
+        { path: 'events/bad`path.ndjson', reason: 'not-found|extra' }
+      ]
+    }
+  };
+
+  const md = retro.renderMarkdown(report);
+  assert.doesNotMatch(md, /^## Injected Heading$/m);
+  assert.match(md, /\| sdw\\\|run \| cat\\`tick \| 4 \\\| evil ## Injected Heading \| run-cr003 \| 1 \| `events\/a\\`b\\\|c\.ndjson:2` \|/);
+  assert.match(md, /- `events\/bad\\`path\.ndjson`: event log warning \(not-found\\\|extra\)\./);
+});
+
+test('CR-005: repeatable --events flags deduplicate against retro.events config', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-cr005' });
+  const sharedRel = '.sdw/state/monitor-events/shared.ndjson';
+  const extraRel = '.sdw/state/monitor-events/extra.ndjson';
+
+  writeNdjson(path.join(root, sharedRel), [
+    { skill: 'sdw-run', category: 'shared-cat', step: '4', runId: run.runId }
+  ]);
+  writeNdjson(path.join(root, extraRel), [
+    { skill: 'sdw-ship-pr', category: 'extra-cat', step: '8', runId: run.runId }
+  ]);
+  fs.writeFileSync(
+    path.join(root, '.sdw', 'config.json'),
+    JSON.stringify({ retro: { events: [`{projectRoot}/${sharedRel}`] } }, null, 2),
+    'utf8'
+  );
+
+  const result = runRetro(root, [
+    '--run-id', run.runId,
+    '--events', sharedRel,
+    '--events', extraRel,
+    '--events', extraRel
+  ]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const reportJson = readJson(run.retroJsonPath);
+  assert.equal(reportJson.signals.events.length, 2);
+  const shared = reportJson.signals.events.find((e) => e.category === 'shared-cat');
+  const extra = reportJson.signals.events.find((e) => e.category === 'extra-cat');
+  assert.equal(shared.count, 1, 'shared file must not be double-counted across retro.events and --events');
+  assert.equal(extra.count, 1, 'repeated --events flag must be deduplicated');
+});
