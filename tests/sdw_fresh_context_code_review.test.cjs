@@ -476,6 +476,48 @@ test('PR Review Convergence: review subcommands guard Step 7 status and verifica
   assert.equal(nullExit, 1, 'cmdReviewFixFinish must fail cleanly without crashing when evidence is null');
 });
 
+test('00220 AC1/AC3: attempt 1 keeps unsuffixed review paths; attempt 2+ suffixes prompt, report, and fix artifacts', () => {
+  assert.ok(reviewEvaluator);
+  assert.equal(typeof reviewEvaluator.resolveReviewPaths, 'function');
+
+  const first = reviewEvaluator.resolveReviewPaths({
+    slug: 'sample-review-spec', runId: 'run-00220-paths', targetRoot: process.cwd(), iteration: 5
+  });
+  assert.equal(first.attempt, 1);
+  assert.ok(first.reportFileAbs.endsWith('step-7-review-round-5.report.json'));
+  assert.ok(first.promptFileAbs.endsWith('step-7-review-round-5.prompt.md'));
+  assert.ok(first.fixPromptFileAbs.endsWith('step-7-fix-round-5.prompt.md'));
+  assert.ok(first.fixEvidenceFileAbs.endsWith('step-7-fix-round-5.evidence.json'));
+
+  const second = reviewEvaluator.resolveReviewPaths({
+    slug: 'sample-review-spec', runId: 'run-00220-paths', targetRoot: process.cwd(), iteration: 5, attempt: 2
+  });
+  assert.equal(second.attempt, 2);
+  assert.ok(second.reportFileAbs.endsWith('step-7-review-round-5-attempt-2.report.json'));
+  assert.ok(second.promptFileAbs.endsWith('step-7-review-round-5-attempt-2.prompt.md'));
+  assert.ok(second.fixPromptFileAbs.endsWith('step-7-fix-round-5-attempt-2.prompt.md'));
+  assert.ok(second.fixEvidenceFileAbs.endsWith('step-7-fix-round-5-attempt-2.evidence.json'));
+  assert.notEqual(second.reportFileAbs, first.reportFileAbs);
+  assert.equal(second.dir, first.dir, 'attempt paths stay in the same review directory');
+
+  const reviewer = reviewEvaluator.buildReviewerEnvelope({
+    slug: 'sample-review-spec', runId: 'run-00220-paths', targetRoot: process.cwd(),
+    iteration: 5, attempt: 2, skillsRoot: 'skills', reviewConfig: { mode: 'subagent', maxIterations: 5 }
+  });
+  assert.equal(reviewer.attempt, 2);
+  assert.ok(reviewer.reportFile.includes('step-7-review-round-5-attempt-2.report.json'));
+  assert.ok(reviewer.submitCommand.includes('step-7-review-round-5-attempt-2.report.json'));
+
+  const fixer = reviewEvaluator.buildFixerEnvelope({
+    slug: 'sample-review-spec', runId: 'run-00220-paths', targetRoot: process.cwd(),
+    iteration: 5, attempt: 2, skillsRoot: 'skills',
+    findings: [{ id: 'CR-001', defectClass: 'bug', file: 'index.cjs', line: 1, evidence: 'e', otherLocations: [], severity: 'warning' }]
+  });
+  assert.equal(fixer.attempt, 2);
+  assert.ok(fixer.evidenceFile.includes('step-7-fix-round-5-attempt-2.evidence.json'));
+  assert.ok(fixer.finishCommand.includes('step-7-fix-round-5-attempt-2.evidence.json'));
+});
+
 test('PR Review Context: sdw-memory queryTraps and spec-grilling loadProjectInstructions contract', () => {
   const sdwMemory = require('../skills/sdw-memory/scripts/sdw_memory.cjs');
   const specGrilling = require('../skills/sdw-run/scripts/spec_grilling.cjs');

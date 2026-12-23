@@ -1700,6 +1700,53 @@ function refuseDagPlan(targetRoot, state, plan, options) {
   return next;
 }
 
+// Spec 00220: a Step 7 round number is recorded at most once; a redispatch
+// at the same round is a new attempt with its own artifact paths.
+function parseReviewAttemptFromFileName(fileName) {
+  const match = String(fileName || '').match(/-attempt-(\d+)\./);
+  if (!match) return null;
+  const parsed = Number(match[1]);
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : null;
+}
+
+function reviewAttemptOfEntry(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const recorded = Number(entry.attempt);
+  if (Number.isInteger(recorded) && recorded >= 1) return recorded;
+  return parseReviewAttemptFromFileName(entry.reportFile);
+}
+
+function nextReviewAttempt({ slug, runId, targetRoot, stateDir, iteration, codeReviewState } = {}) {
+  let highest = 0;
+  const rounds = codeReviewState && Array.isArray(codeReviewState.rounds) ? codeReviewState.rounds : [];
+  for (const entry of rounds) {
+    if (!entry || Number(entry.round) !== Number(iteration)) continue;
+    highest = Math.max(highest, reviewAttemptOfEntry(entry) || 1);
+  }
+  try {
+    const { dir } = reviewEvaluator.resolveReviewPaths({ slug, runId, targetRoot, stateDir, iteration });
+    const pattern = new RegExp(`^step-7-review-round-${Number(iteration)}(?:-attempt-(\\d+))?\\.report\\.json$`);
+    for (const name of fs.readdirSync(dir)) {
+      const match = name.match(pattern);
+      if (match) highest = Math.max(highest, match[1] ? Number(match[1]) : 1);
+    }
+  } catch (_) {
+    // No review directory yet: no report artifact exists for this round.
+  }
+  return highest > 0 ? highest + 1 : 1;
+}
+
+function currentReviewAttempt(codeReviewState, iteration) {
+  const rounds = codeReviewState && Array.isArray(codeReviewState.rounds) ? codeReviewState.rounds : [];
+  for (let i = rounds.length - 1; i >= 0; i--) {
+    if (rounds[i] && Number(rounds[i].round) === Number(iteration)) {
+      return reviewAttemptOfEntry(rounds[i]) || 1;
+    }
+  }
+  const recorded = Number(codeReviewState && codeReviewState.attempt);
+  return Number.isInteger(recorded) && recorded >= 1 ? recorded : 1;
+}
+
 function cmdRun(options) {
   const ackError = ackPrepareError(options);
   if (ackError) {
@@ -3662,7 +3709,15 @@ function cmdRun(options) {
       };
       const currentRound = codeReviewState.round || 1;
 
-      if (priorStep7.status === 'awaiting_review') {
+      const resumeAttempt = nextReviewAttempt({
+        slug: specSlug,
+        runId: state.runId,
+        targetRoot,
+        stateDir: stateManager.resolveStateDir(targetRoot),
+        iteration: currentRound,
+        codeReviewState
+      });
+      if (priorStep7.status === 'awaiting_review' && resumeAttempt === 1) {
         const paths = reviewEvaluator.resolveReviewPaths({
           slug: specSlug,
           runId: state.runId,
@@ -3688,7 +3743,8 @@ function cmdRun(options) {
           runId: state.runId,
           targetRoot,
           stateDir: stateManager.resolveStateDir(targetRoot),
-          iteration: currentRound
+          iteration: currentRound,
+          attempt: currentReviewAttempt(codeReviewState, currentRound)
         });
         console.log(`\n[Step 7: Delegated Review] Status: awaiting_review_fix [round: ${currentRound}/${reviewConfig.maxIterations}]`);
         console.log(`Fix evidence expected at: ${paths.fixEvidenceFileRel}`);
@@ -3704,12 +3760,21 @@ function cmdRun(options) {
 
       // Fresh reviewer subagent dispatch for current round
       const resolvedSkillsRoot = (skillsInfo && skillsInfo.skillsRoot) ? normalizePath(path.relative(targetRoot, skillsInfo.skillsRoot)) || 'skills' : 'skills';
+      const dispatchAttempt = nextReviewAttempt({
+        slug: specSlug,
+        runId: state.runId,
+        targetRoot,
+        stateDir: stateManager.resolveStateDir(targetRoot),
+        iteration: currentRound,
+        codeReviewState
+      });
       const reviewPaths = reviewEvaluator.resolveReviewPaths({
         slug: specSlug,
         runId: state.runId,
         targetRoot,
         stateDir: stateManager.resolveStateDir(targetRoot),
-        iteration: currentRound
+        iteration: currentRound,
+        attempt: dispatchAttempt
       });
       fs.mkdirSync(reviewPaths.dir, { recursive: true });
 
@@ -3751,6 +3816,7 @@ function cmdRun(options) {
         skillsRoot: resolvedSkillsRoot,
         reviewConfig,
         iteration: currentRound,
+        attempt: dispatchAttempt,
         config: reviewDispatchConfig,
         llmConfig: reviewDispatchConfig.llmConfig,
         availableModels: options.availableModels || reviewDispatchConfig.availableModels,
@@ -3780,6 +3846,7 @@ function cmdRun(options) {
 
       codeReviewState.mode = 'subagent';
       codeReviewState.round = currentRound;
+      codeReviewState.attempt = dispatchAttempt;
       codeReviewState.maxIterations = reviewConfig.maxIterations;
       codeReviewState.status = 'awaiting_review';
       codeReviewState.skillsRoot = resolvedSkillsRoot;
@@ -6610,9 +6677,21 @@ function cmdReviewSubmit(options) {
   const fallbackSkillsRoot = (resolvedSkillsInfo && resolvedSkillsInfo.skillsRoot) ? normalizePath(path.relative(targetRoot, resolvedSkillsInfo.skillsRoot)) || 'skills' : 'skills';
   const activeSkillsRoot = state.codeReviewSkillsRoot || (codeReviewState && codeReviewState.skillsRoot) || fallbackSkillsRoot;
 
-  codeReviewState.rounds = codeReviewState.rounds || [];
+  const existingRounds = Array.isArray(codeReviewState.rounds) ? codeReviewState.rounds : [];
+  const duplicateEntry = existingRounds.find((entry) => entry && Number(entry.round) === Number(currentRound));
+  if (duplicateEntry) {
+    const existingReportFile = duplicateEntry.reportFile || path.relative(targetRoot, reportFileAbs).replace(/\\/g, '/');
+    console.error(`[sdw-run review submit] Refused: review round ${currentRound} is already recorded (existing report: ${existingReportFile}). Duplicate submission for report "${normalizePath(path.relative(targetRoot, reportFileAbs))}" was not recorded; run state and report files are unchanged. Advance the round with review fix-finish or resume with a raised ceiling instead of resubmitting round ${currentRound}.`);
+    return 1;
+  }
+
+  const reportAttempt = parseReviewAttemptFromFileName(path.basename(reportFileAbs));
+  const resolvedAttempt = reportAttempt || currentReviewAttempt(codeReviewState, currentRound);
+  codeReviewState.rounds = existingRounds;
+  codeReviewState.attempt = resolvedAttempt;
   codeReviewState.rounds.push({
     round: currentRound,
+    attempt: resolvedAttempt,
     report: validation.data,
     reportFile: path.relative(targetRoot, reportFileAbs).replace(/\\/g, '/')
   });
@@ -6658,7 +6737,8 @@ function cmdReviewSubmit(options) {
     runId: state.runId,
     targetRoot,
     stateDir: stateManager.resolveStateDir(targetRoot),
-    iteration: currentRound
+    iteration: currentRound,
+    attempt: resolvedAttempt
   });
 
   const fixerEnvelope = reviewEvaluator.buildFixerEnvelope({
@@ -6667,6 +6747,7 @@ function cmdReviewSubmit(options) {
     targetRoot,
     stateDir: stateManager.resolveStateDir(targetRoot),
     iteration: currentRound,
+    attempt: resolvedAttempt,
     findings: validation.data.findings,
     skillsRoot: activeSkillsRoot,
     config,
@@ -7001,13 +7082,23 @@ function cmdReviewFixFinish(options) {
   const nextRound = currentRound + 1;
   codeReviewState.round = nextRound;
   codeReviewState.status = 'awaiting_review';
+  const nextAttempt = nextReviewAttempt({
+    slug: state.specSlug,
+    runId: state.runId,
+    targetRoot,
+    stateDir: stateManager.resolveStateDir(targetRoot),
+    iteration: nextRound,
+    codeReviewState
+  });
+  codeReviewState.attempt = nextAttempt;
 
   const paths = reviewEvaluator.resolveReviewPaths({
     slug: state.specSlug,
     runId: state.runId,
     targetRoot,
     stateDir: stateManager.resolveStateDir(targetRoot),
-    iteration: nextRound
+    iteration: nextRound,
+    attempt: nextAttempt
   });
 
   const reviewConfig = reviewEvaluator.resolveReviewConfig(config, options);
@@ -7025,6 +7116,7 @@ function cmdReviewFixFinish(options) {
     skillsRoot: activeSkillsRoot,
     reviewConfig,
     iteration: nextRound,
+    attempt: nextAttempt,
     config,
     llmConfig: config.llmConfig,
     availableModels: options.availableModels || config.availableModels,
@@ -7445,6 +7537,8 @@ module.exports = {
   cmdScoreSubmit,
   cmdReviewSubmit,
   cmdReviewFixFinish,
+  nextReviewAttempt,
+  currentReviewAttempt,
   cmdSandbox,
   cmdDagPreview,
   printRunDryRunPlan,
