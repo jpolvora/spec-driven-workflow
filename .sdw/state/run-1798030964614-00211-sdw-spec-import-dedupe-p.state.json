@@ -1,0 +1,834 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798030964614-00211-sdw-spec-import-dedupe-p",
+  "specSlug": "00211-sdw-spec-import-dedupe-prefix-race",
+  "specPath": "/home/jone/source/sdw2/.sdw/specs/00211-sdw-spec-import-dedupe-prefix-race.md",
+  "projectRoot": "/home/jone/source/sdw2",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T13:02:45.900Z",
+  "updatedAt": "2026-12-23T13:42:10.288Z",
+  "baseCommit": "27405727b447fd210a41ba8a4830cdfae0440283",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00211-sdw-spec-import-dedupe-prefix-race",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00211-sdw-spec-import-dedupe-prefix-race",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-23T13:26:11.695Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "3d8693f51884a02dfa866d793c1a301df09d712e",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00211-sdw-spec-import-dedupe-prefix-race",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-spec/scripts/spec_creator.cjs",
+        "skills/sdw-spec/SKILL.md",
+        "tests/sdw_spec_import_prefix_guard.test.cjs",
+        "tests/sdw_spec.test.cjs"
+      ],
+      "declaredTestFiles": [
+        "tests/sdw_spec_import_prefix_guard.test.cjs",
+        "tests/sdw_spec.test.cjs"
+      ],
+      "contextPrompt": "You are implementing the feature \"00211-sdw-spec-import-dedupe-prefix-race\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a matching completed or unmerged-delivery run state exists for the imported tracker item in `.sdw/state`, the system shall refuse the import with a non-zero exit and an actionable error naming the state file.\n- AC2: If import is refused by the delivery-state guard, then the system shall write no specification file, register no specification row, and allocate no prefix.\n- AC3: When no matching delivery state exists, the system shall import the item using the existing frontmatter, source-aware dedupe, and registry behavior.\n- AC4: When `new` or `import` allocates a prefix and the target path already exists, the system shall reserve the next unused prefix exclusively and retry without overwriting any existing file.\n- AC5: If writing a reserved specification file fails, then the system shall remove the partial reservation and leave no dangling spec file.\n- AC6: When concurrent or back-to-back `new`/`import` invocations run, the system shall produce distinct non-overlapping specification files with unique sequential prefixes.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_spec_import_prefix_guard.test.cjs, tests/sdw_spec.test.cjs. All other test files remain out of scope."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00211-sdw-spec-import-dedupe-prefix-race/run-1798030964614-00211-sdw-spec-import-dedupe-p",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T13:02:45.905Z",
+      "completedAt": "2026-12-23T13:02:45.909Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T13:02:45.910Z",
+      "completedAt": "2026-12-23T13:03:00.246Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "skills/sdw-spec/SKILL.md",
+            "skills/sdw-spec/scripts/spec_sync.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_spec_import_prefix_guard.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "`sdw-spec import` only checks specification files currently present under `{specsDir}` before creating a new draft. When a completed or pending delivery for the same tracker item exists only in `.sdw/state` (its spec file lives on an unmerged feature branch), import reuses the stale prefix and creates a duplicate delivery; `sync` can then mark the fresh draft completed from the stale run state. Separately, `getNextPrefix()` computes the next prefix from a directory read and both `new` and `import` write the target file with a non-exclusive write, so concurrent or slow-filesystem invocations can allocate the same prefix and overwrite or collide on the file.",
+          "testPlan": "If a completed run state exists for the item and import still writes a new draft, then AC1/AC2 verification fails."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00211-sdw-spec-import-dedupe-prefix-race/run-1798030964614-00211-sdw-spec-import-dedupe-p/00211-sdw-spec-import-dedupe-prefix-race-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T13:03:00.455Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 6,
+        "targetFileCount": 4,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [
+          "skills/sdw-spec/scripts/spec_creator.cjs",
+          "skills/sdw-spec/SKILL.md",
+          "tests/sdw_spec_import_prefix_guard.test.cjs",
+          "tests/sdw_spec.test.cjs"
+        ],
+        "guardrail": "pass",
+        "declaredTestFiles": [
+          "tests/sdw_spec_import_prefix_guard.test.cjs",
+          "tests/sdw_spec.test.cjs"
+        ],
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00211-sdw-spec-import-dedupe-prefix-race",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-spec/scripts/spec_creator.cjs",
+              "skills/sdw-spec/SKILL.md",
+              "tests/sdw_spec_import_prefix_guard.test.cjs",
+              "tests/sdw_spec.test.cjs"
+            ],
+            "declaredTestFiles": [
+              "tests/sdw_spec_import_prefix_guard.test.cjs",
+              "tests/sdw_spec.test.cjs"
+            ],
+            "contextPrompt": "You are implementing the feature \"00211-sdw-spec-import-dedupe-prefix-race\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a matching completed or unmerged-delivery run state exists for the imported tracker item in `.sdw/state`, the system shall refuse the import with a non-zero exit and an actionable error naming the state file.\n- AC2: If import is refused by the delivery-state guard, then the system shall write no specification file, register no specification row, and allocate no prefix.\n- AC3: When no matching delivery state exists, the system shall import the item using the existing frontmatter, source-aware dedupe, and registry behavior.\n- AC4: When `new` or `import` allocates a prefix and the target path already exists, the system shall reserve the next unused prefix exclusively and retry without overwriting any existing file.\n- AC5: If writing a reserved specification file fails, then the system shall remove the partial reservation and leave no dangling spec file.\n- AC6: When concurrent or back-to-back `new`/`import` invocations run, the system shall produce distinct non-overlapping specification files with unique sequential prefixes.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_spec_import_prefix_guard.test.cjs, tests/sdw_spec.test.cjs. All other test files remain out of scope."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00211-sdw-spec-import-dedupe-prefix-race",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "skills/sdw-spec/SKILL.md",
+            "tests/sdw_spec_import_prefix_guard.test.cjs",
+            "tests/sdw_spec.test.cjs"
+          ],
+          "declaredTestFiles": [
+            "tests/sdw_spec_import_prefix_guard.test.cjs",
+            "tests/sdw_spec.test.cjs"
+          ],
+          "contextPrompt": "You are implementing the feature \"00211-sdw-spec-import-dedupe-prefix-race\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a matching completed or unmerged-delivery run state exists for the imported tracker item in `.sdw/state`, the system shall refuse the import with a non-zero exit and an actionable error naming the state file.\n- AC2: If import is refused by the delivery-state guard, then the system shall write no specification file, register no specification row, and allocate no prefix.\n- AC3: When no matching delivery state exists, the system shall import the item using the existing frontmatter, source-aware dedupe, and registry behavior.\n- AC4: When `new` or `import` allocates a prefix and the target path already exists, the system shall reserve the next unused prefix exclusively and retry without overwriting any existing file.\n- AC5: If writing a reserved specification file fails, then the system shall remove the partial reservation and leave no dangling spec file.\n- AC6: When concurrent or back-to-back `new`/`import` invocations run, the system shall produce distinct non-overlapping specification files with unique sequential prefixes.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_spec_import_prefix_guard.test.cjs, tests/sdw_spec.test.cjs. All other test files remain out of scope."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-23T13:10:03.528Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00211-sdw-spec-import-dedupe-prefix-race",
+            "status": "completed",
+            "promptPath": ".sdw/state/00211-sdw-spec-import-dedupe-prefix-race/run-1798030964614-00211-sdw-spec-import-dedupe-p/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00211-sdw-spec-import-dedupe-prefix-race/run-1798030964614-00211-sdw-spec-import-dedupe-p/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T13:03:00.460Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "e745b1d5e577603ca1a204f665d84336c5a3178a",
+            "checkpointTag": "sdw-checkpoint-run-1798030964614-00211-sdw-spec-import-dedupe-p-task-turbo",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/spec_creator.cjs",
+              "skills/sdw-spec/SKILL.md",
+              "tests/sdw_spec_import_prefix_guard.test.cjs",
+              "tests/sdw_spec.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC1/AC2: completed delivery state refuses import naming the state file and writes nothing",
+              "AC2": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC1/AC2: completed delivery state refuses import naming the state file and writes nothing",
+              "AC3": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC3: no matching delivery state imports with frontmatter, source-aware dedupe, and registry row",
+              "AC4": "tests/sdw_spec.test.cjs::00211 AC4 & AC6: new allocates distinct sequential prefixes back-to-back and retries a raced target path",
+              "AC5": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC5: failed write removes the partial reservation and leaves no dangling spec file",
+              "AC6": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC6: concurrent imports under stale directory visibility allocate unique sequential prefixes"
+            },
+            "summary": "Added a fail-closed run-state delivery guard to importRemoteSpec and replaced non-exclusive spec writes with exclusive (wx) prefix allocation plus sequential retry and partial-file cleanup for new/import. Documented the guard and allocation behavior and added regression tests covering refusal, normal import, failed-state non-block, exclusive retry, write-failure cleanup, and concurrent allocation.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T13:09:57.636Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 4877,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [
+              {
+                "file": "tests/sdw_00166_fix_round1.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_00166_scaffold.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_00195_generator_authoring_clean.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_fix_round1_cli_wiring.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_invariants_brief_quality.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_scm_provider.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_dual_layer_areas.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_dual_layer_workflows.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_import_no_duplicate_ac.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_import_prefix_guard.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_spec_issue_roundtrip.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_prepare_authoring_split.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec.test.cjs",
+                "reason": "changed-test-file"
+              }
+            ],
+            "total": 187,
+            "selectorMs": 307,
+            "treeFingerprint": "f103c8fd5cf3efb4a706956aa7fa48ddf2f2d068621a15c34e6fd18aadea0620",
+            "treeHash": "98f0d715b56feeba6f0fef63ec4bebbd63bcfb861d99664a5f50d60800609e89",
+            "head": "e745b1d5e577603ca1a204f665d84336c5a3178a",
+            "recordedAt": "2026-12-23T13:10:03.522Z",
+            "gateRecordFile": ".sdw/state/00211-sdw-spec-import-dedupe-prefix-race.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00211-sdw-spec-import-dedupe-prefix-race",
+          "status": "completed",
+          "promptPath": ".sdw/state/00211-sdw-spec-import-dedupe-prefix-race/run-1798030964614-00211-sdw-spec-import-dedupe-p/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00211-sdw-spec-import-dedupe-prefix-race/run-1798030964614-00211-sdw-spec-import-dedupe-p/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T13:03:00.460Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "e745b1d5e577603ca1a204f665d84336c5a3178a",
+          "checkpointTag": "sdw-checkpoint-run-1798030964614-00211-sdw-spec-import-dedupe-p-task-turbo",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "skills/sdw-spec/SKILL.md",
+            "tests/sdw_spec_import_prefix_guard.test.cjs",
+            "tests/sdw_spec.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC1/AC2: completed delivery state refuses import naming the state file and writes nothing",
+            "AC2": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC1/AC2: completed delivery state refuses import naming the state file and writes nothing",
+            "AC3": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC3: no matching delivery state imports with frontmatter, source-aware dedupe, and registry row",
+            "AC4": "tests/sdw_spec.test.cjs::00211 AC4 & AC6: new allocates distinct sequential prefixes back-to-back and retries a raced target path",
+            "AC5": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC5: failed write removes the partial reservation and leaves no dangling spec file",
+            "AC6": "tests/sdw_spec_import_prefix_guard.test.cjs::00211 AC6: concurrent imports under stale directory visibility allocate unique sequential prefixes"
+          },
+          "summary": "Added a fail-closed run-state delivery guard to importRemoteSpec and replaced non-exclusive spec writes with exclusive (wx) prefix allocation plus sequential retry and partial-file cleanup for new/import. Documented the guard and allocation behavior and added regression tests covering refusal, normal import, failed-state non-block, exclusive retry, write-failure cleanup, and concurrent allocation.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T13:09:57.636Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 4877,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [
+            {
+              "file": "tests/sdw_00166_fix_round1.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_00166_scaffold.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_00195_generator_authoring_clean.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_fix_round1_cli_wiring.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_invariants_brief_quality.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_scm_provider.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_dual_layer_areas.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_dual_layer_workflows.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_import_no_duplicate_ac.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_import_prefix_guard.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_spec_issue_roundtrip.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_prepare_authoring_split.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec.test.cjs",
+              "reason": "changed-test-file"
+            }
+          ],
+          "total": 187,
+          "selectorMs": 307,
+          "treeFingerprint": "f103c8fd5cf3efb4a706956aa7fa48ddf2f2d068621a15c34e6fd18aadea0620",
+          "treeHash": "98f0d715b56feeba6f0fef63ec4bebbd63bcfb861d99664a5f50d60800609e89",
+          "head": "e745b1d5e577603ca1a204f665d84336c5a3178a",
+          "recordedAt": "2026-12-23T13:10:03.522Z",
+          "gateRecordFile": ".sdw/state/00211-sdw-spec-import-dedupe-prefix-race.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "27405727b447fd210a41ba8a4830cdfae0440283"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T13:10:09.084Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-23T13:10:12.687Z",
+      "completedAt": "2026-12-23T13:10:13.146Z",
+      "output": {
+        "deliveryCommit": "3d8693f51884a02dfa866d793c1a301df09d712e",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T13:42:08.294Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-23T13:42:09.955Z",
+      "completedAt": "2026-12-23T13:42:09.972Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00211-sdw-spec-import-dedupe-prefix-race): implement 00211-sdw-spec-import-dedupe-prefix-race",
+        "specSlug": "00211-sdw-spec-import-dedupe-prefix-race",
+        "head": "feature/00211-sdw-spec-import-dedupe-prefix-race",
+        "base": "master",
+        "baseCommit": "27405727b447fd210a41ba8a4830cdfae0440283",
+        "deliveryCommit": "3d8693f51884a02dfa866d793c1a301df09d712e",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-23T13:42:08.299Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "349",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/349",
+          "head": "feature/00211-sdw-spec-import-dedupe-prefix-race",
+          "base": "develop",
+          "title": "feat(00211-sdw-spec-import-dedupe-prefix-race): deliver fix(sdw-spec): refuse duplicate imports from unmerged deliveries",
+          "reused": true,
+          "dryRun": false,
+          "merged": true,
+          "state": "MERGED",
+          "mergedAt": "2026-12-23T13:41:55Z"
+        },
+        "shipStatus": "delivered",
+        "merge": {
+          "requested": true,
+          "attempted": false,
+          "ok": null,
+          "reason": "delivery did not reach merge step"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": false,
+          "rounds": 0,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": null,
+          "issuesFixed": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "turbo"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "harnessReload": {
+    "previousSlug": "00213-sdw-run-task-finish-error-surface",
+    "changedFiles": [
+      "AGENTS.md",
+      "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+      "skills/sdw-router/SKILL.md",
+      "skills/sdw-router/references/routing_table.md",
+      "skills/sdw-router/scripts/sdw_router.cjs",
+      "skills/sdw-run/scripts/implementation_runner.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-yolo/SKILL.md",
+      "skills/sdw-yolo/evals/evals.json",
+      "skills/sdw-yolo/references/yolo_protocol.md",
+      "skills/sdw-yolo/scripts/sdw_yolo.cjs"
+    ],
+    "atHead": "27405727b447fd210a41ba8a4830cdfae0440283"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "349",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/349",
+    "head": "feature/00211-sdw-spec-import-dedupe-prefix-race",
+    "base": "develop",
+    "title": "feat(00211-sdw-spec-import-dedupe-prefix-race): deliver fix(sdw-spec): refuse duplicate imports from unmerged deliveries",
+    "reused": true,
+    "dryRun": false,
+    "merged": true,
+    "state": "MERGED",
+    "mergedAt": "2026-12-23T13:41:55Z"
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "delivery did not reach merge step"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 0,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": null,
+    "issuesFixed": []
+  },
+  "retroCommand": "node \"/home/jone/source/sdw2/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1798030964614-00211-sdw-spec-import-dedupe-p --root \"/home/jone/source/sdw2\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00211-sdw-spec-import-dedupe-prefix-race/run-1798030964614-00211-sdw-spec-import-dedupe-p/run-1798030964614-00211-sdw-spec-import-dedupe-p.retro.md",
+    "reportJson": ".sdw/state/00211-sdw-spec-import-dedupe-prefix-race/run-1798030964614-00211-sdw-spec-import-dedupe-p/run-1798030964614-00211-sdw-spec-import-dedupe-p.retro.json",
+    "error": null,
+    "ranAt": "2026-12-23T13:42:10.003Z"
+  }
+}

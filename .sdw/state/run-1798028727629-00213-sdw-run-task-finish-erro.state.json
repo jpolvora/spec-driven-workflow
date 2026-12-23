@@ -1,0 +1,725 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798028727629-00213-sdw-run-task-finish-erro",
+  "specSlug": "00213-sdw-run-task-finish-error-surface",
+  "specPath": "/home/jone/source/sdw2/.sdw/specs/00213-sdw-run-task-finish-error-surface.md",
+  "projectRoot": "/home/jone/source/sdw2",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T12:25:28.916Z",
+  "updatedAt": "2026-12-23T12:57:11.513Z",
+  "baseCommit": "c9f44e70b97ae30a80f855e7f4db027f7b20cf79",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00213-sdw-run-task-finish-error-surface",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00213-sdw-run-task-finish-error-surface",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-23T12:57:11.172Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "d17ad2a1ceb9f8e10da471ff167c1cd017f4b64e",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00213-sdw-run-task-finish-error-surface",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "tests/sdw_run_task_finish_error_surface.test.cjs"
+      ],
+      "declaredTestFiles": [
+        "tests/sdw_run_task_finish_error_surface.test.cjs"
+      ],
+      "contextPrompt": "You are implementing the feature \"00213-sdw-run-task-finish-error-surface\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a checkpoint commit fails, the system shall surface the captured git stderr text with the non-zero task-finish error instead of only the exit code.\n- AC2: When a worktree integration commit or cherry-pick fails, the system shall include captured git stderr in the thrown error while preserving conflict metadata.\n- AC3: When a git commit succeeds, the system shall preserve the existing checkpoint commit message, tag behavior, and task acceptance result.\n- AC4: If checkpoint commit failure leaves the task unaccepted, then the system shall not mark the task completed or create a checkpoint tag for that attempt.\n- AC5: When the operator fixes the reported git identity and retries the same unchanged task evidence, the system shall accept the task without duplicate commit or tag artifacts.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_run_task_finish_error_surface.test.cjs. All other test files remain out of scope."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00213-sdw-run-task-finish-error-surface/run-1798028727629-00213-sdw-run-task-finish-erro",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T12:25:28.924Z",
+      "completedAt": "2026-12-23T12:25:28.929Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T12:25:28.932Z",
+      "completedAt": "2026-12-23T12:25:36.537Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "tests/sdw_run_task_finish_error_surface.test.cjs",
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "`sdw-run task finish` reports `Failed to checkpoint task \"...\": git commit -m task(...): ... failed (exit 128)` without the git error text when the checkpoint commit fails. The common cause is a missing git author/committer identity (`Author identity unknown`, `empty ident name`), because `stageAndCommitOnly()` invokes `git()` with `stdio: 'ignore'`, discarding stderr before the `git()` helper can include it in its error. `implementation_runner.integrateTaskWorktree()` likewise runs `git commit` and `git cherry-pick` with `stdio: 'ignore'` and throws generic messages that hide the underlying stderr.",
+          "testPlan": "If a missing git identity still produces only `failed (exit 128)` with no git error text, then AC1 verification fails."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00213-sdw-run-task-finish-error-surface/run-1798028727629-00213-sdw-run-task-finish-erro/00213-sdw-run-task-finish-error-surface-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T12:25:36.738Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 5,
+        "targetFileCount": 3,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "tests/sdw_run_task_finish_error_surface.test.cjs"
+        ],
+        "guardrail": "pass",
+        "declaredTestFiles": [
+          "tests/sdw_run_task_finish_error_surface.test.cjs"
+        ],
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00213-sdw-run-task-finish-error-surface",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "tests/sdw_run_task_finish_error_surface.test.cjs"
+            ],
+            "declaredTestFiles": [
+              "tests/sdw_run_task_finish_error_surface.test.cjs"
+            ],
+            "contextPrompt": "You are implementing the feature \"00213-sdw-run-task-finish-error-surface\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a checkpoint commit fails, the system shall surface the captured git stderr text with the non-zero task-finish error instead of only the exit code.\n- AC2: When a worktree integration commit or cherry-pick fails, the system shall include captured git stderr in the thrown error while preserving conflict metadata.\n- AC3: When a git commit succeeds, the system shall preserve the existing checkpoint commit message, tag behavior, and task acceptance result.\n- AC4: If checkpoint commit failure leaves the task unaccepted, then the system shall not mark the task completed or create a checkpoint tag for that attempt.\n- AC5: When the operator fixes the reported git identity and retries the same unchanged task evidence, the system shall accept the task without duplicate commit or tag artifacts.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_run_task_finish_error_surface.test.cjs. All other test files remain out of scope."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00213-sdw-run-task-finish-error-surface",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "tests/sdw_run_task_finish_error_surface.test.cjs"
+          ],
+          "declaredTestFiles": [
+            "tests/sdw_run_task_finish_error_surface.test.cjs"
+          ],
+          "contextPrompt": "You are implementing the feature \"00213-sdw-run-task-finish-error-surface\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a checkpoint commit fails, the system shall surface the captured git stderr text with the non-zero task-finish error instead of only the exit code.\n- AC2: When a worktree integration commit or cherry-pick fails, the system shall include captured git stderr in the thrown error while preserving conflict metadata.\n- AC3: When a git commit succeeds, the system shall preserve the existing checkpoint commit message, tag behavior, and task acceptance result.\n- AC4: If checkpoint commit failure leaves the task unaccepted, then the system shall not mark the task completed or create a checkpoint tag for that attempt.\n- AC5: When the operator fixes the reported git identity and retries the same unchanged task evidence, the system shall accept the task without duplicate commit or tag artifacts.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_run_task_finish_error_surface.test.cjs. All other test files remain out of scope."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-23T12:30:38.158Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00213-sdw-run-task-finish-error-surface",
+            "status": "completed",
+            "promptPath": ".sdw/state/00213-sdw-run-task-finish-error-surface/run-1798028727629-00213-sdw-run-task-finish-erro/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00213-sdw-run-task-finish-error-surface/run-1798028727629-00213-sdw-run-task-finish-erro/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T12:25:36.743Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "b6d06986b155455f2e5bdd93567d7ab78a90919d",
+            "checkpointTag": "sdw-checkpoint-run-1798028727629-00213-sdw-run-task-finish-erro-task-turbo",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "tests/sdw_run_task_finish_error_surface.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_run_task_finish_error_surface.test.cjs::AC1 AC4 AC5: task finish surfaces git identity stderr, stays dispatched with no tag, retry succeeds once",
+              "AC2": "tests/sdw_run_task_finish_error_surface.test.cjs::AC2: integrateTaskWorktree cherry-pick conflict preserves metadata and appends stderr",
+              "AC3": "tests/sdw_run_task_finish_error_surface.test.cjs::AC3: stageAndCommitOnly success preserves commit message and result shape",
+              "AC4": "tests/sdw_run_task_finish_error_surface.test.cjs::AC1 AC4 AC5: task finish surfaces git identity stderr, stays dispatched with no tag, retry succeeds once",
+              "AC5": "tests/sdw_run_task_finish_error_surface.test.cjs::AC1 AC4 AC5: task finish surfaces git identity stderr, stays dispatched with no tag, retry succeeds once"
+            },
+            "summary": "Captured piped stderr for git add/commit in stageAndCommitOnly and for add/commit/cherry-pick in integrateTaskWorktree, preserving existing messages, conflict metadata, ordering, and success shapes. Invariants checked: failure leaves the task dispatched with no commit or tag, success preserves commit message/tag/result, and retry on unchanged evidence accepts exactly once; sibling callers of stageAndCommitOnly and integrateTaskWorktree were inspected.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T12:27:18.903Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 198331,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 185,
+            "selectorMs": 312,
+            "treeFingerprint": "136ae4adcc9082d39d01318ebc110fecb0f47911c9dad6458faf00c5d155f651",
+            "treeHash": "942e429708e77bb791e2291051e3577c776cb05744e31bb62c15e946aa04ed7c",
+            "head": "b6d06986b155455f2e5bdd93567d7ab78a90919d",
+            "recordedAt": "2026-12-23T12:30:38.150Z",
+            "gateRecordFile": ".sdw/state/00213-sdw-run-task-finish-error-surface.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00213-sdw-run-task-finish-error-surface",
+          "status": "completed",
+          "promptPath": ".sdw/state/00213-sdw-run-task-finish-error-surface/run-1798028727629-00213-sdw-run-task-finish-erro/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00213-sdw-run-task-finish-error-surface/run-1798028727629-00213-sdw-run-task-finish-erro/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T12:25:36.743Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "b6d06986b155455f2e5bdd93567d7ab78a90919d",
+          "checkpointTag": "sdw-checkpoint-run-1798028727629-00213-sdw-run-task-finish-erro-task-turbo",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "tests/sdw_run_task_finish_error_surface.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_run_task_finish_error_surface.test.cjs::AC1 AC4 AC5: task finish surfaces git identity stderr, stays dispatched with no tag, retry succeeds once",
+            "AC2": "tests/sdw_run_task_finish_error_surface.test.cjs::AC2: integrateTaskWorktree cherry-pick conflict preserves metadata and appends stderr",
+            "AC3": "tests/sdw_run_task_finish_error_surface.test.cjs::AC3: stageAndCommitOnly success preserves commit message and result shape",
+            "AC4": "tests/sdw_run_task_finish_error_surface.test.cjs::AC1 AC4 AC5: task finish surfaces git identity stderr, stays dispatched with no tag, retry succeeds once",
+            "AC5": "tests/sdw_run_task_finish_error_surface.test.cjs::AC1 AC4 AC5: task finish surfaces git identity stderr, stays dispatched with no tag, retry succeeds once"
+          },
+          "summary": "Captured piped stderr for git add/commit in stageAndCommitOnly and for add/commit/cherry-pick in integrateTaskWorktree, preserving existing messages, conflict metadata, ordering, and success shapes. Invariants checked: failure leaves the task dispatched with no commit or tag, success preserves commit message/tag/result, and retry on unchanged evidence accepts exactly once; sibling callers of stageAndCommitOnly and integrateTaskWorktree were inspected.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T12:27:18.903Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 198331,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 185,
+          "selectorMs": 312,
+          "treeFingerprint": "136ae4adcc9082d39d01318ebc110fecb0f47911c9dad6458faf00c5d155f651",
+          "treeHash": "942e429708e77bb791e2291051e3577c776cb05744e31bb62c15e946aa04ed7c",
+          "head": "b6d06986b155455f2e5bdd93567d7ab78a90919d",
+          "recordedAt": "2026-12-23T12:30:38.150Z",
+          "gateRecordFile": ".sdw/state/00213-sdw-run-task-finish-error-surface.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "c9f44e70b97ae30a80f855e7f4db027f7b20cf79"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T12:30:42.459Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-23T12:30:45.607Z",
+      "completedAt": "2026-12-23T12:30:45.991Z",
+      "output": {
+        "deliveryCommit": "d17ad2a1ceb9f8e10da471ff167c1cd017f4b64e",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T12:53:28.269Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-23T12:57:11.180Z",
+      "completedAt": "2026-12-23T12:57:11.198Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00213-sdw-run-task-finish-error-surface): implement 00213-sdw-run-task-finish-error-surface",
+        "specSlug": "00213-sdw-run-task-finish-error-surface",
+        "head": "feature/00213-sdw-run-task-finish-error-surface",
+        "base": "master",
+        "baseCommit": "c9f44e70b97ae30a80f855e7f4db027f7b20cf79",
+        "deliveryCommit": "d17ad2a1ceb9f8e10da471ff167c1cd017f4b64e",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-23T12:53:28.276Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "346",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/346",
+          "head": "feature/00213-sdw-run-task-finish-error-surface",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "awaiting_merge",
+        "pushedBranch": "feature/00213-sdw-run-task-finish-error-surface",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-23T12:57:11.172Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": false,
+          "reason": null,
+          "settled": true,
+          "status": "awaiting_merge",
+          "error": "GitHub mergePullRequest failed: GraphQL: Auto merge is not allowed for this repository (enablePullRequestAutoMerge)",
+          "durationMs": 1813,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "pull request not observed as MERGED"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 740,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "small-work"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "346",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/346",
+    "head": "feature/00213-sdw-run-task-finish-error-surface",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "awaiting_merge",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": false,
+    "reason": null,
+    "settled": true,
+    "status": "awaiting_merge",
+    "error": "GitHub mergePullRequest failed: GraphQL: Auto merge is not allowed for this repository (enablePullRequestAutoMerge)",
+    "durationMs": 1813,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "pull request not observed as MERGED"
+    }
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 740,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/sdw2/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1798028727629-00213-sdw-run-task-finish-erro --root \"/home/jone/source/sdw2\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00213-sdw-run-task-finish-error-surface/run-1798028727629-00213-sdw-run-task-finish-erro/run-1798028727629-00213-sdw-run-task-finish-erro.retro.md",
+    "reportJson": ".sdw/state/00213-sdw-run-task-finish-error-surface/run-1798028727629-00213-sdw-run-task-finish-erro/run-1798028727629-00213-sdw-run-task-finish-erro.retro.json",
+    "error": null,
+    "ranAt": "2026-12-23T12:57:11.236Z"
+  }
+}

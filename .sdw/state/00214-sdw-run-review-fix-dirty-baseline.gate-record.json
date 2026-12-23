@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798033331456-00214-sdw-run-review-fix-dirty",
+  "specSlug": "00214-sdw-run-review-fix-dirty-baseline",
+  "treeHash": "08d94aa56787ff8186a80bbe738b8f63cdd95c05f599944fb9e492f5c9351b4d",
+  "head": "7792bb32727dc9fee294332a8d472f63c5f2e34e",
+  "generatedAt": "2026-12-23T13:50:16.936Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 188,
+    "durationMs": 201552,
+    "selectorMs": 322
+  }
+}
